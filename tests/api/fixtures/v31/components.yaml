@@ -1,0 +1,18 @@
+components:
+    securitySchemes:
+        ApiKeyAuth: { type: apiKey, in: header, name: X-API-Key }
+        BearerAuth: { type: http, scheme: bearer }
+    schemas:
+        User:
+            type: object
+            required: [id, name]
+            properties:
+                id: { type: integer }
+                name: { type: string }
+                email: { type: [string, 'null'], format: email }
+        NewUser:
+            type: object
+            required: [name]
+            properties:
+                name: { type: string }
+                email: { type: string }

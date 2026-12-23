@@ -1,0 +1,139 @@
+// Renders the pieces of the wrapper file that do not depend on its overall layout: the imports,
+// the `sdk` member and the endpoints.
+
+import type { IEndpointInfo } from '../analyse/endpoints.ts';
+import type { IOperationInfo } from '../analyse/operations.ts';
+import { operationTypeNames } from './emit-text.ts';
+import { keyOf, literal, quote } from '../../../generate/index.ts';
+
+/**
+ * The generated names `renderWrapper` imports.
+ *
+ * @internal
+ */
+export interface IImportNames {
+    /** Type names from `types.gen.ts`. */
+    readonly typeNames: Set<string>;
+    /** Response schema names from `zod.gen.ts`. */
+    readonly zodNames: Set<string>;
+    /** Whether some operation has no generated schema, so the file needs `z.unknown()`. */
+    readonly needsZod: boolean;
+}
+
+/**
+ * Works out which generated types and Zod schemas the wrapper imports.
+ *
+ * @param operations - Every operation of the API.
+ * @param exported - The names the generated code exports.
+ * @returns The type names, Zod schema names and whether `zod` itself is needed.
+ *
+ * @internal
+ */
+export function collectImportNames(
+    operations: readonly IOperationInfo[],
+    exported: ReadonlySet<string>,
+): IImportNames {
+    const typeNames = new Set<string>();
+    const zodNames = new Set<string>();
+    let needsZod = false;
+    for (const operation of operations) {
+        const names = operationTypeNames(operation.id, exported);
+        typeNames.add(names.request);
+        if (exported.has(names.response)) {
+            typeNames.add(names.response);
+        }
+        if (exported.has(names.responseSchema)) {
+            zodNames.add(names.responseSchema);
+        } else {
+            needsZod = true;
+        }
+    }
+    return { typeNames, zodNames, needsZod };
+}
+
+/**
+ * Renders the import lines of the wrapper.
+ *
+ * @param names - The generated names to import.
+ * @param hasCrud - Whether any resource group exists, so `TCrudShapes` is imported.
+ * @param hasAuth - Whether any operation needs a security scheme.
+ * @param importList - The rendered `types.gen.ts` import specifiers.
+ * @returns The import lines.
+ *
+ * @internal
+ */
+export function renderWrapperImports(
+    names: IImportNames,
+    hasCrud: boolean,
+    hasAuth: boolean,
+    importList: string,
+): string[] {
+    return [
+        names.needsZod ? "import * as z from 'zod';" : undefined,
+        `import type { IApiDefinition${hasCrud ? ', TCrudShapes' : ''} } from 'pw-booty-strap/api';`,
+        hasAuth ? "import { AUTH } from './auth.js';" : undefined,
+        "import * as SDK from './generated/sdk.gen.js';",
+        `import type { ${importList} } from './generated/types.gen.js';`,
+        names.zodNames.size > 0
+            ? `import { ${[...names.zodNames].sort().join(', ')} } from './generated/zod.gen.js';`
+            : undefined,
+    ].filter((line): line is string => line !== undefined);
+}
+
+/**
+ * Renders the `sdk` member of the API definition.
+ *
+ * @param operations - Every operation of the API.
+ * @param sdkNames - The SDK function name of each operation id, when it differs.
+ * @returns The member's lines.
+ *
+ * @internal
+ */
+export function renderSdkMembers(
+    operations: readonly IOperationInfo[],
+    sdkNames: ReadonlyMap<string, string> | undefined,
+): string[] {
+    const renamed = operations.filter(
+        (operation) => (sdkNames?.get(operation.id) ?? operation.id) !== operation.id,
+    );
+    return renamed.length === 0
+        ? ['    sdk: SDK,']
+        : [
+              '    sdk: {',
+              ...operations.map(
+                  (operation) =>
+                      `        ${keyOf(operation.id)}: SDK.${sdkNames?.get(operation.id) ?? operation.id},`,
+              ),
+              '    },',
+          ];
+}
+
+/**
+ * Renders the `ENDPOINTS` constant, whose type also describes the endpoints to the compiler, so
+ * the two cannot disagree.
+ *
+ * @param slug - The API's slug.
+ * @param endpoints - The API's endpoints.
+ * @returns The constant's lines.
+ *
+ * @internal
+ */
+export function renderEndpoints(slug: string, endpoints: readonly IEndpointInfo[]): string[] {
+    return [
+        `/** The endpoints of the ${slug} API: the operations behind each HTTP method. */`,
+        'const ENDPOINTS = {',
+        ...endpoints.map(({ path, methods, list }) => {
+            const members = [...methods].map(([method, { collection, item }]) => {
+                const forms = [
+                    ...(collection === undefined ? [] : [`collection: ${quote(collection.id)}`]),
+                    ...(item === undefined ? [] : [`item: ${quote(item.id)}`]),
+                ];
+                return `${method}: { ${forms.join(', ')} }`;
+            });
+            const described = list === undefined ? '' : `, list: ${literal(list)}`;
+            return `    ${quote(path)}: { methods: { ${members.join(', ')} }${described} },`;
+        }),
+        '} as const;',
+        '',
+    ];
+}

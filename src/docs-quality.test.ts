@@ -1,0 +1,295 @@
+import { expect, test } from 'bun:test';
+import { existsSync, globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript6';
+
+const ROOT = path.resolve(import.meta.dir, '..');
+/** Root Markdown files that git tracks. Other root Markdown is ignored by `.gitignore`. */
+const ROOT_PAGES = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md'];
+const PAGES = ['*.md', 'docs/*.md', 'examples/*.md', 'tools/*/README.md', 'tests/targets/NOTICE.md']
+    .flatMap((pattern) => globSync(pattern, { cwd: ROOT }))
+    .map((file) => file.replaceAll('\\', '/'))
+    // Other Markdown in the root is a contributor's own notes, which git ignores.
+    .filter((file) => file.includes('/') || ROOT_PAGES.includes(file))
+    .sort((a, b) => a.localeCompare(b));
+
+/** Pages whose `bun run` commands belong to this repository, not to a generated project. */
+const CONTRIBUTOR_PAGES = PAGES.filter((file) => /^(?:CONTRIBUTING|tools|examples)/.test(file));
+
+interface IFence {
+    readonly language: string;
+    readonly line: number;
+    readonly code: string;
+}
+
+interface IPage {
+    readonly fences: readonly IFence[];
+    /** The page without its code blocks, so that sample code is not read as Markdown. */
+    readonly prose: string;
+}
+
+const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');
+
+function parse(file: string): IPage {
+    const fences: IFence[] = [];
+    const prose = read(file).replace(
+        /^( *)```([^\n]*)\n([\s\S]*?)^\1```$/gm,
+        (block: string, _indent: string, language: string, code: string, offset: number) => {
+            const line = read(file).slice(0, offset).split('\n').length;
+            fences.push({ language: language.trim(), line, code });
+            return block.replace(/[^\n]/g, '');
+        },
+    );
+    return { fences, prose };
+}
+
+const headings = (prose: string): { level: number; text: string }[] =>
+    [...prose.matchAll(/^(#{1,6}) (.+)$/gm)].map((match) => ({
+        level: match[1]?.length ?? 0,
+        text: match[2] ?? '',
+    }));
+
+/** The anchors GitHub gives a page's headings; repeated headings get a numbered suffix. */
+function anchors(file: string): Set<string> {
+    const found = new Set<string>();
+    for (const { text } of headings(parse(file).prose)) {
+        const slug = text
+            .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+            .replaceAll(' ', '-');
+        let unique = slug;
+        for (let count = 1; found.has(unique); count += 1) {
+            unique = `${slug}-${count}`;
+        }
+        found.add(unique);
+    }
+    return found;
+}
+
+/** Explains why a relative link is broken, or returns nothing when it works. */
+function linkProblem(file: string, link: string): string | undefined {
+    const [target = '', anchor] = link.split('#');
+    const resolved =
+        target === ''
+            ? file
+            : path.posix.normalize(path.posix.join(path.posix.dirname(file), target));
+    if (!existsSync(path.join(ROOT, resolved))) {
+        return `${link}: no such file`;
+    }
+    const checkable = anchor !== undefined && resolved.endsWith('.md');
+    return checkable && !anchors(resolved).has(anchor) ? `${link}: no such heading` : undefined;
+}
+
+test.each(PAGES)('%s has one title and no skipped heading level', (file) => {
+    const levels = headings(parse(file).prose).map((heading) => heading.level);
+    expect(levels[0]).toBe(1);
+    expect(levels.filter((level) => level === 1)).toHaveLength(1);
+    const skipped = levels.filter((level, index) => level > (levels[index - 1] ?? 0) + 1);
+    expect(skipped).toEqual([]);
+});
+
+/** Joining words that stay lower-case in a heading unless they open or close it. */
+const LOWER_CASE_WORDS = new Set([
+    'a',
+    'an',
+    'the',
+    'and',
+    'or',
+    'of',
+    'in',
+    'to',
+    'for',
+    'with',
+    'from',
+    'by',
+    'on',
+    'at',
+]);
+
+/**
+ * The words of a heading that break Title Case: a capitalised joining word in the middle, or a word
+ * that starts in lower case. Code spans, file names and hyphenated names are not checked.
+ */
+function titleCaseProblems(heading: string): string[] {
+    const words = heading.split(' ');
+    return words.flatMap((word, index) => {
+        const letter = /\p{L}/u.exec(word)?.[0];
+        if (letter === undefined || word.includes('`') || /[./-]/.test(word)) {
+            return [];
+        }
+        const edge = index === 0 || index === words.length - 1;
+        let wrong = letter !== letter.toUpperCase();
+        if (LOWER_CASE_WORDS.has(word.toLowerCase()) && !edge) {
+            wrong = word !== word.toLowerCase();
+        }
+        return wrong ? [word] : [];
+    });
+}
+
+test('the heading case check flags lower-case words and keeps joining words small', () => {
+    expect(titleCaseProblems('Page objects')).toEqual(['objects']);
+    expect(titleCaseProblems('Logging in Through The UI')).toEqual(['The']);
+    expect(titleCaseProblems('Where Do I Change …?')).toEqual([]);
+});
+
+test.each(PAGES)('%s uses Title Case in every heading', (file) => {
+    const problems = headings(parse(file).prose).flatMap(({ text }) =>
+        titleCaseProblems(text).map((word) => `${text}: "${word}"`),
+    );
+    expect(problems).toEqual([]);
+});
+
+test.each(PAGES)('%s names a language for every code block', (file) => {
+    const unnamed = parse(file).fences.filter((fence) => fence.language === '');
+    expect(unnamed.map((fence) => `${file}:${fence.line}`)).toEqual([]);
+});
+
+test.each(PAGES)('%s has working relative links and described images', (file) => {
+    const { prose } = parse(file);
+    const links = [...prose.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1] ?? '');
+    const relative = links.filter((link) => !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(link));
+    expect(relative.flatMap((link) => linkProblem(file, link) ?? [])).toEqual([]);
+    expect(prose).not.toMatch(/!\[\s*\]\(/);
+});
+
+const { scripts: SCRIPTS } = JSON.parse(read('package.json')) as {
+    scripts: Record<string, string>;
+};
+
+test.each(CONTRIBUTOR_PAGES)('%s only mentions scripts that exist', (file) => {
+    const mentioned = [...read(file).matchAll(/\bbun run ([a-z][\w:-]*)/g)].map(
+        (match) => match[1] ?? '',
+    );
+    expect(mentioned.filter((name) => !(name in SCRIPTS))).toEqual([]);
+});
+
+test('the contributor guide lists every script', () => {
+    const listed = new Set(
+        [...read('CONTRIBUTING.md').matchAll(/^\| `bun run ([\w:-]+)`/gm)].map((match) => match[1]),
+    );
+    // `pre*` scripts run by themselves before the script they are named after, and npm runs
+    // `prepublishOnly` by itself before publishing.
+    const expected = Object.keys(SCRIPTS).filter(
+        (name) =>
+            name !== 'prepublishOnly' && !(name.startsWith('pre') && name.slice(3) in SCRIPTS),
+    );
+    expect(expected.filter((name) => !listed.has(name))).toEqual([]);
+});
+
+/**
+ * Errors that only mean a sample leaves out its surroundings: a name declared elsewhere, a file of
+ * the reader's own project, or a callback parameter whose type comes from one of those.
+ */
+const MISSING_CONTEXT = new Set([2304, 2552, 2593, 18004, 7006, 7031]);
+const UNRESOLVED_MODULE = 2307;
+
+function isMissingContext(diagnostic: ts.Diagnostic): boolean {
+    const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+    return (
+        MISSING_CONTEXT.has(diagnostic.code) ||
+        (diagnostic.code === UNRESOLVED_MODULE && message.includes("module './"))
+    );
+}
+
+/** Where a sample pretends to live; forward slashes, as the compiler expects on every system. */
+const sampleName = (label: string): string =>
+    path.join(ROOT, 'docs', `${label}.ts`).replaceAll('\\', '/');
+
+/** Stands in for a generated registry, which is what makes API names such as `'users'` valid. */
+const REGISTRY = `import type { IApiDefinition } from 'pw-booty-strap/api';
+// Registers \`users\` with real endpoints, as a generated registry does.
+import type {} from '../tests/api/fixtures/users-wrapper.ts';
+declare module 'pw-booty-strap/api' {
+    interface IApiRegistry {
+        example: IApiDefinition;
+    }
+}`;
+
+/** Type-checks samples in memory against the package's source, as separate modules. */
+function sampleProblems(samples: ReadonlyMap<string, string>): string[] {
+    const files = new Map([...samples, [sampleName('registry'), REGISTRY]]);
+    const options: ts.CompilerOptions = {
+        target: ts.ScriptTarget.ES2023,
+        module: ts.ModuleKind.NodeNext,
+        moduleResolution: ts.ModuleResolutionKind.NodeNext,
+        moduleDetection: ts.ModuleDetectionKind.Force,
+        types: ['node'],
+        typeRoots: [path.join(ROOT, 'node_modules/@types')],
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        allowImportingTsExtensions: true,
+        // Source, never `dist/`, which a clean checkout does not have.
+        paths: Object.fromEntries(
+            ['', '/pom', '/api', '/auth'].map((entry) => [
+                `pw-booty-strap${entry}`,
+                [path.join(ROOT, `src${entry}`, 'index.ts')],
+            ]),
+        ),
+    };
+    const host = ts.createCompilerHost(options);
+    const fileExists = host.fileExists.bind(host);
+    const readFile = host.readFile.bind(host);
+    host.fileExists = (name) => files.has(name) || fileExists(name);
+    host.readFile = (name) => files.get(name) ?? readFile(name);
+    host.getSourceFile = (name, languageVersion) => {
+        const text = host.readFile(name);
+        return text === undefined
+            ? undefined
+            : ts.createSourceFile(name, text, languageVersion, true);
+    };
+    const program = ts.createProgram([...files.keys()], options, host);
+    return [...files.keys()].flatMap((name) => {
+        const source = program.getSourceFile(name);
+        return [
+            ...program.getSyntacticDiagnostics(source),
+            ...program.getSemanticDiagnostics(source),
+        ]
+            .filter((diagnostic) => !isMissingContext(diagnostic))
+            .map(
+                (diagnostic) =>
+                    `${path.posix.basename(name)} TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`,
+            );
+    });
+}
+
+test('the sample checker reports a wrong export, member and argument', () => {
+    const wrong = `import { Button, Nope } from 'pw-booty-strap/pom';
+        declare const button: Button;
+        await button.nope();
+        await button.click('wrong');`;
+    const codes = sampleProblems(new Map([[sampleName('wrong'), wrong]])).map(
+        (problem) => /TS\d+/.exec(problem)?.[0],
+    );
+    expect(codes).toHaveLength(3);
+}, 60_000);
+
+test('TypeScript samples in the guides compile against the package', () => {
+    // These pages show whole files from examples/, which examples-guide.test.ts compares.
+    const wholeFiles = new Set(['docs/examples.md', 'docs/examples-api.md']);
+    const samples = PAGES.filter((file) => !wholeFiles.has(file)).flatMap((file) =>
+        parse(file)
+            .fences.filter((fence) => fence.language === 'ts')
+            .map((fence): [string, string] => [
+                sampleName(`${path.posix.basename(file, '.md')}.line-${fence.line}`),
+                fence.code,
+            ]),
+    );
+    expect(samples.length).toBeGreaterThan(0);
+    expect(sampleProblems(new Map(samples))).toEqual([]);
+}, 60_000);
+
+test('TSDoc has no escaped slash, because TypeDoc prints it without the backslash', () => {
+    // `/\/orders$/u` would be published as `//orders$/u`, a comment. Only `*\/` is meant to change.
+    const problems = globSync('src/**/*.ts', { cwd: ROOT })
+        .filter((file) => !file.endsWith('.test.ts'))
+        .flatMap((file) =>
+            read(file)
+                .split('\n')
+                .flatMap((line, index) =>
+                    /^\s*\/?\*.*(?<!\*)\\\//u.test(line) ? [`${file}:${index + 1}`] : [],
+                ),
+        );
+    expect(problems).toEqual([]);
+});

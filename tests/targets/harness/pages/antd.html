@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Ant Design: orders</title>
+    </head>
+    <body>
+        <div id="app"></div>
+        <script src="/react/umd/react.production.min.js"></script>
+        <script src="/react-dom/umd/react-dom.production.min.js"></script>
+        <script src="/dayjs/dayjs.min.js"></script>
+        <script src="/antd/dist/antd.min.js"></script>
+        <script>
+            const h = React.createElement;
+            const options = ['New', 'Packed', 'Sent'].map((label) => ({
+                value: label.toLowerCase(),
+                label,
+            }));
+            const dataSource = Array.from({ length: 12 }, (_, index) => ({
+                key: index,
+                order: `A-${index + 1}`,
+                total: (index * 7) % 12,
+            }));
+            const columns = [
+                { title: 'Order', dataIndex: 'order' },
+                { title: 'Total', dataIndex: 'total', sorter: (a, b) => a.total - b.total },
+            ];
+
+            function Orders() {
+                const [open, setOpen] = React.useState(false);
+                return h(
+                    'main',
+                    null,
+                    h('h1', null, 'Orders'),
+                    h('label', { htmlFor: 'status' }, 'Status'),
+                    h(antd.Select, {
+                        id: 'status',
+                        options,
+                        style: { width: 200 },
+                        'data-testid': 'status',
+                    }),
+                    h(antd.Button, { onClick: () => setOpen(true) }, 'New order'),
+                    h(
+                        antd.Modal,
+                        { open, title: 'New order', onCancel: () => setOpen(false), footer: null },
+                        'Choose a customer first.',
+                    ),
+                    h(antd.Tabs, {
+                        items: [
+                            { key: 'open', label: 'Open', children: 'Three open orders' },
+                            { key: 'closed', label: 'Closed', children: 'No closed orders' },
+                        ],
+                    }),
+                    h(antd.Table, { columns, dataSource, pagination: { pageSize: 5 } }),
+                );
+            }
+            ReactDOM.createRoot(document.getElementById('app')).render(h(Orders));
+        </script>
+    </body>
+</html>

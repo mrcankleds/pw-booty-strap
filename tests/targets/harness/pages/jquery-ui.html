@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>jQuery UI: appointment</title>
+        <link rel="stylesheet" href="/jquery-ui/dist/themes/base/jquery-ui.min.css" />
+    </head>
+    <body>
+        <main>
+            <h1>Appointment</h1>
+            <p id="day-field"><label for="day">Day</label> <input id="day" /></p>
+            <p id="town-field"><label for="town">Town</label> <input id="town" /></p>
+            <p id="doctor-field">
+                <label for="doctor">Doctor</label>
+                <select id="doctor">
+                    <option>Dr Ali</option>
+                    <option>Dr Byrne</option>
+                </select>
+            </p>
+            <div id="details">
+                <ul>
+                    <li><a href="#reason">Reason</a></li>
+                    <li><a href="#history">History</a></li>
+                </ul>
+                <div id="reason">A check-up</div>
+                <div id="history">No earlier visits</div>
+            </div>
+            <div id="questions">
+                <h2>Where do I park?</h2>
+                <div>Behind the building</div>
+                <h2>What do I bring?</h2>
+                <div>Your card</div>
+            </div>
+            <button id="cancel">Cancel visit</button>
+            <div id="confirm" title="Cancel this visit?">You can book again later.</div>
+        </main>
+        <script src="/jquery/dist/jquery.min.js"></script>
+        <script src="/jquery-ui/dist/jquery-ui.min.js"></script>
+        <script>
+            $('#day').datepicker({ dateFormat: 'yy-mm-dd', defaultDate: '2030-05-15' });
+            $('#town').autocomplete({ source: ['Dublin', 'Dundee', 'Leeds'] });
+            $('#doctor').selectmenu();
+            $('#details').tabs();
+            $('#questions').accordion();
+            $('#confirm').dialog({ autoOpen: false, modal: true });
+            $('#cancel').on('click', () => $('#confirm').dialog('open'));
+        </script>
+    </body>
+</html>

@@ -1,0 +1,145 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { removeFolder } from '../lib/testing/remove-folder.ts';
+
+/** The command as a URL, because Node cannot import an absolute Windows path. */
+const ENTRY = new URL('command.ts', import.meta.url).href;
+const RUNNER = `import(process.argv[1]).then(async ({ runGenerateUi }) => {
+    process.exitCode = await runGenerateUi(process.argv.slice(3), process.argv[2]);
+});`;
+
+/** Stands in for `defineConfig`, which would need the built package. */
+const configFile = (ui: string): string =>
+    `export default Object.defineProperty({}, Symbol.for('pw-booty-strap.ui-settings'), { value: ${ui} });`;
+
+/**
+ * Stands in for Playwright: answers as the page reader would, from `answers.json`, or fails to load
+ * the page objects when there is none.
+ */
+const PLAYWRIGHT = `import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const { file, results } = JSON.parse(process.env.PW_BOOTY_STRAP_PAGES);
+if (!existsSync(file) || !existsSync('answers.json')) {
+    console.log("SyntaxError: Unexpected token in LoginPage.ts");
+    process.exit(1);
+}
+for (const [name, content] of Object.entries(JSON.parse(readFileSync('answers.json', 'utf8')))) {
+    writeFileSync(join(results, name), JSON.stringify(content));
+}`;
+
+let folder = '';
+beforeAll(async () => {
+    folder = await mkdtemp(join(tmpdir(), 'pw-config-ui-'));
+    await mkdir(join(folder, 'tests/pages'), { recursive: true });
+    await writeFile(join(folder, 'package.json'), '{ "type": "module" }');
+    await writeFile(join(folder, 'tests/pages/index.ts'), '');
+    await writeFile(join(folder, 'on.mjs'), configFile('{}'));
+    await writeFile(join(folder, 'elsewhere.mjs'), configFile("{ pages: 'src/pages.ts' }"));
+    await writeFile(join(folder, 'wrong.mjs'), configFile('{ page: true }'));
+    const cli = join(folder, 'node_modules/@playwright/test');
+    await mkdir(cli, { recursive: true });
+    await writeFile(
+        join(cli, 'package.json'),
+        '{ "type": "module", "exports": { "./cli": "./cli.js" } }',
+    );
+    await writeFile(join(cli, 'cli.js'), PLAYWRIGHT);
+});
+afterAll(async () => {
+    await removeFolder(folder);
+});
+
+/** Runs the command under Node, and checks its exit code. */
+function runCommand(code: number, ...argv: readonly string[]): string {
+    const { status, stdout, stderr } = spawnSync('node', ['-e', RUNNER, ENTRY, folder, ...argv], {
+        encoding: 'utf8',
+        cwd: folder,
+    });
+    expect({ status, output: stdout + stderr }).toMatchObject({ status: code });
+    return stdout + stderr;
+}
+
+/** Sets what a visitor to each page would see. */
+async function answer(answers: Readonly<Record<string, unknown>>): Promise<void> {
+    await writeFile(join(folder, 'answers.json'), JSON.stringify(answers));
+}
+
+/** The readers that are left in the folder of the generated UI tests. */
+async function readersLeft(): Promise<readonly string[]> {
+    const names = await readdir(join(folder, 'tests/generated/ui'));
+    return names.filter((name) => name.endsWith('read-pages.ts'));
+}
+
+test('explains wrong flags, settings and paths, and shows its help', () => {
+    expect(runCommand(2, '--projet', 'x')).toContain('Did you mean --project?');
+    expect(runCommand(0, '--help')).toContain('Generate tests for the page objects');
+    expect(runCommand(1, '--config', 'wrong.mjs')).toContain('Did you mean `pages`?');
+    expect(runCommand(1, '--config', 'elsewhere.mjs')).toContain('src/pages.ts is missing.');
+});
+
+test('shows what Playwright says when it cannot load the page objects, and tidies up', async () => {
+    expect(runCommand(1, '--config', 'on.mjs')).toContain('Unexpected token in LoginPage.ts');
+    expect(await readersLeft()).toEqual([]);
+});
+
+test('says when no page objects are exported', async () => {
+    await answer({ 'pages.json': [] });
+    expect(runCommand(1, '--config', 'on.mjs')).toContain(
+        'tests/pages/index.ts exports no page objects.',
+    );
+});
+
+test('writes tests, says what it could not see, and then only suggests additions', async () => {
+    const pages = {
+        'pages.json': ['HomePage', 'DownPage', 'OptionsPage'],
+        'HomePage.description.json': { parts: ['menu'] },
+        'HomePage.visit.json': { parts: ['menu'], hidden: ['menu'] },
+        'DownPage.description.json': { parts: ['form.save'] },
+        'DownPage.visit.json': { problem: '\u001B[31mpage.goto: net::ERR_REFUSED\u001B[0m\nmore' },
+        'OptionsPage.description.json': { parts: [], problem: 'options is undefined.' },
+        'OptionsPage.visit.json': { problem: 'options is undefined.' },
+    };
+    await answer(pages);
+
+    const first = runCommand(0, '--config', 'on.mjs');
+
+    expect(first).toContain(
+        'DownPage could not be opened, so its tests may need settings: page.goto: net::ERR_REFUSED\n',
+    );
+    expect(first).toContain('OptionsPage has no tests, because it could not be created');
+    expect(first).not.toContain('add it to');
+    const data = await readFile(join(folder, 'tests/pages/page-data.ts'), 'utf8');
+    expect(data).toContain("hiddenAtFirst: ['menu'],");
+    const down = await readFile(join(folder, 'tests/generated/ui/DownPage.spec.ts'), 'utf8');
+    expect(down).toContain("'form.save',");
+    expect(existsSync(join(folder, 'tests/generated/ui/OptionsPage.spec.ts'))).toBe(false);
+    expect(await readersLeft()).toEqual([]);
+
+    const second = runCommand(0, '--config', 'on.mjs');
+
+    expect(second).toContain('Everything is up to date.');
+    expect(second).toContain('add it to tests/pages/page-data.ts:');
+    expect(second).toContain("        hiddenAtFirst: ['menu'],");
+    expect(await readFile(join(folder, 'tests/pages/page-data.ts'), 'utf8')).toBe(data);
+
+    // A page object that is gone takes its tests with it.
+    await answer({ ...pages, 'pages.json': ['HomePage'] });
+    expect(runCommand(0, '--config', 'on.mjs')).toContain(
+        `Deleted 1 file:\n  ${join('tests/generated/ui/DownPage.spec.ts')}`,
+    );
+});
+
+test('refuses to write the page data through a symbolic link', async () => {
+    const data = join(folder, 'tests/pages/page-data.ts');
+    await rm(data, { force: true });
+    // A link to nothing, which would otherwise count as a missing file.
+    await symlink(join(folder, 'missing'), data, 'junction');
+    await answer({ 'pages.json': ['HomePage'], 'HomePage.description.json': { parts: [] } });
+
+    expect(runCommand(1, '--config', 'on.mjs')).toContain(
+        'Refusing to write through the symbolic link',
+    );
+});

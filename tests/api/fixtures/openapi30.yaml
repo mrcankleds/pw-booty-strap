@@ -1,0 +1,94 @@
+openapi: 3.0.3
+info: { title: Users, version: 1.0.0 }
+servers: [{ url: http://127.0.0.1 }]
+components:
+    securitySchemes:
+        ApiKeyAuth: { type: apiKey, in: header, name: X-API-Key }
+        BearerAuth: { type: http, scheme: bearer }
+    schemas:
+        User:
+            type: object
+            required: [id, name]
+            properties:
+                id: { type: integer }
+                name: { type: string }
+                email: { type: string, format: email, nullable: true }
+        NewUser:
+            type: object
+            required: [name]
+            properties:
+                name: { type: string }
+                email: { type: string }
+paths:
+    /users:
+        get:
+            operationId: list_users
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            {
+                                application/json:
+                                    {
+                                        schema:
+                                            {
+                                                type: array,
+                                                items: { $ref: '#/components/schemas/User' },
+                                            },
+                                    },
+                            },
+                    }
+        post:
+            operationId: CreateUser
+            security: [{ ApiKeyAuth: [] }]
+            requestBody:
+                content: { application/json: { schema: { $ref: '#/components/schemas/NewUser' } } }
+            responses:
+                '201':
+                    {
+                        description: created,
+                        content:
+                            { application/json: { schema: { $ref: '#/components/schemas/User' } } },
+                    }
+    /users/{id}:
+        parameters:
+            - { in: path, name: id, required: true, schema: { type: integer } }
+        get:
+            operationId: get-user by id
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            { application/json: { schema: { $ref: '#/components/schemas/User' } } },
+                    }
+        put:
+            operationId: replaceUser
+            security: [{ BearerAuth: [] }]
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/NewUser' } } }
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            { application/json: { schema: { $ref: '#/components/schemas/User' } } },
+                    }
+        patch:
+            operationId: patch_user
+            requestBody:
+                required: true
+                content: { application/json: { schema: { $ref: '#/components/schemas/NewUser' } } }
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            { application/json: { schema: { $ref: '#/components/schemas/User' } } },
+                    }
+        delete:
+            security: [{ BearerAuth: [] }]
+            responses:
+                '204': { description: gone }

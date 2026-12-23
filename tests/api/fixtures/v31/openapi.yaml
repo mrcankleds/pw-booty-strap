@@ -1,0 +1,119 @@
+openapi: 3.1.0
+info: { title: Users, version: 1.0.0 }
+servers: [{ url: http://127.0.0.1 }]
+paths:
+    /users:
+        get:
+            operationId: list_users
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            {
+                                application/json:
+                                    {
+                                        schema:
+                                            {
+                                                type: array,
+                                                items:
+                                                    {
+                                                        $ref: './components.yaml#/components/schemas/User',
+                                                    },
+                                            },
+                                    },
+                            },
+                    }
+        post:
+            operationId: CreateUser
+            security: [{ ApiKeyAuth: [] }]
+            requestBody:
+                content:
+                    {
+                        application/json:
+                            { schema: { $ref: './components.yaml#/components/schemas/NewUser' } },
+                    }
+            responses:
+                '201':
+                    {
+                        description: created,
+                        content:
+                            {
+                                application/json:
+                                    {
+                                        schema:
+                                            { $ref: './components.yaml#/components/schemas/User' },
+                                    },
+                            },
+                    }
+    /users/{id}:
+        parameters:
+            - { in: path, name: id, required: true, schema: { type: integer } }
+        get:
+            operationId: get-user by id
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            {
+                                application/json:
+                                    {
+                                        schema:
+                                            { $ref: './components.yaml#/components/schemas/User' },
+                                    },
+                            },
+                    }
+        put:
+            operationId: replaceUser
+            security: [{ BearerAuth: [] }]
+            requestBody:
+                required: true
+                content:
+                    {
+                        application/json:
+                            { schema: { $ref: './components.yaml#/components/schemas/NewUser' } },
+                    }
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            {
+                                application/json:
+                                    {
+                                        schema:
+                                            { $ref: './components.yaml#/components/schemas/User' },
+                                    },
+                            },
+                    }
+        patch:
+            operationId: patch_user
+            requestBody:
+                required: true
+                content:
+                    {
+                        application/json:
+                            { schema: { $ref: './components.yaml#/components/schemas/NewUser' } },
+                    }
+            responses:
+                '200':
+                    {
+                        description: ok,
+                        content:
+                            {
+                                application/json:
+                                    {
+                                        schema:
+                                            { $ref: './components.yaml#/components/schemas/User' },
+                                    },
+                            },
+                    }
+        delete:
+            security: [{ BearerAuth: [] }]
+            responses:
+                '204': { description: gone }
+components:
+    securitySchemes:
+        ApiKeyAuth: { $ref: './components.yaml#/components/securitySchemes/ApiKeyAuth' }
+        BearerAuth: { $ref: './components.yaml#/components/securitySchemes/BearerAuth' }

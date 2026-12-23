@@ -1,0 +1,566 @@
+# Authentication
+
+Acquire, cache, refresh and share tokens, so a test can say who it runs as.
+[Back to the index](README.md).
+
+`pw-booty-strap/auth` works for API tests and page tests alike. Token requests use plain
+`fetch`, not Playwright, so client secrets and passwords stay out of traces.
+
+**On this page:** [Quick Start](#quick-start) · [Who a Test Runs As](#who-a-test-runs-as) · [Providers](#providers) · [Environment Files](#environment-files) ·
+[Expiry and Refresh](#expiry-and-refresh) · [Sharing Across Workers](#sharing-across-workers) ·
+[API Integration](#api-integration) · [Security Notes](#security-notes) ·
+[Limitations](#limitations)
+
+## Quick Start
+
+`--auth` adds `tests/auth/identities.ts` and an example spec. The `playwright/.auth/` ignore rule
+is already in every generated `.gitignore`. In an existing project, run
+`npx pw-booty-strap add auth` instead; it tells you what to install and which lines to
+change. See [Existing Projects](existing-projects.md).
+
+```sh
+npx pw-booty-strap my-tests --auth
+cd my-tests
+npm install
+npx playwright install chromium
+npm test
+```
+
+`tests/auth/identities.ts` declares the identities with `defineIdentities`. Each identity says how
+to get its token. Secrets are read with `env()`, which reads the variable only when the token is
+first needed, so a missing variable fails only the tests that use that identity:
+
+<!-- prettier-ignore -->
+```ts
+// tests/auth/identities.ts
+import { defineIdentities, env, oauth2, staticToken } from 'pw-booty-strap/auth';
+
+// Who your tests can run as. Each identity says how to get a token; tokens are cached under
+// playwright/.auth/ (git-ignored) and shared between workers. Treat that folder as secret.
+export const IDENTITIES = defineIdentities(
+  {
+    // A fixed token, so the example spec runs offline. Replace it with a real one.
+    demo: { token: staticToken('demo-token') },
+
+    // A machine-to-machine OAuth2 client. Secrets are read from the environment only when the
+    // identity is first used, so a missing variable fails only the tests that need it.
+    service: {
+      token: oauth2.clientCredentials({
+        tokenUrl: 'TODO: https://auth.example.com/oauth/token',
+        clientId: 'TODO: your-client-id',
+        clientSecret: env('EXAMPLE_CLIENT_SECRET'),
+      }),
+    },
+  },
+  // Who API calls run as unless a test chooses. `defaultUiIdentity` does the same for the browser.
+  { defaultApiIdentity: 'demo' },
+);
+```
+
+The example spec runs against a local server that accepts `Bearer demo-token`, so it passes offline.
+A test picks an identity with `test.use({ identity: { api: 'service' } })` and reads its credentials through
+the `auth` fixture. `auth.as(name)` reads another identity in the same test. Both files below are
+checked against the starter files by `bun test`:
+
+<!-- prettier-ignore -->
+```ts
+// tests/auth/example-auth.spec.ts
+import { createServer, type Server } from 'node:http';
+import { test as base, expect } from '@playwright/test';
+import { withIdentities } from 'pw-booty-strap/auth';
+import { IDENTITIES } from './identities.js';
+
+// `test` is Playwright's test plus an `auth` fixture for the API identity. Pick another with
+// `test.use({ identity: { api: 'service' } })`. With --api, the generated tests/api/index.ts does
+// the same.
+const test = withIdentities(base, IDENTITIES);
+
+// A local server stands in for your API, so this test passes offline without real credentials.
+let server: Server;
+let baseUrl = '';
+
+test.beforeAll(async () => {
+  server = createServer((request, response) => {
+    const allowed = request.headers.authorization === 'Bearer demo-token';
+    response.writeHead(allowed ? 200 : 401, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ ok: allowed }));
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  if (address === null || typeof address === 'string') {
+    throw new Error('No TCP port.');
+  }
+  baseUrl = `http://127.0.0.1:${String(address.port)}`;
+});
+
+test.afterAll(async () => {
+  await new Promise<void>((resolve) => {
+    server.close(() => {
+      resolve();
+    });
+  });
+});
+
+test('requests carry the identity token', async ({ request, auth }) => {
+  const response = await request.get(`${baseUrl}/me`, {
+    headers: { authorization: await auth.header() },
+  });
+
+  expect(response.ok()).toBe(true);
+});
+
+test('another identity is read with auth.as', async ({ auth }) => {
+  expect(await auth.as('demo').header()).toBe('Bearer demo-token');
+});
+```
+
+`auth` has `token()`, `header()` and `invalidate()`, each taking an optional credential name. An
+identity with several credentials declares them under `credentials`, and the token it gives by
+default is `credentials.default`.
+
+`defineIdentities` options: `directory` (default `playwright/.auth/pw-booty-strap`),
+`refreshBefore` (default `60000` ms), `renewTimeout` (default `30000` ms for one acquire or refresh
+call), `defaultApiIdentity`, `defaultUiIdentity` and `fetch`. Identity names may use letters, digits, `_` and `-`. Every
+duration you write is in milliseconds.
+
+The default folder sits inside Playwright's `playwright/.auth`, so your own files there are left
+alone. If you set `directory`, use a new or empty folder. A folder with other files in it, the
+working directory and its parents are refused.
+
+## Who a Test Runs As
+
+A test can have two users: one who calls the API, and one who is signed in to the browser. An
+administrator can then create a record that a user with fewer permissions looks at.
+
+| Side           | Who it is                                                                    | Default              |
+| -------------- | ---------------------------------------------------------------------------- | -------------------- |
+| `identity.api` | Who the `api` and `auth` fixtures and a page's `api` act as                  | `defaultApiIdentity` |
+| `identity.ui`  | Who is signed in to the browser, through the identity's saved `storageState` | `defaultUiIdentity`  |
+
+To test who may do what, set `permissions` in `test-data.ts`: `generate-api` writes the tests. See
+[Generated Tests](generated-tests.md).
+
+Set the usual users once, where you declare them:
+
+```ts
+// tests/auth/identities.ts
+import { defineIdentities, env, staticToken, uiLogin } from 'pw-booty-strap/auth';
+
+export const IDENTITIES = defineIdentities(
+    {
+        admin: { token: staticToken(env('ADMIN_TOKEN')) },
+        shopper: {
+            storageState: uiLogin(
+                { email: env('SHOPPER_EMAIL'), password: env('SHOPPER_PASSWORD') },
+                async ({ page, email, password }) => {
+                    await page.goto('/login');
+                    await page.getByLabel('Email').fill(email);
+                    await page.getByLabel('Password').fill(password);
+                    await page.getByRole('button', { name: 'Sign in' }).click();
+                    await page.waitForURL('**/account');
+                },
+            ),
+        },
+        guest: {}, // nobody: no token and no login
+    },
+    { defaultApiIdentity: 'admin', defaultUiIdentity: 'shopper' },
+);
+```
+
+Most tests then need no setup:
+
+```ts
+test('a new product is shown', async ({ web }) => {
+    const shop = web.create(CataloguePage);
+    await shop.api.post({ name: 'Jam jar', price: 4 }); // as the administrator
+    await shop.goto(); // as the shopper
+});
+```
+
+For a file about someone else, say so once at the top. The side that you leave out keeps its
+default:
+
+```ts
+test.use({ identity: { ui: 'guest' } }); // signed out; the API is still the administrator
+```
+
+- **A side with no default is nobody.** It never uses the other side's identity. For one user on
+  both sides, name them twice: `{ api: 'admin', ui: 'admin' }`.
+- **`test.use` replaces the whole choice.** Inside a `test.describe`, set both sides again if the
+  file changed both.
+- **Cookies stay apart.** When the two sides differ, API calls have cookies of their own. When they
+  are the same, a page's `api` shares the browser's cookies.
+- **API calls prefer a token.** When the two sides differ, an API identity with a token for every
+  API sends only its tokens. Otherwise, the cookies of its saved login, if it has one, are sent too.
+- **API-only files can skip the browser login.** Playwright prepares the browser's login for every
+  test, so a `defaultUiIdentity` signs in, once, even if no page is opened. Use
+  `identity: { ui: 'guest' }` there to avoid it. A browser starts only when a login has to be made,
+  so API tests whose identities have no `uiLogin` need no browser.
+
+## Providers
+
+| Provider                                            | Use it for                                                                                                                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `staticToken(secret)`                               | A personal access token, API key or pre-issued JWT. Expiry is read from a JWT `exp` claim when there is one. Not persisted.                                     |
+| `basicCredentials({ username, password })`          | HTTP basic authentication. Not persisted.                                                                                                                       |
+| `oauth2.clientCredentials(options)`                 | Machine-to-machine access. Persisted.                                                                                                                           |
+| `oauth2.password(options)`                          | The resource owner password grant (`username`, `password`), for test tenants that still allow it. Persisted.                                                    |
+| `oauth2.refreshToken(options)`                      | Starting from a long-lived `refreshToken`. Persisted.                                                                                                           |
+| `oauth2.jwtBearer(options)`                         | The RFC 7523 JWT bearer grant, with an `assertion` string or a `jwt()` provider. Persisted.                                                                     |
+| `jwt(options)`                                      | Signing a JWT locally with `node:crypto`. `algorithm` is `HS256`, `RS256`, `ES256`, `PS256` or `EdDSA`. Takes `key`, `claims` and `maxAge` (ms). Not persisted. |
+| `loginRequest(options)`                             | A custom login endpoint. `extract` reads a `json` path, a `header`, a `cookie`, or a function of the response. Persisted.                                       |
+| `customToken(acquire, options?)`                    | An escape hatch. Pass an `acquire` function and, optionally, `refresh`. Not persisted unless `persist: true`, which needs a non-empty `fingerprint`.            |
+| `uiLogin(inputs, login, options?)` (`storageState`) | Logs in through the browser once and saves the browser state for reuse (see below). Set it as an identity's `storageState`, not its `token`.                    |
+
+The OAuth 2 providers take an endpoint, either `tokenUrl` or `issuer`. With `issuer`, the
+`token_endpoint` comes from OIDC discovery (`/.well-known/openid-configuration`), read once.
+Client authentication is `clientAuth: 'basic'` (the default), `'body'` or `'private_key_jwt'`, and
+the last one needs a `privateKey` and `privateKeyAlgorithm`. Other fields are `clientSecret`,
+`scope`, `audience` and `extraParams`.
+
+`customToken` also covers a token that sits in a saved storage state file, such as one that another
+tool wrote:
+
+```ts
+// tests/auth/identities.ts
+import { readFile } from 'node:fs/promises';
+import { customToken, defineIdentities } from 'pw-booty-strap/auth';
+
+export const IDENTITIES = defineIdentities({
+    partner: {
+        token: customToken(async () => {
+            const state: { cookies: { name: string; value: string }[] } = JSON.parse(
+                await readFile('partner-state.json', 'utf8'),
+            );
+            const cookie = state.cookies.find(({ name }) => name === 'access_token');
+            if (cookie === undefined) {
+                throw new Error('partner-state.json has no access_token cookie.');
+            }
+            return { accessToken: cookie.value, tokenType: 'Bearer' };
+        }),
+    },
+});
+```
+
+`env()` reads a value only when it is first needed. Besides secrets, it works for `tokenUrl`,
+`issuer`, `clientId` and the `url` of `loginRequest`, so one identities file serves several
+environments. Each worker reads a provider's secrets once to name its cache file, and again when the
+provider requests a token. It reads the inputs of a `uiLogin` once.
+
+`maxAge` is in milliseconds for `loginRequest`, for `jwt` and for `signJwt`, which signs a single
+JWT without an identity. In `loginRequest` it is the lifetime of a token that states none, and it
+is one hour unless you set it; in `jwt` and `signJwt` it is required and sets the `exp` claim.
+
+### Logging in Through the UI
+
+For a page test, log in through the browser once and reuse the saved state:
+
+```ts
+// tests/auth/identities.ts
+import { defineIdentities, env, uiLogin } from 'pw-booty-strap/auth';
+
+export const IDENTITIES = defineIdentities({
+    admin: {
+        storageState: uiLogin(
+            { email: env('E2E_USER'), password: env('E2E_PASSWORD') },
+            async ({ page, email, password }) => {
+                await page.goto('/login');
+                await page.getByLabel('Email').fill(email);
+                await page.getByLabel('Password').fill(password);
+                await page.getByRole('button', { name: 'Sign in' }).click();
+                await page.waitForURL('**/dashboard');
+            },
+        ),
+    },
+});
+```
+
+The first argument holds the inputs: what the login needs. Each one is a text or a function that
+reads it, such as `env()`, and arrives in the login as a value. The function also receives `page`,
+`baseURL` and `identity`, so an input cannot have one of those names. The relative address `/login`
+needs `use.baseURL` in `playwright.config.ts`. A login that needs no inputs is just `uiLogin(login)`.
+
+**Give the user and password as inputs.** A saved login belongs to the source text of the login
+function, its inputs, its `maxAge`, the `baseURL` and the project's `httpCredentials`,
+`extraHTTPHeaders`, `clientCertificates` and `locale`. So another user never reuses it. A value that
+the function reads by itself, such as an environment variable or a constant, is not part of that, and
+a run for a new user could continue as the previous one. Only a salted hash of the inputs is stored.
+
+- **Settings.** The login runs in a fresh, signed-out browser context with the project's settings,
+  such as `baseURL`, `locale`, `proxy`, `httpCredentials`, `ignoreHTTPSErrors` and `viewport`, but
+  never its `storageState`. Projects for several browsers and devices share one login; if one of
+  those settings chooses the user or site, make it an input too.
+- **Browser.** It starts only when a login has to be made.
+- **Time limit.** A login may take as long as one test, and that time is not taken from the test.
+  It gives up a little earlier, so end it by waiting for something that appears once signed in.
+- **Errors.** A failed login names the identity and keeps the step that failed: the call of Playwright,
+  the locator it waited for and the line of your function. The login's inputs and URL query strings are
+  removed. The message of an error that is not from Playwright, such as one that you throw, is left
+  out, because it could hold anything. A secret that the function gets elsewhere and puts in a
+  locator is not recognised, so make it an input.
+- **Failed attempts.** A login that fails three times in one run is not tried again, so that the site
+  does not lock the account. A corrected input, such as a new password, starts again at once.
+  Otherwise the failures count for five minutes.
+- **Nothing is recorded.** No report step, trace, screenshot, video or HAR file holds what the login
+  does, so typed passwords do not reach them. This is also true when the API side starts the login,
+  such as `apiAs`. The saved state still holds the session, so keep it private.
+
+Then add the identities to the `test` that your specs import. This works with the `test` from
+`pw-booty-strap/pom` or from `@playwright/test`:
+
+```ts
+// tests/example.spec.ts
+import { expect, test as base } from 'pw-booty-strap/pom';
+import { withIdentities } from 'pw-booty-strap/auth';
+import { IDENTITIES } from './auth/identities.js';
+
+const test = withIdentities(base, IDENTITIES);
+test.use({ identity: { ui: 'admin' } });
+
+test('opens the dashboard already logged in', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+});
+```
+
+The saved login is reused for one hour, or until its session cookie expires. By default every
+`HttpOnly` cookie counts as one, and other cookies do not. Name the cookie that keeps the user signed
+in with the `sessionCookie` option, and only that one counts. Set `maxAge` (in milliseconds) to
+change the hour. Both options go after the login function, as in
+`uiLogin(inputs, login, { sessionCookie: 'session', maxAge: 600_000 })`. To log in again sooner,
+delete `playwright/.auth/pw-booty-strap/`, which also clears saved tokens.
+
+A test whose `identity.ui` has a `storageState` gets that state as its `storageState`. Otherwise it
+keeps the project's `storageState`.
+
+## Environment Files
+
+Playwright does not read `.env` files by itself. Node can, so load the file at the top of
+`playwright.config.ts`, which every worker also loads:
+
+```ts
+// playwright.config.ts
+import { existsSync } from 'node:fs';
+import { defineConfig } from '@playwright/test';
+
+if (existsSync('.env')) {
+    process.loadEnvFile('.env');
+}
+
+export default defineConfig({
+    testDir: 'tests',
+    use: { baseURL: process.env['BASE_URL'] ?? 'http://localhost:3000' },
+});
+```
+
+If the config has an `api` setting, keep importing `defineConfig` from `pw-booty-strap`; the rest is the
+same, and `generate-api` then reads the file too.
+
+The path is relative to the folder you run the tests from. A variable that is already set, for
+example by CI, wins over the file. Generated `.gitignore` files cover `.env`; in an existing
+project, add it yourself.
+
+## Expiry and Refresh
+
+A token's expiry comes from the first of these that exists:
+
+1. `expires_in` in the token response;
+2. the JWT `exp` claim, which is decoded but not verified;
+3. the provider's `maxAge` option, in milliseconds;
+4. otherwise a `loginRequest` token lasts one hour, and other tokens do not expire.
+
+A token is stale once `expiresAt - refreshBefore` has passed. The margin is capped at half the
+token's lifetime at issue, so a `refreshBefore` longer than the lifetime does not renew a fresh
+token on every call. Refreshing uses the `refresh_token` grant when the token has a refresh token
+and the provider supports it. When that fails, the provider requests a new token.
+
+An error about a token names the identity:
+`The token of the identity "admin" is not available: ...`. For a named credential it starts
+`The credential "delivery" of the identity "admin"`.
+
+A `TokenEndpointError` holds only the HTTP status and the OAuth `error` code, and the code only if
+it is a recognised one such as `invalid_client`. It drops `error_description`, because a server
+can repeat your secrets there; look in the identity provider's logs for the detail. A token or
+login request that gets no response reports only the host and, when known, the network error code.
+If you supply your own `fetch`, errors that it throws itself are passed through, so keep secrets
+out of those.
+
+`await auth.invalidate()` forgets the token. Later calls never reuse, or wait to share, a request
+that was already running. That request is not cancelled: its callers still receive its token, but
+it is not cached. Other workers are not told: one that holds the old token, or is getting one at that
+moment, keeps it until it is refused or stale.
+
+A `401` from the API's own origin, on a request that sent credentials, makes the client renew the
+credentials once and retry the request once. The retry passes the refused token back to the
+identity, which renews it only if it is still the cached one (compare-and-refresh). So when
+several requests, workers or processes are refused the same token at once, it is renewed once, and
+the others reuse the new token. The retry is skipped if the renewed credentials are the same as
+before. To turn it off, pass `retryOnUnauthorized: false` to `createApiTest`, which covers `api`,
+`apiAs` and the typed `api` of pages. The generated registry does not set it, so make that change
+in a file you own that calls `createApiTest`. A `.raw` call never renews credentials, so a test
+can assert the `401` itself; see [API Testing](api-testing.md).
+
+## Sharing Across Workers
+
+Tokens and login states are cached in `playwright/.auth/pw-booty-strap/`, which every worker
+and every run shares:
+
+```text
+playwright/.auth/pw-booty-strap/
+├── .gitignore                                  # `*`, created once
+├── .salt                                       # random key for the file names
+├── tokens/<identity>.<credential>.<hash>.json  # one file per identity and credential
+└── state/<identity>.<hash>.json                # UI login state
+```
+
+- The folders are created with mode `0o700` and each file with `0o600`. Writes go to a temporary
+  file that is then renamed, so a reader never sees a partial file.
+- The `.gitignore` inside the folder ignores everything in it, so the folder stays out of Git even
+  without the root `.gitignore` entry (the scaffold adds that too). Other files in
+  `playwright/.auth/` are not covered by it. A folder with another `.gitignore` is refused.
+- A token file name includes a 16-character HMAC-SHA256 of the provider's kind and settings,
+  secrets included (also those read from the environment), keyed by the salt in `.salt` (mode
+  `0o600`, created once). Rotating a secret therefore starts a new cache file, and the old one is
+  ignored. Corrupt files and files of an unknown version are replaced.
+- To clear the cache, delete `playwright/.auth/pw-booty-strap/`. There is no CLI command for
+  it.
+
+### Locks and Killed Runs
+
+A refresh or a login takes a lock file beside the cache file, so that it happens once. Others wait,
+and after a second warn with the lock's path and holder. The holder keeps the lock's timestamp
+current and removes only its own lock.
+
+If a run is killed, its lock is recovered without help:
+
+- On the same machine, a lock whose process has ended is taken over at once.
+- From another machine or container, or on a file system without hard links such as FAT and exFAT
+  (where the lock may be left empty), the lock is taken over after it has not been touched for
+  30 seconds (tokens) or 2 minutes (UI logins). So recovery takes 2 minutes at most.
+
+## API Integration
+
+The generated `tests/api/index.ts` passes the identities to the registry when
+`tests/auth/identities.ts` existed at generation time:
+
+```ts
+// tests/api/index.ts (generated)
+export const { test, expect } = createApiTest(REGISTRY, { identities: IDENTITIES });
+```
+
+To keep the identities in another file, set `apiOptions.identities` in `playwright.config.ts` (like `output`,
+it must be relative and must not contain `..`). The
+registry links identities only if the file exists when `generate-api` runs, so run it again after
+you add the file.
+
+An identity can also download the schema itself, when that needs a sign-in: see
+[Schemas Behind a Sign-In](api-testing.md#schemas-behind-a-sign-in).
+
+Each API's `auth.ts` is written once, and its bearer, OAuth 2 and OpenID Connect schemes default
+to the identity's token for that API. The environment variable is for calls that run as nobody:
+
+```ts
+// tests/api/example/auth.ts (generated once; yours to edit)
+export const AUTH: TApiAuth<'BearerAuth'> = {
+    BearerAuth: async ({ identity }) =>
+        (await tokenFor(identity, 'example')) ?? process.env['EXAMPLE_BEARER_AUTH'] ?? '',
+};
+```
+
+`tokenFor` returns the credential named after the API, or else the identity's main `token`. It
+returns an empty string when the identity has neither, and `undefined` only when the call runs as
+nobody. So a named identity never gets the token from the environment. Without a token for the API,
+it uses its saved browser login (the cookies); with neither, the call fails.
+
+### One User, Several APIs
+
+Give a user one token per API by naming each credential after the API:
+
+```ts
+// tests/auth/identities.ts
+import { defineIdentities, env, staticToken } from 'pw-booty-strap/auth';
+
+export const IDENTITIES = defineIdentities(
+    {
+        admin: {
+            credentials: {
+                shop: staticToken(env('SHOP_TOKEN')),
+                delivery: staticToken(env('DELIVERY_TOKEN')),
+            },
+        },
+    },
+    { defaultApiIdentity: 'admin' },
+);
+```
+
+`api.shop` then sends the first and `api.delivery` the second, with nothing to set in a test. To
+read one yourself, name it: `auth.token('delivery')`.
+
+**A main `token` goes to every API** that the identity has no named credential for. That suits APIs
+that share a sign-in. For APIs with different owners, use `credentials` for each one and no `token`,
+so that no service receives a token meant for another.
+
+### In Your Tests
+
+One test object serves page objects, APIs and identities. The generated `test` has `web` and `http`
+from `pw-booty-strap/pom` as well as `api`, `apiAs` and `auth`. `http` is the untyped client
+for `apiUrl`; the `api` fixture holds the typed clients generated from your schemas:
+
+```ts
+test('one test object', async ({ web, http, api, auth }) => {
+    await web.open(HomePage);
+    await http.get('/status');
+    await api.example.getStatus();
+    await auth.header();
+});
+```
+
+A typed page's `api` calls as the same identity as the `api` fixture: see
+[Who a Test Runs As](#who-a-test-runs-as).
+
+API key and HTTP basic schemes read only the environment variable by default. A test selects an identity
+with `test.use({ identity: { api: 'service' } })`, and `apiAs(name)` calls another identity's API client
+in the same test: `apiAs('demo').example.getStatus()`. Each other identity's clients use their
+own request context, so the cookies of one user, including the browser's, are never sent as
+another.
+
+`apiAs(name)` sends the identity's token for that API. An identity without a token for it uses its
+saved browser login (the cookies), like `identity.api` does. It signs in on the first request, once,
+and only then. The request contexts of other identities copy `baseURL`, `extraHTTPHeaders`, `httpCredentials`, `ignoreHTTPSErrors`, `proxy` and
+`userAgent` from the test options.
+
+## Security Notes
+
+- Traces record every API request and its headers, so a trace of an authenticated call contains
+  the token. Playwright cannot redact traces, so `--auth` and `--api` starters set
+  `trace: 'off'`. If you opt in with the commented line in `playwright.config.ts`, a CI retry
+  writes the token to `test-results/`.
+- An HTML report holds the token whenever a request got no response, whatever the trace setting.
+  `--auth` and `--api` starters therefore default to the `list` reporter.
+- `list` does not redact. A failing call made directly with Playwright's `request`, or with `http`,
+  prints its headers and saves them in `test-results/`. Treat CI logs of such tests, traces,
+  reports and `playwright/.auth/` as secrets.
+  [Traces and Reports](ci-and-debugging.md#traces-and-reports) shows which settings record a token.
+- The `directory` cannot be a symbolic link, and inside the working directory neither can a folder
+  above it. To share a directory outside the project, configure its path instead of linking to it.
+- Token, OIDC discovery and `loginRequest` calls never follow redirects: a redirect is an error, so
+  configure the final URL. A token endpoint found through `issuer` must
+  be `https`, or loopback `http`.
+- Token requests run outside Playwright, so client secrets, passwords and token responses are not
+  in traces. Their errors carry only the status and a recognised OAuth error code. Nothing that a
+  [`uiLogin`](#logging-in-through-the-ui) does is recorded either.
+- Do not commit `playwright/.auth/`. Its `.gitignore` covers it, but a `git add -f` would still
+  add it. The cache file names hold a salted hash of the secrets; the salt is in the same folder,
+  so keep the folder private. Never put it in a CI cache.
+- `jwt()` checks that the key suits the algorithm: a shared secret for `HS256`, an RSA private key
+  for `RS256` and `PS256`, a P-256 key for `ES256` and an Ed25519 or Ed448 key for `EdDSA`.
+  Unsigned (`alg: none`) tokens cannot be made.
+
+## Limitations
+
+- `undefined` does not unset a default identity, because it means "not set". Declare an identity
+  with no token or login, such as `guest: {}`, and choose that.
+- Not supported: interactive Authorization Code with PKCE, the device code grant, token
+  revocation, and mutual TLS. For mTLS, use Playwright's `clientCertificates` option.

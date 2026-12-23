@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Angular Material: trip</title>
+        <script src="/rxjs/dist/bundles/rxjs.umd.min.js"></script>
+        <script>
+            // Angular imports its parts by name, so this says where each one is.
+            const parts = {
+                compiler: [''],
+                core: ['', 'primitives/di', 'primitives/signals'],
+                common: ['', 'http'],
+                forms: ['', 'signals'],
+                'platform-browser': [''],
+                cdk: [
+                    ...[
+                        'a11y',
+                        'accordion',
+                        'bidi',
+                        'coercion',
+                        'collections',
+                        'dialog',
+                        'keycodes',
+                    ],
+                    ...[
+                        'layout',
+                        'observers',
+                        'observers/private',
+                        'overlay',
+                        'platform',
+                        'portal',
+                    ],
+                    ...['private', 'scrolling', 'table', 'text-field'],
+                ],
+                material: [
+                    ...['autocomplete', 'button', 'checkbox', 'core', 'datepicker', 'dialog'],
+                    ...[
+                        'expansion',
+                        'input',
+                        'menu',
+                        'select',
+                        'slide-toggle',
+                        'sort',
+                        'table',
+                        'tabs',
+                    ],
+                ],
+            };
+            const imports = {};
+            for (const [name, entries] of Object.entries(parts)) {
+                for (const entry of entries) {
+                    const file = entry === '' ? name : entry.replace('/', '-');
+                    const id = entry === '' ? `@angular/${name}` : `@angular/${name}/${entry}`;
+                    imports[id] = `/angular-${name}/fesm2022/${file}.mjs`;
+                }
+            }
+            // RxJS publishes one ready-built script, but not as a module.
+            const asModule = (from, value) =>
+                `data:text/javascript,export const {${Object.keys(value).join(',')}} = ${from};`;
+            imports['rxjs'] = asModule('rxjs', rxjs);
+            imports['rxjs/operators'] = asModule('rxjs.operators', rxjs.operators);
+
+            const map = document.createElement('script');
+            map.type = 'importmap';
+            map.textContent = JSON.stringify({ imports });
+            document.head.append(map);
+        </script>
+        <script type="module">
+            import '@angular/compiler';
+            import { Component, inject, signal, viewChild } from '@angular/core';
+            import { bootstrapApplication } from '@angular/platform-browser';
+            import { MatAutocompleteModule } from '@angular/material/autocomplete';
+            import { MatButtonModule } from '@angular/material/button';
+            import { MatCheckboxModule } from '@angular/material/checkbox';
+            import { provideNativeDateAdapter } from '@angular/material/core';
+            import { MatDatepickerModule } from '@angular/material/datepicker';
+            import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+            import { MatExpansionModule } from '@angular/material/expansion';
+            import { MatInputModule } from '@angular/material/input';
+            import { MatMenuModule } from '@angular/material/menu';
+            import { MatSelectModule } from '@angular/material/select';
+            import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+            import { MatSortModule } from '@angular/material/sort';
+            import { MatTableModule } from '@angular/material/table';
+            import { MatTabsModule } from '@angular/material/tabs';
+
+            const TOWNS = ['Cork', 'Dublin', 'Dundee'];
+            const STOPS = [
+                { town: 'Dublin', nights: 2 },
+                { town: 'Cork', nights: 3 },
+            ];
+
+            class Trip {
+                dialog = inject(MatDialog);
+                chosen = signal('');
+                towns = signal(TOWNS);
+                stops = signal(STOPS);
+                start = new Date(2030, 4, 15);
+                columns = ['town', 'nights'];
+
+                filter(text) {
+                    this.towns.set(
+                        TOWNS.filter((town) => town.toLowerCase().includes(text.toLowerCase())),
+                    );
+                }
+
+                sort({ active, direction }) {
+                    const sign = { asc: 1, desc: -1, '': 0 }[direction];
+                    this.stops.set(
+                        [...STOPS].sort((a, b) => (a[active] > b[active] ? sign : -sign)),
+                    );
+                }
+            }
+
+            const TripComponent = Component({
+                selector: 'trip-app',
+                imports: [
+                    ...[MatAutocompleteModule, MatButtonModule, MatCheckboxModule],
+                    ...[MatDatepickerModule, MatDialogModule, MatExpansionModule, MatInputModule],
+                    ...[MatMenuModule, MatSelectModule, MatSlideToggleModule, MatSortModule],
+                    ...[MatTableModule, MatTabsModule],
+                ],
+                template: `
+                    <h1>Trip</h1>
+                    <mat-form-field>
+                        <mat-label>Trip name</mat-label>
+                        <input matInput />
+                    </mat-form-field>
+                    <mat-checkbox>Flexible dates</mat-checkbox>
+                    <mat-slide-toggle>Price alerts</mat-slide-toggle>
+                    <mat-form-field>
+                        <mat-label>Class</mat-label>
+                        <mat-select>
+                            <mat-option value="standard">Standard</mat-option>
+                            <mat-option value="first">First</mat-option>
+                        </mat-select>
+                    </mat-form-field>
+                    <mat-form-field>
+                        <mat-label>Town</mat-label>
+                        <input matInput [matAutocomplete]="town" (input)="filter($event.target.value)" />
+                        <mat-autocomplete #town="matAutocomplete">
+                            @for (name of towns(); track name) {
+                                <mat-option [value]="name">{{ name }}</mat-option>
+                            }
+                        </mat-autocomplete>
+                    </mat-form-field>
+                    <mat-form-field data-testid="leaving">
+                        <mat-label>Leaving</mat-label>
+                        <input matInput [matDatepicker]="picker" />
+                        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+                        <mat-datepicker #picker [startAt]="start"></mat-datepicker>
+                    </mat-form-field>
+                    <button matButton [matMenuTriggerFor]="more">More</button>
+                    <mat-menu #more="matMenu">
+                        <button mat-menu-item (click)="chosen.set('copy')">Copy</button>
+                        <button mat-menu-item (click)="chosen.set('share')">Share</button>
+                    </mat-menu>
+                    <p data-testid="chosen">{{ chosen() }}</p>
+                    <mat-tab-group>
+                        <mat-tab label="Travel">By train</mat-tab>
+                        <mat-tab label="Hotels">Two hotels</mat-tab>
+                    </mat-tab-group>
+                    <mat-accordion>
+                        <mat-expansion-panel>
+                            <mat-expansion-panel-header>Luggage</mat-expansion-panel-header>
+                            Two bags
+                        </mat-expansion-panel>
+                    </mat-accordion>
+                    <table mat-table matSort [dataSource]="stops()" (matSortChange)="sort($event)" aria-label="Stops">
+                        <ng-container matColumnDef="town">
+                            <th mat-header-cell mat-sort-header *matHeaderCellDef>Town</th>
+                            <td mat-cell *matCellDef="let stop">{{ stop.town }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="nights">
+                            <th mat-header-cell mat-sort-header *matHeaderCellDef>Nights</th>
+                            <td mat-cell *matCellDef="let stop">{{ stop.nights }}</td>
+                        </ng-container>
+                        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+                        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+                    </table>
+                    <button matButton (click)="dialog.open(confirm)">Cancel trip</button>
+                    <ng-template #confirm>
+                        <h2 mat-dialog-title>Cancel this trip?</h2>
+                        <mat-dialog-actions>
+                            <button matButton mat-dialog-close>Keep trip</button>
+                        </mat-dialog-actions>
+                    </ng-template>
+                `,
+            })(Trip);
+            await bootstrapApplication(TripComponent ?? Trip, {
+                providers: [provideNativeDateAdapter()],
+            });
+        </script>
+    </head>
+    <body>
+        <main><trip-app></trip-app></main>
+    </body>
+</html>

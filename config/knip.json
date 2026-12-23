@@ -1,0 +1,47 @@
+{
+    "$schema": "https://unpkg.com/knip@latest/schema.json",
+    "workspaces": {
+        ".": {
+            "entry": [
+                "src/index.ts",
+                "src/cli.ts",
+                "src/pom/index.ts",
+                "src/**/*.test.ts",
+                "tests/*.ts",
+                "tests/*/playwright.config.ts",
+                "tests/pom/**/*.spec.ts",
+                "tests/api/*.check.ts",
+                "tests/auth/*.check.ts",
+                "tests/api/*.spec.ts",
+                "tests/auth/*.spec.ts",
+                "tests/api/clean-up.{cases,config}.ts",
+                "tests/api/generated-tests.config.ts",
+                "tests/api/fixtures/library-auth.ts",
+                "tests/api/fixtures/library-identities.ts",
+                "tests/auth/{login-errors,login-secrets,no-browser}.{cases,config}.ts",
+                "tests/targets/*.spec.ts",
+                "src/api/index.ts",
+                "src/auth/index.ts",
+                "src/auth/testing/race-child.ts",
+                "examples/*.config.ts",
+                "examples/server/*/server.ts",
+                "examples/tests/*.ts",
+                "examples/tests/api/*/{auth,test-data}.ts",
+                "examples/tests/generated/ui/*.ts"
+            ],
+            "project": ["src/**/*.ts", "tests/**/*.ts", "examples/**/*.ts"]
+        },
+        "tools/lint": {
+            "project": ["*.mjs"]
+        },
+        "tools/docs": {
+            "entry": ["typedoc/index.ts"],
+            "ignoreDependencies": [
+                "@theme/*",
+                "typedoc-plugin-coverage",
+                "typedoc-docusaurus-theme",
+                "@docusaurus/*"
+            ]
+        }
+    }
+}

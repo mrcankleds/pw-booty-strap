@@ -1,0 +1,7 @@
+# Every checkout uses LF, whatever the operating system, so that formatting checks and
+# generated files match.
+* text=auto eol=lf
+
+# Written by a tool. GitHub collapses these in a pull request and leaves them out of the language bar.
+bun.lock linguist-generated
+examples/tests/generated/** linguist-generated

@@ -1,0 +1,378 @@
+# Page Objects
+
+Organise UI tests with one class per page and reusable components inside it.
+[Back to the index](README.md).
+
+The `pw-booty-strap/pom` entry point has `@playwright/test` as a peer dependency
+(`^1.57.0`). `--pom` adds a starter and the dependency for you:
+
+```sh
+npx pw-booty-strap my-tests --pom
+```
+
+In an existing project, install it with `npm install --save-dev pw-booty-strap`.
+
+**On this page:** [Page Object Levels](#page-object-levels) · [The Basics](#the-basics) · [definePage](#pages-with-definepage) ·
+[Several Sites](#several-sites) · [Parts of a Page](#parts-of-a-page) · [defineComponent](#components-with-definecomponent) ·
+[`util` Toolkit](#the-util-toolkit) · [BaseLocator](#baselocator) · [Fixtures](#fixtures) ·
+[Starter](#starter-with---pom)
+
+Ready-made components (dialog, tabs, table and more) are in the [component library](components.md),
+which also lists the [method names](components.md#vocabulary) they share and their
+[strictness rules](components.md#strictness-rules).
+
+## Page Object Levels
+
+Page objects come in five levels, from the smallest part of a control up to the pages your tests use.
+Everything is imported from `pw-booty-strap/pom`, whichever level it is.
+
+| Level     | What it is                                     | Examples                      |
+| --------- | ---------------------------------------------- | ----------------------------- |
+| Atoms     | Wraps one control.                             | `Button`, `TextInput`         |
+| Molecules | Does one small job.                            | `TextField`, `Select`         |
+| Organisms | A region that holds or controls other content. | `Dialog`, `Table`             |
+| Templates | What you build pages from.                     | `BasePage`, `definePage`      |
+| Pages     | The classes you write.                         | Your own, such as `LoginPage` |
+
+## The Basics
+
+A page object extends `BasePage` and declares its `path`. A component extends `BaseComponent` and
+searches only inside its own `root` element:
+
+```ts
+// tests/pages/home.page.ts
+import { BaseComponent, BasePage, TextInput } from 'pw-booty-strap/pom';
+
+class SearchBox extends BaseComponent {
+    private readonly input: TextInput = new TextInput(this.root.getByLabel('Search'));
+
+    public async search(term: string): Promise<void> {
+        await this.input.fill(term);
+        await this.input.press('Enter');
+    }
+}
+
+export class HomePage extends BasePage {
+    public readonly path = '/';
+    public readonly searchBox = new SearchBox(this.page.getByRole('search'));
+}
+```
+
+```ts
+// tests/home.spec.ts
+import { test } from '@playwright/test';
+import { HomePage } from './pages/home.page.js';
+
+test('searches from the home page', async ({ page }) => {
+    const home = await new HomePage(page).goto();
+    await home.searchBox.search('playwright');
+});
+```
+
+Use Playwright's `getByRole`, `getByLabel`, `getByText` and `getByTestId` directly on `page` or a
+component's `root`. `BasePage` also provides `goto()` and an overridable `waitUntilReady()`.
+
+## Pages with `definePage`
+
+`definePage` builds a page class from a description of what is on the page, so simple pages need no
+constructor. Group things by **area**, using the names your team already uses:
+
+```ts
+// tests/pages/login.page.ts
+import { Dialog, button, checkbox, definePage, textInput } from 'pw-booty-strap/pom';
+
+export class LoginPage extends definePage({
+    path: '/login',
+    sections: {
+        form: {
+            email: textInput('Email'),
+            password: textInput('Password'),
+            remember: checkbox('Remember me'),
+            submit: button('Sign in'),
+            error: (root) => root.getByRole('alert'),
+        },
+        // A section can also be one whole component.
+        cookies: (root) =>
+            new Dialog(root.getByRole('dialog', { name: 'Cookies' }), { closeButton: 'Close' }),
+    },
+}) {
+    public async signIn(email: string, password: string): Promise<void> {
+        await this.form.email.fill(email);
+        await this.form.password.fill(password);
+        await this.form.submit.click();
+    }
+}
+```
+
+Each section becomes a property of the page, so a test reads the way you would say it:
+
+```ts
+const login = await web.open(LoginPage);
+await login.cookies.close();
+await login.signIn('ada@example.com', 'wrong-password');
+await login.form.error.expectText('Check your password');
+```
+
+Your editor completes every name, and a name that does not exist is a compile error. When a page
+does not fit this shape, extend `BasePage` by hand instead.
+
+### How to Choose Areas
+
+- **Name what a person would point at**: `header`, `form`, `results`, `basket`. Avoid names for
+  kinds of control, such as `buttons`.
+- **One area is fine.** A small page may need only `form`.
+- **An area is only a name.** Everything in it is still looked up in the whole page. When the same
+  name appears twice on the page, such as a "Save" button in two panels, make each panel
+  [a component](#components-with-definecomponent), which looks only inside its own root.
+- **Some names are taken.** A section cannot be called `path`, `api`, `page`, `root`, `util`, `goto`
+  or `waitUntilReady`, because every page already has those. Names inside a section are free.
+
+### Your Own Locators and Methods
+
+The class body is yours. Add a locator there when it is built from another part, or depends on the
+test's data:
+
+```ts
+// tests/pages/OrdersPage.ts
+import type { Locator } from '@playwright/test';
+import { Alert, definePage } from 'pw-booty-strap/pom';
+
+export class OrdersPage extends definePage({
+    path: '/orders',
+    sections: { notice: (root) => new Alert(root.getByRole('status')) },
+}) {
+    // A part of a ready-made component.
+    public readonly orderNumber: Locator = this.notice.root.getByTestId('order-number');
+
+    // Depends on the test's data, so it is a method.
+    public order(id: number): Locator {
+        return this.page.getByRole('row').filter({ hasText: `#${id}` });
+    }
+}
+```
+
+These are ordinary Playwright locators, so use them with `expect`:
+`await expect(orders.orderNumber).toHaveText('1001')`. To get this package's methods, such as
+`expectText`, put the part in a section instead.
+
+### Several Sites
+
+A page's `path` is relative to `use.baseURL` in your config. For a page of another site, give its
+full address:
+
+```ts
+// tests/pages/ParcelsPage.ts
+import { definePage } from 'pw-booty-strap/pom';
+
+const DELIVERY_URL = process.env['DELIVERY_URL'] ?? 'http://localhost:4000';
+
+export class ParcelsPage extends definePage({ path: `${DELIVERY_URL}/parcels` }) {}
+```
+
+`web.open(ParcelsPage)` then works beside the pages of your main site, in the same test if you like.
+A saved browser login can cover either site: see
+[Who a Test Runs As](authentication.md#who-a-test-runs-as).
+
+## Parts of a Page
+
+Sections, your own components and the `elements` of ready-made components are made of the same parts
+(only `elements` cannot hold a whole component):
+
+| Write                                     | For                                                             | You get        |
+| ----------------------------------------- | --------------------------------------------------------------- | -------------- |
+| `button('Save')`, `textInput('Email')`, … | A control, by its accessible name                               | `Button`, …    |
+| `(root) => root.getByTestId('total')`     | Anything else that Playwright can find                          | `Element`      |
+| `(root) => new Dialog(…)`                 | A [ready-made component](components.md), or your own            | That component |
+| `defineElement(HoldButton, 'Delete')`     | A control with [a class of your own](#your-own-element-classes) | That class     |
+
+There is a short function for each kind of control: `button`, `link`, `textInput`, `checkbox`,
+`radio`, `toggleSwitch`, `slider`, `progressBar`, `tab`, `menuItem`, `option`, `treeItem`, `row`,
+`cell` and `columnHeader`. Each takes one of these:
+
+- a string, which is the exact accessible name: `button('Save')`;
+- a regular expression, for a name that changes: `button(/^Basket/)`;
+- a function, when there is no useful name: `button((root) => root.getByTestId('save'))`.
+
+`textInput` finds text, password, search and number inputs by name. `slider` also finds a native
+`<input type="range">`, and `progressBar` a native `<progress>`.
+
+Every control and `Element` has a `locator` property with the raw Playwright locator, for anything
+not covered here: `login.form.email.locator`.
+
+### Your Own Element Classes
+
+Extend an element class to add behaviour, then name it with `defineElement`:
+
+```ts
+import { Button, defineElement, definePage } from 'pw-booty-strap/pom';
+
+class HoldButton extends Button {
+    public async hold(): Promise<void> {
+        await this.locator.click({ delay: 1000 });
+    }
+}
+
+export class AccountPage extends definePage({
+    path: '/account',
+    sections: { settings: { deleteAccount: defineElement(HoldButton, 'Hold to delete') } },
+}) {}
+```
+
+A class finds its name with its static `ROLE`, which `HoldButton` inherits from `Button`. For a
+class that extends `Element`, add `public static readonly ROLE: TAriaRole = '...'`, or pass a
+function: `defineElement(PriceTag, (root) => root.locator('.price'))`.
+
+## Components with `defineComponent`
+
+Use a component for something that appears more than once, or that has its own behaviour. Name its
+parts directly; a component needs no sections:
+
+```ts
+import { button, defineComponent, definePage } from 'pw-booty-strap/pom';
+
+class Rating extends defineComponent({
+    stars: (root) => root.locator('.stars'),
+    rate: button('Rate'),
+}) {}
+
+export class ProductCard extends defineComponent({
+    price: (root) => root.locator('.price'),
+    addToCart: button('Add to cart'),
+    rating: (root) => new Rating(root.locator('.rating')),
+}) {}
+
+export class ShopPage extends definePage({
+    path: '/shop',
+    sections: {
+        offers: {
+            kettle: (root) => new ProductCard(root.locator('[data-sku="kettle"]')),
+            toaster: (root) => new ProductCard(root.locator('[data-sku="toaster"]')),
+        },
+    },
+}) {}
+
+const shop = await web.open(ShopPage);
+await shop.offers.kettle.addToCart.click();
+await shop.offers.kettle.rating.stars.expectText('4');
+```
+
+- The constructor takes the component's root, and every part is looked up inside it. That is why the
+  two cards above do not get mixed up.
+- A part cannot be called `root`, `api`, `locators`, `isVisible`, `expectVisible`,
+  `expectHidden` or `requireLocator`, because every component already uses those names.
+- When a component does not fit this shape, extend `BaseComponent` by hand instead.
+
+## The `util` Toolkit
+
+Every page has `this.util`, which adds two network helpers to Playwright:
+
+- `util.network.wait.forResponse(url, { status?, timeout? })` waits for a matching response. `url` is
+  a regular expression or a string that Playwright matches as a glob against the whole URL, not as a
+  substring: use `'**/api/users'`, or a path that resolves against `baseURL`. A query string is part
+  of the URL. Start waiting before the action that sends the request.
+- `util.network.mock.operation(api, id, body)` serves a response validated against a generated API
+  schema (see [API Testing](api-testing.md)).
+
+For everything else, use Playwright directly, such as `this.page`, `context.cookies()` or
+`page.route`.
+
+A page whose options name an API also has `this.api`:
+
+- With `api` and `endpoint`: the methods that the schema declares for that endpoint, typed and
+  validated, and `filterBy` (see [Endpoints](api-testing.md#endpoints)).
+- With `api` alone: every operation of the generated API.
+- With `apiUrl`, which needs no schema: untyped `get`, `post`, `put`, `patch` and `delete`, which
+  take a path, and `url`.
+
+A page linked to an endpoint of a generated API:
+
+```ts
+import { definePage } from 'pw-booty-strap/pom';
+import { test } from './api/index.js';
+
+class UsersPage extends definePage({ path: '/admin/users', api: 'users', endpoint: '/users' }) {}
+
+test('a user can be renamed', async ({ web }) => {
+    const users = web.create(UsersPage);
+    const ada = await users.api.post({ name: 'Ada' });
+    await users.api.put(ada.id, { name: 'Ada Lovelace' });
+});
+```
+
+`endpoint` may also be an item path such as `'/users/{id}'`. The page's `api` then has only the
+methods of one item, and each takes the identifier first.
+
+A page with only an `apiUrl`, when there is no schema:
+
+```ts
+import { expect } from '@playwright/test';
+import { BasePage } from 'pw-booty-strap/pom';
+
+class UsersPage extends BasePage<{ apiUrl: string }> {
+    public readonly path = '/users';
+
+    public async createUser(name: string): Promise<void> {
+        const response = await this.api.post('/users', { data: { name } });
+        await expect(response).toBeOK();
+    }
+}
+
+await new UsersPage(page, { apiUrl: 'https://example.com/api' }).goto();
+```
+
+## `BaseLocator`
+
+`BaseLocator` wraps one Playwright `Locator`. Its `locator` property gives the raw locator for
+anything not covered here.
+
+- Actions: `click`, `press` and `hover`. Specialised wrappers add more: `TextInput` adds `fill`
+  and `clear`, and `Checkable` adds `check` (`Checkbox` and `Switch` also add `uncheck`). These take
+  Playwright's options for the action, such as `{ timeout }`.
+- Reading: `text()`, which returns the element's `innerText`.
+- Assertions, which retry until they pass: `expectVisible`, `expectHidden`, `expectText` (contains),
+  `expectExactText`, `expectValue`, `expectCount`, `expectEnabled` and `expectDisabled`. Each takes
+  `{ timeout }`.
+
+## Fixtures
+
+`import { test, expect } from "pw-booty-strap/pom"` gives three fixtures:
+
+- `web`: `web.create(PageClass, ...options)` creates a page object, and
+  `web.open(PageClass, ...options)` also calls `goto()`. Options are type-checked like the
+  constructor's (required when the page needs `apiUrl`).
+- `http`: an `ApiClient` relative to the `apiUrl` option. Set it with `use: { apiUrl }` in
+  `playwright.config.ts` (`defineConfig<IBaseFixtureOptions>` types it) or with
+  `test.use({ apiUrl })`. It uses Playwright's `request` fixture, so it launches no browser and
+  does not share browser cookies (use a page's `api` for those). It fails with an explanation if
+  `apiUrl` is not set.
+- `accessibility`: `accessibility.check()` checks the page, or one part of it. It needs the
+  optional package `@axe-core/playwright`, and its settings are the `accessibilityOptions` option.
+  See [Accessibility](accessibility.md).
+
+```ts
+import { expect, test } from 'pw-booty-strap/pom';
+import { HomePage } from './pages/home.page.js';
+
+test.use({ apiUrl: 'https://example.com/api' });
+
+test('home page and API', async ({ web, http }) => {
+    await web.open(HomePage);
+    await expect(await http.get('/health')).toBeOK();
+});
+```
+
+## Starter with `--pom`
+
+`--pom` adds `tests/pages/example.page.ts` (a page made with `definePage`) and
+`tests/example-pom.spec.ts`, and adds `pw-booty-strap` and `@axe-core/playwright` to the
+generated project's `devDependencies`. The example runs offline: its page is built with
+`setContent`.
+
+It also adds `tests/pages/index.ts`, which exports every page object,
+`tests/pages/page-data.ts`, `tests/tags.ts`, the `ui` setting and the `ui:generate` script. Run
+that script to get [tests for your page objects](generated-ui-tests.md).
+
+## Next
+
+[Component Library](components.md) · [Generated UI Tests](generated-ui-tests.md) ·
+[API Testing](api-testing.md)

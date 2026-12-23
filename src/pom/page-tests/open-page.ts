@@ -1,0 +1,195 @@
+// Opens a page for a generated test, and notes what a visitor would: where they ended up, what the
+// server answered and which errors the page threw.
+
+import type { Locator, Page, Response } from '@playwright/test';
+import type { BasePage } from '../templates/BasePage.ts';
+import { partsOf } from './page-parts.ts';
+import type { IAnyPageSettings, IPageTestFixtures } from './types.ts';
+
+/** How long to wait for a page to show its parts, before looking at what it shows. */
+const SETTLING_TIME = 5000;
+
+/** Why a visitor does not see the page that was asked for. */
+interface IOpeningProblem {
+    /** What happened, and what to change. */
+    readonly message: string;
+    /** The address that the visitor was sent to, when it is not the page's own. */
+    readonly sentTo?: string;
+}
+
+/**
+ * What happened when a page was opened.
+ *
+ * @typeParam TPage - The page object.
+ *
+ * @internal
+ */
+export interface IOpenedPage<TPage extends BasePage> {
+    /** The page object. */
+    readonly page: TPage;
+    /**
+     * Looks whether this is the page that was asked for. A script may still send the visitor away.
+     *
+     * @returns Why it is not, or `undefined` when it is.
+     */
+    readonly problem: () => IOpeningProblem | undefined;
+    /** The errors that the page has thrown so far. More are added while the test runs. */
+    readonly errors: readonly string[];
+}
+
+/** How to open a page. */
+interface IOpenOptions {
+    /** The name of the page object, for messages. */
+    readonly name: string;
+    /** What `page-data.ts` says about the page. */
+    readonly settings: IAnyPageSettings;
+    /**
+     * Names the parts to wait for.
+     *
+     * @param all - The names of all parts.
+     * @returns The names of those that should become visible.
+     */
+    readonly waitFor: (all: readonly string[]) => readonly string[];
+}
+
+/**
+ * The part of an address that says which page it is.
+ *
+ * @param url - The address.
+ * @returns It without its query, a trailing slash and a fragment that is not a route.
+ */
+function placeOf(url: URL): string {
+    const route = /^#!?\//u.test(url.hash) ? url.hash.replace(/\?.*$/u, '') : '';
+    return `${url.origin}${url.pathname}`.replace(/\/+$/u, '') + route.replace(/\/+$/u, '');
+}
+
+/**
+ * Shows an address in a message, without a query that may hold a token.
+ *
+ * @param url - The address.
+ * @param from - The address that the visitor asked for.
+ * @returns The path on the same site, and otherwise the whole address.
+ */
+function shown(url: URL, from: URL): string {
+    const path = `${url.pathname}${/^#!?\//u.test(url.hash) ? url.hash.replace(/\?.*$/u, '') : ''}`;
+    return url.origin === from.origin ? path : `${url.origin}${path}`;
+}
+
+/**
+ * Waits until parts are visible, but not forever: a test says better what is missing.
+ *
+ * @param parts - The parts of the page.
+ * @param names - The names of those to wait for.
+ */
+async function settle(
+    parts: ReadonlyMap<string, Locator>,
+    names: readonly string[],
+): Promise<void> {
+    await Promise.allSettled(
+        names.map(async (name) =>
+            parts.get(name)?.waitFor({ state: 'visible', timeout: SETTLING_TIME }),
+        ),
+    );
+}
+
+/** Watches what a browser page does while a page object is opened. */
+class PageWatch {
+    /** The errors that the page threw. */
+    public readonly errors: string[] = [];
+    /** The browser page. */
+    readonly #page: Page;
+    /** The first address that was asked for. */
+    #first: string | undefined;
+    /** The last answer to a navigation. */
+    #answer: Response | undefined;
+
+    /**
+     * Starts watching.
+     *
+     * @param page - The browser page.
+     */
+    public constructor(page: Page) {
+        this.#page = page;
+        page.on('pageerror', (error) => {
+            this.errors.push(error.message);
+        });
+        page.on('response', (response) => {
+            const request = response.request();
+            if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+                this.#first ??= request.url();
+                this.#answer = response;
+            }
+        });
+    }
+
+    /**
+     * Compares where the visitor is with where they wanted to go.
+     *
+     * @param path - The path of the page object.
+     * @returns Both places for a message, or `undefined` when they are the same.
+     */
+    public moved(path: string): { readonly from: string; readonly to: string } | undefined {
+        if (this.#first === undefined) {
+            return undefined;
+        }
+        // The first request already has the `baseURL`, but lacks the fragment.
+        const wanted = new URL(path, this.#first);
+        const current = new URL(this.#page.url());
+        return placeOf(wanted) === placeOf(current)
+            ? undefined
+            : { from: shown(wanted, wanted), to: shown(current, wanted) };
+    }
+
+    /**
+     * Reads the status of the last navigation.
+     *
+     * @returns The status when it means failure.
+     */
+    public failure(): number | undefined {
+        const status = this.#answer?.status() ?? 200;
+        return status >= 400 ? status : undefined;
+    }
+}
+
+/**
+ * Opens a page and waits until it shows its parts.
+ *
+ * @typeParam TPage - The page object.
+ * @param pageClass - Its class.
+ * @param fixtures - The fixtures of the test.
+ * @param options - How to open it.
+ * @returns The page object, and what happened.
+ * @throws Whatever opening the page throws, such as a navigation error.
+ *
+ * @internal
+ */
+export async function openPage<TPage extends BasePage>(
+    pageClass: new (page: Page) => TPage,
+    fixtures: IPageTestFixtures,
+    options: IOpenOptions,
+): Promise<IOpenedPage<TPage>> {
+    const { name, settings, waitFor } = options;
+    const watch = new PageWatch(fixtures.web.page);
+    const page =
+        settings.open === undefined
+            ? await fixtures.web.open(pageClass)
+            : // `TPageSettings` checks that it gives this page.
+              ((await Reflect.apply(settings.open, undefined, [fixtures])) as TPage);
+    const parts = partsOf(page);
+    await settle(parts, waitFor([...parts.keys()]));
+    const problem = (): IOpeningProblem | undefined => {
+        // A page that is opened in its own way may have an address of its own too.
+        const moved = settings.open === undefined ? watch.moved(page.path) : undefined;
+        if (moved !== undefined) {
+            const message = `${name} sent the visitor from ${moved.from} to ${moved.to}. If it is for somebody else, set \`identity\` for it in page-data.ts. If its address alone is not enough, set \`open\`.`;
+            return { message, sentTo: moved.to };
+        }
+        const status = watch.failure();
+        return status === undefined
+            ? undefined
+            : {
+                  message: `${name} answered ${String(status)}. If its address alone is not enough, set \`open\` for it in page-data.ts.`,
+              };
+    };
+    return { page, problem, errors: watch.errors };
+}

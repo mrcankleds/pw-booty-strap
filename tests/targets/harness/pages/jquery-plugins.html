@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>jQuery-era plugins: staff</title>
+        <link rel="stylesheet" href="/datatables-dt/css/dataTables.dataTables.min.css" />
+        <link rel="stylesheet" href="/select2/dist/css/select2.min.css" />
+        <link rel="stylesheet" href="/flatpickr/dist/flatpickr.min.css" />
+        <script src="/jquery/dist/jquery.min.js"></script>
+        <script src="/select2/dist/js/select2.min.js"></script>
+        <script src="/flatpickr/dist/flatpickr.min.js"></script>
+        <script src="/datatables/js/dataTables.min.js"></script>
+    </head>
+    <body>
+        <main>
+            <h1>Staff</h1>
+            <div id="office-field">
+                <label for="office">Office</label>
+                <select id="office" style="width: 200px">
+                    <option>London</option>
+                    <option>Paris</option>
+                    <option>Rome</option>
+                </select>
+            </div>
+            <div id="start-field">
+                <label for="start">Start date</label>
+                <input id="start" />
+            </div>
+            <table id="staff" aria-label="Staff">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Office</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Grace</td>
+                        <td>Paris</td>
+                    </tr>
+                    <tr>
+                        <td>Ada</td>
+                        <td>London</td>
+                    </tr>
+                    <tr>
+                        <td>Linus</td>
+                        <td>Rome</td>
+                    </tr>
+                </tbody>
+            </table>
+        </main>
+        <script>
+            $('#office').select2();
+            flatpickr('#start', { defaultDate: '2030-05-15' });
+            new DataTable('#staff', { pageLength: 2, lengthMenu: [2, 10], order: [] });
+        </script>
+    </body>
+</html>

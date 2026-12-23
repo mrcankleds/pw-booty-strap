@@ -1,0 +1,245 @@
+# An API with one of everything that generated tests handle: items with limits and a sign-in, items
+# inside other items, one shared thing, and requests that nothing can undo or that need the user.
+openapi: 3.1.0
+info: { title: Library, version: 1.0.0 }
+servers: [{ url: 'http://127.0.0.1:3000' }]
+components:
+    securitySchemes:
+        token: { type: http, scheme: bearer }
+    parameters:
+        BookId: { name: bookId, in: path, required: true, schema: { type: integer } }
+    schemas:
+        NewBook:
+            type: object
+            required: [title, pages, format]
+            properties:
+                title: { type: string, minLength: 2, maxLength: 40 }
+                pages: { type: integer, minimum: 1, maximum: 5000 }
+                format: { type: string, enum: [paper, digital] }
+                shelf: { type: string, pattern: '^[A-Z]\d$' }
+        Book:
+            allOf:
+                - $ref: '#/components/schemas/NewBook'
+                - type: object
+                  required: [id, updatedAt]
+                  properties:
+                      id: { type: integer, readOnly: true }
+                      updatedAt: { type: string, format: date-time, readOnly: true }
+        BookChanges:
+            type: object
+            properties:
+                title: { type: string, minLength: 2, maxLength: 40 }
+                pages: { type: integer, minimum: 1, maximum: 5000 }
+        Review:
+            type: object
+            required: [reviewId, text]
+            properties:
+                reviewId: { type: string, readOnly: true }
+                text: { type: string }
+        Note:
+            type: object
+            required: [id, text]
+            properties:
+                id: { type: integer, readOnly: true }
+                text: { type: string }
+        Hours:
+            type: object
+            required: [opens, closes]
+            properties:
+                opens: { type: integer, minimum: 0, maximum: 23 }
+                closes: { type: integer, minimum: 0, maximum: 23 }
+paths:
+    /books:
+        get:
+            operationId: listBooks
+            responses:
+                '200':
+                    description: every book
+                    content:
+                        application/json:
+                            schema: { type: array, items: { $ref: '#/components/schemas/Book' } }
+        post:
+            operationId: addBook
+            security: [{ token: [] }]
+            requestBody:
+                content: { application/json: { schema: { $ref: '#/components/schemas/NewBook' } } }
+            responses:
+                '201':
+                    description: added
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Book' } } }
+                '401': { description: not signed in }
+                '422': { description: refused }
+    /books/{bookId}:
+        parameters: [{ $ref: '#/components/parameters/BookId' }]
+        get:
+            operationId: getBook
+            responses:
+                '200':
+                    description: one book
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Book' } } }
+        put:
+            operationId: replaceBook
+            security: [{ token: [] }]
+            requestBody:
+                content: { application/json: { schema: { $ref: '#/components/schemas/NewBook' } } }
+            responses:
+                '200':
+                    description: replaced
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Book' } } }
+        patch:
+            operationId: changeBook
+            security: [{ token: [] }]
+            requestBody:
+                content:
+                    application/json: { schema: { $ref: '#/components/schemas/BookChanges' } }
+            responses:
+                '200':
+                    description: changed
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Book' } } }
+        delete:
+            operationId: removeBook
+            security: [{ token: [] }]
+            responses:
+                '204': { description: removed }
+                '404': { description: no such book }
+    /books/{bookId}/reviews:
+        parameters: [{ $ref: '#/components/parameters/BookId' }]
+        get:
+            operationId: listReviews
+            parameters:
+                - {
+                      name: language,
+                      in: query,
+                      required: true,
+                      schema: { type: string, enum: [en] },
+                  }
+            responses:
+                '200':
+                    description: every review
+                    content:
+                        application/json:
+                            schema: { type: array, items: { $ref: '#/components/schemas/Review' } }
+        post:
+            operationId: addReview
+            requestBody:
+                content: { application/json: { schema: { $ref: '#/components/schemas/Review' } } }
+            responses:
+                '201': { description: 'added, with its address in Location' }
+    /books/{bookId}/reviews/{reviewId}:
+        parameters:
+            - $ref: '#/components/parameters/BookId'
+            - { name: reviewId, in: path, required: true, schema: { type: string } }
+        get:
+            operationId: getReview
+            responses:
+                '200':
+                    description: one review
+                    content:
+                        { application/json: { schema: { $ref: '#/components/schemas/Review' } } }
+        delete:
+            operationId: removeReview
+            responses: { '204': { description: removed } }
+    /hours:
+        get:
+            operationId: getHours
+            responses:
+                '200':
+                    description: when it is open
+                    content:
+                        { application/json: { schema: { $ref: '#/components/schemas/Hours' } } }
+        put:
+            operationId: setHours
+            security: [{ token: [] }]
+            requestBody:
+                content: { application/json: { schema: { $ref: '#/components/schemas/Hours' } } }
+            responses:
+                '200':
+                    description: changed
+                    content:
+                        { application/json: { schema: { $ref: '#/components/schemas/Hours' } } }
+    /notes:
+        get:
+            operationId: listNotes
+            security: [{ token: [] }]
+            responses:
+                '200':
+                    description: the notes that this person may see
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [items]
+                                properties:
+                                    items:
+                                        type: array
+                                        items: { $ref: '#/components/schemas/Note' }
+        post:
+            operationId: addNote
+            security: [{ token: [] }]
+            requestBody:
+                content: { application/json: { schema: { $ref: '#/components/schemas/Note' } } }
+            responses:
+                '201':
+                    description: added
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Note' } } }
+    /notes/{id}:
+        parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+        get:
+            operationId: getNote
+            security: [{ token: [] }]
+            responses:
+                '200':
+                    description: one note
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Note' } } }
+        delete:
+            operationId: removeNote
+            security: [{ token: [] }]
+            responses: { '204': { description: removed } }
+    /letters:
+        post:
+            operationId: sendLetter
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [to]
+                            properties: { to: { type: string, format: email } }
+            responses: { '202': { description: sent } }
+    /loans:
+        post:
+            operationId: lend
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [card]
+                            properties: { card: { type: string, pattern: '^LIB-\d{3}-[xyz]$' } }
+            responses:
+                '201':
+                    description: lent
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [id]
+                                properties: { id: { type: integer }, card: { type: string } }
+    /loans/{id}:
+        parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+        delete:
+            operationId: endLoan
+            responses: { '204': { description: ended } }
+    /members/{id}:
+        parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+        get:
+            operationId: getMember
+            responses:
+                '200':
+                    description: one member
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [id]
+                                properties: { id: { type: integer } }

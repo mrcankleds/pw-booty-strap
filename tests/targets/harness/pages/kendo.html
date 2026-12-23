@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Kendo UI: order</title>
+        <link rel="stylesheet" href="/kendo-theme/dist/default-main.css" />
+        <script src="/jquery/dist/jquery.min.js"></script>
+        <script src="/kendo/umd/kendo.ui.core.min.js"></script>
+    </head>
+    <body>
+        <main>
+            <h1>Order</h1>
+            <label id="size-label" for="size">Size</label>
+            <input id="size" />
+            <label for="colour">Colour</label>
+            <input id="colour" />
+            <label for="delivery">Delivery day</label>
+            <input id="delivery" />
+            <ul id="actions">
+                <li>
+                    More
+                    <ul>
+                        <li>Duplicate</li>
+                        <li>Archive</li>
+                    </ul>
+                </li>
+            </ul>
+            <p id="chosen" data-testid="chosen"></p>
+        </main>
+        <script>
+            // The ready-built file of the open-source core stops loading part of the way through, so only
+            // the widgets that come before that point can be used: no tabs, accordion or window.
+            $('#size').kendoDropDownList({ dataSource: ['Small', 'Medium', 'Large'] });
+            $('#colour').kendoComboBox({
+                dataSource: ['Red', 'Green', 'Grey'],
+                filter: 'contains',
+            });
+            $('#delivery').kendoDatePicker({
+                value: new Date(2030, 4, 15),
+                format: 'yyyy-MM-dd',
+            });
+            $('#actions').kendoMenu({
+                openOnClick: true,
+                select: ({ item }) => $('#chosen').text($(item).children('.k-link').text().trim()),
+            });
+        </script>
+    </body>
+</html>

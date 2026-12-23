@@ -1,0 +1,18 @@
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { defineConfig } from '@playwright/test';
+import { BROWSER_PROJECTS } from '../browser-projects.ts';
+
+/** Real-browser specs for the page-object base classes. Offline: pages come from `setContent`. */
+export default defineConfig({
+    testDir: '.',
+    retries: 0,
+    // Keep artefacts out of the working tree.
+    outputDir: path.join(tmpdir(), 'pw-booty-strap-pom-results'),
+    timeout: 15_000,
+    // Pages are static `setContent` markup, so a short expect timeout only shortens the tests
+    // that assert a failure; timing-dependent tests pass their own timeout. CI machines are slower.
+    expect: { timeout: process.env['CI'] === undefined ? 1_000 : 3_000 },
+    reporter: 'list',
+    projects: BROWSER_PROJECTS,
+});

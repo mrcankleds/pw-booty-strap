@@ -1,0 +1,8 @@
+# Everything in .gitignore is skipped too.
+bun.lock
+LICENSE
+# Templates are copied into generated projects as they are, using Playwright's 2-space style,
+# and contain {{placeholders}} that are not valid TypeScript.
+templates
+# Generated tests are shared exactly as the commands write them.
+examples/tests/generated

@@ -1,0 +1,279 @@
+// Reads the page objects for `generate-ui`: their parts, their API, and what the running site shows. It
+// runs in a temporary test file, because only Playwright loads a project's files the way tests do.
+
+import type { Page } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { isRecord } from '../../lib/is-record.ts';
+import {
+    PAGE_NAMES_FILE,
+    type IPageApi,
+    type IPageDescription,
+    type IPageVisit,
+} from '../../lib/ui-files.ts';
+import type { BasePage } from '../templates/BasePage.ts';
+import { pageConfigOf } from '../templates/define-page.ts';
+import { emptyListsOf } from './empty-api.ts';
+import { failRequestsTo } from './failing-api.ts';
+import { openPage, type IOpenedPage } from './open-page.ts';
+import { listOf } from './page-list.ts';
+import { partsOf } from './page-parts.ts';
+import type { IAnyPageSettings, IPageTestFixtures, TPageModule } from './types.ts';
+
+/** How long to wait for a page to stop loading. Some never do. */
+const LOADING_TIME = 5000;
+
+/** The class of a page object. */
+type TPageClass = new (page: Page) => BasePage;
+
+/**
+ * Whether a module's export is a page object that `definePage` made.
+ *
+ * @param value - The export.
+ * @returns `true` for such a class.
+ */
+function isPageClass(value: unknown): value is TPageClass {
+    return typeof value === 'function' && pageConfigOf(value) !== undefined;
+}
+
+/**
+ * Lists the parts that a visitor can see now.
+ *
+ * @param page - The page object.
+ * @returns Their names.
+ */
+async function visibleParts(page: BasePage): Promise<readonly string[]> {
+    await page.page.waitForLoadState('networkidle', { timeout: LOADING_TIME }).catch(() => {
+        // A page that keeps loading is looked at as it is.
+    });
+    const parts = [...partsOf(page)];
+    const visible = await Promise.all(parts.map(async ([, part]) => part.isVisible()));
+    return parts.flatMap(([name], index) => (visible[index] === true ? [name] : []));
+}
+
+/**
+ * Reads which endpoint a page object uses.
+ *
+ * @param page - The page object.
+ * @returns The endpoint and its methods, or `undefined` when it names none.
+ */
+function apiOf(page: BasePage): IPageApi | undefined {
+    const { api, endpoint } = pageConfigOf(page.constructor) ?? {};
+    if (api === undefined || endpoint === undefined) {
+        return undefined;
+    }
+    const client: unknown = page.api;
+    return {
+        slug: typeof api === 'string' ? api : api.slug,
+        endpoint,
+        methods: Object.keys(isRecord(client) ? client : {}),
+    };
+}
+
+/**
+ * Reads one page object for `generate-ui`.
+ *
+ * @internal
+ */
+export class PageReader {
+    /** The name that the page object is exported with. */
+    public readonly name: string;
+    /** Its class. */
+    readonly #pageClass: TPageClass;
+    /** What `page-data.ts` says about it. */
+    readonly #settings: IAnyPageSettings;
+    /** The folder for the results. */
+    readonly #results: string;
+
+    /**
+     * Creates a reader.
+     *
+     * @param name - The name that the page object is exported with.
+     * @param pageClass - Its class.
+     * @param settings - What `page-data.ts` says about it.
+     * @param results - The folder for the results.
+     */
+    private constructor(
+        name: string,
+        pageClass: TPageClass,
+        settings: IAnyPageSettings,
+        results: string,
+    ) {
+        this.name = name;
+        this.#pageClass = pageClass;
+        this.#settings = settings;
+        this.#results = results;
+    }
+
+    /**
+     * Creates a reader for every page object that a module exports.
+     *
+     * @param pages - The module.
+     * @param data - `PAGE_DATA` of `page-data.ts`, when there is one.
+     * @param results - The folder for the results.
+     * @returns The readers.
+     */
+    public static all(
+        pages: TPageModule,
+        data: Readonly<Record<string, unknown>>,
+        results: string,
+    ): readonly PageReader[] {
+        const readers = Object.entries(pages).flatMap(([name, value]) => {
+            const settings = data[name];
+            // A generated file imports the class by its name, which a default export lacks.
+            return isPageClass(value) && name !== 'default'
+                ? [new PageReader(name, value, isRecord(settings) ? settings : {}, results)]
+                : [];
+        });
+        mkdirSync(results, { recursive: true });
+        const names = readers.map(({ name }) => name);
+        writeFileSync(join(results, PAGE_NAMES_FILE), JSON.stringify(names), 'utf8');
+        return readers;
+    }
+
+    /**
+     * Says who opens the page.
+     *
+     * @returns What to pass to `test.use`.
+     */
+    public use(): object {
+        const { identity } = this.#settings;
+        return identity === undefined ? {} : { identity };
+    }
+
+    /**
+     * Reads what the class says, without opening the page.
+     *
+     * @param page - Any browser page.
+     */
+    public describe(page: Page): void {
+        let description: IPageDescription;
+        try {
+            const pageObject = new this.#pageClass(page);
+            description = { parts: [...partsOf(pageObject).keys()], api: apiOf(pageObject) };
+        } catch (error: unknown) {
+            description = {
+                parts: [],
+                problem: error instanceof Error ? error.message : String(error),
+            };
+        }
+        this.#write('description', description);
+    }
+
+    /**
+     * Opens the page and notes what a visitor sees, also when its API has nothing to show or fails.
+     *
+     * @param fixtures - The fixtures of the test.
+     */
+    public async visit(fixtures: IPageTestFixtures): Promise<void> {
+        let visit: IPageVisit;
+        try {
+            visit = await this.#visit(fixtures);
+        } catch (error: unknown) {
+            visit = { problem: error instanceof Error ? error.message : String(error) };
+        }
+        this.#write('visit', visit);
+    }
+
+    /**
+     * Opens the page as it is, and then with an empty list and with a failing API.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @returns What was seen.
+     */
+    async #visit(fixtures: IPageTestFixtures): Promise<IPageVisit> {
+        const opened = await this.#open(fixtures);
+        const { page } = opened;
+        const seen = await visibleParts(page);
+        const problem = opened.problem();
+        const all = [...partsOf(page).keys()];
+        const found = { parts: all, api: apiOf(page) };
+        if (problem !== undefined) {
+            return { ...found, problem: problem.message, sentTo: problem.sentTo };
+        }
+        const unseen = all.filter((name) => !seen.includes(name));
+        const { hiddenAtFirst = [] } = this.#settings;
+        // Only what `page-data.ts` does not say yet.
+        const hidden = unseen.filter((name) => !hiddenAtFirst.includes(name));
+        const { endpoint, methods = [] } = found.api ?? {};
+        return endpoint === undefined || !methods.includes('get')
+            ? { ...found, hidden }
+            : {
+                  ...found,
+                  hidden,
+                  ...(await this.#visitEmpty(fixtures, unseen)),
+                  // Comes last, because its answers replace those before it.
+                  whenApiFails: await this.#visitFailing(fixtures, endpoint, unseen),
+              };
+    }
+
+    /**
+     * Opens the page.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @returns The page object, and what happened.
+     */
+    async #open(fixtures: IPageTestFixtures): Promise<IOpenedPage<BasePage>> {
+        const options = { name: this.name, settings: this.#settings, waitFor: () => [] };
+        return openPage(this.#pageClass, fixtures, options);
+    }
+
+    /**
+     * Opens the page with an empty list, unless `page-data.ts` names the part for that already.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @param unseen - The parts that were not visible before.
+     * @returns The part that appeared, or that the list was empty to begin with.
+     */
+    async #visitEmpty(
+        fixtures: IPageTestFixtures,
+        unseen: readonly string[],
+    ): Promise<Pick<IPageVisit, 'hadNothing' | 'whenEmpty'>> {
+        const found = listOf(fixtures.web.page, this.#pageClass);
+        if (found === undefined || this.#settings.whenEmpty !== undefined) {
+            return {};
+        }
+        const outcome = await emptyListsOf(fixtures.web.page, found.endpoint, found.list);
+        const shown = await visibleParts((await this.#open(fixtures)).page);
+        const { wasEmptied, wasEmptyBefore } = await outcome();
+        if (wasEmptyBefore) {
+            return { hadNothing: true };
+        }
+        return { whenEmpty: wasEmptied ? shown.find((name) => unseen.includes(name)) : undefined };
+    }
+
+    /**
+     * Opens the page with a failing API, unless `page-data.ts` names the part for that already.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @param endpoint - The endpoint.
+     * @param unseen - The parts that were not visible before.
+     * @returns The part that appeared.
+     */
+    async #visitFailing(
+        fixtures: IPageTestFixtures,
+        endpoint: string,
+        unseen: readonly string[],
+    ): Promise<string | undefined> {
+        if (this.#settings.whenApiFails !== undefined) {
+            return undefined;
+        }
+        const wasCalled = await failRequestsTo(fixtures.web.page, endpoint);
+        const shown = await visibleParts((await this.#open(fixtures)).page);
+        return wasCalled() ? shown.find((name) => unseen.includes(name)) : undefined;
+    }
+
+    /**
+     * Writes a result for the command to read.
+     *
+     * @param kind - What it is.
+     * @param result - The result.
+     */
+    #write(kind: 'description' | 'visit', result: IPageDescription | IPageVisit): void {
+        writeFileSync(
+            join(this.#results, `${this.name}.${kind}.json`),
+            JSON.stringify(result),
+            'utf8',
+        );
+    }
+}

@@ -1,0 +1,75 @@
+# Page Object Model (`src/pom`)
+
+This folder holds the building blocks for organising browser tests in a clear, reusable way. You import it as `pw-booty-strap/pom`.
+
+The idea is simple: instead of writing the same selectors and clicks in every test, you describe each page and each part of a page once, then write your tests in terms of what a user sees and does.
+
+## What Is in Here
+
+| Folder or file   | What it is for                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `templates/`     | Base classes for a whole page: `BasePage` and `definePage`. The pages your tests use extend these (for example, a login page or a checkout page). |
+| `molecules/`     | Reusable parts of a page that do one small job, such as a text field, a select or an alert. Each one has its own folder.                          |
+| `organisms/`     | Reusable regions that hold or control other content, such as a menu, a tab set, a date picker or a table. Each one has its own folder.            |
+| `atoms/`         | Wrappers for single controls, such as a button, a link, a checkbox or a text input.                                                               |
+| `base/`          | Base classes for components (`BaseComponent`, `defineComponent`) and the types they share.                                                        |
+| `fixtures/`      | Shared setup that Playwright Test gives to each test, so pages and utilities are ready to use.                                                    |
+| `utilities/`     | Network helpers: waiting for a response, typed mocks, and an untyped API client.                                                                  |
+| `BaseLocator.ts` | The base class that finds elements on the page.                                                                                                   |
+| `index.ts`       | The public entry point. Everything you import from the package is exported here.                                                                  |
+
+## How the Pieces Fit Together
+
+1. A **page** describes one screen of your app, grouped into sections such as `header` or `form`.
+2. A **component** describes a reusable region on that screen, and looks only inside its own root.
+3. An **element** wraps a single control, such as a button, and knows how to find and use it.
+4. **Utilities** and **fixtures** provide shared help, so tests stay short.
+
+## Using It
+
+Start with `BasePage` for a page, add `BaseComponent` for reusable regions, and use `BaseLocator` for a single element. Import everything from the package entry point (`index.ts`), not from individual files.
+
+This folder needs `@playwright/test` installed alongside it.
+
+### Linking a Page to an API Endpoint
+
+Name a generated API and one of its endpoints, and the page's `api` has the methods that the schema
+declares for it, plus `filterBy`:
+
+```ts
+class UsersPage extends definePage({ path: '/admin/users', api: 'users', endpoint: '/users' }) {}
+
+const users = await web.open(UsersPage);
+const ada = await users.api.post({ name: 'Ada' });
+await users.api.filterBy({ name: 'Ada' });
+```
+
+This needs the `web` fixture from the generated `tests/api/index.ts`. See
+[API Testing](../../docs/api-testing.md#endpoints).
+
+### Typed Page Options
+
+Without a schema, give the page an `apiUrl` for an untyped client.
+
+A page class from `definePage` has a generic constructor, so options such as `apiUrl` are typed
+and reach `api`. Pass them to `new Screen(page, { apiUrl })` or `web.open(Screen, { apiUrl })`:
+
+```ts
+const Screen = definePage({ path: '/' });
+const screen = new Screen(page, { apiUrl: 'https://api.example.test' });
+const client: ApiClient = screen.api;
+```
+
+Limit: a plain `class X extends definePage(...)` keeps the default options, so `api` is
+untyped. To type it, pass the options as a type argument to the base class, which then requires
+them: `class X extends definePage({ path: '/' })<{ apiUrl: string }> {}`.
+
+## Rules for Contributors
+
+- Keep each file focused on one job.
+- Put a new component in its own folder under `molecules/` or `organisms/`, and export it from that folder's `index.ts`.
+- Choose by what it does: a molecule does one small job; an organism is a region that holds or controls other content.
+- Molecules must not import from `organisms/`, and atoms must import neither.
+- `index.ts`, `molecules/index.ts` and `organisms/index.ts` list every public name explicitly. Do not replace the lists with `export *`: they are where the public surface is reviewed.
+- Add new public names to `index.ts` only when other people need them. The [code style](../../CONTRIBUTING.md#code-style) says when that is.
+- Document public code with TSDoc comments.

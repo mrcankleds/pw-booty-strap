@@ -1,0 +1,237 @@
+# Existing Projects
+
+Add page objects, typed API calls or sign-in to a Playwright Test project you already have.
+[Back to the index](README.md).
+
+**On this page:** [Add a Layer](#add-a-layer) · [What It Writes](#what-it-writes) ·
+[What You Change](#what-you-change-yourself) · [Conflicts](#conflicts) ·
+[Your Files Are Safe](#your-files-are-safe) · [Monorepos](#monorepos) ·
+[CommonJS Projects](#commonjs-projects) · [Adopting Page Objects](#adopting-page-objects)
+
+## Add a Layer
+
+Run these in the folder that holds your project's `package.json`. Commit your work first, so that
+the changes are easy to review.
+
+```sh
+npx pw-booty-strap add pom --dry-run   # list the files, write nothing
+npx pw-booty-strap add pom
+```
+
+The layers are `pom`, `api` and `auth`. Add one at a time, as often as you need. Name a directory
+after the layer to work on a project elsewhere. The flags are in the
+[command reference](getting-started.md#options).
+
+Without a `package.json`, `add` stops. To start a new project, see
+[Get Started](getting-started.md).
+
+## What It Writes
+
+`add` only creates new files. It never edits an existing one.
+
+| Layer  | Files                                                                                                          |
+| ------ | -------------------------------------------------------------------------------------------------------------- |
+| `pom`  | `tests/example-pom.spec.ts`, `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts` |
+| `api`  | `docs/api-schema/example.yaml`, `docs/api-schema/README.md`                                                    |
+| `auth` | `tests/auth/identities.ts`, `tests/auth/example-auth.spec.ts`                                                  |
+
+If your project has no Playwright config, `add` also creates `playwright.config.ts`, with the
+settings of a new project. For `pom` and `api` it adds the `tests/tags.ts` that this config uses. The new
+config runs the tests in `tests/`, so change its `testDir` if yours are elsewhere. A config counts as
+yours when it is beside `package.json`, or when a script there names it with `-c` or `--config`.
+
+It installs nothing and does not download browsers. It then prints what is left to do. With a config
+of your own, it does not create `tests/tags.ts`: see [Tags](tags.md) to add your own tags.
+
+## What You Change Yourself
+
+**Packages.** Run the install command that `add` prints. Every layer needs
+`pw-booty-strap`, `@playwright/test` and `@types/node`. `pom` also needs
+`@axe-core/playwright`, for [accessibility checks](accessibility.md). `api` also needs `zod` and
+the two `@hey-api` generator packages, at exact versions. Packages that your `package.json` already lists
+are left out of the command, unless they are older than the
+[Supported Versions](stability.md#supported-versions). `add` names those, and the command updates
+them. It cannot judge a tag or a compound range, such as `latest` or `>=1 <2`, so check those
+yourself.
+
+**Scripts.** After `add api`, add this to `scripts` in `package.json`, then run the script:
+
+```json
+"api:generate": "pw-booty-strap generate-api"
+```
+
+After `add pom`, add this one, and run it once your page objects are in `tests/pages/index.ts`:
+
+```json
+"ui:generate": "pw-booty-strap generate-ui"
+```
+
+**`.gitignore`.** After `add api` or `add auth`, add `playwright/.auth/`. It holds tokens and
+saved logins.
+
+**Playwright config.** Skip this if `add` created the config. Otherwise, after `add pom` or `add api`, import `defineConfig` from this package
+instead of `@playwright/test`. The command prints the import, the settings to add and the
+`projects` to use, and it does not edit your config. If you add a second layer, keep your projects and
+put the tags of both layers in them, as in `withTag(TAGS.layer.api, TAGS.check.accessibility)`. This `defineConfig` takes all the settings you
+already have. After `add api`, list your APIs:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    reporter: 'list',
+    use: { trace: 'off' },
+    api: { example: { schema: 'docs/api-schema/example.yaml' } },
+    apiOptions: { cleanUp: true },
+});
+```
+
+`cleanUp` deletes what your tests create through your APIs: see [Cleaning Up](cleaning-up.md). Leave
+it out to keep that data. Add `generateTests: true` beside it for
+[generated tests](generated-tests.md).
+
+After `add pom`, the settings name the file of your page objects, for
+[generated UI tests](generated-ui-tests.md). The projects run the accessibility tests once, not in
+every browser:
+
+```ts
+// playwright.config.ts
+import { devices } from '@playwright/test';
+import { defineConfig, TAGS, withTag } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    ui: { pages: 'tests/pages/index.ts' },
+    projects: [
+        {
+            name: 'accessibility',
+            grep: withTag(TAGS.check.accessibility),
+            use: { ...devices['Desktop Chrome'] },
+        },
+        {
+            name: 'chromium',
+            grepInvert: withTag(TAGS.check.accessibility),
+            use: { ...devices['Desktop Chrome'] },
+        },
+    ],
+});
+```
+
+After `add api` or `add auth`, also turn off what can store tokens, as `reporter` and `trace` do in
+the first config above. [CI and Debugging](ci-and-debugging.md#traces-and-reports) explains why.
+
+**Test folder.** Playwright runs the new specs only if your `testDir` includes `tests/`. If your
+tests live elsewhere, move the new files there and keep their places relative to each other. For
+the API layer, `apiOptions.output` and `apiOptions.identities` in the Playwright config move the
+generated files and point at the identities; see [API Testing](api-testing.md#configuration).
+
+**TypeScript.** Playwright runs `.ts` files without any setup. If you also type-check with `tsc`,
+use `"module": "NodeNext"` (or `"moduleResolution": "Bundler"` with `"module": "ESNext"`), and
+include the new files. The new files import each other with `.js` extensions.
+
+**Browsers.** If none are installed yet, or `@playwright/test` was updated, run
+`npx playwright install chromium`.
+
+## Conflicts
+
+If any file of the layer already exists, `add` lists the files, writes nothing and exits with
+code 2. `--dry-run` reports the same. Move or rename your file, run `add` again, then merge the two
+by hand. A symbolic link or a file where a folder is needed counts as a conflict too.
+
+## Your Files Are Safe
+
+No command merges into a file, adds to one or replaces one that you wrote:
+
+| Command          | What it does with files                                               |
+| ---------------- | --------------------------------------------------------------------- |
+| `pw-booty-strap` | Creates new files. If any exists, it writes nothing                   |
+| `add`            | The same, and prints what to change yourself                          |
+| `generate-api`   | Replaces and deletes only files that start with a "generated" comment |
+| `generate-ui`    | The same, in `tests/generated/ui/`                                    |
+
+- Do not edit a generated file: the next run replaces it. Your own values go in `test-data.ts` and
+  `page-data.ts`, which are written once and then left alone.
+- If a file of yours has the name of a generated one, it is kept, and a warning says so. In the
+  `generated/` folder of an API client, which is emptied each time, it stops the run instead.
+- With a schema URL, `docs/api-schema/snapshots/<name>.json` holds the snapshot, which each download
+  replaces. A schema of your own in `docs/api-schema/` is never changed, also not after you switch that API to a URL.
+
+**An app without Playwright.** Give the tests a folder with its own `package.json`, so that nothing in
+your app changes:
+
+```sh
+npx pw-booty-strap e2e
+```
+
+If your app uses Vitest or Jest, exclude that folder there. Both also run files that end in
+`.spec.ts`.
+
+## Monorepos
+
+Run `add` in the package that holds the tests, or name it:
+
+```sh
+npx pw-booty-strap add pom packages/e2e
+```
+
+- The package manager comes from the nearest lockfile, so a lockfile at the root is found.
+- Only the `package.json` and `.gitignore` of that package are read. Put `playwright/.auth/` in
+  that `.gitignore`: the same line in the root file does not cover a nested folder.
+- Run the printed commands, `api:generate`, `ui:generate` and your tests from that package's folder.
+  Paths such as the generated files and the sign-in cache are relative to it.
+- Yarn Plug'n'Play is not supported. Set `nodeLinker: node-modules` in `.yarnrc.yml`.
+
+## CommonJS Projects
+
+A project without `"type": "module"` in `package.json` works; you do not need to convert it.
+If you type-check it with `tsc`, leave `verbatimModuleSyntax` off, or `tsc` rejects the `import`
+statements in the new files.
+
+Your `playwright.config.ts` or `.js` needs no conversion either, whether it uses `import` or
+`require`. The only changes to it are those that the `pom` and `api` layers ask for, described in
+[What You Change Yourself](#what-you-change-yourself).
+
+## Adopting Page Objects
+
+There is no need to rewrite your suite. Page objects and components take an ordinary Playwright
+`page` or `Locator`, so they work inside the tests you already have, beside your own page classes.
+
+```ts
+// tests/products.spec.ts
+import { test } from '@playwright/test';
+import { Pagination } from 'pw-booty-strap/pom';
+
+test('moves to the second page', async ({ page }) => {
+    await page.goto('/products');
+    const pagination = new Pagination(page.getByRole('navigation', { name: 'Pages' }));
+
+    await pagination.goTo(2);
+    await pagination.expectCurrent(2);
+});
+```
+
+A sensible order:
+
+1. Use a ready-made [component](components.md) where a test has fiddly locators.
+2. Write new pages with `definePage`; see [Page Objects](page-objects.md).
+3. Move old page classes across only when you next have to change them.
+
+If your project extends `test` with its own fixtures, keep it. `withIdentities` adds sign-in to it,
+and Playwright's `mergeTests` combines it with the generated API `test`:
+
+```ts
+// tests/fixtures.ts
+import { mergeTests, test as base } from '@playwright/test';
+import { withIdentities } from 'pw-booty-strap/auth';
+import { IDENTITIES } from './auth/identities.js';
+import { test as apiTest } from './api/index.js';
+
+const ownTest = base.extend<{ shopName: string }>({ shopName: 'Demo' });
+
+export const test = mergeTests(withIdentities(ownTest, IDENTITIES), apiTest);
+```
+
+`./api/index.js` exists once you have run `api:generate`. If it was generated after you added
+`auth`, its `test` already includes your identities, so `withIdentities` is not needed there.

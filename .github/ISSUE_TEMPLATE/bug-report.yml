@@ -1,0 +1,107 @@
+name: Bug report
+description: Report something that does not work as documented.
+title: '[Bug]: '
+labels: ['bug']
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for reporting a bug. For security problems, use the Security tab instead of this form.
+
+    - type: input
+      id: package-version
+      attributes:
+          label: Package version
+          description: The `pw-booty-strap` version (run `npx pw-booty-strap --version`).
+          placeholder: '0.0.0'
+      validations:
+          required: true
+
+    - type: input
+      id: node-version
+      attributes:
+          label: Node.js version
+          description: Output of `node --version`.
+          placeholder: '22.18.0'
+      validations:
+          required: true
+
+    - type: input
+      id: playwright-version
+      attributes:
+          label: Playwright version
+          description: The `@playwright/test` version in the project.
+          placeholder: '1.0.0'
+      validations:
+          required: true
+
+    - type: dropdown
+      id: package-manager
+      attributes:
+          label: Package manager
+          options:
+              - npm
+              - pnpm
+              - Yarn
+              - Bun
+              - Other
+      validations:
+          required: true
+
+    - type: input
+      id: operating-system
+      attributes:
+          label: Operating system
+          description: For example, macOS 15, Windows 11 or Ubuntu 24.04.
+      validations:
+          required: true
+
+    - type: dropdown
+      id: area
+      attributes:
+          label: Which part is affected?
+          options:
+              - Scaffold (the starter project)
+              - Page objects
+              - API client
+              - Authentication
+              - Other or not sure
+      validations:
+          required: true
+
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to reproduce
+          description: The exact commands and code needed to see the problem. A minimal example helps most.
+          placeholder: |
+              1. Run `...`
+              2. Open `...`
+              3. See the error
+      validations:
+          required: true
+
+    - type: textarea
+      id: expected
+      attributes:
+          label: Expected behaviour
+      validations:
+          required: true
+
+    - type: textarea
+      id: actual
+      attributes:
+          label: Actual behaviour
+          description: Include the full error message. Remove any secrets first.
+      validations:
+          required: true
+
+    - type: checkboxes
+      id: secrets
+      attributes:
+          label: Before you submit
+          options:
+              - label: I have removed tokens, passwords, cookies, saved sign-in files and other secrets from this report.
+                required: true
+              - label: I have searched the existing issues for the same problem.
+                required: true

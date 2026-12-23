@@ -1,0 +1,250 @@
+// Every user-configurable value is defined here once. Types are derived from the constants, so
+// the CLI help, validation and generated files cannot drift apart.
+
+/**
+ * Browsers that a generated project can be configured to test against.
+ *
+ * @internal
+ */
+export const BROWSERS = ['chromium', 'firefox', 'webkit'] as const;
+
+/**
+ * A browser supported by Playwright Test, as named in `playwright.config.ts`.
+ *
+ * @internal
+ */
+export type TBrowser = (typeof BROWSERS)[number];
+
+/**
+ * Package managers whose install and run commands the generated project can use.
+ *
+ * @internal
+ */
+export const PACKAGE_MANAGERS = ['bun', 'npm', 'pnpm', 'yarn'] as const;
+
+/**
+ * A supported package manager.
+ *
+ * @internal
+ */
+export type TPackageManager = (typeof PACKAGE_MANAGERS)[number];
+
+/**
+ * Browsers used when none are requested. Only Chromium is chosen to keep the first download small.
+ *
+ * @internal
+ */
+export const DEFAULT_BROWSERS: readonly TBrowser[] = ['chromium'];
+
+/**
+ * Package manager used when none is requested.
+ *
+ * @internal
+ */
+export const DEFAULT_PACKAGE_MANAGER: TPackageManager = 'npm';
+
+/**
+ * The commands each package manager uses to install dependencies, to add development
+ * dependencies at exactly the version given, and to run a locally installed binary, such as
+ * `playwright`.
+ *
+ * @internal
+ */
+export const PACKAGE_MANAGER_COMMANDS = {
+    bun: { install: 'bun install', addExact: 'bun add --dev --exact', exec: 'bunx' },
+    npm: { install: 'npm install', addExact: 'npm install --save-dev --save-exact', exec: 'npx' },
+    pnpm: {
+        install: 'pnpm install',
+        addExact: 'pnpm add --save-dev --save-exact',
+        exec: 'pnpm exec',
+    },
+    yarn: { install: 'yarn install', addExact: 'yarn add --dev --exact', exec: 'yarn' },
+} as const satisfies Record<TPackageManager, { install: string; addExact: string; exec: string }>;
+
+/**
+ * Validated options for {@link scaffoldProject}.
+ *
+ * @remarks
+ * Obtain an instance from {@link resolveOptions} unless the values are already known to be valid.
+ *
+ * @internal
+ */
+export interface IScaffoldOptions {
+    /** Directory to write the project to. It is created if it does not exist. */
+    readonly targetDir: string;
+    /** Browsers to configure, in the order they appear in `playwright.config.ts`. */
+    readonly browsers: readonly TBrowser[];
+    /** Package manager that the generated scripts and next-step commands assume. */
+    readonly packageManager: TPackageManager;
+    /** Whether to add a page-object starter that uses `pw-booty-strap/pom`. */
+    readonly pom: boolean;
+    /** Whether to add typed OpenAPI support: a config file, a schema folder and `api:generate`. */
+    readonly api: boolean;
+    /** Whether to add an identities starter that uses `pw-booty-strap/auth`. */
+    readonly auth: boolean;
+}
+
+/**
+ * Unvalidated options, for example taken directly from command-line flags.
+ *
+ * @internal
+ */
+export interface IRawOptions {
+    /** Directory to write the project to. */
+    readonly targetDir: string;
+    /**
+     * Comma-separated browser names, such as `"chromium,firefox"`.
+     *
+     * @defaultValue `DEFAULT_BROWSERS`, which is `["chromium"]`
+     */
+    readonly browsers?: string | undefined;
+    /**
+     * Package manager name.
+     *
+     * @defaultValue The manager named by `npm_config_user_agent`, otherwise
+     * `DEFAULT_PACKAGE_MANAGER`
+     */
+    readonly packageManager?: string | undefined;
+    /**
+     * Add a page-object starter that uses `pw-booty-strap/pom`.
+     *
+     * @defaultValue `false`
+     */
+    readonly pom?: boolean | undefined;
+    /**
+     * Add typed OpenAPI support using `pw-booty-strap/api`.
+     *
+     * @defaultValue `false`
+     */
+    readonly api?: boolean | undefined;
+    /**
+     * Add token handling and an example spec using `pw-booty-strap/auth`.
+     *
+     * @defaultValue `false`
+     */
+    readonly auth?: boolean | undefined;
+}
+
+/**
+ * Parses and validates a comma-separated browser list.
+ *
+ * Spaces (`"a, b"`) and stray commas (`"a,,b"`) are tolerated, and duplicates collapse to
+ * their first occurrence so that the order given is kept.
+ *
+ * @param list - The comma-separated names, or `undefined` for the default browsers.
+ * @returns The browsers to configure, in order and without duplicates.
+ * @throws {@link OptionsError} If the list is empty or names an unknown browser.
+ */
+function parseBrowsers(list: string | undefined): readonly TBrowser[] {
+    const names =
+        list === undefined
+            ? DEFAULT_BROWSERS
+            : list
+                  .split(',')
+                  .map((name) => name.trim())
+                  .filter((name) => name !== '');
+    if (names.length === 0) {
+        throw new OptionsError(`No browsers given. Choose from: ${BROWSERS.join(', ')}.`);
+    }
+
+    const browsers: TBrowser[] = [];
+    for (const name of names) {
+        if (!isOneOf(BROWSERS, name)) {
+            throw new OptionsError(
+                `Unknown browser "${name}". Choose from: ${BROWSERS.join(', ')}.`,
+            );
+        }
+        if (!browsers.includes(name)) {
+            browsers.push(name);
+        }
+    }
+    return browsers;
+}
+
+/**
+ * Narrows a string to one member of a readonly list of string literals.
+ *
+ * @typeParam T - The union of accepted literals.
+ * @param values - The accepted values.
+ * @param value - The string to test.
+ * @returns `true` if `value` appears in `values`.
+ */
+const isOneOf = <T extends string>(values: readonly T[], value: string): value is T =>
+    values.some((candidate) => candidate === value);
+
+/**
+ * Checks whether a string names a supported package manager.
+ *
+ * @param value - The string to test.
+ * @returns `true` if `value` is one of {@link PACKAGE_MANAGERS}, which narrows it to
+ * {@link TPackageManager}.
+ */
+const isPackageManager = (value: string): value is TPackageManager =>
+    isOneOf(PACKAGE_MANAGERS, value);
+
+/**
+ * Derives the package manager that launched the current process from an `npm_config_user_agent`
+ * value, such as `"pnpm/9.0.0 npm/? node/v22.0.0 darwin arm64"`.
+ *
+ * @param userAgent - The environment variable's value, if set.
+ * @returns The manager named by the first token, or `DEFAULT_PACKAGE_MANAGER` if the value
+ * is absent or names an unsupported manager.
+ */
+const detectPackageManager = (userAgent: string | undefined): TPackageManager => {
+    // The manager is the part of the first space-separated token before the "/".
+    const name = userAgent?.trim().split(' ')[0]?.split('/')[0];
+    return name !== undefined && isPackageManager(name) ? name : DEFAULT_PACKAGE_MANAGER;
+};
+
+/**
+ * Thrown by {@link resolveOptions} when an option is invalid.
+ *
+ * @remarks
+ * The message names the offending value and lists the accepted choices, so it can be shown to
+ * users as it is.
+ *
+ * @internal
+ */
+export class OptionsError extends Error {
+    /** Identifies the error type, for example when it is logged. */
+    public override readonly name = 'OptionsError';
+}
+
+/**
+ * Validates raw options and fills in defaults.
+ *
+ * @remarks
+ * Browser names are trimmed, and empty entries and duplicates are ignored. The first occurrence
+ * of each browser decides its position.
+ *
+ * @example
+ * ```ts
+ * const options = resolveOptions({ targetDir: 'my-tests', browsers: 'firefox, webkit' });
+ * // options.browsers is ["firefox", "webkit"]
+ * ```
+ *
+ * @param raw - The options to validate.
+ * @returns Options that are safe to pass to {@link scaffoldProject}.
+ * @throws {@link OptionsError} If the package manager or any browser is unknown, or if the
+ * browser list is empty.
+ *
+ * @internal
+ */
+export function resolveOptions(raw: IRawOptions): IScaffoldOptions {
+    const packageManager =
+        raw.packageManager ?? detectPackageManager(process.env['npm_config_user_agent']);
+    if (!isPackageManager(packageManager)) {
+        throw new OptionsError(
+            `Unknown package manager "${packageManager}". Choose one of: ${PACKAGE_MANAGERS.join(', ')}.`,
+        );
+    }
+
+    return {
+        targetDir: raw.targetDir,
+        browsers: parseBrowsers(raw.browsers),
+        packageManager,
+        pom: raw.pom ?? false,
+        api: raw.api ?? false,
+        auth: raw.auth ?? false,
+    };
+}

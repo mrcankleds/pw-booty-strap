@@ -1,0 +1,422 @@
+// `defineConfig`: Playwright's own, plus what `generate-api` and `generate-ui` need to know. The config
+// file is loaded by every test worker, so nothing here may import Zod or the API layer's code.
+
+import {
+    defineConfig as definePlaywrightConfig,
+    type PlaywrightTestConfig,
+    type Project,
+} from '@playwright/test';
+import { basename, dirname, join, resolve } from 'node:path';
+import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
+import { CLEAN_UP_ENV, CLEAN_UP_FILE, DEFAULT_API_OUTPUT } from './lib/api-files.ts';
+import { PAGE_READING_ENV, UI_SETTINGS_KEY, type IPageReading } from './lib/ui-files.ts';
+import { TAGS } from './tags.ts';
+import type { IBaseFixtureOptions } from './pom/index.ts';
+import type { TCleanUpSetting, TFilterMode, TResourceOperation } from './api/types/index.ts';
+
+/**
+ * A correction to the CRUD guess for one route.
+ *
+ * @public
+ */
+export interface IResourceOverride {
+    /** The PascalCase resource name, such as `User`. */
+    readonly resource: string;
+    /** The CRUD operation that the route performs. */
+    readonly operation: TResourceOperation;
+}
+
+/**
+ * A schema that is downloaded as one of your identities, because its server does not give it to
+ * everybody.
+ *
+ * @public
+ */
+export interface ISchemaSource {
+    /** The http(s) URL of the OpenAPI or Swagger document. */
+    readonly url: string;
+    /**
+     * The name of the identity that downloads it, from your identities file. It needs a `token`, or a
+     * credential named after the API: a browser login cannot be used.
+     */
+    readonly identity: string;
+    /**
+     * A header to send the token in by itself, such as `X-API-Key`. By default it goes in
+     * `Authorization`, with its type, such as `Bearer`.
+     */
+    readonly header?: string | undefined;
+}
+
+/**
+ * Where a schema comes from: a URL, a URL with the identity that may read it, a file, or a list of
+ * files.
+ *
+ * @public
+ */
+export type TSchemaSetting = string | readonly string[] | ISchemaSource;
+
+/**
+ * The settings for one API, as written by the user: defaults may be left out.
+ *
+ * @public
+ */
+export interface IApiEntryConfig {
+    /**
+     * A URL, `{ url, identity }` for a URL that needs a sign-in, a file, or a list of files. Defaults
+     * to `docs/api-schema/<slug>.*`.
+     */
+    readonly schema?: TSchemaSetting | undefined;
+    /** Replaces the base URL found in the schema. */
+    readonly baseUrl?: string | undefined;
+    /** Fail when an operation that needs a request body has none. Defaults to `true`. */
+    readonly requireBodies?: boolean | undefined;
+    /** Treat every response field as required. Defaults to `false`. */
+    readonly requireResponseFields?: boolean | undefined;
+    /** How `filterBy` finds its matches in this API. Defaults to `apiOptions.filter`. */
+    readonly filter?: TFilterMode | undefined;
+    /**
+     * Whether an `ApiError`'s message shows the response body for this API. Defaults to
+     * `apiOptions.includeErrorBody`.
+     */
+    readonly includeErrorBody?: boolean | undefined;
+    /** Set to `false` to leave what tests create in this API alone, although `apiOptions.cleanUp` is on. */
+    readonly cleanUp?: false | undefined;
+    /** Set to `false` to write no tests for this API, although `apiOptions.generateTests` is on. */
+    readonly generateTests?: false | undefined;
+    /** Corrections to the CRUD guess, keyed by route, such as `"POST /users"`. */
+    readonly resources?: Readonly<Record<string, IResourceOverride>> | undefined;
+}
+
+/**
+ * The settings that every API shares. All of them are optional.
+ *
+ * @public
+ */
+export interface IApiOptions {
+    /** Where generated files go. Defaults to `tests/api`. */
+    readonly output?: string | undefined;
+    /**
+     * The file that exports `IDENTITIES`, made with `defineIdentities`. When it exists, the
+     * generated registry passes it to `createApiTest`. Defaults to `tests/auth/identities.ts`.
+     */
+    readonly identities?: string | undefined;
+    /**
+     * How `filterBy` finds its matches: `"auto"` sends the criteria that the API can filter on and
+     * checks every match, `"query"` trusts the API's own filtering, and `"local"` sends no
+     * criteria. An API, a page or a call can choose another. Defaults to `"auto"`.
+     */
+    readonly filter?: TFilterMode | undefined;
+    /**
+     * Whether an `ApiError`'s message shows the response body. Bodies can hold secrets, so it
+     * defaults to `false`. An API or a client can choose otherwise.
+     */
+    readonly includeErrorBody?: boolean | undefined;
+    /**
+     * Whether what tests create through the APIs is deleted after each test, also when the test fails
+     * or the run is interrupted. Give an `identity` to choose who deletes it. Defaults to `false`.
+     *
+     * @remarks
+     * It is recorded in `playwright/.clean-up/` until it is gone, so that the next run, or
+     * `pw-booty-strap clean-up`, can delete what a stopped run left behind. An item is only
+     * recorded when the schema has a `DELETE` for it.
+     */
+    readonly cleanUp?: TCleanUpSetting | undefined;
+    /**
+     * Whether `generate-api` also writes tests for every endpoint: that each method works, that
+     * values at the limits of the schema are accepted and broken ones refused, and who may do what. It
+     * needs `cleanUp`. Defaults to `false`.
+     *
+     * @remarks
+     * They go to `generated/api/` in your `testDir`, with a folder for each endpoint, and are written
+     * again on every run. Your own values for them, and `permissions`, belong in `test-data.ts`, next to the generated client. The tests write to
+     * whatever address the config gives, so choose it with care.
+     */
+    readonly generateTests?: boolean | undefined;
+}
+
+/**
+ * What {@link defineConfig} accepts beside Playwright's own settings.
+ *
+ * @public
+ */
+export interface IApiSettings {
+    /**
+     * The APIs to generate typed clients for, each under a camelCase name of your choice. Tests call
+     * them by that name, as in `api.shop`. Run `generate-api` after changing this.
+     */
+    readonly api?: Readonly<Record<string, IApiEntryConfig>> | undefined;
+    /** The settings that every API shares. */
+    readonly apiOptions?: IApiOptions | undefined;
+}
+
+/**
+ * The settings of `generate-ui`, which writes tests for your page objects.
+ *
+ * @public
+ */
+export interface IUiOptions {
+    /**
+     * The file that exports your page objects. The tests are written for each class in it that
+     * `definePage` made. Defaults to `tests/pages/index.ts`.
+     */
+    readonly pages?: string | undefined;
+    /**
+     * The file that exports the `test` and `expect` to use, such as your own fixtures. Defaults to
+     * the generated `test` of your APIs when the config lists any, and to that of
+     * `pw-booty-strap/pom` otherwise.
+     */
+    readonly fixtures?: string | undefined;
+    /**
+     * Whether to write accessibility tests, which need `@axe-core/playwright`. What makes them fail
+     * is set with `accessibilityOptions` under `use`. Defaults to `true`.
+     */
+    readonly accessibility?: boolean | undefined;
+    /**
+     * Whether to write tests of what a page does with its API, for pages that name an `endpoint`.
+     * Defaults to `true`.
+     */
+    readonly apiData?: boolean | undefined;
+}
+
+/**
+ * The page object part of what {@link defineConfig} accepts beside Playwright's own settings.
+ *
+ * @public
+ */
+export interface IUiSettings {
+    /** The page objects to write tests for. Run `generate-ui` after changing this or a page object. */
+    readonly ui?: IUiOptions | undefined;
+}
+
+/** The options that choose a browser or a device, which do not matter for calls to an API. */
+const BROWSER_OPTIONS: ReadonlySet<string> = new Set([
+    'browserName',
+    'channel',
+    'defaultBrowserType',
+    'deviceScaleFactor',
+    'hasTouch',
+    'isMobile',
+    'screen',
+    'userAgent',
+    'viewport',
+]);
+
+/**
+ * Describes the options of a project that can change what an API call does, such as its addresses.
+ *
+ * @param use - The options.
+ * @returns A text that is the same for projects that differ only in their browser.
+ */
+function apiOptionsKey(use: object = {}): string {
+    const own = Object.entries<unknown>({ ...use })
+        .filter(([name]) => !BROWSER_OPTIONS.has(name))
+        .toSorted(([one], [other]) => one.localeCompare(other));
+    return JSON.stringify(own, (_name, value: unknown) =>
+        typeof value === 'function' ? String(value) : value,
+    );
+}
+
+/**
+ * Turns a project's config into the one that the `clean-up` command runs: the same settings and
+ * servers, but only the generated file that deletes what earlier runs left behind. Each project can
+ * have its own addresses, so it runs once for all projects that differ only in their browser.
+ *
+ * @typeParam TTest - The test-scoped options.
+ * @typeParam TWorker - The worker-scoped options.
+ * @param config - The project's config.
+ * @param output - The folder of the generated files, relative to the project root.
+ * @returns The config of the command.
+ */
+function cleanUpConfig<TTest, TWorker>(
+    config: PlaywrightTestConfig<TTest, TWorker>,
+    output: string,
+): PlaywrightTestConfig<TTest, TWorker> {
+    const only = {
+        testDir: resolve(output),
+        testMatch: CLEAN_UP_FILE,
+        testIgnore: [],
+        grep: /.*/u,
+        grepInvert: [],
+        retries: 0,
+    };
+    const different = new Map(
+        (config.projects ?? [{}])
+            .toReversed()
+            .map((project) => [apiOptionsKey(project.use), project]),
+    );
+    const projects = [...different.values()].toReversed().map(({ name, use }) => ({
+        ...only,
+        ...(name === undefined ? {} : { name }),
+        ...(use === undefined ? {} : { use }),
+    }));
+    return { ...config, ...only, shard: null, workers: 1, reporter: 'line', projects };
+}
+
+/** How long `generate-ui` may take to read one page, which it opens twice. */
+const READING_TIMEOUT = 60_000;
+
+/** What a generated UI test looks like to a project's `grep`. */
+const SAMPLE_UI_TEST = `A page opens ${TAGS.layer.ui} ${TAGS.run.smoke} ${TAGS.run.noChanges} ${TAGS.generated}`;
+
+/**
+ * Whether a project would run generated UI tests.
+ *
+ * @param project - The project.
+ * @returns `true` when its `grep` and `grepInvert` let them through.
+ */
+function runsUiTests(project: Pick<Project, 'grep' | 'grepInvert'>): boolean {
+    const { grep, grepInvert } = project;
+    // `match` starts from the beginning each time, unlike `test` with a global pattern.
+    const matches = (patterns: Project['grep']): boolean =>
+        [patterns ?? []].flat().some((pattern) => SAMPLE_UI_TEST.search(pattern) !== -1);
+    return (grep === undefined || matches(grep)) && !matches(grepInvert);
+}
+
+/**
+ * Lists the names of the projects that run before or after another one.
+ *
+ * @param project - The project.
+ * @returns The names of its dependencies and of its teardown.
+ */
+function helperNames(project: Pick<Project, 'dependencies' | 'teardown'>): readonly string[] {
+    const { dependencies = [], teardown } = project;
+    return [...dependencies, ...(teardown === undefined ? [] : [teardown])];
+}
+
+/**
+ * Lists the projects that must run along with another one: what it needs, what those need, and what
+ * tidies up after them.
+ *
+ * @param projects - All projects.
+ * @param chosen - The project.
+ * @returns Them, each once.
+ */
+function neededProjects(
+    projects: readonly Project[],
+    chosen: Pick<Project, 'dependencies' | 'teardown'>,
+): readonly Project[] {
+    const names = new Set(helperNames(chosen));
+    // A set also visits what is added to it on the way.
+    for (const name of names) {
+        for (const project of projects.filter((entry) => entry.name === name)) {
+            helperNames(project).forEach((further) => names.add(further));
+        }
+    }
+    return projects.filter(({ name }) => name !== undefined && names.has(name));
+}
+
+/**
+ * Turns a project's config into the one that `generate-ui` reads the page objects with: the same
+ * settings and servers, but only the file that reads them, in one browser project. The projects that
+ * it depends on, such as one that signs in, still run first, and their teardown after it.
+ *
+ * @typeParam TTest - The test-scoped options.
+ * @typeParam TWorker - The worker-scoped options.
+ * @param config - The project's config.
+ * @param reading - What the command asks for.
+ * @returns The config of the command.
+ * @throws An `Error` when no project runs UI tests, or the named one does not exist.
+ */
+function pageReadingConfig<TTest, TWorker>(
+    config: PlaywrightTestConfig<TTest, TWorker>,
+    reading: IPageReading,
+): PlaywrightTestConfig<TTest, TWorker> {
+    const { file, project, results } = reading;
+    const outputDir = join(results, 'output');
+    const projects = config.projects ?? [{}];
+    const helpers = new Set(projects.flatMap((entry) => helperNames(entry)));
+    const chosen =
+        project === undefined
+            ? projects.find((entry) => !helpers.has(entry.name ?? '') && runsUiTests(entry))
+            : projects.find(({ name }) => name === project);
+    if (chosen === undefined) {
+        throw new Error(
+            project === undefined
+                ? 'No project in the config runs tests tagged @ui. Name one with --project.'
+                : `The config has no project "${project}".`,
+        );
+    }
+    return {
+        ...config,
+        grep: /.*/u,
+        grepInvert: [],
+        reporter: 'line',
+        maxFailures: 0,
+        shard: null,
+        // Playwright empties this folder first, and the user's may hold the results of a test run.
+        outputDir,
+        projects: [
+            ...neededProjects(projects, chosen).map((entry) => ({
+                ...entry,
+                outputDir,
+            })),
+            {
+                ...chosen,
+                outputDir,
+                fullyParallel: true,
+                repeatEach: 1,
+                retries: 0,
+                timeout: READING_TIMEOUT,
+                testDir: dirname(file),
+                testMatch: basename(file),
+                testIgnore: [],
+                grep: /.*/u,
+                grepInvert: [],
+            },
+        ],
+    };
+}
+
+/**
+ * Playwright's `defineConfig`, which also takes the APIs to generate typed clients for and the page
+ * objects to generate tests for. Use it as the default export of `playwright.config.ts`, so that a
+ * project has one config file.
+ *
+ * @remarks
+ * Playwright receives only its own settings. `pw-booty-strap generate-api` reads `api` and
+ * `apiOptions`, `pw-booty-strap generate-ui` reads `ui`, and each checks them in full. A project
+ * that uses neither can keep Playwright's own `defineConfig`.
+ *
+ * @example
+ * ```ts
+ * import { defineConfig } from 'pw-booty-strap';
+ *
+ * export default defineConfig({
+ *     testDir: './tests',
+ *     use: { baseURL: 'https://shop.example.com' },
+ *     api: {
+ *         shop: { schema: 'https://shop.example.com/openapi.json' },
+ *         delivery: { schema: 'docs/api-schema/delivery.yaml' },
+ *     },
+ * });
+ * ```
+ *
+ * @typeParam TTest - The test-scoped options that `use` may set, as for Playwright's `defineConfig`.
+ * @typeParam TWorker - The worker-scoped options that `use` may set.
+ * @param config - Playwright's settings, `api`, `apiOptions` and `ui`.
+ * @param configs - More Playwright settings, merged over the first as Playwright does.
+ * @returns The Playwright config.
+ *
+ * @public
+ */
+export function defineConfig<TTest = object, TWorker = object>(
+    config: PlaywrightTestConfig<TTest & IBaseFixtureOptions, TWorker> & IApiSettings & IUiSettings,
+    ...configs: PlaywrightTestConfig<TTest, TWorker>[]
+): PlaywrightTestConfig<TTest, TWorker> {
+    const { api, apiOptions, ui, ...playwright } = config;
+    const settings: IApiSettings = { api, apiOptions };
+    // Kept under a symbol, out of sight of Playwright and of code that lists the config's keys.
+    const merged = definePlaywrightConfig<TTest, TWorker>(playwright, ...configs);
+    if (process.env[CLEAN_UP_ENV] !== undefined) {
+        return cleanUpConfig(merged, apiOptions?.output ?? DEFAULT_API_OUTPUT);
+    }
+    const reading = process.env[PAGE_READING_ENV];
+    if (reading !== undefined) {
+        // Written by `generate-ui` of this same package.
+        return pageReadingConfig(merged, JSON.parse(reading) as IPageReading);
+    }
+    return Object.defineProperties(merged, {
+        [API_SETTINGS_KEY]: { value: settings },
+        [UI_SETTINGS_KEY]: { value: ui },
+    });
+}

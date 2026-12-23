@@ -1,0 +1,15 @@
+{
+    // The empty `paths` makes the package's own exports (dist/) resolve instead of src.
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "paths": {},
+        "types": ["node"],
+        "lib": ["ES2023", "DOM"],
+        "skipLibCheck": false
+    },
+    "include": [
+        "../tests/pom/types.spec.ts",
+        "../tests/api/types.check.ts",
+        "../tests/auth/types.check.ts"
+    ]
+}

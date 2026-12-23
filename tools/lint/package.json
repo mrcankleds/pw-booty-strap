@@ -1,0 +1,16 @@
+{
+    "name": "@pw-booty-strap/lint",
+    "private": true,
+    "type": "module",
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/node": "^26.6.12",
+        "eslint": "^10.17.0",
+        "eslint-plugin-jest": "29.18.3",
+        "eslint-plugin-jsdoc": "^65.8.4",
+        "eslint-plugin-playwright": "2.12.3",
+        "eslint-plugin-tsdoc": "^0.5.4",
+        "typescript": "6.0.3",
+        "typescript-eslint": "^8.77.0"
+    }
+}

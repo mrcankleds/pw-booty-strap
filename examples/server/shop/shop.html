@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Kettle &amp; Co</title>
+    </head>
+    <body>
+        <header>
+            <p data-testid="greeting"></p>
+            <button id="open-basket">Basket (0)</button>
+        </header>
+        <h1>Products</h1>
+        <label>Search products <input id="search" type="search" /></label>
+        <div role="alert" hidden>
+            We could not load the products. <button id="retry">Try again</button>
+        </div>
+        <table aria-label="Products">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <p id="empty" hidden>No products match your search.</p>
+        <dialog aria-label="Basket">
+            <ul></ul>
+            <p data-testid="total"></p>
+            <a href="/checkout">Checkout</a>
+            <button id="close-basket">Close</button>
+        </dialog>
+        <script>
+            const find = (selector) => document.querySelector(selector);
+            const basket = JSON.parse(localStorage.getItem('basket') ?? '[]');
+            const pounds = (value) => `£${value.toFixed(2)}`;
+            let products = [];
+
+            const renderBasket = () => {
+                const count = basket.reduce((sum, line) => sum + line.quantity, 0);
+                find('#open-basket').textContent = `Basket (${count})`;
+                find('dialog ul').replaceChildren(
+                    ...basket.map((line) => {
+                        const item = document.createElement('li');
+                        item.textContent = `${line.name} * ${line.quantity}`;
+                        return item;
+                    }),
+                );
+                const total = basket.reduce((sum, line) => sum + line.price * line.quantity, 0);
+                find('[data-testid="total"]').textContent = `Total: ${pounds(total)}`;
+            };
+
+            const add = ({ id, name, price }) => {
+                const line = basket.find((entry) => entry.id === id);
+                if (line) line.quantity += 1;
+                else basket.push({ id, name, price, quantity: 1 });
+                localStorage.setItem('basket', JSON.stringify(basket));
+                renderBasket();
+            };
+
+            const renderProducts = () => {
+                const term = find('#search').value.toLowerCase();
+                const matches = products.filter((p) => p.name.toLowerCase().includes(term));
+                find('#empty').hidden = matches.length > 0;
+                find('tbody').replaceChildren(
+                    ...matches.map((product) => {
+                        const row = document.createElement('tr');
+                        for (const text of [product.name, pounds(product.price), product.stock]) {
+                            row.insertCell().textContent = text;
+                        }
+                        const button = document.createElement('button');
+                        button.textContent = 'Add to basket';
+                        button.disabled = product.stock === 0;
+                        button.onclick = () => add(product);
+                        row.insertCell().append(button);
+                        return row;
+                    }),
+                );
+            };
+
+            const load = async () => {
+                const response = await fetch('/api/products');
+                find('div[role="alert"]').hidden = response.ok;
+                if (!response.ok) return;
+                products = await response.json();
+                renderProducts();
+            };
+
+            find('#search').oninput = renderProducts;
+            find('#retry').onclick = load;
+            find('#open-basket').onclick = () => find('dialog').showModal();
+            find('#close-basket').onclick = () => find('dialog').close();
+            // The session cookie is HttpOnly, so ask the server whether this visitor is signed in.
+            fetch('/checkout', { redirect: 'manual' }).then((response) => {
+                find('[data-testid="greeting"]').textContent = response.ok
+                    ? 'Signed in as Sam'
+                    : 'Hello, guest';
+            });
+            renderBasket();
+            load();
+        </script>
+    </body>
+</html>

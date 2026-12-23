@@ -1,0 +1,145 @@
+// The parts of a generated Playwright config that depend on the chosen options. `add` prints the
+// same lines for a project that already has a config.
+
+import type { IScaffoldOptions, TBrowser } from './options.ts';
+
+/** Playwright device descriptor used for each browser project in the generated config. */
+const DEVICE_BY_BROWSER = {
+    chromium: 'Desktop Chrome',
+    firefox: 'Desktop Firefox',
+    webkit: 'Desktop Safari',
+} as const satisfies Record<TBrowser, string>;
+
+/** The import that the `projects` of a config need. */
+const DEVICES_IMPORT = "import { devices } from '@playwright/test';";
+
+/** The imports of a new config whose projects choose tests by tag. */
+export const OWN_CONFIG_IMPORTS = [
+    DEVICES_IMPORT,
+    "import { defineConfig, withTag } from 'pw-booty-strap';",
+    "import { TAGS } from './tests/tags.js';",
+].join('\n');
+
+/** The `reporter` setting of a project that only drives pages. */
+export const HTML_REPORTER = "  reporter: 'html',";
+
+/**
+ * The `reporter` setting of a project that sends API credentials.
+ *
+ * @remarks
+ * Playwright's HTML report stores the headers of a request that got no response, even in a test
+ * that passes, so for these projects it is opt-in.
+ */
+export const LIST_REPORTER = [
+    "  reporter: 'list',",
+    '  // An HTML report can hold tokens and other secrets, even when every test passes.',
+    '  // To opt in, use this instead of the line above, and do not share the report:',
+    "  // reporter: 'html',",
+].join('\n');
+
+/** The `trace` setting of a project that only drives pages. */
+export const RETRY_TRACE = "    trace: 'on-first-retry',";
+
+/**
+ * The `trace` setting of a project that sends API credentials.
+ *
+ * @remarks
+ * A trace stores every API request with its headers, and Playwright cannot redact it, so for these
+ * projects it is opt-in.
+ */
+export const NO_TRACE = [
+    "    trace: 'off',",
+    '    // A trace can hold tokens and other secrets, because it records every API request.',
+    '    // To opt in, use this instead of the line above, and do not share the trace:',
+    "    // trace: 'on-first-retry',",
+].join('\n');
+
+/**
+ * The imports that a config with typed APIs or page objects needs, for `add` to print. A new project
+ * has its own `TAGS` instead.
+ *
+ * @internal
+ */
+export const CONFIG_IMPORTS = [
+    DEVICES_IMPORT,
+    "import { defineConfig, TAGS, withTag } from 'pw-booty-strap';",
+] as const;
+
+/**
+ * The `api` setting that a config starts with, for new projects and for `add api` to print.
+ *
+ * @internal
+ */
+export const API_CONFIG_LINES = [
+    '  // Run `api:generate` after changing this or the schema.',
+    '  api: {',
+    '    example: {',
+    '      // A URL is recommended: the schema is fetched and a snapshot is saved in docs/api-schema/snapshots/.',
+    '      // A local file (or a list of files) is also accepted and is never modified.',
+    "      schema: 'docs/api-schema/example.yaml',",
+    "      // baseUrl: 'https://api.example.com',",
+    "      // How `filterBy` finds records: 'auto' (default), 'query' (the API filters) or 'local'.",
+    "      // filter: 'local',",
+    '    },',
+    '  },',
+    '  apiOptions: {',
+    '    // Deletes what tests create through your APIs, also after a run that was stopped.',
+    '    cleanUp: true,',
+    '    // Also writes tests for every endpoint, to tests/generated/api/.',
+    '    // Those tests create, change and delete records at `baseUrl` (without one, the',
+    "    // schema's first server), so point it at a test environment.",
+    '    // generateTests: true,',
+    '  },',
+] as const;
+
+/**
+ * The `ui` setting that a config starts with, for new projects and for `add pom` to print.
+ *
+ * @internal
+ */
+export const UI_CONFIG_LINES = [
+    '  // The page objects that `ui:generate` writes tests for, to tests/generated/ui/.',
+    '  ui: {',
+    "    pages: 'tests/pages/index.ts',",
+    "    // fixtures: 'tests/fixtures.ts', // your own `test`, once you have one",
+    '    // accessibility: false, // leaves out the accessibility tests',
+    '  },',
+] as const;
+
+/** The options that decide which projects a config has. */
+type TProjectOptions = Pick<IScaffoldOptions, 'api' | 'browsers' | 'pom'>;
+
+/**
+ * Writes the `projects` of a config: one for each browser, and one for each kind of test that needs
+ * to run only once.
+ *
+ * @param options - The browsers and layers.
+ * @returns The lines, indented to sit inside the `projects` array.
+ *
+ * @internal
+ */
+export function projectLines(options: TProjectOptions): readonly string[] {
+    const { api, pom, browsers } = options;
+    const [first = 'chromium'] = browsers;
+    const useOf = (browser: TBrowser): string =>
+        `use: { ...devices['${DEVICE_BY_BROWSER[browser]}'] }`;
+    const once = [...(api ? ['TAGS.layer.api'] : []), ...(pom ? ['TAGS.check.accessibility'] : [])];
+    if (once.length === 0) {
+        return browsers.map((browser) => `    { name: '${browser}', ${useOf(browser)} },`);
+    }
+    const project = (name: string, ...settings: readonly string[]): readonly string[] => [
+        '    {',
+        ...[`name: '${name}'`, ...settings].map((setting) => `      ${setting},`),
+        '    },',
+    ];
+    return [
+        '    // Tests with these tags run once. Every other test runs in each browser below.',
+        ...(api ? ["    { name: 'api', grep: withTag(TAGS.layer.api) },"] : []),
+        ...(pom
+            ? project('accessibility', 'grep: withTag(TAGS.check.accessibility)', useOf(first))
+            : []),
+        ...browsers.flatMap((browser) =>
+            project(browser, `grepInvert: withTag(${once.join(', ')})`, useOf(browser)),
+        ),
+    ];
+}

@@ -1,0 +1,211 @@
+# Get Started
+
+Create a working Playwright Test project with one command, then write a test of your own site.
+[Back to the index](README.md).
+
+**On this page:** [Before You Choose](#before-you-choose) · [Requirements](#requirements) ·
+[Create a Project](#create-a-project) ·
+[Write a Test of Your Own Site](#write-a-test-of-your-own-site) · [Next Steps](#next-steps) ·
+[What You Get](#what-you-get) · [Safe by Default](#safe-by-default) ·
+[Add to an Existing Project](#add-to-an-existing-project) · [Options](#options) ·
+[Generate the API Client](#generate-the-api-client) · [Generate the UI Tests](#generate-the-ui-tests)
+
+## Before You Choose
+
+`npm init playwright` is Playwright's own starter. It offers TypeScript or JavaScript, can add a
+GitHub Actions workflow and can install the browsers. If a config and example tests are all you
+need, use it.
+
+This package adds three optional layers on top of the standard test runner:
+
+| Layer          | Flag     | Import from           | Guide                               |
+| -------------- | -------- | --------------------- | ----------------------------------- |
+| Page objects   | `--pom`  | `pw-booty-strap/pom`  | [Page Objects](page-objects.md)     |
+| API testing    | `--api`  | `pw-booty-strap/api`  | [API Testing](api-testing.md)       |
+| Authentication | `--auth` | `pw-booty-strap/auth` | [Authentication](authentication.md) |
+
+It is not the right choice for JavaScript tests, the lower-level `playwright` library, component
+testing or Yarn Plug'n'Play. It is pre-1.0 (see [Stability](stability.md)), and it does not write a
+CI workflow or install browsers for you.
+
+## Requirements
+
+- Node.js 22.18 or newer, which the CLI runs on. `generate-api` and `generate-ui` also run on Bun.
+- npm, pnpm, yarn or bun for the project you generate.
+
+The tested versions are listed in [Supported Versions](stability.md#supported-versions).
+
+## Create a Project
+
+```sh
+npx pw-booty-strap my-tests --browsers chromium,firefox
+
+cd my-tests
+npm install
+npx playwright install chromium firefox
+npm test
+```
+
+Usage: `npx pw-booty-strap [directory] [options]`. The directory defaults to the current one.
+
+With another package manager, swap `npx` for one of these. The new project then uses that package
+manager too, and the command prints the matching next steps.
+
+| Package manager | Command                            |
+| --------------- | ---------------------------------- |
+| pnpm            | `pnpm dlx pw-booty-strap my-tests` |
+| Yarn 2 or newer | `yarn dlx pw-booty-strap my-tests` |
+| Bun             | `bunx pw-booty-strap my-tests`     |
+
+Yarn 1 has no `dlx`, so use `npx pw-booty-strap my-tests --package-manager yarn`.
+
+## Write a Test of Your Own Site
+
+Your new project has a test that passes without a network, `tests/example.spec.ts`. Now point the
+project at your site.
+
+1. In `playwright.config.ts`, find the commented `baseURL` line under `use`. Remove the `//` and put
+   in your site's address. Keep your other settings.
+
+    ```ts
+    // playwright.config.ts, showing only the line to change
+    export default defineConfig({
+        use: {
+            baseURL: 'https://your-site.example',
+        },
+    });
+    ```
+
+2. Create `tests/home.spec.ts`:
+
+    ```ts
+    import { expect, test } from '@playwright/test';
+
+    test('the home page has a title', async ({ page }) => {
+        await page.goto('/'); // the address is `baseURL` followed by this path
+        await expect(page).toHaveTitle(/.+/);
+    });
+    ```
+
+3. If your site runs on your own machine, start it. Then run the test:
+
+    ```sh
+    npx playwright test tests/home.spec.ts
+    ```
+
+Playwright reports the test as passed: your site opened and has a title. Now make the test yours.
+Replace `/.+/` with words from your title, such as `/Acme/`, and add a step that your users take,
+with `page.getByRole` to find what they click. With another package manager, use its command in place
+of `npx`, such as `pnpm exec`, `yarn` or `bunx`.
+
+## Next Steps
+
+- Organise UI tests: [Page Objects](page-objects.md).
+- Add a layer to this project: [Existing Projects](existing-projects.md).
+- Test your backend: [API Testing](api-testing.md).
+- Run only some tests: [Tags](tags.md).
+- Check your pages: [Accessibility](accessibility.md).
+- Sign in as different users: [Authentication](authentication.md).
+- Run on CI: [CI and Debugging](ci-and-debugging.md).
+- See a finished test project: [Examples](examples.md).
+
+## What You Get
+
+```text
+package.json            scripts: test, test:ui, typecheck, install:browsers
+playwright.config.ts    one project per chosen browser, and more by tag with --pom or --api
+tsconfig.json           strict, noEmit
+tests/example.spec.ts   self-contained example that passes offline
+.gitignore
+```
+
+`--package-manager yarn` also adds `.yarnrc.yml`. The flags add these files:
+
+| Flag     | Files                                                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--pom`  | `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts`, `tests/example-pom.spec.ts`, and `ui` in `playwright.config.ts` |
+| `--api`  | `docs/api-schema/`, and `api` in `playwright.config.ts`                                                                                            |
+| `--auth` | `tests/auth/identities.ts`, `tests/auth/example-auth.spec.ts`                                                                                      |
+
+`--pom` and `--api` also add `tests/tags.ts`, and Playwright projects that choose tests by
+[tag](tags.md). The `api` project (with `--api`) and the `accessibility` project (with `--pom`) run
+their tests once. The browser projects run everything else. `--pom` also adds
+[`@axe-core/playwright`](accessibility.md) to `devDependencies`.
+
+The generated files are plain Playwright and yours to edit.
+
+A project made with `--api` or `--auth` turns off traces and the HTML report, because both can store
+tokens: see [Traces and Reports](ci-and-debugging.md#traces-and-reports).
+
+## Safe by Default
+
+Existing files are never overwritten. If any target file, or any `playwright.config.*`, already
+exists, nothing is written and the conflicts are listed. Use `--dry-run` to check first.
+
+## Add to an Existing Project
+
+In a project that has a `package.json`, `pw-booty-strap add pom`, `add api` or `add auth` adds
+one layer and overwrites nothing: see [Existing Projects](existing-projects.md).
+
+## Options
+
+Run each command with `npx`, or your package manager's equivalent. The `[directory]` defaults to the
+current one, and every command takes `--help`.
+
+| Command or flag                                     | Meaning                                                                                             |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **`pw-booty-strap [directory]`**                    | Create a project.                                                                                   |
+| `--browsers`, `-b <chromium,firefox,webkit>`        | Browsers to configure. Default `chromium`.                                                          |
+| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`    | Default: the package manager that ran the command, otherwise `npm`.                                 |
+| `--pom`                                             | Add page objects, generated UI tests and accessibility checks. See [Page Objects](page-objects.md). |
+| `--api`                                             | Add typed OpenAPI support. See [API Testing](api-testing.md).                                       |
+| `--auth`                                            | Add token handling. See [Authentication](authentication.md).                                        |
+| `--dry-run`, `-n`                                   | Check for conflicts and list the files that would be created. Writes nothing.                       |
+| `--verbose`                                         | Diagnostic output. See [Troubleshooting](troubleshooting.md#debugging).                             |
+| `--help`, `-h`                                      | Show usage.                                                                                         |
+| `--version`                                         | Print the version.                                                                                  |
+| **`pw-booty-strap add pom\|api\|auth [directory]`** | Add one layer to a project you have. See [Existing Projects](existing-projects.md).                 |
+| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`    | Which commands to print. Default: the one whose lockfile the project has.                           |
+| `--dry-run`, `-n`                                   | Check for conflicts and list the files. Writes nothing.                                             |
+| `--verbose`                                         | Diagnostic output.                                                                                  |
+| `--help`, `-h`                                      | Show usage.                                                                                         |
+| **`pw-booty-strap generate-api`**                   | Write the typed API clients, and tests when `generateTests` is set.                                 |
+| `--offline`                                         | Use the saved schema snapshots instead of downloading.                                              |
+| `--config <path>`                                   | The Playwright config with your APIs. Default `playwright.config.ts`.                               |
+| `--verbose`                                         | Diagnostic output.                                                                                  |
+| `--help`, `-h`                                      | Show usage.                                                                                         |
+| **`pw-booty-strap generate-ui`**                    | Write tests for your page objects. See [Generated UI Tests](generated-ui-tests.md).                 |
+| `--config <path>`                                   | The Playwright config. Default `playwright.config.ts`.                                              |
+| `--project <name>`                                  | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                  |
+| `--verbose`                                         | Diagnostic output.                                                                                  |
+| `--help`, `-h`                                      | Show usage.                                                                                         |
+| **`pw-booty-strap clean-up`**                       | Delete what stopped test runs left behind. See [Cleaning Up](cleaning-up.md).                       |
+| `--dry-run`, `-n`                                   | List what is left, deleting nothing.                                                                |
+| `--config <path>`                                   | The Playwright config with your APIs. Default `playwright.config.ts`.                               |
+| `--help`, `-h`                                      | Show usage.                                                                                         |
+
+## Generate the API Client
+
+`--api` adds an `api:generate` script to `package.json`. Run it before the first test, and again
+after changing the config or the schema:
+
+```sh
+npm run api:generate
+npm run api:generate -- --offline   # use the saved schema snapshots
+```
+
+It runs `pw-booty-strap generate-api`, whose [flags](#options) are above, on Node 22.18
+or newer, or on Bun. It needs `zod` and the `@hey-api/*` generator packages. The generator packages
+are optional peers, so only `--api` and `add api` install them: `--api` lists them in
+`package.json`, and `add api` puts them in the install command it prints.
+
+## Generate the UI Tests
+
+`--pom` adds a `ui:generate` script, which writes tests for your page objects to
+`tests/generated/ui/`. Start your site first, unless the config has a `webServer`:
+
+```sh
+npm run ui:generate
+```
+
+See [Generated UI Tests](generated-ui-tests.md).

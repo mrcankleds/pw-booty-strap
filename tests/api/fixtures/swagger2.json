@@ -1,0 +1,97 @@
+{
+    "swagger": "2.0",
+    "info": { "title": "Users", "version": "1.0.0" },
+    "host": "127.0.0.1",
+    "basePath": "/",
+    "schemes": ["http"],
+    "consumes": ["application/json"],
+    "produces": ["application/json"],
+    "securityDefinitions": {
+        "ApiKeyAuth": { "type": "apiKey", "in": "header", "name": "X-API-Key" },
+        "BearerAuth": { "type": "apiKey", "in": "header", "name": "Authorization" }
+    },
+    "definitions": {
+        "User": {
+            "type": "object",
+            "required": ["id", "name"],
+            "properties": {
+                "id": { "type": "integer" },
+                "name": { "type": "string" },
+                "email": { "type": "string", "format": "email" }
+            }
+        },
+        "NewUser": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+                "name": { "type": "string" },
+                "email": { "type": "string" }
+            }
+        }
+    },
+    "paths": {
+        "/users": {
+            "get": {
+                "operationId": "list_users",
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "schema": { "type": "array", "items": { "$ref": "#/definitions/User" } }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "CreateUser",
+                "security": [{ "ApiKeyAuth": [] }],
+                "parameters": [
+                    { "in": "body", "name": "body", "schema": { "$ref": "#/definitions/NewUser" } }
+                ],
+                "responses": {
+                    "201": { "description": "created", "schema": { "$ref": "#/definitions/User" } }
+                }
+            }
+        },
+        "/users/{id}": {
+            "parameters": [{ "in": "path", "name": "id", "required": true, "type": "integer" }],
+            "get": {
+                "operationId": "get-user by id",
+                "responses": {
+                    "200": { "description": "ok", "schema": { "$ref": "#/definitions/User" } }
+                }
+            },
+            "put": {
+                "operationId": "replaceUser",
+                "security": [{ "BearerAuth": [] }],
+                "parameters": [
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": { "$ref": "#/definitions/NewUser" }
+                    }
+                ],
+                "responses": {
+                    "200": { "description": "ok", "schema": { "$ref": "#/definitions/User" } }
+                }
+            },
+            "patch": {
+                "operationId": "patch_user",
+                "parameters": [
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "required": true,
+                        "schema": { "$ref": "#/definitions/NewUser" }
+                    }
+                ],
+                "responses": {
+                    "200": { "description": "ok", "schema": { "$ref": "#/definitions/User" } }
+                }
+            },
+            "delete": {
+                "security": [{ "BearerAuth": [] }],
+                "responses": { "204": { "description": "gone" } }
+            }
+        }
+    }
+}

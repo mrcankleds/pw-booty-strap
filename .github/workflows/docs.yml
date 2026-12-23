@@ -1,0 +1,50 @@
+# Builds the documentation site and deploys it to GitHub Pages.
+# Before enabling deployment, set Pages > Source to "GitHub Actions" in the repository settings.
+#
+# Deployment is opt-in: the site is always built (to catch broken docs), but only deployed when the
+# repository variable DEPLOY_DOCS is "true" (Settings > Secrets and variables > Actions > Variables)
+# and the run is on main. Forks and fresh clones therefore never try to publish.
+name: Docs
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: pages
+    cancel-in-progress: true
+
+jobs:
+    build:
+        name: Build site
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+            - run: bun run docs:build
+            - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+              with:
+                  path: tools/docs/build
+
+    deploy:
+        name: Deploy to Pages
+        needs: build
+        if: github.ref == 'refs/heads/main' && vars.DEPLOY_DOCS == 'true'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

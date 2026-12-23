@@ -1,0 +1,140 @@
+{
+    "name": "pw-booty-strap",
+    "version": "0.0.1",
+    "description": "A starter and toolkit for Playwright Test: project scaffolding, typed page objects, API testing and sign-in.",
+    "keywords": [
+        "playwright",
+        "playwright-test",
+        "testing",
+        "e2e",
+        "scaffold",
+        "cli",
+        "page-object",
+        "openapi",
+        "typescript",
+        "api-testing",
+        "page-object-model",
+        "test-automation",
+        "authentication",
+        "accessibility",
+        "starter"
+    ],
+    "author": "mrcankleds",
+    "license": "MIT",
+    "homepage": "https://mrcankleds.github.io/pw-booty-strap/",
+    "bugs": "https://github.com/mrcankleds/pw-booty-strap/issues",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/mrcankleds/pw-booty-strap.git"
+    },
+    "type": "module",
+    "sideEffects": false,
+    "workspaces": [
+        "tools/lint",
+        "tools/docs"
+    ],
+    "bin": {
+        "pw-booty-strap": "dist/cli.js"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./pom": {
+            "types": "./dist/pom/index.d.ts",
+            "default": "./dist/pom/index.js"
+        },
+        "./api": {
+            "types": "./dist/api/index.d.ts",
+            "default": "./dist/api/index.js"
+        },
+        "./auth": {
+            "types": "./dist/auth/index.d.ts",
+            "default": "./dist/auth/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "templates",
+        "docs/*.md"
+    ],
+    "engines": {
+        "node": ">=22.18"
+    },
+    "scripts": {
+        "prepublishOnly": "npm run build",
+        "api:fixture": "node tests/api/generate-fixture.ts",
+        "pretypecheck": "bun run api:fixture && bun run examples:generate",
+        "typecheck": "tsc --noEmit && tsc -p examples && tsc -p tools/docs/typedoc",
+        "prelint": "bun run api:fixture && bun run examples:generate",
+        "lint": "bun tools/lint/node_modules/eslint/bin/eslint.js --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs .",
+        "lint:size": "bun tools/lint/node_modules/eslint/bin/eslint.js -c tools/lint/eslint.config.mjs .",
+        "fix": "bun tools/lint/node_modules/eslint/bin/eslint.js --fix --max-warnings 0 -c tools/lint/eslint.config.mjs . && prettier --write .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "test": "bun test --timeout 20000",
+        "pretest:coverage": "node tests/prune-coverage.ts",
+        "test:coverage": "bun test --timeout 20000 --coverage",
+        "compat": "bun run api:fixture && bun run build && bun tests/compatibility.ts",
+        "e2e": "bun tests/generated-project.ts && bun tests/consumer-import.ts && bun tests/readme-links.ts",
+        "pretest:pom": "bun run api:fixture",
+        "test:pom": "playwright test -c tests/pom/playwright.config.ts",
+        "test:api": "bun run api:fixture && playwright test -c tests/api/playwright.config.ts",
+        "test:auth": "bun run api:fixture && playwright test -c tests/auth/playwright.config.ts",
+        "examples:generate": "bun run build && cd examples && node ../dist/cli.js generate-api --offline",
+        "pretest:examples": "bun run examples:generate && cd examples && node ../dist/cli.js generate-ui",
+        "test:examples": "cd examples && playwright test",
+        "targets:fetch": "node tests/targets/harness/fetch.ts",
+        "test:targets": "bun run targets:fetch && playwright test -c tests/targets/playwright.config.ts",
+        "preknip": "bun run api:fixture",
+        "knip": "knip --config config/knip.json",
+        "docs": "bun tools/docs/node_modules/typedoc/bin/typedoc --options config/typedoc.json",
+        "docs:check": "bun tools/docs/node_modules/typedoc/bin/typedoc --options config/typedoc.json --emit none",
+        "docs:build": "bun run docs && cd tools/docs && node node_modules/@docusaurus/core/bin/docusaurus.mjs build",
+        "docs:dev": "bun run docs && cd tools/docs && node node_modules/@docusaurus/core/bin/docusaurus.mjs start",
+        "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p config/tsconfig.build.json",
+        "verify": "bun run check && bun run dts:check && bun run e2e",
+        "check": "bun run typecheck && bun run lint && bun run knip && bun run docs:check && bun run format:check && bun run test:coverage && bun run test:pom && bun run test:api && bun run test:auth && bun run test:examples",
+        "predts:check": "bun run api:fixture",
+        "dts:check": "bun run build && tsc -p config/tsconfig.dts.json"
+    },
+    "peerDependencies": {
+        "@axe-core/playwright": "^4.14.1",
+        "@hey-api/json-schema-ref-parser": "0.0.0-next-20260930190945",
+        "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
+        "@playwright/test": "^1.57.0",
+        "zod": "^4.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@axe-core/playwright": {
+            "optional": true
+        },
+        "@hey-api/json-schema-ref-parser": {
+            "optional": true
+        },
+        "@hey-api/openapi-ts": {
+            "optional": true
+        },
+        "@playwright/test": {
+            "optional": true
+        },
+        "zod": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "4.14.1",
+        "@hey-api/json-schema-ref-parser": "0.0.0-next-20260930190945",
+        "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
+        "@playwright/test": "1.66.1",
+        "@types/bun": "^1.5.0",
+        "@types/node": "^26.6.12",
+        "knip": "^6.57.0",
+        "prettier": "^3.10.3",
+        "typescript": "7.1.2",
+        "typescript6": "npm:typescript@6.0.3",
+        "zod": "4.6.7"
+    }
+}

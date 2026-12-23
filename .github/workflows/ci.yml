@@ -1,0 +1,293 @@
+# Continuous integration. Read-only, secret-free: safe for pull requests from forks.
+# Never switch this to `pull_request_target`, which would run untrusted code with write access.
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+# One run shows everything that is wrong, on every system, so that a fix needs one more push and not
+# several: no job cancels another, and a suite runs even if the one before it failed. Only the static
+# checks come first, because nothing else is worth running when the code does not compile.
+# Time limits are there to stop a hang, not to allow for slow runs.
+# "CI passed" sums the stages up, so it is the only check a branch rule needs to require.
+#
+# Pull requests from Dependabot's "tooling" group (see dependabot.yml) run on Linux only and skip
+# compatibility, because they change nothing that ships. The push to main runs everything.
+jobs:
+    # Keeps outside pull requests small enough to review. Reads the history only, so it needs no
+    # install and no secrets.
+    size:
+        name: Pull request size
+        if: >-
+            github.event_name == 'pull_request' &&
+            github.event.pull_request.user.login != 'mrcankleds' &&
+            github.event.pull_request.user.login != 'dependabot[bot]'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        env:
+            MAX_FILES: 20
+            MAX_LINES: 500
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  # All of the history, so that the merge base can be found.
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: Check the size of the change
+              shell: bash
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+              run: |
+                  # A binary file has "-" for its line counts, so it adds a file and no lines.
+                  merge_base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+                  numstat=$(git diff --numstat "$merge_base" "$HEAD_SHA" -- . \
+                      ':(exclude)bun.lock' ':(exclude)examples/tests/generated')
+                  read -r files lines < <(awk -F '\t' \
+                      'NF { files++; if ($1 != "-") lines += $1 + $2 } END { print files + 0, lines + 0 }' \
+                      <<< "$numstat")
+                  echo "Changed files: $files (limit $MAX_FILES)"
+                  echo "Changed lines: $lines (limit $MAX_LINES)"
+                  if (( files > MAX_FILES || lines > MAX_LINES )); then
+                      echo "This pull request is larger than one person can review comfortably." \
+                          "Please split it into smaller changes, or open an issue first to agree on it."
+                      exit 1
+                  fi
+
+    static:
+        name: Static checks (${{ startsWith(matrix.os, 'windows') && 'Windows' || 'Linux' }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                # Tooling updates cannot behave differently per system; main still checks both.
+                os: ${{ fromJSON(startsWith(github.head_ref, 'dependabot/bun/tooling-') && '["ubuntu-24.04"]' || '["ubuntu-24.04", "windows-2025"]') }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+              id: setup
+            - name: Type-check
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: bun run typecheck
+            - name: Lint
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: bun run lint
+            - name: Unused code
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: bun run knip
+            - name: API documentation
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: bun run docs:check
+            - name: Formatting
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: bun run format:check
+            - name: Published types
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+              run: bun run dts:check
+
+    # Nothing is built first, so a unit test that needs `dist/` fails here, as in any clean checkout.
+    unit:
+        name: Unit tests (${{ startsWith(matrix.os, 'windows') && 'Windows' || 'Linux' }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                # Tooling updates cannot behave differently per system; main still checks both.
+                os: ${{ fromJSON(startsWith(github.head_ref, 'dependabot/bun/tooling-') && '["ubuntu-24.04"]' || '["ubuntu-24.04", "windows-2025"]') }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+              with:
+                  workspaces: package
+            - run: bun run test:coverage
+
+    # `--max-failures` ends a suite that is broken throughout, instead of waiting for every timeout.
+    suites:
+        name: ${{ matrix.suite }} (${{ startsWith(matrix.os, 'windows') && 'Windows' || 'Linux' }})
+        needs: static
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                # Tooling updates cannot behave differently per system; main still checks both.
+                os: ${{ fromJSON(startsWith(github.head_ref, 'dependabot/bun/tooling-') && '["ubuntu-24.04"]' || '["ubuntu-24.04", "windows-2025"]') }}
+                suite:
+                    - Page objects
+                    - Firefox
+                    - WebKit
+                    - API and targets
+                    - Generated projects
+                    - Generated projects 1/2
+                    - Generated projects 2/2
+                # Creating projects is several times slower on Windows, so only Windows splits them.
+                # Firefox and WebKit are tested on Linux only.
+                exclude:
+                    - { os: windows-2025, suite: Firefox }
+                    - { os: windows-2025, suite: WebKit }
+                    - { os: windows-2025, suite: Generated projects }
+                    - { os: ubuntu-24.04, suite: Generated projects 1/2 }
+                    - { os: ubuntu-24.04, suite: Generated projects 2/2 }
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+              id: setup
+              with:
+                  workspaces: package
+                  browsers: ${{ matrix.suite == 'Firefox' && 'firefox' || matrix.suite == 'WebKit' && 'webkit' || 'chromium' }}
+            - name: Page objects
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Page objects' }}
+              run: bun run test:pom --project=chromium --max-failures=20
+            - name: Page objects in Firefox
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Firefox' }}
+              run: bun run test:pom --project=firefox --max-failures=20
+            - name: Authentication in Firefox
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Firefox' }}
+              run: bun run test:auth --project=firefox --max-failures=20
+            - name: Page objects in WebKit
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'WebKit' }}
+              run: bun run test:pom --project=webkit --max-failures=20
+            - name: Authentication in WebKit
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'WebKit' }}
+              run: bun run test:auth --project=webkit --max-failures=20
+            - name: API client
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
+              run: bun run test:api --max-failures=20
+            - name: Authentication
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
+              run: bun run test:auth --project=chromium --max-failures=20
+            - name: Examples
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
+              run: bun run test:examples --max-failures=20
+            # They are written again before the suite runs.
+            - name: Generated example tests are up to date
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' && runner.os == 'Linux' }}
+              run: |
+                  git add --intent-to-add examples/tests
+                  git diff --exit-code -- examples/tests
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
+              with:
+                  path: node_modules/.cache/targets
+                  key: targets-${{ runner.os }}-${{ hashFiles('tests/targets/**') }}
+            - name: Real-world targets
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
+              run: bun run test:targets --max-failures=20
+            - name: Generated projects
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects' }}
+              run: bun run e2e
+            # Together, the steps below run everything that `bun run e2e` does.
+            - name: Generated projects, first half
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects 1/2' }}
+              run: bun tests/generated-project.ts --shard=1/2
+            - name: Generated projects, second half
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects 2/2' }}
+              run: bun tests/generated-project.ts --shard=2/2
+            - name: Packed package
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects 2/2' }}
+              run: bun tests/consumer-import.ts
+            - name: Packed documentation
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects 2/2' }}
+              run: bun tests/readme-links.ts
+
+    # Builds the site (never deploys) so broken guides fail the pull request. On main, docs.yml
+    # builds the same site.
+    docs:
+        name: Docs site
+        if: github.event_name != 'push'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+            - run: bun run docs:build
+
+    # The evidence for the support table in docs/stability.md. A case takes seconds and its setup
+    # takes much longer, so cases that need the same machine and Node share a job. All of them run even
+    # if one fails, and the log ends with the result of each.
+    compatibility:
+        name: Compatibility (${{ matrix.name }})
+        needs: static
+        if: ${{ !startsWith(github.head_ref, 'dependabot/bun/tooling-') }}
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    # The lowest Node that package.json engines allows.
+                    - name: lowest Node
+                      os: ubuntu-24.04
+                      node: 22.18.0
+                      cases: minimum npm
+                      browsers: chromium
+                    # The newest supported Node line.
+                    - name: newest Node
+                      os: ubuntu-24.04
+                      node: 26.x
+                      cases: minimum npm
+                      browsers: chromium
+                    - name: package managers and browsers, Linux
+                      os: ubuntu-24.04
+                      node: 24.x
+                      cases: npm pnpm-10 pnpm-12 yarn-1 yarn-4 bun browsers
+                      browsers: chromium firefox webkit
+                    # npm is covered on Windows by `bun run e2e`.
+                    - name: package managers, Windows
+                      os: windows-2025
+                      node: 24.x
+                      cases: pnpm-10 pnpm-12 yarn-1 yarn-4 bun
+                      browsers: chromium
+                    - name: npm package, macOS
+                      os: macos-15
+                      node: 24.x
+                      cases: npm
+                      browsers: chromium
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+              with:
+                  node-version: ${{ matrix.node }}
+                  workspaces: package
+            # Only the system libraries: each generated project installs its own browsers. Windows
+            # tests only Chromium, which needs none (see the setup action).
+            - run: bunx playwright install-deps ${{ matrix.browsers }}
+              if: runner.os == 'Linux'
+            - run: bun run compat ${{ matrix.cases }}
+            - name: Packed npm consumer
+              if: ${{ !cancelled() && runner.os == 'macOS' }}
+              run: bun tests/consumer-import.ts
+
+    passed:
+        name: CI passed
+        needs: [size, static, unit, suites, docs, compatibility]
+        if: always()
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            # A skipped job is fine: it is either not needed here or follows one that failed.
+            - name: Fail if any job failed or was cancelled
+              if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+              run: exit 1

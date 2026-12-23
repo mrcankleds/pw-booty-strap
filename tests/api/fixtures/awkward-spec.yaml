@@ -1,0 +1,97 @@
+# Shapes that hey-api mistranslates when they are passed to it unchanged: 64-bit integers, dates
+# with an offset, text that closes a comment, and query styles it has no type for.
+openapi: 3.1.0
+info: { title: 'Awkward *// throw new Error("title"); /*', version: 1.0.0 }
+servers: [{ url: 'http://127.0.0.1:3000' }]
+components:
+    securitySchemes:
+        ApiKeyAuth: { type: apiKey, in: header, name: X-API-Key, description: 'Key *// key; /*' }
+    schemas:
+        Pet:
+            type: object
+            title: 'Pet *// throw new Error("schema title"); /*'
+            description: |-
+                A pet *//
+                throw new Error("schema description");
+                /*
+            required: [id, name, tagIds, owner, bornAt]
+            properties:
+                id: { type: integer, format: int64, description: 'Id *// }; id; type X = { /*' }
+                name: { type: string }
+                serial: { type: integer, format: uint64 }
+                code: { type: string, pattern: 'a\\/.source;globalThis.patternRan=true;/' }
+                folder: { type: string, pattern: '^/pets/[^/]+$' }
+                level: { type: integer, format: int64, enum: [1, 2] }
+                version: { type: integer, format: int64, const: 4 }
+                sequence:
+                    type: integer
+                    format: int64
+                    maximum: 9223372036854775807
+                    description: "Split *\n/ throw new Error('split'); /*"
+                count:
+                    type: integer
+                    description: "Lines *\r/ *//\rthrow new Error('cr');\L*//\Lthrow new Error('ls');\P*//\Pthrow new Error('ps'); /*"
+                tagIds: { type: array, items: { type: integer, format: int64, minimum: 1 } }
+                owner:
+                    type: object
+                    required: [id]
+                    properties:
+                        id: { type: integer, format: int64, default: 7 }
+                        rank: { type: [integer, 'null'], format: int64 }
+                bornAt: { type: string, format: date-time }
+paths:
+    /pets:
+        get:
+            operationId: listPets
+            security: [{ ApiKeyAuth: [] }]
+            summary: 'List *// throw new Error("summary"); /*'
+            description: 'Matches **/*.ts *// throw new Error("description"); /*'
+            deprecated: true
+            parameters:
+                - {
+                      in: query,
+                      name: id,
+                      description: 'Filter *// }; /*',
+                      schema: { type: integer, format: int64 },
+                  }
+                - { in: query, name: bornAfter, schema: { type: string, format: date-time } }
+                - {
+                      in: query,
+                      name: ids,
+                      style: deepObject,
+                      explode: true,
+                      schema: { type: array, items: { type: integer, format: int64 } },
+                  }
+                - {
+                      in: query,
+                      name: where,
+                      style: deepObject,
+                      explode: true,
+                      schema: { type: object, properties: { name: { type: string } } },
+                  }
+            responses:
+                '200':
+                    description: 'ok *// throw new Error("response"); /*'
+                    content:
+                        application/json:
+                            schema: { type: array, items: { $ref: '#/components/schemas/Pet' } }
+        post:
+            operationId: createPet
+            requestBody:
+                content:
+                    application/json: { schema: { $ref: '#/components/schemas/Pet' } }
+            responses:
+                '201':
+                    description: created
+                    content:
+                        application/json: { schema: { $ref: '#/components/schemas/Pet' } }
+    /pets/{id}:
+        get:
+            operationId: getPet
+            parameters:
+                - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+            responses:
+                '200':
+                    description: ok
+                    content:
+                        application/json: { schema: { $ref: '#/components/schemas/Pet' } }

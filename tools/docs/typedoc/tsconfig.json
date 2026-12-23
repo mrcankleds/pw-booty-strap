@@ -1,0 +1,11 @@
+{
+    // TypeDoc loads these modules through Bun, so they resolve like a bundler's input.
+    "extends": "../../../tsconfig.json",
+    "compilerOptions": {
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "types": ["node"],
+        "paths": {}
+    },
+    "include": ["."]
+}

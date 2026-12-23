@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>MUI: booking</title>
+    </head>
+    <body>
+        <div id="app"></div>
+        <script src="/react/umd/react.production.min.js"></script>
+        <script src="/react-dom/umd/react-dom.production.min.js"></script>
+        <script src="/mui/umd/material-ui.production.min.js"></script>
+        <script>
+            const h = React.createElement;
+            const M = MaterialUI;
+
+            function CabinSelect() {
+                const [cabin, setCabin] = React.useState('economy');
+                return h(
+                    M.FormControl,
+                    { sx: { minWidth: 200 } },
+                    h(M.InputLabel, { id: 'cabin-label' }, 'Cabin'),
+                    h(
+                        M.Select,
+                        {
+                            labelId: 'cabin-label',
+                            id: 'cabin',
+                            label: 'Cabin',
+                            value: cabin,
+                            onChange: (event) => setCabin(event.target.value),
+                        },
+                        h(M.MenuItem, { value: 'economy' }, 'Economy'),
+                        h(M.MenuItem, { value: 'business' }, 'Business'),
+                        h(M.MenuItem, { value: 'first' }, 'First'),
+                    ),
+                );
+            }
+
+            function AccountMenu() {
+                const [anchor, setAnchor] = React.useState(null);
+                const [last, setLast] = React.useState('none');
+                const choose = (name) => () => {
+                    setLast(name);
+                    setAnchor(null);
+                };
+                return h(
+                    'div',
+                    null,
+                    h(
+                        M.Button,
+                        {
+                            'aria-haspopup': 'true',
+                            'aria-expanded': anchor ? 'true' : undefined,
+                            onClick: (event) => setAnchor(event.currentTarget),
+                        },
+                        'Account',
+                    ),
+                    h(
+                        M.Menu,
+                        { anchorEl: anchor, open: Boolean(anchor), onClose: () => setAnchor(null) },
+                        h(M.MenuItem, { onClick: choose('profile') }, 'Profile'),
+                        h(M.MenuItem, { onClick: choose('log out') }, 'Log out'),
+                    ),
+                    h('p', { 'data-testid': 'last-choice' }, last),
+                );
+            }
+
+            function CancelDialog() {
+                const [open, setOpen] = React.useState(false);
+                const close = () => setOpen(false);
+                return h(
+                    'div',
+                    null,
+                    h(M.Button, { onClick: () => setOpen(true) }, 'Cancel booking'),
+                    h(
+                        M.Dialog,
+                        { open, onClose: close, 'aria-labelledby': 'cancel-title' },
+                        h(M.DialogTitle, { id: 'cancel-title' }, 'Cancel this booking?'),
+                        h(M.DialogContent, null, 'You get a refund in 5 days.'),
+                        h(M.DialogActions, null, h(M.Button, { onClick: close }, 'Keep it')),
+                    ),
+                );
+            }
+
+            function CityAutocomplete() {
+                return h(M.Autocomplete, {
+                    options: ['Paris', 'Prague', 'Lisbon'],
+                    renderInput: (props) => h(M.TextField, { ...props, label: 'City' }),
+                    sx: { width: 300 },
+                });
+            }
+
+            function TripTabs() {
+                const [tab, setTab] = React.useState(0);
+                const panel = (index, text) =>
+                    h(
+                        'div',
+                        {
+                            role: 'tabpanel',
+                            id: `panel-${index}`,
+                            'aria-labelledby': `tab-${index}`,
+                            hidden: tab !== index,
+                        },
+                        text,
+                    );
+                const label = (index, text) =>
+                    h(M.Tab, {
+                        label: text,
+                        id: `tab-${index}`,
+                        'aria-controls': `panel-${index}`,
+                    });
+                return h(
+                    'section',
+                    { 'aria-label': 'Trip' },
+                    h(
+                        M.Tabs,
+                        { value: tab, onChange: (_event, next) => setTab(next) },
+                        label(0, 'Outbound'),
+                        label(1, 'Return'),
+                    ),
+                    panel(0, 'Leaves at 09:00'),
+                    panel(1, 'Leaves at 18:30'),
+                );
+            }
+
+            function Extras() {
+                const [page, setPage] = React.useState(1);
+                return h(
+                    'div',
+                    null,
+                    h(
+                        M.Accordion,
+                        null,
+                        h(M.AccordionSummary, { id: 'bags', 'aria-controls': 'bags-text' }, 'Bags'),
+                        h(M.AccordionDetails, null, 'One bag of 23 kg'),
+                    ),
+                    h(M.FormControlLabel, { control: h(M.Switch), label: 'Email me offers' }),
+                    h(M.FormControlLabel, { control: h(M.Checkbox), label: 'Window seat' }),
+                    h(M.Pagination, {
+                        count: 3,
+                        page,
+                        onChange: (_event, next) => setPage(next),
+                    }),
+                );
+            }
+
+            ReactDOM.createRoot(document.getElementById('app')).render(
+                h(
+                    'main',
+                    null,
+                    h('h1', null, 'Booking'),
+                    [
+                        CabinSelect,
+                        AccountMenu,
+                        CancelDialog,
+                        CityAutocomplete,
+                        TripTabs,
+                        Extras,
+                    ].map((part) => h(part, { key: part.name })),
+                ),
+            );
+        </script>
+    </body>
+</html>

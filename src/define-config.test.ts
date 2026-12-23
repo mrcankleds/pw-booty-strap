@@ -1,0 +1,163 @@
+import { defineConfig as playwrightDefineConfig, type Project } from '@playwright/test';
+import { describe, expect, test } from 'bun:test';
+import { defineConfig } from './define-config.ts';
+import { join, resolve } from 'node:path';
+import { CLEAN_UP_ENV } from './lib/api-files.ts';
+import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
+import { PAGE_READING_ENV, UI_SETTINGS_KEY } from './lib/ui-files.ts';
+import { TAGS, withTag } from './tags.ts';
+
+interface IShopOptions {
+    readonly currency: string;
+}
+
+describe('defineConfig', () => {
+    test("gives Playwright its own settings and keeps this package's out of sight", () => {
+        const playwright = { testDir: './tests', use: { baseURL: 'https://shop.test' } };
+        const api = { shop: { schema: 'shop.yaml' } };
+        const apiOptions = { output: 'tests/clients' };
+
+        const config = defineConfig({ ...playwright, api, apiOptions });
+
+        // The symbol cannot be listed, so everything else must be what Playwright itself returns.
+        expect(Object.entries(config)).toEqual(Object.entries(playwrightDefineConfig(playwright)));
+        expect(Reflect.get(config, API_SETTINGS_KEY)).toEqual({ api, apiOptions });
+    });
+
+    test('merges further configs as Playwright does', () => {
+        const config = defineConfig(
+            { testDir: './tests', use: { locale: 'en-GB' }, api: { shop: {} } },
+            { use: { baseURL: 'https://shop.test' } },
+        );
+
+        expect(config.use).toEqual({ locale: 'en-GB', baseURL: 'https://shop.test' });
+        expect(Reflect.get(config, API_SETTINGS_KEY)).toEqual({ api: { shop: {} } });
+    });
+
+    test('runs only the clean-up file, once per address, when the command asks for it', () => {
+        process.env[CLEAN_UP_ENV] = 'remove';
+        try {
+            const use = { baseURL: 'https://shop.test' };
+            const config = defineConfig({
+                testDir: './tests',
+                fullyParallel: true,
+                // Neither may keep the command from its one file.
+                grepInvert: /delete/u,
+                shard: { current: 2, total: 2 },
+                projects: [
+                    { name: 'setup', testMatch: 'setup.ts' },
+                    { name: 'staging', use, dependencies: ['setup'] },
+                    // The same data, so there is nothing more to delete.
+                    { name: 'phone', use: { ...use, isMobile: true } },
+                ],
+                api: { shop: {} },
+                apiOptions: { output: 'tests/clients', cleanUp: true },
+            });
+            const only = { testDir: resolve('tests/clients'), testMatch: 'clean-up.ts' };
+            expect(config).toMatchObject({
+                ...only,
+                workers: 1,
+                retries: 0,
+                grepInvert: [],
+                shard: null,
+            });
+            expect(config.projects).toHaveLength(2);
+            expect(config.projects?.[1]).toMatchObject({ name: 'staging', use, ...only });
+            expect(config.projects?.[1]).not.toHaveProperty('dependencies');
+        } finally {
+            Reflect.deleteProperty(process.env, CLEAN_UP_ENV);
+        }
+    });
+
+    test("accepts a project's own options and rejects unknown settings", () => {
+        defineConfig<IShopOptions>({ use: { currency: 'GBP' }, api: { shop: {} } });
+        // @ts-expect-error -- `currency` is an option only of `IShopOptions`.
+        defineConfig({ use: { currency: 'GBP' } });
+        // @ts-expect-error -- the setting is `testDir`.
+        defineConfig({ testdir: './tests' });
+        // @ts-expect-error -- the setting is `schema`.
+        defineConfig({ api: { shop: { shema: 'shop.yaml' } } });
+        defineConfig({
+            api: { shop: { cleanUp: false } },
+            apiOptions: { cleanUp: { identity: 'admin' } },
+        });
+        // @ts-expect-error -- one API can only opt out.
+        defineConfig({ api: { shop: { cleanUp: true } } });
+        // @ts-expect-error -- not a filter mode.
+        defineConfig({ api: { shop: {} }, apiOptions: { filter: 'remote' } });
+    });
+});
+
+describe('reading page objects', () => {
+    const allProjects = [
+        { name: 'setup', testMatch: 'setup.ts' },
+        { name: 'api', grep: withTag(TAGS.layer.api) },
+        { name: 'chromium', grepInvert: withTag(TAGS.layer.api), dependencies: ['setup'] },
+        { name: 'firefox' },
+    ];
+
+    /** The config that `generate-ui` would run. */
+    const read = (projects: readonly Project[] | undefined, project?: string) => {
+        const file = resolve('tests/generated/ui/read-pages.ts');
+        process.env[PAGE_READING_ENV] = JSON.stringify({ file, results: '/results', project });
+        try {
+            return defineConfig({
+                testDir: './tests',
+                grep: /@smoke/u,
+                shard: { current: 2, total: 2 },
+                ...(projects === undefined ? {} : { projects: [...projects] }),
+            });
+        } finally {
+            Reflect.deleteProperty(process.env, PAGE_READING_ENV);
+        }
+    };
+
+    test('keeps `ui` out of sight', () => {
+        const ui = { pages: 'pages.ts' };
+        expect(Reflect.get(defineConfig({ ui }), UI_SETTINGS_KEY)).toEqual(ui);
+        expect(defineConfig({ ui })).not.toHaveProperty('ui');
+    });
+
+    test('runs one file in the first project with UI tests, after what that needs', () => {
+        const { projects, outputDir, shard } = read(allProjects);
+
+        expect(projects?.map(({ name }) => name)).toEqual(['setup', 'chromium']);
+        expect(projects?.[0]).toMatchObject({ testMatch: 'setup.ts' });
+        expect(projects?.[1]).toMatchObject({
+            testDir: resolve('tests/generated/ui'),
+            testMatch: 'read-pages.ts',
+            grepInvert: [],
+        });
+        expect(shard).toBeNull();
+        // The results of the user's last test run must survive.
+        expect(outputDir).toStartWith(join('/results'));
+        expect(projects?.every((entry) => entry.outputDir === outputDir)).toBe(true);
+    });
+
+    test('runs what it needs once, with its teardown, and never opens pages in those', () => {
+        const { projects } = read([
+            { name: 'data', teardown: 'tidy' },
+            { name: 'tidy' },
+            { name: 'login', dependencies: ['data'] },
+            { name: 'chromium', dependencies: ['login', 'data'] },
+        ]);
+
+        expect(projects?.map(({ name }) => name)).toEqual(['data', 'tidy', 'login', 'chromium']);
+        expect(projects?.map(({ testMatch }) => testMatch)).toEqual([
+            undefined,
+            undefined,
+            undefined,
+            'read-pages.ts',
+        ]);
+    });
+
+    test('takes the project that the command names, or a config without projects', () => {
+        expect(read(allProjects, 'firefox').projects?.map(({ name }) => name)).toEqual(['firefox']);
+        expect(read(undefined).projects).toHaveLength(1);
+    });
+
+    test('says what is wrong when there is no such project', () => {
+        expect(() => read(allProjects, 'webkit')).toThrow('The config has no project "webkit".');
+        expect(() => read(allProjects.slice(1, 2))).toThrow('Name one with --project.');
+    });
+});

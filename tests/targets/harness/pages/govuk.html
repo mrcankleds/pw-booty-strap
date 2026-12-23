@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" class="govuk-template">
+    <head>
+        <meta charset="utf-8" />
+        <title>GOV.UK Design System: application</title>
+        <link rel="stylesheet" href="/govuk/dist/govuk/govuk-frontend.min.css" />
+    </head>
+    <body class="govuk-template__body">
+        <main id="main"><h1 class="govuk-heading-l">Application</h1></main>
+        <script type="module">
+            import { initAll } from '/govuk/dist/govuk/govuk-frontend.min.js';
+
+            // The markup that GOV.UK publishes for each component, exactly as its services send it.
+            const examples = [
+                ['error-summary', 'default'],
+                ['accordion', 'default'],
+                ['tabs', 'default'],
+                ['radios', 'default'],
+                ['select', 'default'],
+                ['input', 'default'],
+            ];
+            document.body.classList.add('js-enabled', 'govuk-frontend-supported');
+            for (const [component, name] of examples) {
+                const file = `/govuk/dist/govuk/components/${component}/fixtures.json`;
+                const { fixtures } = await (await fetch(file)).json();
+                const section = document.createElement('section');
+                section.id = component;
+                section.innerHTML = fixtures.find((fixture) => fixture.name === name).html;
+                document.getElementById('main').append(section);
+            }
+            initAll();
+            document.body.dataset.ready = '';
+        </script>
+    </body>
+</html>

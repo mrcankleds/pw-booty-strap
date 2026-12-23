@@ -1,0 +1,33 @@
+/**
+ * Playwright's `defineConfig`, which also takes the APIs to generate typed clients for, and the tags
+ * that tests are grouped by.
+ *
+ * @remarks
+ * Import `defineConfig` in `playwright.config.ts`. Projects without typed APIs can use the one of
+ * `@playwright/test`. The `pw-booty-strap` command creates projects and adds to them; it has
+ * no code version.
+ *
+ * @packageDocumentation
+ * @module config
+ */
+
+export {
+    defineConfig,
+    type IApiEntryConfig,
+    type IApiOptions,
+    type IApiSettings,
+    type IResourceOverride,
+    type ISchemaSource,
+    type IUiOptions,
+    type IUiSettings,
+    type TSchemaSetting,
+} from './define-config.ts';
+export {
+    defineTags,
+    TAGS,
+    withTag,
+    type TOwnTags,
+    type TTag,
+    type TTagList,
+    type TTags,
+} from './tags.ts';

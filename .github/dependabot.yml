@@ -1,0 +1,49 @@
+# Monthly, grouped updates: usually one pull request per group instead of one per package.
+#
+# Dependabot has no security updates for Bun, only these scheduled version updates. For an urgent
+# advisory, run `bun audit` and update the package by hand rather than waiting for the schedule.
+version: 2
+updates:
+    - package-ecosystem: bun
+      directory: /
+      schedule:
+          interval: monthly
+      open-pull-requests-limit: 5
+      # A dependency joins the first group it matches.
+      groups:
+          # The versions the toolkit supports. Dependabot raises only the devDependencies pin, so
+          # also raise the matching peerDependencies range and the table in
+          # docs/getting-started.md before merging; a unit test fails until the range matches.
+          peers:
+              patterns: ['@playwright/test', 'playwright', 'playwright-core', 'zod']
+          # Shipped to users, and released together.
+          openapi:
+              patterns: ['@hey-api/*']
+          # Never shipped. ci.yml recognises this group by name and runs fewer jobs for it. Major
+          # versions are left out, so each gets its own pull request and the full pipeline.
+          tooling:
+              patterns: ['*']
+              exclude-patterns: ['typescript6']
+              update-types: [minor, patch]
+      ignore:
+          # These releases and older ones install a js-yaml 4 with high-severity advisories, so
+          # the prerelease in package.json stays. Later ones are still offered: check which js-yaml
+          # they install before merging.
+          - dependency-name: '@hey-api/openapi-ts'
+            versions: ['<= 0.99.0']
+          - dependency-name: '@hey-api/json-schema-ref-parser'
+            versions: ['<= 1.4.4']
+          # typescript-eslint and TypeDoc need TypeScript 6, so the 6.x copies stay until both
+          # support 7. The root package is already on 7 and still gets its minor updates.
+          - dependency-name: typescript
+            update-types: ['version-update:semver-major']
+          - dependency-name: typescript6
+            update-types: ['version-update:semver-major']
+    - package-ecosystem: github-actions
+      # The second entry covers local actions, which `/` does not search.
+      directories: ['/', '/.github/actions/*']
+      schedule:
+          interval: monthly
+      groups:
+          actions:
+              patterns: ['*']

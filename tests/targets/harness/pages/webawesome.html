@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Web Awesome: booking</title>
+        <script type="module">
+            const components = [
+                'button',
+                'checkbox',
+                'details',
+                'dialog',
+                'dropdown',
+                'dropdown-item',
+                'input',
+                'option',
+                'select',
+                'switch',
+                'tab',
+                'tab-group',
+                'tab-panel',
+            ];
+            await Promise.all(
+                components.map(
+                    (name) => import(`/webawesome/dist-cdn/components/${name}/${name}.js`),
+                ),
+            );
+
+            const chosen = document.querySelector('#chosen');
+            document.querySelector('wa-dropdown').addEventListener('wa-select', (event) => {
+                chosen.textContent = event.detail.item.value;
+            });
+            const dialog = document.querySelector('wa-dialog');
+            document.querySelector('#cancel').addEventListener('click', () => {
+                dialog.open = true;
+            });
+            // A button works before the dropdown around it has loaded, so tests wait for this.
+            document.body.dataset.ready = '';
+        </script>
+    </head>
+    <body>
+        <main>
+            <h1>Booking</h1>
+            <wa-input label="Guest name"></wa-input>
+            <wa-checkbox>Late arrival</wa-checkbox>
+            <wa-switch>Email reminders</wa-switch>
+            <wa-select label="Room">
+                <wa-option value="single">Single</wa-option>
+                <wa-option value="double">Double</wa-option>
+                <wa-option value="family">Family</wa-option>
+            </wa-select>
+            <wa-dropdown>
+                <wa-button slot="trigger">More</wa-button>
+                <wa-dropdown-item value="print">Print</wa-dropdown-item>
+                <wa-dropdown-item value="share">Share</wa-dropdown-item>
+            </wa-dropdown>
+            <p id="chosen" data-testid="chosen"></p>
+            <wa-tab-group>
+                <wa-tab panel="stay">Stay</wa-tab>
+                <wa-tab panel="extras">Extras</wa-tab>
+                <wa-tab-panel name="stay">Two nights</wa-tab-panel>
+                <wa-tab-panel name="extras">Breakfast included</wa-tab-panel>
+            </wa-tab-group>
+            <wa-details summary="House rules">No smoking</wa-details>
+            <wa-button id="cancel">Cancel booking</wa-button>
+            <wa-dialog label="Cancel this booking?">You can book again later.</wa-dialog>
+        </main>
+    </body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Parcels · Swift Parcels</title>
+    </head>
+    <body>
+        <h1>Parcels</h1>
+        <p role="alert" hidden>The parcels could not be loaded.</p>
+        <p id="empty" hidden>There are no parcels to deliver.</p>
+        <table aria-label="Parcels">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Postcode</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <script>
+            const load = async () => {
+                const response = await fetch('/api/parcels');
+                document.querySelector('[role="alert"]').hidden = response.ok;
+                const parcels = response.ok ? await response.json() : [];
+                document.querySelector('#empty').hidden = !response.ok || parcels.length > 0;
+                document.querySelector('tbody').replaceChildren(
+                    ...parcels.map((parcel) => {
+                        const row = document.createElement('tr');
+                        const status = parcel.status === 'ready' ? 'Ready' : 'Delivered';
+                        for (const text of [`#${parcel.orderId}`, parcel.postcode, status]) {
+                            row.insertCell().textContent = text;
+                        }
+                        const button = document.createElement('button');
+                        button.textContent = 'Mark as delivered';
+                        button.disabled = parcel.status === 'delivered';
+                        button.onclick = async () => {
+                            const body = JSON.stringify({ id: parcel.id });
+                            await fetch('/delivered', { method: 'POST', body });
+                            await load();
+                        };
+                        row.insertCell().append(button);
+                        return row;
+                    }),
+                );
+            };
+            load();
+        </script>
+    </body>
+</html>

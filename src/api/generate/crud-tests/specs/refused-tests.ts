@@ -1,0 +1,248 @@
+// The tests of requests that an endpoint has to refuse.
+
+import { lastParameter, parameterNames } from '../../../path-pattern.ts';
+import { allowedValues, mergedSchema } from '../../analyse/schemas.ts';
+import { brokenFields, limitOf, rangeOf } from '../../analyse/values/index.ts';
+import type { TJsonObject } from '../../spec/json.ts';
+import { fieldsSchema, optionsName, type TBodyMethod } from '../emit-data.ts';
+import { identifierField, type ITestedOperation } from '../endpoint-models.ts';
+import { keyOf } from '../../../../generate/index.ts';
+import { expectStatus, refusals, type EndpointWriter } from './EndpointWriter.ts';
+import type { IGeneratedTest } from './generated-test.ts';
+
+/** The largest identifier that every database accepts, and that few have reached. */
+const LARGEST_ID = 2_147_483_647;
+
+/** The shortest limit on a text identifier that leaves room for one that no item has. */
+const SHORTEST_UNKNOWN_TEXT = 8;
+
+/** A request that a test sends, and what it needs. */
+export interface IRequest {
+    /** The operation. */
+    readonly operation: ITestedOperation;
+    /** What has to exist first. */
+    readonly needs: 'item' | 'parent' | undefined;
+    /** The function that makes its body. */
+    readonly maker?: string | undefined;
+}
+
+/**
+ * Names the variable with the identifier that a request is sent with.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param request - The request.
+ * @returns The name, or `undefined` when it takes none.
+ *
+ * @internal
+ */
+export function identifierOf(writer: EndpointWriter, request: IRequest): string | undefined {
+    return request.needs === 'item' ? writer.idName(request.operation) : request.needs;
+}
+
+/**
+ * Describes the test of a request from somebody who has not signed in.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param request - The request.
+ * @returns The test, or none when anybody may send the request.
+ *
+ * @internal
+ */
+export function anonymousTest(
+    writer: EndpointWriter,
+    request: IRequest,
+): readonly IGeneratedTest[] {
+    const { operation, needs, maker } = request;
+    const { security } = operation;
+    if (security.length === 0 || security.some((group) => group.length === 0)) {
+        return [];
+    }
+    const options = optionsName(operation);
+    const call = writer.call(operation, '.raw', {
+        id: identifierOf(writer, request),
+        body: maker === undefined ? undefined : 'body',
+        options:
+            options === undefined
+                ? '{ anonymous: true }'
+                : `{ ...(await ${options}({ api })), anonymous: true }`,
+    });
+    return [
+        {
+            kind: 'access',
+            operation,
+            title: 'without a sign-in is refused',
+            tags: ['check.negative', 'security.auth'],
+            needs,
+            steps: {
+                arrange: maker === undefined ? [] : [`const body = await ${maker}({ api });`],
+                act: [`const { status } = await ${call};`],
+                assert: [expectStatus('status', refusals(operation, [401, 403]))],
+            },
+        },
+    ];
+}
+
+/**
+ * Describes the test that sends a body with each broken rule of the schema.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param request - The request.
+ * @param method - Its method.
+ * @returns The test, or none when the schema has no rules.
+ *
+ * @internal
+ */
+export function brokenTest(
+    writer: EndpointWriter,
+    request: IRequest,
+    method: TBodyMethod,
+): readonly IGeneratedTest[] {
+    const { operation, needs, maker } = request;
+    const rows = brokenRules(writer, operation, method);
+    if (maker === undefined || rows.size === 0) {
+        return [];
+    }
+    const call = writer.call(operation, '.raw', {
+        id: identifierOf(writer, request),
+        body: 'body',
+    });
+    return [
+        {
+            kind: 'validation',
+            operation,
+            title: {
+                name: `BROKEN_BY_${method.toUpperCase()}`,
+                comment: `Changes to the body of ${operation.method} that each break one rule of the schema.`,
+                rows,
+                outcome: 'is refused',
+            },
+            tags: ['check.negative', 'check.validation'],
+            needs,
+            steps: {
+                arrange: [`const body = { ...(await ${maker}({ api })), ...change };`],
+                act: [`const { status } = await ${call};`],
+                assert: [expectStatus('status', refusals(operation, [400, 422]))],
+            },
+        },
+    ];
+}
+
+/**
+ * Lists the changes to a body that the API has to refuse.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param operation - The operation.
+ * @param method - Its method.
+ * @returns The source of each change, by what is wrong with it. An item's own identifier is left out,
+ *   because many servers do not look at it.
+ */
+function brokenRules(
+    writer: EndpointWriter,
+    operation: ITestedOperation,
+    method: TBodyMethod,
+): ReadonlyMap<string, string> {
+    const { document } = writer.input;
+    const schema = fieldsSchema(operation);
+    const own = identifierField(document, writer.model, schema);
+    return new Map(
+        brokenFields({ document, variant: 0 }, schema)
+            .filter(({ field }) => field !== own)
+            // Every field of a PATCH may be left out.
+            .filter(({ problem }) => method !== 'patch' || !problem.startsWith('without '))
+            .map(({ problem, field, code }) => [problem, `{ ${keyOf(field)}: ${code} }`]),
+    );
+}
+
+/**
+ * Describes the test of an item that does not exist.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param operation - An operation on an item.
+ * @param maker - The function that makes its body.
+ * @returns The test, or none when the schema does not tell what an unknown identifier looks like.
+ *
+ * @internal
+ */
+export function unknownTest(
+    writer: EndpointWriter,
+    operation: ITestedOperation,
+    maker?: string,
+): readonly IGeneratedTest[] {
+    const parameter = lastParameter(operation.path);
+    const unknown = unknownId(writer, operation, parameter);
+    // A PUT that can answer 201 creates the item instead.
+    const mayCreate = operation.shape.statuses.includes('201');
+    if (unknown === undefined || mayCreate || writer.model.isSingle) {
+        return [];
+    }
+    const isOnly = parameterNames(operation.path).length === 1;
+    const call = writer.call(operation, '.raw', {
+        id: isOnly ? unknown : `{ ...ids, ${keyOf(parameter)}: ${unknown} }`,
+        body: maker === undefined ? undefined : 'body',
+    });
+    return [
+        {
+            kind: 'validation',
+            operation,
+            title: `with an unknown ${parameter} is refused`,
+            tags: ['check.negative'],
+            needs: isOnly ? undefined : 'item',
+            steps: {
+                arrange: maker === undefined ? [] : [`const body = await ${maker}({ api });`],
+                act: [`const { status } = await ${call};`],
+                assert: [expectStatus('status', [404])],
+            },
+        },
+    ];
+}
+
+/**
+ * Makes an identifier that no item has.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param operation - An operation on an item.
+ * @param parameter - The name of the path parameter.
+ * @returns The identifier as source text, or `undefined` when the schema limits it too much.
+ */
+function unknownId(
+    writer: EndpointWriter,
+    operation: ITestedOperation,
+    parameter: string,
+): string | undefined {
+    const { schema } =
+        operation.shape.parameters.find(
+            ({ name, place }) => name === parameter && place === 'path',
+        ) ?? {};
+    const merged = mergedSchema(writer.input.document, schema);
+    if (merged === undefined) {
+        return undefined;
+    }
+    const { keywords, types } = merged;
+    if (allowedValues(keywords) !== undefined || keywords['pattern'] !== undefined) {
+        return undefined;
+    }
+    if (types[0] === 'integer' || types[0] === 'number') {
+        // A smaller number than this may be a real record, which the test would change or delete.
+        const { high = LARGEST_ID } = rangeOf(keywords);
+        return high < LARGEST_ID ? undefined : String(LARGEST_ID);
+    }
+    return types[0] === 'string' ? unknownText(keywords) : undefined;
+}
+
+/**
+ * Makes a text that identifies nothing.
+ *
+ * @param keywords - The keywords of the identifier's schema.
+ * @returns The text as source, or `undefined` for a format that only the API knows, and for a
+ *   limit so short that a real item may have the text.
+ */
+function unknownText(keywords: TJsonObject): string | undefined {
+    const { format } = keywords;
+    if (format === 'uuid') {
+        return 'crypto.randomUUID()';
+    }
+    const longest = limitOf(keywords, 'maxLength');
+    const limit = longest === undefined ? '' : `, ${String(longest)}`;
+    const isShort = longest !== undefined && longest < SHORTEST_UNKNOWN_TEXT;
+    return format === undefined && !isShort ? `uniqueText('missing'${limit})` : undefined;
+}

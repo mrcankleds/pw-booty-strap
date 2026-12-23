@@ -1,0 +1,303 @@
+# Generated Tests
+
+Get tests for every endpoint of your API, written from its schema and run by Playwright with your
+own tests. [Back to the index](README.md).
+
+**On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
+[What Is Tested](#what-is-tested) · [Running Tests by Tag](#running-tests-by-tag) · [Giving Your Own Values](#giving-your-own-values) ·
+[Who May Do What](#who-may-do-what) ·
+[Skipped Tests](#skipped-tests) · [Better Tests from a Better Schema](#better-tests-from-a-better-schema) ·
+[Using the Values in Your Own Tests](#using-the-values-in-your-own-tests) ·
+[Things to Know](#things-to-know)
+
+## Turn Them On
+
+Set two options. The tests need `cleanUp`, so that what they create is [deleted](cleaning-up.md).
+
+> **Warning:** generated tests create, change and delete records at the API's `baseUrl`, or at the
+> schema's first server when there is none. Use a test environment.
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    api: {
+        shop: { schema: 'docs/api-schema/shop.yaml' },
+    },
+    apiOptions: {
+        cleanUp: true,
+        generateTests: true,
+    },
+});
+```
+
+Then run `npx pw-booty-strap generate-api`. Beside the [typed client](api-testing.md), you get:
+
+```text
+tests/
+├── api/shop/test-data.ts        yours: created once, never overwritten
+└── generated/api/shop/          written on every run
+    ├── data.ts                  what all the tests share
+    ├── index.ts                 what your own tests can import
+    └── products/                one folder for each endpoint
+        ├── data.ts              the values its tests send
+        ├── crud.spec.ts         each method works
+        ├── validation.spec.ts   limit values are accepted, broken values are refused
+        ├── access.spec.ts       requests without a sign-in
+        ├── permissions.spec.ts  who may do what, in a project with identities
+        └── no-changes.spec.ts   tests that only read
+```
+
+A file is only written when it has tests. In reports, the tests of each file are grouped, such as
+under `/products CRUD tests`.
+
+## A Generated Test
+
+This comes from the example shop's `products/crud.spec.ts`, with only its `PUT` test. It replaces a
+product and reads it back:
+
+<!-- prettier-ignore -->
+```ts
+import { TAGS } from 'pw-booty-strap';
+// `test` and `expect` come from tests/api/index.ts, and `DATA` from the API's data.ts.
+import { replacementProduct, createProduct } from './data.js';
+
+test.describe('/products CRUD tests', () => {
+    test.beforeEach(() => {
+        DATA.skipListed();
+    });
+
+    // The tests run in turn. After one fails, the rest start again with these hooks.
+    test.describe.configure({ mode: 'default' });
+
+    const product = DATA.shared(createProduct);
+    test.beforeAll(async ({ api }) => {
+        await product.create({ api });
+    });
+
+    test('PUT /products/{id} replaces a product', { tag: DATA.tags('/products', TAGS.crud.update) }, async ({ api }) => {
+        const products = api.shop.endpoint('/products');
+        const id = product.id();
+        const body = await replacementProduct({ api });
+
+        const { response } = await products.put.withResponse(id, body);
+
+        expect(response.status).toBe(200);
+        expect(await products.get(id)).toMatchObject(body);
+    });
+});
+```
+
+## What Is Tested
+
+| Request                                                                             | What passes                                     |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `POST`                                                                              | It creates, and the sent fields come back       |
+| `GET` of the list                                                                   | It lists                                        |
+| `GET` of one record                                                                 | It gives the fields the record was created from |
+| `PUT`                                                                               | It replaces the record                          |
+| `PATCH`                                                                             | One field changes and the others stay           |
+| `DELETE`                                                                            | Reading the item then answers `404`/`410`       |
+| An endpoint that holds one thing, such as `/settings`                               | It is read, changed and put back                |
+| `POST`, `PUT` or `PATCH` with a value at a limit of the schema                      | It is accepted                                  |
+| A required field left out, or a type, allowed value, length, size or pattern broken | `400` or `422`                                  |
+| No sign-in, where the operation has a security requirement                          | `401` or `403`                                  |
+| An unknown identifier                                                               | `404`                                           |
+| Somebody whom your [permissions](#who-may-do-what) leave out                        | They are refused                                |
+
+`PUT`, `PATCH` and `DELETE` on a whole collection are not generated.
+
+Some tests are left out, because they would prove nothing or could harm real data:
+
+- The test of an unknown identifier, when the schema's `maximum` for it is below `2147483647` or its
+  `maxLength` below `8`, as the value might be a real record. It is also left out when the identifier
+  has a `pattern`, allowed values or a text format other than `uuid`.
+- A test of `PUT` or `PATCH`, when no value can differ from the existing one.
+
+The tests of a file run in turn on one record, which the file creates first. They read, replace and
+change it, and delete it last. Different files run in parallel, each with its own record. After a test
+fails, Playwright creates a new record and runs the rest. A single test run with `--grep` has its
+record too.
+
+An endpoint that holds one thing, or has no `POST`, changes what was there before. So all tests that
+change it are in `crud.spec.ts` and never run at the same time.
+
+An endpoint that holds one thing is put back only when it was read first and a test changed it. When
+it cannot be put back, for example without a `GET`, the tests that change it need
+[`allowPermanent`](#giving-your-own-values).
+
+The limits are the shortest and longest text, the smallest and largest number, and the fewest and most
+items. A test has a title such as `POST /products with the longest name is accepted`. If the API
+answers `409`, the test is skipped, because another record has that value. A schema cannot say a rule
+between two fields, such as closing after opening, so you may need to [`skip`](#giving-your-own-values)
+such a test.
+
+## Running Tests by Tag
+
+Every generated test has tags, such as `@api`, `@crud/create`, `@negative` and `@generated`. Run only
+the tests with one tag:
+
+```sh
+npx playwright test --grep @smoke
+```
+
+`@no-changes` marks the tests that only read. [Tags](tags.md) lists every tag and shows how to add
+your own.
+
+## Giving Your Own Values
+
+Values come from the schema. Where it cannot say enough, add yours to
+`tests/api/<api>/test-data.ts`, by endpoint:
+
+| Setting                | What it gives                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `post`, `put`, `patch` | Body fields, merged over the schema's. `put` uses those of `post` when it has none                     |
+| `options`              | Query and header parameters for a method, such as `{ get: { query: { year: 2030 } } }`                 |
+| `parent`               | The identifier of what the endpoint belongs to. Without it, one is created if the schema can           |
+| `item`                 | An existing identifier, for an endpoint without a `POST`. Only read, unless `allowPermanent` is `true` |
+| `allowPermanent`       | `true` runs tests whose changes clean-up cannot undo                                                   |
+| `permissions`          | [Who may do what](#who-may-do-what), in a project with identities                                      |
+| `skip`                 | Tests to skip, as their full title and the reason                                                      |
+| `tags`                 | Tags to add to every test of the endpoint, such as `[TAGS.run.slow]`                                   |
+
+A value can also be a function, or an async one that receives `{ api }`. It runs each time a test needs it.
+
+```ts
+// tests/api/users/test-data.ts
+import { uniqueText, type TApiTestData } from 'pw-booty-strap/api';
+// Also import the type of `test` from '../index.js'.
+
+/** Your values, by endpoint. */
+export const TEST_DATA: TApiTestData<'users', typeof test> = {
+    '/users': {
+        post: () => ({ email: uniqueText('sam@example.com') }),
+        skip: { 'POST /users without name is refused': 'Known bug 123' },
+        // This API cannot delete users, so say that those the tests create may stay.
+        allowPermanent: true,
+    },
+};
+```
+
+Your changes apply on the next test run. You do not need to generate again.
+
+## Who May Do What
+
+In a project with [identities](authentication.md), say in `permissions` who may do what. Generate
+again after you add identities, to get `permissions.spec.ts`.
+
+```ts
+// tests/api/example/test-data.ts
+import type { TApiTestData } from 'pw-booty-strap/api';
+// Also import the type of `test` from '../index.js'.
+
+/** Your values, by endpoint. A skipped test says what to add. */
+export const TEST_DATA: TApiTestData<'example', typeof test> = {
+    '/parcels': {
+        permissions: {
+            list: ['admin', 'courier'],
+            get: ['admin', 'courier'],
+            post: ['admin'],
+            delete: ['admin'],
+        },
+    },
+};
+```
+
+- The actions are `list`, `get`, `post`, `put`, `patch` and `delete`. An endpoint that holds one thing
+  has `get` instead of `list`.
+- Everybody you name must be allowed. Every other identity must be refused.
+- An action that you leave out is not tested. So leave out what everybody may do, such as reading a
+  public catalogue.
+- `'shopper:own'` means only the records that they created. They are allowed theirs and refused
+  somebody else's, and a list must leave out somebody else's. The endpoint needs a `POST`, and they
+  must be allowed to use it.
+
+Your editor completes the names and actions, and the type checker checks them. That is why the type
+has `typeof test`. Changes to `permissions` apply on the next test run, without generating again.
+
+To be refused means `403`, or also `404` for one record, because many APIs do not tell that it exists.
+After a refused change, the test reads the record again and checks that it did not change.
+
+`401` means that the API does not know who they are. If your `permissions` for this API name them
+anywhere and they can sign in to it, a `401` fails the test, because their sign-in did not work. For
+others, such as a `guest`, `401` is a correct refusal too.
+
+The CRUD tests already run as `defaultApiIdentity`. So here it is only tested for being refused, when
+you leave it out. `:own` adds nothing for it.
+
+Each identity signs in at most once, when a test first needs it. This works with tokens and with saved
+browser logins. These tests have the tag `@security/auth`, and `@negative` when somebody is
+refused. They never have `@no-changes`, because signing in may change something.
+
+Some limits:
+
+- A list in pages may not show a new record. Then the "leaves out somebody else's" test is skipped.
+- That test is not written for an endpoint under another, such as `/users/{id}/orders`, or when the
+  listed items have no identifier.
+- An API that answers `401` where it means `403` fails for people that it knows.
+- Single fields, such as a price that only an administrator may see, are not tested.
+
+## Skipped Tests
+
+A test that cannot run is skipped, not failed. The reason in the report says what to add to
+`test-data.ts`. For example, a `POST` to an endpoint without a `DELETE` is skipped until you set
+`allowPermanent: true`, because what it creates stays.
+
+- **Values that are never invented.** A required reference to another record, such as `customerId`,
+  and a text format that is not known, have no made-up value. Give them in
+  [`test-data.ts`](#giving-your-own-values), unless the schema has an `example` or allowed values.
+  Until then the test is skipped, and the reason says which field it needs.
+- **Forms.** Operations that need Swagger 2.0 form fields are skipped, with a reason, because tests
+  cannot send a form yet.
+
+## Better Tests from a Better Schema
+
+A value comes from the schema's `example`, `default` or allowed values first, then from its format
+and limits. So a good `example` makes a good test:
+
+```yaml
+postcode:
+    type: string
+    pattern: '^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$'
+    example: M1 1AE
+```
+
+- Limits such as `minLength` and `maximum` give you a test that must be accepted and one that must be
+  refused. A `pattern` gives you a refused one.
+- Names, emails and other texts get a unique ending, so parallel tests do not collide.
+- Only required fields are sent, or all of them when none is required.
+- Declare your error responses. When the schema declares only one of `400` and `422`, or of `401`
+  and `403`, only that status passes.
+
+## Using the Values in Your Own Tests
+
+Each endpoint's `data.ts` exports what its tests use, such as `newProduct` for a valid body and
+`createProduct` for a record of your own. Both follow your `test-data.ts`. You can also import them
+all from the API's `index.ts`.
+
+```ts
+// tests/product-price.spec.ts
+import { expect, test } from './api/index.js';
+import { createProduct } from './generated/api/shop/index.js';
+
+test('a new product has a price', async ({ api }) => {
+    const id = await createProduct({ api });
+
+    const product = await api.shop.endpoint('/products').get(id);
+
+    expect(product.price).toBeGreaterThan(0);
+});
+```
+
+## Things to Know
+
+- The tests change real data at the API's address: see the warning under
+  [Turn Them On](#turn-them-on).
+- Do not edit the generated files. Each run writes them again, and deletes the test files of an
+  endpoint that left the schema. Files of your own are left alone.
+- Exclude `tests/generated/` from your linter. The files do not follow your code style.
+- To leave one API out, set `generateTests: false` on it: `shop: { generateTests: false }`.
+- These are tests of your APIs. For tests of your pages, see
+  [Generated UI Tests](generated-ui-tests.md).

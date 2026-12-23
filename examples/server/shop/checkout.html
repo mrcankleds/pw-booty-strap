@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Checkout · Kettle &amp; Co</title>
+    </head>
+    <body>
+        <h1>Checkout</h1>
+        <form novalidate>
+            <div data-testid="postcode-field">
+                <label for="postcode">Postcode</label>
+                <input id="postcode" required />
+                <p role="alert" hidden></p>
+            </div>
+            <label
+                >Delivery
+                <select id="delivery">
+                    <option value="0">Standard (free)</option>
+                    <option value="4.95">Next day (£4.95)</option>
+                </select>
+            </label>
+            <p data-testid="total"></p>
+            <button>Place order</button>
+        </form>
+        <p role="status"></p>
+        <script>
+            const find = (selector) => document.querySelector(selector);
+            const basket = JSON.parse(localStorage.getItem('basket') ?? '[]');
+            const render = () => {
+                const goods = basket.reduce((sum, line) => sum + line.price * line.quantity, 0);
+                const total = goods + Number(find('#delivery').value);
+                find('[data-testid="total"]').textContent = `Total: £${total.toFixed(2)}`;
+            };
+            find('#delivery').onchange = render;
+            find('form').onsubmit = async (event) => {
+                event.preventDefault();
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    body: JSON.stringify({ postcode: find('#postcode').value }),
+                });
+                const body = await response.json();
+                find('[role="alert"]').hidden = response.ok;
+                find('[role="alert"]').textContent = body.error ?? '';
+                find('#postcode').setAttribute('aria-invalid', String(!response.ok));
+                if (response.ok) {
+                    localStorage.removeItem('basket');
+                    find('form').hidden = true;
+                    find('[role="status"]').innerHTML =
+                        `Order #<span data-testid="order-number">${body.id}</span> confirmed`;
+                }
+            };
+            render();
+        </script>
+    </body>
+</html>

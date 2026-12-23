@@ -1,0 +1,243 @@
+// Writes the statements that the generated tests of one endpoint are made of.
+
+import { lastParameter, parameterNames } from '../../../path-pattern.ts';
+import { comparableFields, type IComparison } from '../comparable-fields.ts';
+import { bodyOperation, optionsName, type ITestInput, type TBodyMethod } from '../emit-data.ts';
+import {
+    identifierField,
+    sharedNames,
+    type IEndpointModel,
+    type ISharedNames,
+    type ITestedOperation,
+} from '../endpoint-models.ts';
+import { keyOf, literal, quote } from '../../../../generate/index.ts';
+
+/** The arguments of a call, as source text. Those that are left out are not passed. */
+interface ICallArguments {
+    /** The variable of the client. Without it, that of the test's own identity. */
+    readonly client?: string;
+    /** The identifier. */
+    readonly id?: string | undefined;
+    /** The body. */
+    readonly body?: string | undefined;
+    /** The options. */
+    readonly options?: string | undefined;
+}
+
+/**
+ * Writes the check of a status.
+ *
+ * @param status - The status, as source text.
+ * @param accepted - The statuses that are right.
+ * @returns The statement.
+ *
+ * @internal
+ */
+export function expectStatus(status: string, accepted: readonly number[]): string {
+    const [only] = accepted;
+    return accepted.length === 1
+        ? `expect(${status}).toBe(${String(only)});`
+        : `expect([${accepted.join(', ')}]).toContain(${status});`;
+}
+
+/**
+ * Lists the statuses that a refused request may have: those that the operation declares, or all of
+ * them when it declares none.
+ *
+ * @param operation - The operation.
+ * @param usual - The statuses that APIs use for the refusal.
+ * @returns The statuses.
+ *
+ * @internal
+ */
+export function refusals(operation: ITestedOperation, usual: readonly number[]): readonly number[] {
+    const declared = usual.filter((status) => operation.shape.statuses.includes(String(status)));
+    return declared.length > 0 ? declared : usual;
+}
+
+/**
+ * Puts an expected item in the property that holds it in the response.
+ *
+ * @param item - The item, as source text.
+ * @param wrapper - The property, when there is one.
+ * @returns The expected response.
+ *
+ * @internal
+ */
+export function wrapped(item: string, wrapper: string | undefined): string {
+    return wrapper === undefined ? item : `{ ${wrapper}: ${item} }`;
+}
+
+/**
+ * Writes the call that keeps only some fields of an object.
+ *
+ * @param source - The object, as source text.
+ * @param fields - The fields to keep.
+ * @returns The call.
+ *
+ * @internal
+ */
+export function picked(source: string, fields: readonly string[]): string {
+    return `pick(${source}, ${fields.map(quote).join(', ')})`;
+}
+
+/**
+ * Writes the access of a property.
+ *
+ * @param name - The property.
+ * @returns The access, such as `.orderId` or `['order-id']`.
+ */
+function member(name: string): string {
+    return keyOf(name) === name ? `.${name}` : `[${literal(name)}]`;
+}
+
+/**
+ * Writes the statements that the tests of one endpoint share.
+ *
+ * @internal
+ */
+export class EndpointWriter {
+    /** The API. */
+    public readonly input: ITestInput;
+    /** The endpoint. */
+    public readonly model: IEndpointModel;
+    /** The names of what the tests of a file share. */
+    public readonly shared: ISharedNames;
+
+    /**
+     * Creates a writer.
+     *
+     * @param input - The API.
+     * @param model - The endpoint.
+     */
+    public constructor(input: ITestInput, model: IEndpointModel) {
+        this.input = input;
+        this.model = model;
+        this.shared = sharedNames(model);
+    }
+
+    /**
+     * Says what a request to the endpoint's own path needs first.
+     *
+     * @returns `parent` when the path has parameters.
+     */
+    public get ownNeed(): 'parent' | undefined {
+        return parameterNames(this.model.path).length === 0 ? undefined : 'parent';
+    }
+
+    /**
+     * Writes the statement that opens the endpoint.
+     *
+     * @param client - The variable of the client. Without it, that of the test's own identity.
+     * @param api - The clients to take it from.
+     * @returns The statement.
+     */
+    public open(client = this.model.names.client, api = 'api'): string {
+        return `const ${client} = ${api}.${this.input.slug}.endpoint(${quote(this.model.path)});`;
+    }
+
+    /**
+     * Writes the statement that takes what a test needs from what its file shares.
+     *
+     * @param needs - What it needs.
+     * @param operation - The operation that it calls.
+     * @returns The statement, or none.
+     */
+    public take(needs: 'item' | 'parent' | undefined, operation: ITestedOperation): string[] {
+        if (needs === undefined) {
+            return [];
+        }
+        const variable = needs === 'parent' ? 'parent' : this.idName(operation);
+        return [`const ${variable} = ${this.shared[needs]}.id();`];
+    }
+
+    /**
+     * Writes a call of an endpoint method.
+     *
+     * @param operation - The operation.
+     * @param form - `.withResponse`, `.raw`, or nothing for the plain call.
+     * @param args - The arguments. The parameters that the operation needs are added.
+     * @returns The call.
+     */
+    public call(operation: ITestedOperation, form: string, args: ICallArguments): string {
+        const needed = optionsName(operation);
+        const options =
+            args.options ?? (needed === undefined ? undefined : `await ${needed}({ api })`);
+        const list = [args.id, args.body, options].filter((argument) => argument !== undefined);
+        const method = operation.method.toLowerCase();
+        const { client = this.model.names.client } = args;
+        return `${client}.${method}${form}(${list.join(', ')})`;
+    }
+
+    /**
+     * Writes the check that a request succeeded.
+     *
+     * @param operation - The operation.
+     * @param status - The status as source text. Without it, that of `response`.
+     * @returns The statement.
+     */
+    public expectSuccess(operation: ITestedOperation, status = 'response.status'): string {
+        const declared = operation.shape.statuses
+            .filter((name) => /^2\d\d$/u.test(name))
+            .map(Number);
+        return declared.length > 0
+            ? expectStatus(status, declared)
+            : `expect(${status}).toBeLessThan(300);`;
+    }
+
+    /**
+     * Compares what a method sends with a response.
+     *
+     * @param method - The method.
+     * @param response - The schema of the response.
+     * @returns The fields to compare.
+     */
+    public comparison(method: TBodyMethod, response: unknown): IComparison {
+        const { document } = this.input;
+        const schema = bodyOperation(this.model, method)?.shape.body?.schema;
+        const comparison = comparableFields(document, schema, response);
+        const own = identifierField(document, this.model, schema);
+        // Servers often choose the identifier themselves, whatever a POST says.
+        return method === 'post' && own !== undefined && comparison.fields.includes(own)
+            ? {
+                  ...comparison,
+                  isWhole: false,
+                  fields: comparison.fields.filter((name) => name !== own),
+              }
+            : comparison;
+    }
+
+    /**
+     * Writes what a response must hold after a body was sent.
+     *
+     * @param comparison - The fields to compare.
+     * @param body - The body, as source text.
+     * @returns The expected object.
+     */
+    public expected(comparison: IComparison, body: string): string {
+        const { fields, isWhole, wrapper } = comparison;
+        return wrapped(isWhole ? body : picked(body, fields), wrapper);
+    }
+
+    /**
+     * Names the variable that holds the identifier of an item.
+     *
+     * @param operation - An operation on an item, or the one that lists them.
+     * @returns `id`, or `ids` when the path has several parameters.
+     */
+    public idName(operation: ITestedOperation): string {
+        return parameterNames(operation.path).length > 1 ? 'ids' : 'id';
+    }
+
+    /**
+     * Writes the value of an item's own identifier.
+     *
+     * @param operation - An operation on the item.
+     * @returns The value, such as `id` or `ids.orderId`.
+     */
+    public idValue(operation: ITestedOperation): string {
+        return this.idName(operation) === 'id'
+            ? 'id'
+            : `ids${member(lastParameter(operation.path))}`;
+    }
+}

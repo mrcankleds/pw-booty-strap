@@ -1,0 +1,347 @@
+// What the generated UI tests of one page object call.
+
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { isRecord } from '../../lib/is-record.ts';
+import { skipTest } from '../../lib/skip-test.ts';
+import { hasUniqueEnding } from '../../lib/unique-ending.ts';
+import { TAGS, type TTag } from '../../tags.ts';
+import type { IAccessibilityOptions } from '../accessibility/index.ts';
+import type { BasePage } from '../templates/BasePage.ts';
+import { pageConfigOf } from '../templates/define-page.ts';
+import { emptyListsOf } from './empty-api.ts';
+import { failRequestsTo } from './failing-api.ts';
+import { openPage, type IOpenedPage } from './open-page.ts';
+import { listOf } from './page-list.ts';
+import { partsOf } from './page-parts.ts';
+import type { IAnyPageSettings, IPageTestFixtures, TPagePartName } from './types.ts';
+
+/**
+ * What `test.use` receives: who opens the page, in a project that has identities.
+ *
+ * @typeParam TIdentity - Who can open it.
+ *
+ * @public
+ */
+export type TPageUse<TIdentity> = unknown extends TIdentity
+    ? object
+    : {
+          /** Who opens the page. Without it, that is the default. */
+          readonly identity?: TIdentity;
+      };
+
+/**
+ * The generated tests of one page object, together with what `page-data.ts` says about it.
+ *
+ * @remarks
+ * Each generated spec file creates one. A test that cannot run is skipped, with a reason that says
+ * what to add to `page-data.ts`.
+ *
+ * @typeParam TPage - The page object.
+ * @typeParam TIdentity - Who can open it, in a project that has identities.
+ *
+ * @public
+ */
+export class PageTests<TPage extends BasePage, TIdentity = unknown> {
+    /** The name that the page object is exported with. */
+    readonly #name: string;
+    /** Its class. */
+    readonly #pageClass: new (page: Page) => TPage;
+    /** What `page-data.ts` says about it. */
+    readonly #settings: IAnyPageSettings<TIdentity>;
+    /** What happened when each page object was opened. */
+    readonly #opened = new WeakMap<BasePage, IOpenedPage<TPage>>();
+
+    /**
+     * Creates the tests of a page object.
+     *
+     * @param name - The name that the page object is exported with.
+     * @param pageClass - Its class.
+     * @param settings - What `page-data.ts` says about it.
+     */
+    public constructor(
+        name: string,
+        pageClass: new (page: Page) => TPage,
+        settings: IAnyPageSettings<TIdentity> = {},
+    ) {
+        this.#name = name;
+        this.#pageClass = pageClass;
+        this.#settings = settings;
+    }
+
+    /**
+     * Says who opens the page. They sign in once, and every test uses that saved login.
+     *
+     * @returns What to pass to `test.use`.
+     */
+    public use(): TPageUse<TIdentity> {
+        const { identity } = this.#settings;
+        // Without an identity, the default of the project stays.
+        return identity === undefined ? {} : { identity };
+    }
+
+    /**
+     * Lists the tags of a test: those that every generated UI test has, its own, and those that
+     * `page-data.ts` gives the page.
+     *
+     * @param own - The tags of this test.
+     * @returns The tags, each once.
+     */
+    public tags(...own: readonly TTag[]): string[] {
+        return [
+            ...new Set([TAGS.layer.ui, ...own, TAGS.generated, ...(this.#settings.tags ?? [])]),
+        ];
+    }
+
+    /** Skips a test that `page-data.ts` lists under `skip`. Call it before each test. */
+    public skipListed(): void {
+        const reason = this.#settings.skip?.[test.info().title];
+        if (reason !== undefined) {
+            skipTest(reason);
+        }
+    }
+
+    /**
+     * Opens the page as a visitor would, and waits until it shows its parts.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @returns The page object.
+     * @throws An `Error` when the visitor ends up elsewhere, or the server answers with an error.
+     */
+    public async open(fixtures: IPageTestFixtures): Promise<TPage> {
+        const hidden = this.#settings.hiddenAtFirst ?? [];
+        return this.#open(fixtures, (all) => all.filter((name) => !hidden.includes(name)));
+    }
+
+    /**
+     * Checks that the page shows its parts and has thrown no error.
+     *
+     * @param page - The page object, as {@link PageTests.open} gave it.
+     * @param parts - The names of all its parts. Those that `page-data.ts` lists as hidden at first
+     *   are left out.
+     */
+    public async expectShown(page: TPage, parts: readonly TPagePartName<TPage>[]): Promise<void> {
+        const hidden = this.#settings.hiddenAtFirst ?? [];
+        const expected = parts.filter((name) => !hidden.includes(name));
+        await expect
+            .poll(async () => this.#missing(page, expected), {
+                message: `These parts of ${this.#name} should be visible. If one appears only later, add it to \`hiddenAtFirst\` of ${this.#name} in page-data.ts.`,
+            })
+            .toEqual([]);
+        this.#expectNoErrors(page);
+    }
+
+    /**
+     * Reads the settings for the accessibility test of this page, or skips the test when
+     * `page-data.ts` says `accessibility: false`.
+     *
+     * @returns The settings for `accessibility.check()`.
+     */
+    public accessibilityOptions(): IAccessibilityOptions {
+        const { accessibility = {} } = this.#settings;
+        return accessibility === false
+            ? skipTest(`page-data.ts turns accessibility off for ${this.#name}.`)
+            : accessibility;
+    }
+
+    /**
+     * Checks that the page shows a record. It is found with `findRecord` of `page-data.ts`, or else
+     * by its first text that no other record has.
+     *
+     * @param page - The page object.
+     * @param record - The record.
+     */
+    public async expectRecord(page: TPage, record: unknown): Promise<void> {
+        const { findRecord } = this.#settings;
+        const text = Object.values(isRecord(record) ? record : {}).find(hasUniqueEnding);
+        if (findRecord === undefined && text === undefined) {
+            this.#skipWithout(
+                'findRecord: …',
+                'The new record has no text of its own to look for.',
+            );
+        }
+        const locator: Locator =
+            findRecord === undefined
+                ? page.page.getByText(text ?? '').first()
+                : // `TPageSettings` checks what it gives.
+                  ((await Reflect.apply(findRecord, undefined, [page, record])) as Locator);
+        await expect(
+            locator,
+            `${this.#name} should show the new record. If it takes a search or another page to see it, set \`findRecord\` of ${this.#name} in page-data.ts.`,
+        ).toBeVisible();
+    }
+
+    /**
+     * Opens the page while its API fails: every `GET` that it sends to its endpoint answers `500`.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @returns The page object.
+     */
+    public async openWithFailingApi(fixtures: IPageTestFixtures): Promise<TPage> {
+        const { whenApiFails } = this.#settings;
+        const endpoint = pageConfigOf(this.#pageClass)?.endpoint;
+        if (whenApiFails === undefined || endpoint === undefined) {
+            return this.#skipWithout(
+                "whenApiFails: '…'",
+                'It is not known which part tells the visitor that the API failed.',
+            );
+        }
+        const wasCalled = await failRequestsTo(fixtures.web.page, endpoint);
+        const page = await this.#open(fixtures, () => [whenApiFails]);
+        if (!wasCalled()) {
+            this.#skipUncalled(endpoint, 'that request cannot be made to fail');
+        }
+        return page;
+    }
+
+    /**
+     * Checks that the page says that its API failed, with the part that `page-data.ts` names as
+     * `whenApiFails`.
+     *
+     * @param page - The page object, as {@link PageTests.openWithFailingApi} gave it.
+     */
+    public async expectFailureShown(page: TPage): Promise<void> {
+        const part = this.#settings.whenApiFails ?? '';
+        await expect
+            .poll(async () => this.#missing(page, [part]), {
+                message: `${this.#name} should show "${part}" when its API fails.`,
+            })
+            .toEqual([]);
+    }
+
+    /**
+     * Opens the page while its API has nothing to show: the list in each answer from its endpoint is
+     * emptied on its way to the page. The API itself is not changed.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @returns The page object.
+     */
+    public async openWithEmptyApi(fixtures: IPageTestFixtures): Promise<TPage> {
+        const { whenEmpty } = this.#settings;
+        const found = listOf(fixtures.web.page, this.#pageClass);
+        if (whenEmpty === undefined || found === undefined) {
+            return this.#skipWithout(
+                "whenEmpty: '…'",
+                'It is not known which part tells the visitor that there is nothing to show.',
+            );
+        }
+        const { endpoint, list } = found;
+        const outcome = await emptyListsOf(fixtures.web.page, endpoint, list);
+        const page = await this.#open(fixtures, () => [whenEmpty]);
+        const { wasCalled, wasEmptied } = await outcome();
+        if (!wasCalled) {
+            this.#skipUncalled(endpoint, 'its list cannot be emptied');
+        }
+        if (!wasEmptied) {
+            skipTest(
+                `The answer to GET ${endpoint} held no list while ${this.#name} opened, so there was nothing to empty.`,
+            );
+        }
+        return page;
+    }
+
+    /**
+     * Checks that the page says that there is nothing to show, with the part that `page-data.ts` names
+     * as `whenEmpty`. An empty list is neither an error nor a failure of the API.
+     *
+     * @param page - The page object, as {@link PageTests.openWithEmptyApi} gave it.
+     */
+    public async expectEmptyShown(page: TPage): Promise<void> {
+        const { whenApiFails, whenEmpty = '' } = this.#settings;
+        await expect
+            .poll(async () => this.#missing(page, [whenEmpty]), {
+                message: `${this.#name} should show "${whenEmpty}" when there is nothing to show.`,
+            })
+            .toEqual([]);
+        this.#expectNoErrors(page);
+        // Some pages say both in the same place.
+        if (whenApiFails !== undefined && whenApiFails !== whenEmpty) {
+            expect(
+                await this.#missing(page, [whenApiFails]),
+                `${this.#name} should not show "${whenApiFails}" when its list is empty, because its API did not fail.`,
+            ).toEqual([whenApiFails]);
+        }
+    }
+
+    /**
+     * Checks that the page has thrown no error.
+     *
+     * @param page - The page object.
+     */
+    #expectNoErrors(page: TPage): void {
+        expect(
+            this.#opened.get(page)?.errors ?? [],
+            `${this.#name} should throw no errors.`,
+        ).toEqual([]);
+    }
+
+    /**
+     * Opens the page.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @param waitFor - Names the parts to wait for.
+     * @returns The page object.
+     * @throws An `Error` when this is not the page that was asked for.
+     */
+    async #open(
+        fixtures: IPageTestFixtures,
+        waitFor: (all: readonly string[]) => readonly string[],
+    ): Promise<TPage> {
+        const opened = await openPage(this.#pageClass, fixtures, {
+            name: this.#name,
+            settings: this.#settings,
+            waitFor,
+        });
+        const problem = opened.problem();
+        if (problem !== undefined) {
+            throw new Error(problem.message);
+        }
+        this.#opened.set(opened.page, opened);
+        return opened.page;
+    }
+
+    /**
+     * Finds which parts are not visible.
+     *
+     * @param page - The page object.
+     * @param names - The names of the parts.
+     * @returns The names of those that are not.
+     * @throws An `Error` when the page object has no such part.
+     */
+    async #missing(page: TPage, names: readonly string[]): Promise<readonly string[]> {
+        const parts = partsOf(page);
+        const visible = await Promise.all(
+            names.map(async (name) => {
+                const part = parts.get(name);
+                if (part === undefined) {
+                    throw new Error(
+                        `${this.#name} has no part "${name}". If it was renamed, run \`pw-booty-strap generate-ui\` again.`,
+                    );
+                }
+                return part.isVisible();
+            }),
+        );
+        return names.filter((_name, index) => visible[index] !== true);
+    }
+
+    /**
+     * Skips the running test because the browser never called the page's API.
+     *
+     * @param endpoint - The endpoint.
+     * @param consequence - What cannot be done.
+     */
+    #skipUncalled(endpoint: string, consequence: string): never {
+        skipTest(
+            `The browser never asked for ${endpoint} while it opened ${this.#name}, so ${consequence}. The server may have built the page.`,
+        );
+    }
+
+    /**
+     * Skips the running test because `page-data.ts` lacks something.
+     *
+     * @param setting - What to add for the page.
+     * @param reason - Why it is needed.
+     */
+    #skipWithout(setting: string, reason: string): never {
+        skipTest(`${reason} Add \`${this.#name}: { ${setting} }\` to page-data.ts.`);
+    }
+}

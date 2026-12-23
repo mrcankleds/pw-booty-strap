@@ -1,0 +1,154 @@
+# Exercises endpoints: uuid identifiers, a wrapped list, a nested collection, one-off settings, the
+# less common methods, and query parameters that do and do not match a field.
+openapi: 3.0.3
+info: { title: Team, version: 1.0.0 }
+servers: [{ url: 'http://127.0.0.1:3000/' }]
+components:
+    parameters:
+        MemberId: { in: path, name: uuid, required: true, schema: { type: string, format: uuid } }
+    schemas:
+        Role: { type: string, enum: [admin, reader] }
+        NewMember:
+            type: object
+            required: [name, role]
+            properties:
+                name: { type: string }
+                role: { $ref: '#/components/schemas/Role' }
+        Member:
+            allOf:
+                - $ref: '#/components/schemas/NewMember'
+                - type: object
+                  required: [uuid, address, tags]
+                  properties:
+                      uuid: { type: string, format: uuid }
+                      nickname: { type: string, nullable: true }
+                      address:
+                          type: object
+                          required: [city, country]
+                          properties:
+                              city: { type: string }
+                              country: { type: string }
+                      tags: { type: array, items: { type: string } }
+        Note:
+            type: object
+            required: [id, text]
+            properties:
+                id: { type: integer }
+                text: { type: string }
+        Settings:
+            type: object
+            required: [theme]
+            properties:
+                theme: { type: string }
+                owners: { type: array, items: { $ref: '#/components/schemas/Member' } }
+    responses:
+        Member:
+            description: one member
+            content: { application/json: { schema: { $ref: '#/components/schemas/Member' } } }
+        Settings:
+            description: the settings
+            content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } }
+paths:
+    /members:
+        get:
+            operationId: listMembers
+            parameters:
+                - { in: query, name: name, schema: { type: string } }
+                - { in: query, name: role, schema: { $ref: '#/components/schemas/Role' } }
+                - { in: query, name: nickname, schema: { type: integer } }
+                - { in: query, name: search, schema: { type: string } }
+                - { in: query, name: page, schema: { type: integer } }
+            responses:
+                '200':
+                    description: a page of members
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [members, total]
+                                properties:
+                                    members:
+                                        type: array
+                                        items: { $ref: '#/components/schemas/Member' }
+                                    total: { type: integer }
+        post:
+            operationId: addMember
+            requestBody:
+                content:
+                    application/json: { schema: { $ref: '#/components/schemas/NewMember' } }
+            responses:
+                '201': { $ref: '#/components/responses/Member' }
+        options:
+            operationId: memberOptions
+            responses:
+                '204': { description: the allowed methods }
+    /members/{uuid}:
+        parameters: [{ $ref: '#/components/parameters/MemberId' }]
+        get:
+            operationId: getMember
+            responses:
+                '200': { $ref: '#/components/responses/Member' }
+        head:
+            operationId: checkMember
+            responses:
+                '200': { description: the member exists }
+        put:
+            operationId: replaceMember
+            requestBody:
+                content:
+                    application/json: { schema: { $ref: '#/components/schemas/NewMember' } }
+            responses:
+                '200': { $ref: '#/components/responses/Member' }
+        delete:
+            operationId: removeMember
+            responses:
+                '204': { description: removed }
+    /members/{uuid}/notes:
+        parameters: [{ $ref: '#/components/parameters/MemberId' }]
+        get:
+            operationId: listNotes
+            responses:
+                '200':
+                    description: every note
+                    content:
+                        application/json:
+                            schema: { type: array, items: { $ref: '#/components/schemas/Note' } }
+        post:
+            operationId: addNote
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [text]
+                            properties: { text: { type: string } }
+            responses:
+                '201':
+                    description: the note
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Note' } } }
+    /members/{uuid}/notes/{noteId}:
+        parameters:
+            - $ref: '#/components/parameters/MemberId'
+            - { in: path, name: noteId, required: true, schema: { type: integer } }
+        get:
+            operationId: getNote
+            responses:
+                '200':
+                    description: one note
+                    content: { application/json: { schema: { $ref: '#/components/schemas/Note' } } }
+        delete:
+            operationId: removeNote
+            responses:
+                '204': { description: removed }
+    /settings:
+        get:
+            operationId: getSettings
+            responses:
+                '200': { $ref: '#/components/responses/Settings' }
+        put:
+            operationId: saveSettings
+            requestBody:
+                content:
+                    application/json: { schema: { $ref: '#/components/schemas/Settings' } }
+            responses:
+                '200': { $ref: '#/components/responses/Settings' }

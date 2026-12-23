@@ -1,0 +1,8 @@
+// What generated API tests are made with.
+
+export { OriginalValue, type IOriginalValueCalls } from './OriginalValue.ts';
+export type { IPermissionFixtures, IPerson, ITestIdentities } from './Permissions.ts';
+export type { IMakeRecord, IMakeRecordFixtures, IRecordParts, TMakeTestData } from './records.ts';
+export { SharedRecord, type ICreatedRecord } from './SharedRecord.ts';
+export { TestData } from './TestData.ts';
+export { textOfLength, uniqueNumber, uniqueText } from './unique-values.ts';

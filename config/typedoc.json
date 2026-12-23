@@ -1,0 +1,51 @@
+{
+    "$schema": "https://typedoc.org/schema.json",
+    "entryPoints": [
+        "../src/index.ts",
+        "../src/pom/index.ts",
+        "../src/api/index.ts",
+        "../src/auth/index.ts"
+    ],
+    "tsconfig": "tsconfig.build.json",
+    "readme": "none",
+    "out": "../tools/docs/docs/api",
+    "plugin": [
+        "typedoc-plugin-markdown",
+        "typedoc-docusaurus-theme",
+        "typedoc-plugin-coverage",
+        "../tools/docs/typedoc/index.ts"
+    ],
+    "router": "reference",
+    "theme": "reference",
+    "entryFileName": "index",
+    "docsPath": "../tools/docs/docs",
+    "hideBreadcrumbs": true,
+    "hidePageHeader": true,
+    "excludeInternal": true,
+    "treatWarningsAsErrors": true,
+    "validation": {
+        "notExported": true,
+        "invalidLink": true,
+        "rewrittenLink": true,
+        "notDocumented": true
+    },
+    "requiredToBeDocumented": [
+        "Class",
+        "Interface",
+        "TypeAlias",
+        "Function",
+        "Method",
+        "Property",
+        "Enum",
+        "Variable",
+        "Accessor"
+    ],
+    "coverageLabel": "Documented",
+    "coverageOutputType": "svg",
+    "coverageOutputPath": "../tools/docs/static/img/coverage.svg",
+    "coverageSvgWidth": 140,
+    "disableSources": true,
+    "useCodeBlocks": true,
+    "expandParameters": true,
+    "blockTagsPreserveOrder": ["@example"]
+}

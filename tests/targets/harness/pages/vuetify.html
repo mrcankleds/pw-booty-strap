@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Vuetify: settings</title>
+        <link rel="stylesheet" href="/vuetify/dist/vuetify.min.css" />
+    </head>
+    <body>
+        <div id="app"></div>
+        <script src="/vue/dist/vue.global.prod.js"></script>
+        <script src="/vuetify/dist/vuetify.min.js"></script>
+        <script>
+            const app = Vue.createApp({
+                data: () => ({
+                    language: 'English',
+                    languages: ['English', 'French', 'Welsh'],
+                    tab: 'profile',
+                    dialog: false,
+                    chosen: 'none',
+                }),
+                template: `
+                    <v-app>
+                        <v-main>
+                            <h1>Settings</h1>
+                            <v-select v-model="language" :items="languages" label="Language" data-testid="language"></v-select>
+                            <v-text-field label="Display name" data-testid="name"></v-text-field>
+                            <v-menu>
+                                <template #activator="{ props }">
+                                    <v-btn v-bind="props">More</v-btn>
+                                </template>
+                                <v-list>
+                                    <v-list-item title="Export" @click="chosen = 'export'"></v-list-item>
+                                    <v-list-item title="Archive" @click="chosen = 'archive'"></v-list-item>
+                                </v-list>
+                            </v-menu>
+                            <p data-testid="chosen">{{ chosen }}</p>
+                            <v-tabs v-model="tab">
+                                <v-tab value="profile">Profile</v-tab>
+                                <v-tab value="billing">Billing</v-tab>
+                            </v-tabs>
+                            <v-expansion-panels>
+                                <v-expansion-panel title="Privacy" text="Nobody sees your email."></v-expansion-panel>
+                            </v-expansion-panels>
+                            <v-btn @click="dialog = true">Delete account</v-btn>
+                            <v-dialog v-model="dialog" width="400" aria-label="Delete account?">
+                                <v-card title="Delete account?" text="This cannot be undone.">
+                                    <v-btn @click="dialog = false">Keep account</v-btn>
+                                </v-card>
+                            </v-dialog>
+                        </v-main>
+                    </v-app>`,
+            });
+            app.use(Vuetify.createVuetify()).mount('#app');
+        </script>
+    </body>
+</html>

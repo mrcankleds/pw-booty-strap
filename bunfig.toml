@@ -1,0 +1,22 @@
+[install]
+# Isolated linker: tools/lint gets its own TypeScript 6 copy (for typescript-eslint),
+# while the root uses TypeScript 7. See README "Tooling notes".
+linker = "isolated"
+
+[test]
+# Only run unit tests from src/. The templates/ folder contains a Playwright spec that must not
+# be picked up by `bun test`.
+root = "src"
+# Coverage runs through `bun run test:coverage`; these keys only configure it.
+coverageSkipTestFiles = true
+coverageReporter = ["text", "lcov"]
+coverageDir = "coverage"
+# Temporary config files and generated clients that the generator tests import are not source.
+# page-registry.ts needs a real Playwright Page; its `registerApis`/`resolveApi` half is covered by
+# the API Playwright suite (tests/api/users.spec.ts, `bun run test:api`). import-config.ts is for Node:
+# config-file.test.ts runs it in a Node process, which Bun cannot measure. The clean-up files below need
+# running Playwright tests: tests/api/clean-up.spec.ts covers them, in processes of its own. So do
+# request-context.ts (tests/auth/request-settings.spec.ts) and stop-recording.ts
+# (tests/auth/login-secrets.spec.ts).
+coveragePathIgnorePatterns = ["**/pw-config-*/**", "**/pb-awkward-*/**", "**/pb-credentials-*/**", "src/api/playwright/page-registry.ts", "src/api/playwright/clean-up/CreationTracker.ts", "src/api/playwright/clean-up/ItemRemover.ts", "src/api/playwright/clean-up/leftovers.ts", "src/api/playwright/clean-up/page-creations.ts", "src/api/playwright/clean-up/session.ts", "src/api/playwright/request-context.ts", "src/generate/import-config.ts", "src/auth/runtime/stop-recording.ts", "src/auth/testing/FakeOAuthServer.ts", "src/auth/testing/race-child.ts"]
+coverageThreshold = { lines = 0.9, functions = 0.9 }

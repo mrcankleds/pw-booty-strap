@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>AG Grid: stock</title>
+        <script src="/ag-grid/dist/ag-grid-community.min.js"></script>
+    </head>
+    <body>
+        <main>
+            <h1>Stock</h1>
+            <div id="stock" style="height: 300px; width: 700px"></div>
+        </main>
+        <script>
+            // Far more rows than fit, because the grid only draws the ones on screen.
+            const names = ['Pear', 'Apple', 'Mango', 'Cherry'];
+            const rowData = Array.from({ length: 200 }, (_, index) => ({
+                product: `${names[index % names.length]} ${String(index + 1).padStart(3, '0')}`,
+                price: 200 - index,
+            }));
+            agGrid.createGrid(document.querySelector('#stock'), {
+                rowData,
+                columnDefs: [
+                    { field: 'product', headerName: 'Product', filter: true, floatingFilter: true },
+                    { field: 'price', headerName: 'Price' },
+                ],
+            });
+        </script>
+    </body>
+</html>

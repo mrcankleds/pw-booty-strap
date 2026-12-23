@@ -1,0 +1,91 @@
+import { existsSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import type { ILoadedUiSettings } from '../generate/index.ts';
+import { GENERATED_TESTS } from '../lib/api-files.ts';
+import { DEFAULT_PAGES, GENERATED_UI_TESTS, PAGE_DATA_FILE } from '../lib/ui-files.ts';
+import { parseUiSettings } from './settings.ts';
+
+/** The entry point of this package with the `test` that every project has. */
+export const PACKAGE_FIXTURES = 'pw-booty-strap/pom';
+
+/** Where the files are that the generator reads and writes. Every path is absolute. */
+export interface IUiProject {
+    /** The project root. */
+    readonly cwd: string;
+    /** The file that exports the page objects. */
+    readonly pages: string;
+    /** The user's file beside it. */
+    readonly pageData: string;
+    /** The file with the project's `test`, or `undefined` for that of this package. */
+    readonly fixtures: string | undefined;
+    /** The folder of the generated UI tests. */
+    readonly output: string;
+    /** The folder of the generated API tests. */
+    readonly apiTests: string;
+    /** Whether the `test` has an `api` fixture. */
+    readonly hasApi: boolean;
+    /** Whether to write accessibility tests. */
+    readonly accessibility: boolean;
+    /** Whether to write tests of what a page does with its API. */
+    readonly apiData: boolean;
+}
+
+/**
+ * Finds the files of a project.
+ *
+ * @param loaded - What the config says.
+ * @param configFile - The config, for messages.
+ * @param cwd - The project root.
+ * @returns The files.
+ * @throws An `Error` when a setting is wrong, or a file that it names is missing.
+ *
+ * @internal
+ */
+export function findUiProject(
+    loaded: ILoadedUiSettings,
+    configFile: string,
+    cwd: string,
+): IUiProject {
+    const { apis, apiOutput, testDir } = loaded;
+    const ui = parseUiSettings(loaded.ui, configFile);
+    const pages = resolve(cwd, ui.pages ?? DEFAULT_PAGES);
+    if (!existsSync(pages)) {
+        throw new Error(
+            `${shownPath(cwd, pages)} is missing. It should export your page objects, such as \`export { LoginPage } from './LoginPage.js';\`. If they are elsewhere, set \`ui: { pages: '…' }\` in ${configFile}.`,
+        );
+    }
+    const registry = resolve(cwd, apiOutput, 'index.ts');
+    const generated = apis.length > 0 ? registry : undefined;
+    const fixtures = ui.fixtures === undefined ? generated : resolve(cwd, ui.fixtures);
+    if (fixtures !== undefined && !existsSync(fixtures)) {
+        throw new Error(
+            fixtures === generated
+                ? `${shownPath(cwd, fixtures)} is missing. Run \`pw-booty-strap generate-api\` first.`
+                : `${shownPath(cwd, fixtures)}, which \`ui.fixtures\` in ${configFile} names, is missing.`,
+        );
+    }
+    return {
+        cwd,
+        pages,
+        pageData: join(dirname(pages), PAGE_DATA_FILE),
+        fixtures,
+        output: join(testDir, GENERATED_UI_TESTS),
+        apiTests: join(testDir, GENERATED_TESTS),
+        hasApi: apis.length > 0,
+        accessibility: ui.accessibility ?? true,
+        apiData: ui.apiData ?? true,
+    };
+}
+
+/**
+ * Shows a path the way a user would write it.
+ *
+ * @param cwd - The project root.
+ * @param path - The absolute path.
+ * @returns The path from the root, with forward slashes.
+ *
+ * @internal
+ */
+export function shownPath(cwd: string, path: string): string {
+    return relative(cwd, path).split(sep).join('/');
+}

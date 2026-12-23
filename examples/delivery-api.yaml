@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+    title: Swift Parcels
+    version: 1.0.0
+servers:
+    - url: http://127.0.0.1:4174/api
+security:
+    - bearerAuth: []
+paths:
+    /parcels:
+        get:
+            operationId: listParcels
+            parameters:
+                - name: orderId
+                  in: query
+                  description: Lists only the parcels of this order
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: Every parcel
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    $ref: '#/components/schemas/Parcel'
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+        post:
+            operationId: createParcel
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/NewParcel'
+            responses:
+                '201':
+                    description: The parcel that was created
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Parcel'
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+    /parcels/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+        get:
+            operationId: getParcel
+            responses:
+                '200':
+                    description: One parcel
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Parcel'
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+        delete:
+            operationId: deleteParcel
+            responses:
+                '204':
+                    description: The parcel was removed
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+components:
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+    responses:
+        Unauthorised:
+            description: The token is missing or wrong
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+        Forbidden:
+            description: They are signed in, but may not do this
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+        NotFound:
+            description: There is no such parcel
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+        Invalid:
+            description: The body breaks a rule of the schema
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+    schemas:
+        Error:
+            type: object
+            required: [error]
+            properties:
+                error:
+                    type: string
+        NewParcel:
+            type: object
+            required: [orderId, postcode]
+            properties:
+                orderId:
+                    type: integer
+                    minimum: 1
+                postcode:
+                    type: string
+                    pattern: '^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$'
+                    example: M1 1AE
+        Parcel:
+            type: object
+            required: [id, orderId, postcode, status]
+            properties:
+                id:
+                    type: integer
+                orderId:
+                    type: integer
+                postcode:
+                    type: string
+                status:
+                    type: string
+                    enum: [ready, delivered]

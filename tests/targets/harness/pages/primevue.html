@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>PrimeVue: event</title>
+        <script src="/vue/dist/vue.global.prod.js"></script>
+        <script src="/primevue/umd/primevue.min.js"></script>
+        <script src="/primevue-themes/umd/aura.min.js"></script>
+    </head>
+    <body>
+        <main id="app">
+            <h1>Event</h1>
+            <label for="title">Title</label>
+            <p-input-text id="title"></p-input-text>
+            <p-checkbox v-model="isPublic" binary input-id="public"></p-checkbox>
+            <label for="public">Public</label>
+            <p-toggle-switch v-model="hasReminder" input-id="reminder"></p-toggle-switch>
+            <label for="reminder">Reminder</label>
+            <span id="venue-label">Venue</span>
+            <p-select
+                v-model="venue"
+                :options="['Hall', 'Garden', 'Library']"
+                aria-labelledby="venue-label"
+                data-testid="venue"
+            ></p-select>
+            <label for="host">Host</label>
+            <p-auto-complete
+                v-model="host"
+                :suggestions="hosts"
+                input-id="host"
+                data-testid="host"
+                @complete="findHosts"
+            ></p-auto-complete>
+            <label for="day">Day</label>
+            <p-date-picker
+                v-model="day"
+                show-icon
+                date-format="yy-mm-dd"
+                input-id="day"
+                data-testid="day"
+            ></p-date-picker>
+            <p-button
+                label="More"
+                aria-haspopup="true"
+                @click="$refs.menu.toggle($event)"
+            ></p-button>
+            <p-menu ref="menu" popup :model="actions"></p-menu>
+            <p data-testid="chosen">{{ chosen }}</p>
+            <p-tabs value="guests">
+                <p-tab-list>
+                    <p-tab value="guests">Guests</p-tab>
+                    <p-tab value="food">Food</p-tab>
+                </p-tab-list>
+                <p-tab-panels>
+                    <p-tab-panel value="guests">Twelve guests</p-tab-panel>
+                    <p-tab-panel value="food">Vegetarian</p-tab-panel>
+                </p-tab-panels>
+            </p-tabs>
+            <p-accordion>
+                <p-accordion-panel value="parking">
+                    <p-accordion-header>Parking</p-accordion-header>
+                    <p-accordion-content>Behind the hall</p-accordion-content>
+                </p-accordion-panel>
+            </p-accordion>
+            <p-data-table :value="people" aria-label="People">
+                <p-column field="name" header="Name" sortable></p-column>
+                <p-column field="seats" header="Seats" sortable></p-column>
+            </p-data-table>
+            <p-button label="Delete event" @click="isAsking = true"></p-button>
+            <p-dialog v-model:visible="isAsking" modal header="Delete this event?">
+                This cannot be undone.
+            </p-dialog>
+        </main>
+        <script>
+            const HOSTS = ['Ada', 'Adele', 'Grace'];
+            const app = Vue.createApp({
+                data() {
+                    return {
+                        isPublic: false,
+                        hasReminder: false,
+                        venue: null,
+                        host: '',
+                        hosts: [],
+                        day: new Date(2030, 4, 15),
+                        chosen: '',
+                        isAsking: false,
+                        people: [
+                            { name: 'Grace', seats: 2 },
+                            { name: 'Ada', seats: 1 },
+                        ],
+                        actions: ['Copy', 'Export'].map((label) => ({
+                            label,
+                            command: () => {
+                                this.chosen = label;
+                            },
+                        })),
+                    };
+                },
+                methods: {
+                    findHosts({ query }) {
+                        this.hosts = HOSTS.filter((name) =>
+                            name.toLowerCase().includes(query.toLowerCase()),
+                        );
+                    },
+                },
+            });
+            app.use(PrimeVue.Config, { theme: { preset: PrimeVue.Themes.Aura } });
+            const names = [
+                ...['Accordion', 'AccordionContent', 'AccordionHeader', 'AccordionPanel'],
+                ...['AutoComplete', 'Button', 'Checkbox', 'Column', 'DataTable', 'DatePicker'],
+                ...['Dialog', 'InputText', 'Menu', 'Select', 'Tab', 'TabList', 'TabPanel'],
+                ...['TabPanels', 'Tabs', 'ToggleSwitch'],
+            ];
+            for (const name of names) {
+                app.component(`P${name}`, PrimeVue[name]);
+            }
+            app.mount('#app');
+        </script>
+    </body>
+</html>

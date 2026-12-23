@@ -1,0 +1,203 @@
+openapi: 3.0.3
+info:
+    title: Kettle & Co
+    version: 1.0.0
+servers:
+    - url: http://127.0.0.1:4173/api
+paths:
+    /products:
+        get:
+            operationId: listProducts
+            parameters:
+                - name: name
+                  in: query
+                  description: Lists only the products with this name
+                  schema:
+                      type: string
+            responses:
+                '200':
+                    description: Every product
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    $ref: '#/components/schemas/Product'
+        post:
+            operationId: createProduct
+            security:
+                - bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/NewProduct'
+            responses:
+                '201':
+                    description: The product that was created
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Product'
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+    /products/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+        get:
+            operationId: getProduct
+            responses:
+                '200':
+                    description: One product
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Product'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+        put:
+            operationId: replaceProduct
+            security:
+                - bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/NewProduct'
+            responses:
+                '200':
+                    description: The product as it is now
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Product'
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+        patch:
+            operationId: changeProduct
+            security:
+                - bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ProductChanges'
+            responses:
+                '200':
+                    description: The product as it is now
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Product'
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+        delete:
+            operationId: deleteProduct
+            security:
+                - bearerAuth: []
+            responses:
+                '204':
+                    description: The product was removed
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+components:
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+    responses:
+        Unauthorised:
+            description: The token is missing or wrong
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+        Forbidden:
+            description: They are signed in, but may not do this
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+        NotFound:
+            description: There is no such product
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+        Invalid:
+            description: The body breaks a rule of the schema
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+    schemas:
+        Error:
+            type: object
+            required: [error]
+            properties:
+                error:
+                    type: string
+        # The examples and limits below are what `generate-api` makes its tests from.
+        ProductDetails:
+            type: object
+            properties:
+                name:
+                    type: string
+                    minLength: 1
+                    maxLength: 80
+                    example: Milk jug
+                price:
+                    type: number
+                    minimum: 0
+                    exclusiveMinimum: true
+                    example: 11
+                stock:
+                    type: integer
+                    minimum: 0
+                    example: 2
+        NewProduct:
+            allOf:
+                - $ref: '#/components/schemas/ProductDetails'
+                - type: object
+                  required: [name, price, stock]
+        ProductChanges:
+            $ref: '#/components/schemas/ProductDetails'
+        Product:
+            type: object
+            required: [id, name, price, stock]
+            properties:
+                id:
+                    type: integer
+                name:
+                    type: string
+                price:
+                    type: number
+                stock:
+                    type: integer

@@ -1,0 +1,32 @@
+{
+    "compilerOptions": {
+        "target": "ES2023",
+        "lib": ["ES2023"],
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "types": ["node", "bun"],
+        "allowImportingTsExtensions": true,
+        "rewriteRelativeImportExtensions": true,
+        "verbatimModuleSyntax": true,
+        "isolatedModules": true,
+        "skipLibCheck": true,
+        "noEmit": true,
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "useUnknownInCatchVariables": true,
+        "paths": {
+            "pw-booty-strap": ["./src/index.ts"],
+            "pw-booty-strap/pom": ["./src/pom/index.ts"],
+            "pw-booty-strap/api": ["./src/api/index.ts"],
+            "pw-booty-strap/auth": ["./src/auth/index.ts"]
+        }
+    },
+    "include": ["src", "tests"]
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Fluent UI web components: profile</title>
+        <script type="module" src="/fluent/dist/web-components.min.js"></script>
+    </head>
+    <body>
+        <main>
+            <h1>Profile</h1>
+            <fluent-text-field id="nickname">Nickname</fluent-text-field>
+            <fluent-checkbox>Show my email</fluent-checkbox>
+            <fluent-switch>Dark mode</fluent-switch>
+            <fluent-select aria-label="Team">
+                <fluent-option value="red">Red</fluent-option>
+                <fluent-option value="green">Green</fluent-option>
+                <fluent-option value="blue">Blue</fluent-option>
+            </fluent-select>
+            <fluent-tabs activeid="posts">
+                <fluent-tab id="posts">Posts</fluent-tab>
+                <fluent-tab id="likes">Likes</fluent-tab>
+                <fluent-tab-panel>Two posts</fluent-tab-panel>
+                <fluent-tab-panel>Nine likes</fluent-tab-panel>
+            </fluent-tabs>
+            <fluent-accordion>
+                <fluent-accordion-item>
+                    <span slot="heading">Badges</span>
+                    <div>No badges yet</div>
+                </fluent-accordion-item>
+            </fluent-accordion>
+        </main>
+    </body>
+</html>

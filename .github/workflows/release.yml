@@ -1,0 +1,63 @@
+# Checks a tagged version and stages it on npm. Nothing becomes public here: a maintainer approves
+# the staged version on npmjs.com, with two-factor authentication.
+#
+# There is no npm token. npm trusts this workflow by repository and file name, so set it up under
+# the package's Settings > Trusted publishing, and update that if this file is renamed. The package
+# must exist first, so version one is published by hand.
+name: Release
+
+on:
+    push:
+        tags: ['v*']
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    # Installs and runs the development dependencies, so it gets no permission to publish.
+    package:
+        name: Check and pack
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Tag matches package.json
+              run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+            - uses: ./.github/actions/setup
+              with:
+                  browsers: chromium firefox webkit
+            - run: bun run verify
+            - name: Pack
+              run: npm run build && mkdir release && npm pack --pack-destination release
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: package
+                  path: release/*.tgz
+                  if-no-files-found: error
+                  retention-days: 7
+
+    stage:
+        name: Stage on npm
+        needs: package
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            id-token: write
+        steps:
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: package
+                  path: release
+            # Node 26 bundles an npm that can stage (11.15 or newer).
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 26.x
+                  registry-url: https://registry.npmjs.org
+                  package-manager-cache: false
+            - run: npm stage publish ./release/*.tgz

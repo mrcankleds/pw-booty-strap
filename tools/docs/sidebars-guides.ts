@@ -1,0 +1,49 @@
+import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
+
+/**
+ * Guides sidebar, grouped as in `docs/README.md`, in reading order. Ids are file names in the
+ * repository's `docs/` folder.
+ */
+const SIDEBARS: SidebarsConfig = {
+    guides: [
+        'README',
+        {
+            type: 'category',
+            label: 'Start',
+            collapsed: false,
+            items: ['getting-started', 'existing-projects', 'examples', 'examples-api'],
+        },
+        {
+            type: 'category',
+            label: 'Page Objects',
+            collapsed: false,
+            items: ['page-objects', 'components', 'accessibility', 'generated-ui-tests'],
+        },
+        {
+            type: 'category',
+            label: 'API',
+            collapsed: false,
+            items: ['api-testing', 'generated-tests', 'cleaning-up'],
+        },
+        {
+            type: 'category',
+            label: 'Sign-In',
+            collapsed: false,
+            items: ['authentication'],
+        },
+        {
+            type: 'category',
+            label: 'Running',
+            collapsed: false,
+            items: ['tags', 'ci-and-debugging', 'troubleshooting'],
+        },
+        {
+            type: 'category',
+            label: 'Reference',
+            collapsed: false,
+            items: ['stability'],
+        },
+    ],
+};
+
+export default SIDEBARS;

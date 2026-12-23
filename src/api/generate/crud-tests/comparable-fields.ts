@@ -1,0 +1,121 @@
+// Decides which fields of a request body a test can expect to find again in a response.
+
+import { ITEM_WRAPPERS } from '../../identifier-key.ts';
+import { annotationOf, arrayItems, mergedSchema } from '../analyse/schemas.ts';
+import type { TJsonObject } from '../spec/json.ts';
+
+/**
+ * What a test compares after sending a body.
+ *
+ * @internal
+ */
+export interface IComparison {
+    /** The fields that come back as they were sent. */
+    readonly fields: readonly string[];
+    /** Whether those are all the fields that can be sent. */
+    readonly isWhole: boolean;
+    /** The property of the response that holds the item, such as `data`. */
+    readonly wrapper: string | undefined;
+}
+
+/** Formats that servers write in more than one way, or never send back. */
+const UNSTEADY_FORMATS: ReadonlySet<unknown> = new Set([
+    'binary',
+    'byte',
+    'date-time',
+    'duration',
+    'password',
+    'time',
+]);
+
+/**
+ * Finds the object that describes an item in a response.
+ *
+ * @param document - The whole document.
+ * @param response - The schema of the response.
+ * @returns The schema of the item, and the property that wraps it.
+ *
+ * @internal
+ */
+export function itemIn(
+    document: TJsonObject,
+    response: unknown,
+): { readonly item: unknown; readonly wrapper: string | undefined } {
+    const properties = mergedSchema(document, response)?.properties ?? new Map<string, unknown>();
+    const wrapper = ITEM_WRAPPERS.find(
+        (name) =>
+            properties.has(name) &&
+            mergedSchema(document, properties.get(name))?.types[0] === 'object',
+    );
+    return wrapper === undefined
+        ? { item: response, wrapper }
+        : { item: properties.get(wrapper), wrapper };
+}
+
+/**
+ * Compares the schemas of a request body and a response.
+ *
+ * @param document - The whole document.
+ * @param sent - The schema of the request body.
+ * @param received - The schema of the response.
+ * @returns The fields that a test can compare. A field that the schema writes differently in the two,
+ *   or that servers may write in another way, such as a time, is left out.
+ *
+ * @internal
+ */
+export function comparableFields(
+    document: TJsonObject,
+    sent: unknown,
+    received: unknown,
+): IComparison {
+    const { item, wrapper } = itemIn(document, received);
+    const from = mergedSchema(document, sent)?.properties ?? new Map<string, unknown>();
+    const to = mergedSchema(document, item)?.properties ?? new Map<string, unknown>();
+    const writable = [...from].filter(
+        ([, property]) => annotationOf(document, property, 'readOnly') !== true,
+    );
+    const fields = writable
+        .filter(([name, property]) => to.has(name) && comesBack(document, property, to.get(name)))
+        .map(([name]) => name);
+    return { fields, isWhole: fields.length === writable.length, wrapper };
+}
+
+/**
+ * Whether servers keep a value to themselves, or may write it in another way.
+ *
+ * @param keywords - The keywords of its schema.
+ * @returns `true` when a test cannot compare it.
+ */
+function isUnsteady(keywords: TJsonObject): boolean {
+    return keywords['writeOnly'] === true || UNSTEADY_FORMATS.has(keywords['format']);
+}
+
+/**
+ * Whether a value comes back as it was sent.
+ *
+ * @param document - The whole document.
+ * @param sent - The schema of the value in the request.
+ * @param received - Its schema in the response.
+ * @param depth - How many objects are around it.
+ * @returns `true` when both describe the same kind of value, all the way down.
+ */
+function comesBack(document: TJsonObject, sent: unknown, received: unknown, depth = 0): boolean {
+    const from = mergedSchema(document, sent);
+    const to = mergedSchema(document, received);
+    if (from === undefined || to === undefined || depth > 5 || isUnsteady(from.keywords)) {
+        return false;
+    }
+    const [type] = from.types;
+    if (type !== to.types[0]) {
+        return false;
+    }
+    if (type === 'array') {
+        const items = arrayItems(document, sent) ?? {};
+        return comesBack(document, items, arrayItems(document, received) ?? {}, depth + 1);
+    }
+    return [...from.properties].every(
+        ([name, property]) =>
+            to.properties.has(name) &&
+            comesBack(document, property, to.properties.get(name), depth + 1),
+    );
+}

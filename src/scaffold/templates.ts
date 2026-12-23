@@ -1,0 +1,501 @@
+// Renders the starter project from the files in `templates/` at the repository root. Each
+// template is copied as it is, apart from `{{placeholder}}` markers, which are filled in from the
+// chosen options. To change what gets generated, edit the template files rather than this module.
+//
+// `templates/base/` is always used. Every other folder is an optional layer named after the
+// option that turns it on (for example `templates/pom/` for `--pom`), and only adds files.
+
+import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/playwright-config-names.ts';
+import { LOGGER } from '../log/index.ts';
+import {
+    API_CONFIG_LINES,
+    HTML_REPORTER,
+    LIST_REPORTER,
+    NO_TRACE,
+    OWN_CONFIG_IMPORTS,
+    projectLines,
+    RETRY_TRACE,
+    UI_CONFIG_LINES,
+} from './config-settings.ts';
+import {
+    PACKAGE_MANAGER_COMMANDS,
+    type IScaffoldOptions,
+    type TPackageManager,
+} from './options.ts';
+
+/**
+ * A file in a generated project.
+ *
+ * @internal
+ */
+export interface IGeneratedFile {
+    /** Path relative to the project root, always using forward slashes. */
+    readonly path: string;
+    /** Complete file contents. */
+    readonly content: string;
+}
+
+/** The logger for template rendering. */
+const LOG = LOGGER.child('templates');
+
+/**
+ * Absolute path of the `templates/` directory.
+ *
+ * @remarks
+ * Resolved relative to this module. That works from both `src/scaffold/` and the built
+ * `dist/scaffold/`, because each sits two levels below the package root.
+ */
+const TEMPLATES_DIR = fileURLToPath(new URL('../../templates', import.meta.url));
+
+/** Template folder that every project gets. */
+const BASE_LAYER = 'base';
+
+/** Template folder with the project's own tags, for a config whose projects use them. */
+const TAGS_LAYER = 'tags';
+
+/**
+ * Optional template layers. Each name is both an option in {@link IScaffoldOptions} and a folder
+ * in `templates/`, and the layer is added when that option is `true`.
+ *
+ * @remarks
+ * A layer may only add files: it must not reuse a path from the base templates or from another
+ * layer. To add a layer, create the folder, add a boolean option and list its name here. Every
+ * layer currently depends on this package, which {@link needsOwnPackage} relies on.
+ *
+ * @internal
+ */
+export const OPTIONAL_LAYERS = [
+    'pom',
+    'api',
+    'auth',
+] as const satisfies readonly (keyof IScaffoldOptions)[];
+
+/**
+ * The name of an optional template layer.
+ *
+ * @internal
+ */
+export type TOptionalLayer = (typeof OPTIONAL_LAYERS)[number];
+
+/**
+ * Absolute path of this package's own `package.json`, resolved like {@link TEMPLATES_DIR}.
+ */
+const PACKAGE_JSON = fileURLToPath(new URL('../../package.json', import.meta.url));
+
+/** The package that generated projects depend on. A generated project must not share this name. */
+export const OWN_PACKAGE_NAME = 'pw-booty-strap';
+
+/** Absolute path of this package's root directory. */
+const PACKAGE_ROOT = path.dirname(PACKAGE_JSON);
+
+/**
+ * Whether this copy is a source checkout rather than an install from a registry.
+ *
+ * @remarks
+ * The published package leaves `src/` out. A checkout may be ahead of the registry, so projects
+ * created from one install that copy instead.
+ */
+const IS_CHECKOUT = existsSync(path.join(PACKAGE_ROOT, 'src'));
+
+/** Fallback package name, and the replacement for one that would clash with a dependency. */
+const DEFAULT_PACKAGE_NAME = 'playwright-tests';
+
+/** The longest package name that npm accepts. */
+const MAX_PACKAGE_NAME_LENGTH = 214;
+
+/**
+ * Template file names that differ from the name written to the generated project.
+ *
+ * @remarks
+ * npm leaves `.gitignore` files out of published packages, so that template is stored as
+ * `_gitignore`.
+ */
+const RENAMED_FILES: Readonly<Record<string, string>> = {
+    _gitignore: '.gitignore',
+    '_yarnrc.yml': '.yarnrc.yml',
+};
+
+/**
+ * Template layers that a package manager needs, added whenever it is chosen.
+ *
+ * @remarks
+ * Yarn 2 and later default to Plug'n'Play, under which TypeScript cannot find installed types, so
+ * the `yarn` layer selects `node_modules`. Yarn 1 ignores that file.
+ */
+const MANAGER_LAYERS: Readonly<Partial<Record<TPackageManager, string>>> = { yarn: 'yarn' };
+
+/**
+ * Derives an npm-safe package name from a directory.
+ *
+ * @remarks
+ * Only the final path segment is used. It is lower-cased, runs of unsupported characters become
+ * a single hyphen, and leading or trailing separators are removed. The result is cut to npm's
+ * 214-character limit.
+ *
+ * @param dir - The project directory, absolute or relative.
+ * @returns The derived name, or `"playwright-tests"` if nothing usable remains or the name would
+ * equal this package's own, which the generated project depends on.
+ */
+function toPackageName(dir: string): string {
+    const base = path.basename(path.resolve(dir));
+    const name = base
+        .toLowerCase()
+        // Collapse anything npm would reject (spaces, symbols) into a single hyphen.
+        .replace(/[^a-z0-9._-]+/g, '-')
+        // npm names must not start or end with a separator.
+        .replace(/^[-._]+/, '')
+        .slice(0, MAX_PACKAGE_NAME_LENGTH)
+        // Cutting to length may leave a trailing separator.
+        .replace(/[-._]+$/, '');
+    return name === '' || name === OWN_PACKAGE_NAME ? DEFAULT_PACKAGE_NAME : name;
+}
+
+/**
+ * The optional peers that only `generate-api` loads. `--api` adds them to a project, at the versions
+ * in this package's `peerDependencies`.
+ *
+ * @internal
+ */
+export const GENERATOR_PACKAGES = [
+    '@hey-api/json-schema-ref-parser',
+    '@hey-api/openapi-ts',
+] as const;
+
+/**
+ * The name of a package that only `generate-api` loads.
+ *
+ * @internal
+ */
+export type TGeneratorPackage = (typeof GENERATOR_PACKAGES)[number];
+
+/** The optional peer that accessibility checks load. `--pom` adds it to a project. */
+const AXE_PACKAGE = '@axe-core/playwright';
+
+/**
+ * The parts of this package's `package.json` that generated projects are derived from.
+ *
+ * @internal
+ */
+export interface IOwnManifest {
+    /** The `version` field. */
+    readonly version: string;
+    /** The `engines.node` range. */
+    readonly nodeEngine: string;
+    /** The `peerDependencies` range of `@playwright/test`, which starters use as their version. */
+    readonly playwrightRange: string;
+    /** The `peerDependencies` range of `zod`, used by `--api` starters. */
+    readonly zodRange: string;
+    /** The exact `peerDependencies` version of each package in {@link GENERATOR_PACKAGES}. */
+    readonly generatorVersions: Readonly<Record<TGeneratorPackage, string>>;
+    /** The `peerDependencies` range of the package for accessibility checks, used by `--pom` starters. */
+    readonly axeRange: string;
+}
+
+/**
+ * Reads this package's version, supported Node.js range and peer versions, so that generated
+ * projects can depend on the first and declare the others.
+ *
+ * @returns The fields that generated projects are derived from.
+ * @throws `Error` If any of them is missing or not a string.
+ *
+ * @internal
+ */
+export async function ownManifest(): Promise<IOwnManifest> {
+    const manifest: unknown = JSON.parse(await readFile(PACKAGE_JSON, 'utf8'));
+    const textAt = (...keys: readonly string[]): string => {
+        const value = valueAt(manifest, keys);
+        if (typeof value !== 'string') {
+            throw new Error(`${PACKAGE_JSON} needs a string at ${keys.join(' > ')}.`);
+        }
+        return value;
+    };
+    return {
+        version: textAt('version'),
+        nodeEngine: textAt('engines', 'node'),
+        playwrightRange: textAt('peerDependencies', '@playwright/test'),
+        zodRange: textAt('peerDependencies', 'zod'),
+        axeRange: textAt('peerDependencies', AXE_PACKAGE),
+        generatorVersions: {
+            '@hey-api/json-schema-ref-parser': textAt(
+                'peerDependencies',
+                '@hey-api/json-schema-ref-parser',
+            ),
+            '@hey-api/openapi-ts': textAt('peerDependencies', '@hey-api/openapi-ts'),
+        },
+    };
+}
+
+/**
+ * Lists the packages that the enabled layers add to a project's `devDependencies`.
+ *
+ * @param options - Validated options.
+ * @param manifest - This package's own manifest, from {@link ownManifest}.
+ * @returns Each package's name and version range, in the order to write them.
+ */
+function extraDevDependencies(
+    options: IScaffoldOptions,
+    manifest: IOwnManifest,
+): readonly (readonly [name: string, range: string])[] {
+    return [
+        ...(needsOwnPackage(options) ? [[OWN_PACKAGE_NAME, `^${manifest.version}`] as const] : []),
+        ...(options.pom ? [[AXE_PACKAGE, manifest.axeRange] as const] : []),
+        ...(options.api
+            ? [
+                  ...GENERATOR_PACKAGES.map(
+                      (name) => [name, manifest.generatorVersions[name]] as const,
+                  ),
+                  ['zod', manifest.zodRange] as const,
+              ]
+            : []),
+    ];
+}
+
+/**
+ * Reads a nested value from parsed JSON without trusting its shape.
+ *
+ * @param value - The parsed JSON.
+ * @param keys - The property names to follow, outermost first.
+ * @returns The value at the end of the path, or `undefined` if any step is missing or is not an
+ * object.
+ */
+function valueAt(value: unknown, keys: readonly string[]): unknown {
+    let current = value;
+    for (const key of keys) {
+        if (typeof current !== 'object' || current === null || !Object.hasOwn(current, key)) {
+            return undefined;
+        }
+        const next: unknown = Reflect.get(current, key);
+        current = next;
+    }
+    return current;
+}
+
+/**
+ * Whether a project with these options depends on this package.
+ *
+ * @param options - Validated options.
+ * @returns `true` when any layer in {@link OPTIONAL_LAYERS} is enabled.
+ */
+function needsOwnPackage(options: IScaffoldOptions): boolean {
+    return OPTIONAL_LAYERS.some((layer) => options[layer]);
+}
+
+/**
+ * Whether a config uses this package's `defineConfig`.
+ *
+ * @param options - Validated options.
+ * @returns `true` when it has settings that Playwright does not know.
+ */
+function usesOwnConfig(options: IScaffoldOptions): boolean {
+    return options.api || options.pom;
+}
+
+/** This copy of the package, as the source of a project's dependency on it. */
+interface ILocalPackage {
+    /** The package's name. */
+    readonly name: string;
+    /** The absolute directory to pack. */
+    readonly directory: string;
+    /** The file name that `npm pack` gives the tarball. */
+    readonly tarball: string;
+}
+
+/**
+ * Finds what a new project must install by hand, because it was created from a checkout.
+ *
+ * @param options - Validated options.
+ * @returns This copy of the package, or `undefined` when the project does not depend on it or this
+ * copy came from a registry.
+ * @throws `Error` If this package's `package.json` is unreadable or incomplete.
+ *
+ * @internal
+ */
+export async function localPackageFor(
+    options: IScaffoldOptions,
+): Promise<ILocalPackage | undefined> {
+    if (!IS_CHECKOUT || !needsOwnPackage(options)) {
+        return undefined;
+    }
+    const { version } = await ownManifest();
+    return {
+        name: OWN_PACKAGE_NAME,
+        directory: PACKAGE_ROOT,
+        tarball: `${OWN_PACKAGE_NAME}-${version}.tgz`,
+    };
+}
+
+/**
+ * Works out the value of every placeholder that the templates may use.
+ *
+ * @param options - Validated options.
+ * @returns Placeholder values, keyed by the name written between `{{` and `}}`.
+ */
+async function placeholderValues(
+    options: IScaffoldOptions,
+): Promise<Readonly<Record<string, string>>> {
+    const manifest = await ownManifest();
+    const { nodeEngine, playwrightRange } = manifest;
+    const { exec } = PACKAGE_MANAGER_COMMANDS[options.packageManager];
+    const sendsCredentials = options.api || options.auth;
+    return {
+        name: toPackageName(options.targetDir),
+        nodeEngine,
+        playwrightRange,
+        exec,
+        configImports: usesOwnConfig(options)
+            ? OWN_CONFIG_IMPORTS
+            : "import { defineConfig, devices } from '@playwright/test';",
+        // Rendered straight after the last setting, so each one starts with a new line.
+        settings: [
+            ...(options.api ? [API_CONFIG_LINES] : []),
+            ...(options.pom ? [UI_CONFIG_LINES] : []),
+        ]
+            .map((lines) => `\n\n${lines.join('\n')}`)
+            .join(''),
+        // The generated `test` has the APIs too, so that `open` and `findRecord` can use them.
+        pageDataImports: options.api
+            ? "import type { TPageData } from 'pw-booty-strap/pom';\nimport type { test } from '../api/index.js';"
+            : "import type { TPageData, test } from 'pw-booty-strap/pom';",
+        reporter: sendsCredentials ? LIST_REPORTER : HTML_REPORTER,
+        trace: sendsCredentials ? NO_TRACE : RETRY_TRACE,
+        browsers: options.browsers.join(' '),
+        // Rendered straight after the comma of the previous entry, so each one ends with a comma.
+        extraDevDependencies: extraDevDependencies(options, manifest)
+            .map(([name, range]) => `\n    "${name}": "${range}",`)
+            .join(''),
+        // Rendered straight after the previous script, so it starts with a comma.
+        extraScripts: [
+            ...(options.api ? ['"api:generate": "pw-booty-strap generate-api"'] : []),
+            ...(options.pom ? ['"ui:generate": "pw-booty-strap generate-ui"'] : []),
+        ]
+            .map((script) => `,\n    ${script}`)
+            .join(''),
+        projects: projectLines(options).join('\n'),
+    };
+}
+
+/**
+ * Replaces every `{{placeholder}}` in a template.
+ *
+ * @param template - The template contents.
+ * @param values - Placeholder values, from {@link placeholderValues}.
+ * @param file - The template's path, used in the error message.
+ * @returns The filled-in contents.
+ * @throws `Error` If the template uses a placeholder that has no value. That means a template and
+ * {@link placeholderValues} have drifted apart.
+ */
+function fillPlaceholders(
+    template: string,
+    values: Readonly<Record<string, string>>,
+    file: string,
+): string {
+    return template.replace(/\{\{(\w+)\}\}/g, (_marker, key: string) => {
+        const value = values[key];
+        if (value === undefined) {
+            throw new Error(`Unknown placeholder {{${key}}} in ${file}.`);
+        }
+        return value;
+    });
+}
+
+/**
+ * Lists every template file in one directory.
+ *
+ * @param dir - The absolute directory to search.
+ * @returns Paths relative to `dir`, using forward slashes, in sorted order.
+ */
+async function listTemplates(dir: string): Promise<string[]> {
+    const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+    return (
+        entries
+            .filter((entry) => entry.isFile())
+            .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
+            // Normalise Windows separators so that paths are the same on every platform.
+            .map((file) => file.split(path.sep).join('/'))
+            // Sorting keeps the output in the same order whatever order the file system uses.
+            .sort()
+    );
+}
+
+/**
+ * Renders every file of the starter project without writing anything.
+ *
+ * @remarks
+ * The output depends only on `options` and the template files, so the same input always gives
+ * identical files. Use {@link scaffoldProject} to write them to disk.
+ *
+ * @param options - Validated options, for example from {@link resolveOptions}.
+ * @returns The files to create, with paths relative to the project root.
+ *
+ * @internal
+ */
+export async function renderProject(options: IScaffoldOptions): Promise<IGeneratedFile[]> {
+    // The base templates always apply; each enabled layer adds its own folder.
+    const managerLayer = MANAGER_LAYERS[options.packageManager];
+    const layers = [
+        BASE_LAYER,
+        ...(managerLayer === undefined ? [] : [managerLayer]),
+        ...(usesOwnConfig(options) ? [TAGS_LAYER] : []),
+        ...OPTIONAL_LAYERS.filter((layer) => options[layer]),
+    ];
+    return renderLayers(options, layers);
+}
+
+/**
+ * Renders the Playwright config of a new project, and its tags if the config imports them.
+ *
+ * @param options - Validated options, which decide the settings.
+ * @returns The files, with paths relative to the project root.
+ *
+ * @internal
+ */
+export async function renderConfig(options: IScaffoldOptions): Promise<IGeneratedFile[]> {
+    const base = await renderLayers(options, [BASE_LAYER]);
+    return [
+        ...base.filter((file) => file.path === PLAYWRIGHT_CONFIG_NAMES[0]),
+        ...(usesOwnConfig(options) ? await renderLayers(options, [TAGS_LAYER]) : []),
+    ];
+}
+
+/**
+ * Renders the files of some template layers.
+ *
+ * @param options - Validated options, which fill in the placeholders.
+ * @param layers - Folder names in `templates/`.
+ * @returns The files of those layers, sorted by path.
+ * @throws `Error` If two layers hold the same path, or a template uses an unknown placeholder.
+ *
+ * @internal
+ */
+export async function renderLayers(
+    options: IScaffoldOptions,
+    layers: readonly string[],
+): Promise<IGeneratedFile[]> {
+    const values = await placeholderValues(options);
+    LOG.debug(`layers: ${layers.join(', ')}`);
+    const dirs = layers.map((layer) => path.join(TEMPLATES_DIR, layer));
+    const files = new Map<string, IGeneratedFile>();
+    for (const dir of dirs) {
+        for (const template of await listTemplates(dir)) {
+            const content = await readFile(path.join(dir, template), 'utf8');
+            const name = path.posix.basename(template);
+            const output = path.posix.join(
+                path.posix.dirname(template),
+                RENAMED_FILES[name] ?? name,
+            );
+            if (files.has(output)) {
+                throw new Error(`Template layer file ${output} collides with an existing file.`);
+            }
+            LOG.debug(`file ${output} from layer ${path.basename(dir)}`);
+            files.set(output, {
+                path: output,
+                content: fillPlaceholders(content, values, template),
+            });
+        }
+    }
+    return [...files.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
