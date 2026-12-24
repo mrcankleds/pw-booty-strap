@@ -134,6 +134,9 @@ test('tracked by hand', async ({ request, cleanUp }) => {
         cleanUp.track('team', '/members/{uuid}/notes', 77);
     }).toThrow('needs uuid');
     expect(() => {
+        cleanUp.track('team', '/members/{uuid}/notes', { uuid, noteId: 2 ** 53 });
+    }).toThrow('Give it as text');
+    expect(() => {
         // @ts-expect-error -- the settings have no DELETE
         cleanUp.track('team', '/settings', 1);
     }).toThrow('no DELETE');

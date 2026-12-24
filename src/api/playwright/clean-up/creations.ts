@@ -358,7 +358,7 @@ function isObject(value: Readonly<Record<string, unknown>>, name: string): boole
  * @param parameter - The name of the path parameter, such as `userId`.
  * @param parents - The identifiers in the path of the request. An `id` that equals one of them may
  *   be that of the parent, so it is not taken.
- * @returns The value, or `undefined` when no property clearly holds it.
+ * @returns The value, or `undefined` when no property clearly holds it, or only a rounded number.
  */
 function identifierIn(
     item: Readonly<Record<string, unknown>>,
@@ -370,6 +370,20 @@ function identifierIn(
         .map((key) => item[key])
         .find(
             (value): value is string | number =>
-                (typeof value === 'string' && value !== '') || typeof value === 'number',
+                (typeof value === 'string' && value !== '') ||
+                (typeof value === 'number' && isExact(value)),
         );
+}
+
+/**
+ * Whether a number is still the one that was written. JavaScript rounds larger ones, and a rounded
+ * identifier can be that of another item.
+ *
+ * @param value - The number.
+ * @returns `false` beyond `Number.MAX_SAFE_INTEGER`.
+ *
+ * @internal
+ */
+export function isExact(value: number): boolean {
+    return Math.abs(value) <= Number.MAX_SAFE_INTEGER;
 }

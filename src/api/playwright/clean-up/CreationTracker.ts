@@ -7,6 +7,7 @@ import type { IApiDefinition } from '../../types/index.ts';
 import type { CreationLog, ICreation } from './CreationLog.ts';
 import {
     createdBy,
+    isExact,
     matchCall,
     removalIn,
     type IMatchedCall,
@@ -199,7 +200,7 @@ export class CreationTracker {
      * @param identifier - The item's identifier, or all of its path's parameters by name.
      * @param identity - The API identity that can delete it, or an empty string.
      * @throws An `Error` when the API has no such endpoint, cannot delete its items, or an
-     *   identifier is missing.
+     *   identifier is missing or a number too large to be exact.
      */
     public track(
         api: string,
@@ -223,6 +224,15 @@ export class CreationTracker {
         if (missing.length > 0) {
             throw new Error(
                 `cleanUp.track("${api}", "${endpoint}") needs ${missing.join(' and ')}, for ${removal.path}.`,
+            );
+        }
+        const rounded = names.find((name) => {
+            const value = given[name];
+            return typeof value === 'number' && !isExact(value);
+        });
+        if (rounded !== undefined) {
+            throw new Error(
+                `cleanUp.track("${api}", "${endpoint}") cannot use the number for ${rounded}: JavaScript rounds numbers this large, so it may be another item's. Give it as text.`,
             );
         }
         const identifiers = Object.fromEntries(names.map((name) => [name, String(given[name])]));

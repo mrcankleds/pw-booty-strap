@@ -141,6 +141,9 @@ step that always runs. In GitHub Actions, with the same environment variables as
 ## Limits
 
 - An item needs a `DELETE` in the schema.
+- An identifier that is a number beyond `Number.MAX_SAFE_INTEGER` is not used, because JavaScript
+  rounds it and the result could be another record's. You are warned, and delete the item by hand.
+  An API that also sends a `Location` header is not affected.
 - A `POST` that answers `200` with a record that already existed counts as a creation, so that record
   is deleted. Set `cleanUp: false` for that API.
 - Tests in `describe.serial` that share data lose it after the first test. Create it in `beforeAll`.

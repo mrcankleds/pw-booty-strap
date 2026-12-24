@@ -131,6 +131,19 @@ describe('createdBy', () => {
         },
     );
 
+    test('never takes a number that JavaScript has rounded', () => {
+        const largest = Number.MAX_SAFE_INTEGER;
+        expect(created({ id: largest })).toEqual([{ userId: String(largest) }]);
+        // The server sent ...993, and parsing makes that ...992, which may be another record.
+        const call = match('POST', '/users');
+        const answer = { status: 201, body: '{ "id": 9007199254740993 }' };
+        expect(call && createdBy(call, answer)).toBeUndefined();
+        const location = '/api/users/9007199254740993';
+        expect(call && createdBy(call, { ...answer, location })).toEqual([
+            { userId: '9007199254740993' },
+        ]);
+    });
+
     test('creates nothing with an error or an unrelated redirect', () => {
         expect(created({ id: 4 }, 422)).toEqual([]);
         expect(created({ id: 4 }, 409, '/api/users/4')).toEqual([]);

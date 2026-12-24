@@ -54,13 +54,17 @@ test('sends the request even when nobody follows it', async () => {
 
 test('tells a request that never arrived from one that may have', async () => {
     const { finish, outcomes } = recorder();
-    for (const message of ['connect ECONNREFUSED 127.0.0.1:1', 'socket hang up']) {
+    for (const message of [
+        'connect ECONNREFUSED 127.0.0.1:1',
+        'connect EADDRNOTAVAIL 127.0.0.1:1',
+        'socket hang up',
+    ]) {
         const failure = new Error(message);
         const caught: unknown = await observed(finish, async () => Promise.reject(failure)).catch(
             (error: unknown) => error,
         );
         expect(caught).toBe(failure);
     }
-    expect(outcomes).toEqual(['not sent', undefined]);
+    expect(outcomes).toEqual(['not sent', 'not sent', undefined]);
     expect(neverArrived('ECONNREFUSED')).toBe(false);
 });

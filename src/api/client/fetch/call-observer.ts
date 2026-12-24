@@ -40,7 +40,9 @@ export type TCallObserver = (method: string, url: URL) => TFinishCall | undefine
 export function neverArrived(error: unknown): boolean {
     return (
         error instanceof Error &&
-        /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH/u.test(error.message)
+        /ECONNREFUSED|ENOTFOUND|EADDRNOTAVAIL|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH/u.test(
+            error.message,
+        )
     );
 }
 
