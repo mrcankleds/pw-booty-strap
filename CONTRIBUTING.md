@@ -48,12 +48,12 @@ node dist/cli.js ../my-tests --pom --api --auth --package-manager npm
 
 cd ../my-tests
 npm pack ../pw-booty-strap --pack-destination .
-node -e "require('fs').renameSync('pw-booty-strap-0.0.1.tgz', 'pw-booty-strap-local-1.tgz')"
+node -e "require('fs').renameSync('pw-booty-strap-0.1.0.tgz', 'pw-booty-strap-local-1.tgz')"
 npm pkg set devDependencies.pw-booty-strap=file:./pw-booty-strap-local-1.tgz
 npm install
 ```
 
-- `npm pack` names the file after the version in `package.json`, so change `0.0.1` to match.
+- `npm pack` names the file after the version in `package.json`, so change `0.1.0` to match.
 - For pnpm, yarn or bun, change only the two `npm` words in `--package-manager npm` and the last
   line. `npm pack` and `npm pkg set` work for all four, as npm comes with Node.
 - Change the manifest before installing. `pnpm add` and `bun add` of the tarball fail, because they

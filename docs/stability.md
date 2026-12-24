@@ -10,7 +10,6 @@ What can change between releases, what is supported and what is public.
 
 This package has not reached 1.0, so its API can still change.
 
-- While the version is 0.0.x, any release may contain breaking changes, and you upgrade by hand.
 - A new minor version (`0.1` to `0.2`) may contain breaking changes.
 - A patch version (`0.1.0` to `0.1.1`) is meant for fixes.
 
