@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { planJobs } from '../tests/ci-rules.ts';
+
+const REPO_DIR = path.resolve(import.meta.dir, '..');
+const WORKFLOW = readFileSync(path.join(REPO_DIR, '.github/workflows/ci.yml'), 'utf8');
+const { scripts: SCRIPTS } = JSON.parse(
+    readFileSync(path.join(REPO_DIR, 'package.json'), 'utf8'),
+) as {
+    readonly scripts: Readonly<Record<string, string>>;
+};
 
 const LINUX = 'ubuntu-24.04';
 const WINDOWS = 'windows-2025';
@@ -141,5 +151,24 @@ describe('planJobs', () => {
             docs: true,
             compatibility: false,
         });
+    });
+});
+
+describe('ci.yml', () => {
+    // GitHub skips a step whose suite has another name, and the job still passes.
+    test('has a step for each suite, and no step for a suite that does not exist', () => {
+        const planned = planJobs(undefined).suites.map(({ suite }) => suite);
+        const inWorkflow = [...WORKFLOW.matchAll(/matrix\.suite == '([^']+)'/gu)].map(
+            ([, suite]) => suite,
+        );
+        expect(new Set(inWorkflow)).toEqual(new Set(planned));
+    });
+
+    test('runs every check that `verify` runs', () => {
+        const parts = ['check', 'e2e'].flatMap((name) => SCRIPTS[name]?.split(' && ') ?? []);
+        expect(parts.length).toBeGreaterThan(10);
+        expect([...parts, 'bun run dts:check'].filter((part) => !WORKFLOW.includes(part))).toEqual(
+            [],
+        );
     });
 });
