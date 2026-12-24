@@ -147,4 +147,6 @@ step that always runs. In GitHub Actions, with the same environment variables as
 - Playwright's `request` fixture, browser contexts that you open yourself and your own `route.fetch`
   are not seen. Use `cleanUp.track`.
 - The browser does not use its cache while clean-up is on.
+- In WebKit, a page that leaves before it has read the answer to a save may leave that item behind.
+  You are warned.
 - Records from another machine or a container are taken over only after 24 hours.

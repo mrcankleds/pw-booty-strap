@@ -4,7 +4,8 @@
 // moves on, and with it the identifier of what was just saved. So where the page and the API share an
 // address, Playwright sends the request and reads the answer first. It must not do that across
 // addresses, where the browser decides whether the page may call the API at all and which cookies it
-// sends: a test would pass although the page is broken. There the answer is only watched.
+// sends: a test would pass although the page is broken. There the answer is only watched, and so it is
+// in WebKit, where Playwright cannot hand a page a redirect.
 
 import type { BrowserContext, Request, Response, Route } from '@playwright/test';
 import { neverArrived, type IAnswer, type TFinishCall } from '../../client/index.ts';
@@ -61,6 +62,8 @@ export async function trackPages(
     const watched = new Map<Request, TFinishCall>();
     const forwarded = new WeakSet<Request>();
     const jobs = new Set<Promise<void>>();
+    // WebKit refuses a redirect as an answer, and the page would then wait for ever.
+    const forwards = context.browser()?.browserType().name() !== 'webkit';
     /**
      * Keeps a job until it is done, so that the end of the test can wait for it.
      *
@@ -98,7 +101,7 @@ export async function trackPages(
             const finish = tracker.start(request.method(), new URL(request.url()), identity);
             if (finish === undefined) {
                 await route.fallback();
-            } else if (hasSameOrigin(request) && !request.isNavigationRequest()) {
+            } else if (forwards && hasSameOrigin(request) && !request.isNavigationRequest()) {
                 const job = forward(route, finish);
                 keep(job);
                 await job;
