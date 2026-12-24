@@ -77,9 +77,11 @@ export interface IAttemptContext {
     /**
      * Is given each answer to the request itself, but none to a `GET` that a redirect led to.
      *
-     * @param response - The answer. Its body must be left unread.
+     * @param response - The answer, whose body must be left unread. Just before the request is
+     *   sent, also when it is sent again, `undefined`: an earlier answer no longer tells how it
+     *   ended.
      */
-    readonly onAnswer: (response: Response) => void;
+    readonly onAnswer: (response: Response | undefined) => void;
 }
 
 /** What changes from hop to hop while redirects are followed by hand. */
@@ -258,8 +260,12 @@ export async function attempt(
     const cleanContexts = new Map<string, APIRequestContext>();
     try {
         for (let hop = 0; ; hop += 1) {
+            const isRequestItself = state.verb === context.method;
+            if (isRequestItself) {
+                context.onAnswer(undefined);
+            }
             const response = await sendHop(context, state, cleanContexts, hop);
-            if (state.verb === context.method) {
+            if (isRequestItself) {
                 context.onAnswer(response);
             }
             const location = redirectLocation(context.outgoing.redirect, response);

@@ -47,6 +47,19 @@ test('still reports the answer to the request when what it redirected to cannot 
     expect(outcomes).toEqual([{ status: 303, location: '/users/1', body: '' }]);
 });
 
+test('forgets an answer once the request is sent again', async () => {
+    const { finish, outcomes } = recorder();
+    for (const message of ['socket hang up', 'connect ECONNREFUSED 127.0.0.1:1']) {
+        const sent = observed(finish, async (onAnswer) => {
+            onAnswer(new Response(null, { status: 307, headers: { location: '/people' } }));
+            onAnswer(undefined);
+            return Promise.reject(new Error(message));
+        });
+        expect(await sent.catch(String)).toContain(message);
+    }
+    expect(outcomes).toEqual([undefined, 'not sent']);
+});
+
 test('sends the request even when nobody follows it', async () => {
     const response = await observed(undefined, async () => Promise.resolve(new Response('ok')));
     expect(await response.text()).toBe('ok');

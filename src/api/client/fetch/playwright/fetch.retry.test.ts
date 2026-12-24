@@ -22,6 +22,8 @@ describe('createPlaywrightFetch 401 retry', () => {
     let elsewhereOrigin = '';
     /** The tokens that the API accepts. */
     const valid = new Set<string>();
+    /** The tokens for which the API closes the connection without an answer. */
+    const dropped = new Set<string>();
     /** Authorization headers of every request to the API, newest last. */
     const received: (string | undefined)[] = [];
 
@@ -46,6 +48,10 @@ describe('createPlaywrightFetch 401 retry', () => {
                 return;
             }
             const token = (incoming.headers.authorization ?? '').replace(/^Bearer /u, '');
+            if (dropped.has(token)) {
+                incoming.socket.destroy();
+                return;
+            }
             outgoing.writeHead(valid.has(token) ? 200 : 401);
             outgoing.end('{}');
         });
@@ -188,6 +194,28 @@ describe('createPlaywrightFetch 401 retry', () => {
         expect(invalidations).toEqual(['side', 'side']);
         // The token had already changed, so the refused one was not renewed again.
         expect(renewals).toEqual([]);
+    });
+
+    test('an observer hears that a retry got no answer, not the first refusal', async () => {
+        valid.clear();
+        const { handle } = identity();
+        const outcomes: unknown[] = [];
+        const send = sender({
+            credentialContext: { identity: handle, forceRefresh: false },
+            observer: () => (outcome) => {
+                outcomes.push(outcome);
+            },
+        });
+        dropped.add('default-1');
+        const failure: unknown = await send(`${apiOrigin}/secured`, { method: 'POST' })
+            .catch((error: unknown) => error)
+            .finally(() => {
+                dropped.clear();
+            });
+        expect(failure).toBeInstanceOf(Error);
+        expect(received.slice(-2)).toEqual(['Bearer default-0', 'Bearer default-1']);
+        // The server may have created something, so clean-up must not take it for refused.
+        expect(outcomes).toEqual([undefined]);
     });
 
     test('hasToken passes through to the identity on both attempts', async () => {

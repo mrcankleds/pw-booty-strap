@@ -68,11 +68,12 @@ async function answerOf(response: Response): Promise<IAnswer> {
  *
  * @remarks
  * After a `POST` that redirects to a page, only the redirect tells what the `POST` did. The page
- * may show records that were there before, so an observer is never told about it.
+ * may show records that were there before, so an observer is never told about it. A request that is
+ * sent again, after a `401` or by a redirect, ends as its last sending did.
  *
  * @param finish - Is told how the request ended, when it is observed.
  * @param send - Sends the request, and passes on each answer to the request itself, rather than to
- *   a `GET` that a redirect led to.
+ *   a `GET` that a redirect led to. It passes on `undefined` each time it is about to send it.
  * @returns The final response, whose body can still be read.
  * @throws Whatever `send` throws.
  *
@@ -80,20 +81,21 @@ async function answerOf(response: Response): Promise<IAnswer> {
  */
 export async function observed(
     finish: TFinishCall | undefined,
-    send: (onAnswer: (response: Response) => void) => Promise<Response>,
+    send: (onAnswer: (response: Response | undefined) => void) => Promise<Response>,
 ): Promise<Response> {
-    const answers: Response[] = [];
+    const last: { answer?: Response | undefined } = {};
     try {
-        return await send((response) => answers.push(response));
+        return await send((response) => {
+            last.answer = response;
+        });
     } catch (error: unknown) {
-        if (answers.length === 0) {
+        if (last.answer === undefined) {
             finish?.(neverArrived(error) ? 'not sent' : undefined);
         }
         throw error;
     } finally {
-        const last = answers.at(-1);
-        if (last !== undefined) {
-            finish?.(await answerOf(last));
+        if (last.answer !== undefined) {
+            finish?.(await answerOf(last.answer));
         }
     }
 }

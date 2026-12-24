@@ -185,6 +185,34 @@ test('the contributor guide lists every script', () => {
     expect(expected.filter((name) => !listed.has(name))).toEqual([]);
 });
 
+/** Where each command declares its flags, and the page of `--help` that explains them. */
+const COMMAND_FILES = {
+    '[directory]': ['src/cli.ts', 'src/cli.ts'],
+    add: ['src/scaffold/add-command.ts', 'src/cli.ts'],
+    'generate-api': ['src/api/generate/command.ts', 'src/api/generate/command.ts'],
+    'generate-ui': ['src/ui/command.ts', 'src/ui/command.ts'],
+    'clean-up': ['src/api/clean-up-command.ts', 'src/api/clean-up-command.ts'],
+} as const;
+
+test.each(Object.entries(COMMAND_FILES))(
+    'the help and the guide list every flag of %s',
+    (command, [source, help]) => {
+        const declared = /OPTIONS = \{\n([\s\S]*?)\n\} as const/u.exec(read(source))?.[1] ?? '';
+        const flags = [...declared.matchAll(/^ {4}'?([\w-]+)'?: \{ type:/gmu)].map(
+            (match) => `--${match[1] ?? ''}`,
+        );
+        expect(flags).toContain('--help');
+        const helpText = /HELP = `([\s\S]*?)\n`;/u.exec(read(help))?.[1] ?? '';
+        // In the guide's table, the flags of a command follow the row with its name in bold.
+        const rows = read('docs/getting-started.md').split('| **`pw-booty-strap ');
+        const guide = rows.find((row) => row.startsWith(command)) ?? '';
+        const isListed = (text: string, flag: string) =>
+            new RegExp(`${flag}(?![\\w-])`, 'u').test(text);
+        expect(flags.filter((flag) => !isListed(helpText, flag))).toEqual([]);
+        expect(flags.filter((flag) => !isListed(guide, `\`${flag}`))).toEqual([]);
+    },
+);
+
 /**
  * Errors that only mean a sample leaves out its surroundings: a name declared elsewhere, a file of
  * the reader's own project, or a callback parameter whose type comes from one of those.
