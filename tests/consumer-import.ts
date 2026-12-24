@@ -197,11 +197,19 @@ const REPO_DIR = path.resolve(import.meta.dir, '..');
 /** The compilers that `docs/stability.md` lists, by their folder in `node_modules`. */
 const COMPILERS = ['typescript', 'typescript6'];
 const PLAYWRIGHT_VERSION = await readPlaywrightVersion(REPO_DIR);
+/** Finds the archive to test: the one named on the command line, or else a new one. */
+async function archive(): Promise<string> {
+    const [given] = process.argv.slice(2);
+    if (given !== undefined) {
+        return path.resolve(given);
+    }
+    await run(REPO_DIR, 'bun', 'run', 'build');
+    return packRepository(REPO_DIR, path.join(WORK_DIR, 'pack'));
+}
+
 const WORK_DIR = await mkdtemp(path.join(tmpdir(), 'pw bootstrap consumer-'));
 try {
-    await run(REPO_DIR, 'bun', 'run', 'build');
-
-    const tarball = await packRepository(REPO_DIR, path.join(WORK_DIR, 'pack'));
+    const tarball = await archive();
 
     const consumer = path.join(WORK_DIR, 'consumer project');
     await mkdir(consumer);

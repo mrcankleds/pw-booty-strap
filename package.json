@@ -96,7 +96,8 @@
         "docs:dev": "bun run docs && cd tools/docs && node node_modules/@docusaurus/core/bin/docusaurus.mjs start",
         "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p config/tsconfig.build.json",
         "verify": "bun run check && bun run dts:check && bun run e2e",
-        "check": "bun run typecheck && bun run lint && bun run knip && bun run docs:check && bun run format:check && bun run test:coverage && bun run test:pom && bun run test:api && bun run test:auth && bun run test:examples",
+        "check:static": "bun run typecheck && bun run lint && bun run knip && bun run docs:check && bun run format:check",
+        "check": "bun run check:static && bun run test:coverage && bun run test:pom && bun run test:api && bun run test:auth && bun run test:examples",
         "predts:check": "bun run api:fixture",
         "dts:check": "bun run build && tsc -p config/tsconfig.dts.json"
     },

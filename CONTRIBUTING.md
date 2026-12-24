@@ -1,4 +1,4 @@
-# Contributors
+# Contributing
 
 ## Contributors
 
@@ -144,6 +144,10 @@ molecule does one small job; an organism holds or controls other content.
    in `tools/docs/typedoc/pages/page-objects.ts`. Add the component to
    [`docs/components.md`](docs/components.md).
 
+To add an option to a component that exists, add it to `I<Name>Config` in its `types.ts` with a
+comment, use it in the class, test it in the component's spec and mention it in
+[`docs/components.md`](docs/components.md).
+
 Check it with `bun run test:pom <name>`, `bun run docs:check`, `bun run dts:check`,
 `bun run knip` and `bun test src/pom`. A component and its spec can pass the
 [size limit](#pull-requests) of a pull request, so open an issue first to agree how to split it.
@@ -214,6 +218,7 @@ Check it with `bun test src/auth`, `bun run test:auth`, `bun run docs:check` and
 | `bun run dts:check`         | Build, then type-check the `pom`, `api` and `auth` type tests against `dist/`  |
 | `bun run e2e`               | Generate, install, type-check and run starter projects; import as a consumer   |
 | `bun run compat`            | Compatibility matrix (network, several minutes); pass case names to narrow it  |
+| `bun run check:static`      | The checks that need no tests: types, lint, unused code, API docs, formatting  |
 | `bun run check`             | Every static and test gate except `build`, `dts:check` and `e2e`               |
 | `bun run verify`            | The full gate: `check`, then `dts:check` (which builds), then `e2e`            |
 | `bun run examples:generate` | Generates the examples' API clients (runs before other scripts)                |
@@ -547,6 +552,7 @@ out of scope may be closed.
 
 - Open an issue before a large pull request, to agree on the change first.
 - Keep each pull request to one change.
+- Add a line to the top section of `CHANGELOG.md` for a change that users will notice.
 - A pull request may change at most **20 files** and **500 lines** (added plus deleted). The
   `Pull request size` check in [`ci.yml`](.github/workflows/ci.yml) fails above that. `bun.lock` and
   `examples/tests/generated/` are not counted, and a binary file counts as one file and no lines.
@@ -566,7 +572,8 @@ The documentation site shows the version in `package.json`.
 2. Merge it, update your `main`, then tag that commit, for example with
    `git tag v0.1.0 && git push origin v0.1.0`.
 3. Wait for the [Release workflow](.github/workflows/release.yml). It checks that the tag matches
-   `package.json`, runs `bun run verify`, packs the package and stages it on npm.
+   `package.json` and that CI passed on `main` for that commit. It then packs the package, runs
+   `bun run verify`, tests the packed file and stages that same file on npm.
 4. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
 
 The first release is published by hand, because the package must exist on npm before trusted
@@ -582,6 +589,7 @@ bun install --frozen-lockfile
 npm run build
 npm pack --pack-destination ..
 bun run verify
+bun tests/consumer-import.ts ../pw-booty-strap-<version>.tgz
 npm login
 npm profile get email
 npm publish ../pw-booty-strap-<version>.tgz

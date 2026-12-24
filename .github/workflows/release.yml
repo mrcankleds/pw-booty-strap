@@ -23,16 +23,26 @@ jobs:
         name: Check and pack
         runs-on: ubuntu-24.04
         timeout-minutes: 45
+        permissions:
+            actions: read
+            contents: read
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
             - name: Tag matches package.json
               run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+            - name: CI passed on main for this commit
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main \
+                      --commit "$(git rev-parse HEAD)" --status success --json databaseId --jq length)
+                  test "$passed" -gt 0
             - uses: ./.github/actions/setup
               with:
                   browsers: chromium firefox webkit
-            - run: bun run verify
+            # Packed and uploaded before any test runs, so that no test can change what is released.
             - name: Pack
               run: npm run build && mkdir release && npm pack --pack-destination release
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -41,6 +51,9 @@ jobs:
                   path: release/*.tgz
                   if-no-files-found: error
                   retention-days: 7
+            - run: bun run verify
+            - name: Test the packed package
+              run: bun tests/consumer-import.ts release/*.tgz
 
     stage:
         name: Stage on npm
