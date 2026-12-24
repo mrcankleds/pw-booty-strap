@@ -246,6 +246,10 @@ failure on every system. Lint rejects what is known to differ between systems in
 order of a folder or the `/` in a printed path: build expected paths with `join()`. On Windows, turn on Developer Mode before running the unit tests, because some of them
 create symbolic links to files.
 
+A pull request runs only the jobs that its files can affect, so a guide does not start the browser
+suites. The rules are in [`tests/ci-rules.ts`](tests/ci-rules.ts). A file that no rule matches runs
+everything, and so does every push to `main`.
+
 `bun run test:targets` is separate because its first run needs the network. CI runs it with
 the API suites, on Ubuntu and Windows. See `tests/targets/NOTICE.md` for what it downloads and under
 which licences.
@@ -304,6 +308,8 @@ tests/                   end-to-end checks (unit tests live next to their module
   readme-links.ts        checks the links and contents of the packed package (`bun run e2e`)
   smoke.ts               helpers shared by the three scripts that run real projects
   child-environment.ts   the environment that those scripts give the commands they run
+  ci-rules.ts            the rules for which CI jobs a pull request needs
+  ci-plan.ts             applies them to the files that it changes
   page-object-library.ts a sample published library, type-checked against this package
   browser-projects.ts    the three browsers that the `pom` and `auth` suites run in
   pom/                   Playwright specs for the page-object classes (`bun run test:pom`)
@@ -499,19 +505,27 @@ out of scope may be closed.
 
 Open a pull request against `main`. CI must pass and the maintainer merges.
 
-To release, the maintainer starts from an up-to-date `main`:
+A published version can never be published again, so every release needs a new one. Before 1.0, use
+`patch` for fixes and `minor` for anything that can break a project (see
+[Before 1.0](docs/stability.md#before-10)). The documentation site shows the version in
+`package.json`.
 
-1. Run `npm version minor` (or `patch` or `major`). It updates `package.json`, commits and tags.
-2. Run `git push --follow-tags`.
+1. In a pull request, run `npm version minor --no-git-tag-version` (or `patch` or `major`), and give
+   the version a section with its date in `CHANGELOG.md`. A unit test fails without the section.
+2. Merge it, update your `main`, then tag that commit, for example with
+   `git tag v0.1.0 && git push origin v0.1.0`.
 3. Wait for the [Release workflow](.github/workflows/release.yml). It checks that the tag matches
    `package.json`, runs `bun run verify`, packs the package and stages it on npm.
 4. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
 
 The first release is published by hand, because the package must exist on npm before trusted
-publishing can be set up. From an up-to-date `main`:
+publishing can be set up. Do not stage it: npm then publishes a placeholder version of a new package.
+npm also shows the email address of your account to everybody, so check it first. From an up-to-date
+`main`:
 
 ```sh
 npm login
+npm profile get email
 bun run verify
 npm publish
 ```

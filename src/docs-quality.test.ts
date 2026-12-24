@@ -164,6 +164,14 @@ test.each(CONTRIBUTOR_PAGES)('%s only mentions scripts that exist', (file) => {
     expect(mentioned.filter((name) => !(name in SCRIPTS))).toEqual([]);
 });
 
+test('the changelog has a section for the version in package.json', () => {
+    const { version } = JSON.parse(read('package.json')) as { version: string };
+    const versions = [
+        ...read('CHANGELOG.md').matchAll(/^## (\S+) - (?:Unreleased|\d{4}-\d{2}-\d{2})$/gm),
+    ];
+    expect(versions.map((match) => match[1])).toContain(version);
+});
+
 test('the contributor guide lists every script', () => {
     const listed = new Set(
         [...read('CONTRIBUTING.md').matchAll(/^\| `bun run ([\w:-]+)`/gm)].map((match) => match[1]),

@@ -19,8 +19,8 @@ updates:
           # Shipped to users, and released together.
           openapi:
               patterns: ['@hey-api/*']
-          # Never shipped. ci.yml recognises this group by name and runs fewer jobs for it. Major
-          # versions are left out, so each gets its own pull request and the full pipeline.
+          # Never shipped. tests/ci-rules.ts recognises this group by name and runs fewer jobs for
+          # it. Major versions are left out, so each gets its own pull request and the full pipeline.
           tooling:
               patterns: ['*']
               exclude-patterns: ['typescript6']
