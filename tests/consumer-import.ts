@@ -9,10 +9,12 @@ import path from 'node:path';
 import {
     attempt,
     capture,
+    nextSteps,
     packRepository,
     readPlaywrightVersion,
     run,
     shellCommand,
+    startGuardRegistry,
 } from './smoke.ts';
 import { COMPONENT_SAMPLES, PAGE_OBJECT_LIBRARY } from './page-object-library.ts';
 import { GENERATOR_PACKAGES } from '../src/scaffold/templates.ts';
@@ -298,6 +300,21 @@ try {
     );
     if (!printed.includes('npm install') || printed.includes('npm pack')) {
         throw new Error(`The installed CLI printed checkout steps:\n${printed}`);
+    }
+
+    // The README's quick start, as a user runs it once this archive is on npm.
+    const registry = startGuardRegistry(tarball);
+    try {
+        // A separate cache, so that npx finds this archive and not an earlier one.
+        const env = { ...registry.env, npm_config_cache: path.join(WORK_DIR, 'npm cache') };
+        const user = { cwd: path.join(WORK_DIR, 'user'), env };
+        await mkdir(user.cwd);
+        for (const args of [['my-tests'], ['all layers', '--pom', '--api', '--auth']]) {
+            const output = await capture(user, 'npx', '-y', 'pw-booty-strap', ...args);
+            await run(user, ...shellCommand(nextSteps(output)));
+        }
+    } finally {
+        await registry.stop();
     }
 
     process.stdout.write('\nconsumer import passed\n');

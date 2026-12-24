@@ -17,10 +17,11 @@ const REPO_DIR = path.resolve(import.meta.dir, '..');
 const LINK_PATTERN = /\]\(([^)\s]+)\)/g;
 const EXTERNAL_PATTERN = /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i;
 
+/** npm 11 and older print a list, and npm 12 an object with the package's name as the key. */
 const REPORT = JSON.parse(
     await capture(REPO_DIR, 'npm', 'pack', '--dry-run', '--json', '--silent'),
-) as IPackReport[];
-const PACKED = new Set((REPORT[0]?.files ?? []).map((file) => file.path));
+) as readonly IPackReport[] | Readonly<Record<string, IPackReport>>;
+const PACKED = new Set((Object.values(REPORT)[0]?.files ?? []).map((file) => file.path));
 
 const SOURCE_MAP_REFERENCE = /^\/\/# sourceMappingURL=/m;
 

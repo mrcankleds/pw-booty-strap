@@ -4,6 +4,7 @@
  * steps behind a registry that does not have this package. Nothing here publishes or uploads
  * anything.
  */
+import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -119,7 +120,30 @@ export async function packRepository(repoDir: string, packDir: string): Promise<
     return path.join(packDir, name);
 }
 
-/** A local registry that has every package except this one. */
+/** Describes an archive as a registry does, so that package managers can find and download it. */
+async function publishedAs(archive: string, origin: string): Promise<Response> {
+    const manifest = JSON.parse(
+        await capture(
+            path.dirname(archive),
+            'tar',
+            '-xzOf',
+            path.basename(archive),
+            'package/package.json',
+        ),
+    ) as { readonly name: string; readonly version: string };
+    const { name, version } = manifest;
+    const integrity = `sha512-${createHash('sha512')
+        .update(await readFile(archive))
+        .digest('base64')}`;
+    const dist = { tarball: `${origin}/${name}/-/${path.basename(archive)}`, integrity };
+    return Response.json({
+        name,
+        'dist-tags': { latest: version },
+        versions: { [version]: { ...manifest, dist } },
+    });
+}
+
+/** A local registry that has every package except this one, or that has it from an archive. */
 interface IGuardRegistry {
     /** Settings that point each package manager at the registry. */
     readonly env: TEnvironment;
@@ -132,13 +156,15 @@ interface IGuardRegistry {
 /**
  * Starts a registry that refuses this package and redirects every other lookup to npm, which
  * proves that a project created from a checkout installs that copy, not a published one.
+ *
+ * With an archive, it serves that file as this package instead, as npm will once it is published.
  */
-export function startGuardRegistry(): IGuardRegistry {
+export function startGuardRegistry(archive?: string): IGuardRegistry {
     const lookups: string[] = [];
     const server = Bun.serve({
         port: 0,
         hostname: '127.0.0.1',
-        fetch: (request) => {
+        fetch: async (request) => {
             const { pathname } = new URL(request.url);
             // Anything but a read, such as an audit, would send the project's details upstream.
             if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -146,6 +172,11 @@ export function startGuardRegistry(): IGuardRegistry {
             }
             if (/^\/pw-booty-strap(?:\/|$)/u.test(pathname)) {
                 lookups.push(pathname);
+                if (archive !== undefined) {
+                    return pathname.endsWith('.tgz')
+                        ? new Response(Bun.file(archive))
+                        : publishedAs(archive, new URL(request.url).origin);
+                }
                 return new Response('{}', { status: 404 });
             }
             return Response.redirect(`https://registry.npmjs.org${pathname}`, 302);
@@ -185,7 +216,11 @@ export async function scaffold(
     projectDir: string,
     ...args: string[]
 ): Promise<string> {
-    const printed = await capture(repoDir, 'node', 'dist/cli.js', projectDir, ...args);
+    return nextSteps(await capture(repoDir, 'node', 'dist/cli.js', projectDir, ...args));
+}
+
+/** Returns the next steps in what the CLI printed, as a shell script. */
+export function nextSteps(printed: string): string {
     const steps = printed.split('Next steps:\n')[1]?.split('\n\n')[0];
     if (steps === undefined) {
         throw new Error(`The CLI printed no next steps:\n${printed}`);

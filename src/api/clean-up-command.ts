@@ -9,7 +9,6 @@ import type { ParseArgsOptionsConfig } from 'node:util';
 import { CLEAN_UP_ENV, CLEAN_UP_FILE } from '../lib/api-files.ts';
 import { runCommand } from '../lib/command.ts';
 import { runPlaywright } from '../lib/run-playwright.ts';
-import { parseApiSettings } from './config.ts';
 import { findConfigFile, loadApiSettings } from '../generate/index.ts';
 
 /**
@@ -50,10 +49,10 @@ const OPTIONS = {
  * @throws An `Error` when the config is unsuitable or the generated file is missing.
  */
 async function cleanUp(configFile: string, listOnly: boolean, cwd: string): Promise<number> {
-    const settings = parseApiSettings(
-        (await loadApiSettings(configFile, cwd)).settings,
-        configFile,
-    );
+    const loaded = await loadApiSettings(configFile, cwd);
+    // Imported here, not at the top: it needs Zod, which a project without API testing may lack.
+    const { parseApiSettings } = await import('./config.ts');
+    const settings = parseApiSettings(loaded.settings, configFile);
     if (settings.cleanUp === false) {
         throw new Error(
             `Clean-up is off. Add \`apiOptions: { cleanUp: true }\` to ${configFile}, then run \`pw-booty-strap generate-api\`.`,

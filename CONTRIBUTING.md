@@ -86,6 +86,21 @@ For something new, follow [Adding a Component](#adding-a-component),
 [Adding an Auth Provider](#adding-an-auth-provider) or
 [Adding a Flag and Its Layer](#adding-a-flag-and-its-layer).
 
+### Rules That Must Hold
+
+People trust the package with their files, secrets and test data. A change must not break these rules.
+These tests guard them, so run them first.
+
+| Rule                                                                    | Guarded by                                                                                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Never overwrite or delete a file that a user wrote                      | `src/scaffold/scaffold.test.ts`, `src/generate/FileWriter.test.ts`                                            |
+| Read and check every schema before writing anything                     | `src/api/generate/generate.test.ts`                                                                           |
+| Never put a secret, a header or a full URL in an error or a log         | `src/api/client/fetch/playwright/fetch.credentials.test.ts`, `src/auth/providers/oauth2/token-errors.test.ts` |
+| Send a credential only to its own origin                                | The first of those two, and `src/api/generate/spec/load.test.ts`                                              |
+| Delete only what a test created or tracked, at an address in the config | `tests/api/clean-up.spec.ts`                                                                                  |
+| An assertion fails on a wrong page, and when its component is missing   | `tests/pom/failing-assertions.spec.ts`, `tests/pom/molecules/text-field.spec.ts`                              |
+| Load an optional package only when it is needed                         | `src/optional-peers.test.ts`                                                                                  |
+
 ### Adding a Component
 
 Use [`Card`](src/pom/molecules/card/Card.ts) and [its spec](tests/pom/molecules/card.spec.ts) as the
@@ -454,6 +469,23 @@ the Docusaurus site in `tools/docs`, with the generated API reference beside the
 README short and put detail in a guide. Use relative links between guides so they work on GitHub
 and on the site. See `tools/docs/README.md` for the site.
 
+### Maintenance
+
+- **A new version of Playwright, axe or Zod.** Dependabot raises only `devDependencies`. Raise the range
+  in `peerDependencies` only to drop old versions, then update the table in
+  [Supported Versions](docs/stability.md#supported-versions): `src/supported-versions.test.ts` compares
+  them.
+- **A new `@hey-api` prerelease.** Move both packages together, to the same version in
+  `devDependencies` and `peerDependencies`, and in that table. Read the notes on `js-yaml` in
+  [`.github/dependabot.yml`](.github/dependabot.yml) first. Then check whether each workaround in
+  `src/api/generate/analyse/hey-api-patches.ts` is still needed, and run `bun run verify` and
+  `bun run compat`.
+- **A new lowest Node.** Change `engines.node` in `package.json` and `src/lib/node-version.ts`, then
+  correct the pages that `src/supported-versions.test.ts` lists.
+- **A bad release.** Publish a fixed patch version, then mark the bad one with
+  `npm deprecate pw-booty-strap@<version> "<what is wrong, and which version to use>"`. Do not unpublish
+  it: that breaks projects that already use it, and its number can never be used again.
+
 ### Tooling Notes
 
 Bun is the development baseline; the shipped CLI targets Node. TypeScript 7 does the
@@ -525,8 +557,9 @@ Open a pull request against `main`. CI must pass and the maintainer merges.
 
 A published version can never be published again, so every release needs a new one. Before 1.0, use
 `patch` for fixes and `minor` for anything that can break a project (see
-[Before 1.0](docs/stability.md#before-10)). The documentation site shows the version in
-`package.json`.
+[Before 1.0](docs/stability.md#before-10)). A new version of the `@hey-api` packages is always a
+`minor`: they are pinned exactly, so npm would refuse the update in every project with an API layer.
+The documentation site shows the version in `package.json`.
 
 1. In a pull request, run `npm version minor --no-git-tag-version` (or `patch` or `major`), and give
    the version a section with its date in `CHANGELOG.md`. A unit test fails without the section.
@@ -538,16 +571,23 @@ A published version can never be published again, so every release needs a new o
 
 The first release is published by hand, because the package must exist on npm before trusted
 publishing can be set up. Do not stage it: npm then publishes a placeholder version of a new package.
-npm also shows the email address of your account to everybody, so check it first. From an up-to-date
-`main`:
+npm also shows the email address of your account to everybody, so check it first.
+
+Put the date in `CHANGELOG.md`, push, and wait for CI to pass on that commit. Then, in a new clone of
+`main`, build one file, test that file and publish it. `npm publish` without a file name would pack
+again, and send a file that nobody has tested.
 
 ```sh
+bun install --frozen-lockfile
+npm run build
+npm pack --pack-destination ..
+bun run verify
 npm login
 npm profile get email
-bun run verify
-npm publish
+npm publish ../pw-booty-strap-<version>.tgz
 ```
 
-Do not push a `v*` tag for this version: the Release workflow would try to publish it again. After
-it, set up trusted publishing for `release.yml` in the package's
-settings on npmjs.com. No npm token is stored in GitHub.
+Do not push a `v*` tag for this version: the Release workflow would try to publish it again. Set up
+trusted publishing for `release.yml` in the package's settings on npmjs.com just before the second
+release, because a new setup expires if it has not published within 2 days. No npm token is stored
+in GitHub.

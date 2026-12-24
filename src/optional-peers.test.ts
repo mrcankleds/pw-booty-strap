@@ -49,6 +49,8 @@ describe('entry points that need no optional package', () => {
         'auth/index.ts',
         'api/index.ts',
         'api/generate/command.ts',
+        'api/clean-up-command.ts',
+        'ui/command.ts',
     ])('%s', async (entry) => {
         expect(await optionalPackagesLoadedBy(path.join(import.meta.dir, entry))).toEqual([]);
     });
