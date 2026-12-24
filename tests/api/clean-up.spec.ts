@@ -5,7 +5,7 @@ import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { expect, test as base } from '@playwright/test';
 import { childEnvironment } from '../child-environment.ts';
 import { CLEAN_UP_ENV } from '../../src/lib/api-files.ts';
@@ -317,6 +317,16 @@ test('the command deletes at the address of every project, and fails for any oth
     expect([...site.items]).toEqual([]);
     expect(await site.logs()).toEqual([]);
 });
+
+for (const mode of ['list', 'remove']) {
+    test(`the command to ${mode} names the folder in which nothing is left`, async ({ site }) => {
+        const { code, output } = await site.run('the command', { [CLEAN_UP_ENV]: mode });
+        const folder = join(basename(site.folder), 'playwright', '.clean-up');
+        expect(output).toContain('Nothing is left of earlier runs in ');
+        expect(output).toContain(`${folder}.`);
+        expect(code).toBe(0);
+    });
+}
 
 test('the default API identity deletes what its creator may not', async ({ site }) => {
     const { code, output } = await site.run('refused');

@@ -47,9 +47,6 @@ interface IRemovalLimits {
 /** After how long, in milliseconds, the lock of a worker that cannot be checked is taken over. */
 const LOCK_STALE_AFTER = 120_000;
 
-/** What the command prints when there is nothing to do. */
-const NOTHING_LEFT = 'Nothing is left of earlier runs.';
-
 /** This process's log. A worker runs one test at a time, so its tests share it. */
 let workerLog: Promise<CreationLog> | undefined;
 
@@ -60,6 +57,16 @@ let workerLog: Promise<CreationLog> | undefined;
  */
 function directoryInUse(): string {
     return resolve(CLEAN_UP_DIRECTORY);
+}
+
+/**
+ * Says that there is nothing to do. It names the folder, because tests that ran in another folder
+ * keep their records there.
+ *
+ * @returns The message.
+ */
+function nothingLeft(): string {
+    return `Nothing is left of earlier runs in ${directoryInUse()}.`;
 }
 
 /**
@@ -164,7 +171,7 @@ export async function handleLeftovers(
     if (listOnly) {
         const items = listLeftovers().map(describeLeftover);
         LOGGER.info(
-            items.length === 0 ? NOTHING_LEFT : `Left by earlier runs:\n${items.join('\n')}`,
+            items.length === 0 ? nothingLeft() : `Left by earlier runs:\n${items.join('\n')}`,
         );
         return;
     }
@@ -175,7 +182,7 @@ export async function handleLeftovers(
     if (deleted > 0) {
         LOGGER.info(`Deleted ${String(deleted)} left by earlier runs.`);
     } else if (later === 0) {
-        LOGGER.info(NOTHING_LEFT);
+        LOGGER.info(nothingLeft());
     }
 }
 
