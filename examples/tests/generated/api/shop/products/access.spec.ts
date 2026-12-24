@@ -25,7 +25,7 @@ test.describe('/products access tests', () => {
 
         const { status } = await products.post.raw(body, { anonymous: true });
 
-        expect([401, 403]).toContain(status);
+        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 
     test('PUT /products/{id} without a sign-in is refused', { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
@@ -35,7 +35,7 @@ test.describe('/products access tests', () => {
 
         const { status } = await products.put.raw(id, body, { anonymous: true });
 
-        expect([401, 403]).toContain(status);
+        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 
     test('PATCH /products/{id} without a sign-in is refused', { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
@@ -45,7 +45,7 @@ test.describe('/products access tests', () => {
 
         const { status } = await products.patch.raw(id, body, { anonymous: true });
 
-        expect([401, 403]).toContain(status);
+        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 
     test('DELETE /products/{id} without a sign-in is refused', { tag: DATA.tags('/products', TAGS.crud.delete, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
@@ -54,6 +54,6 @@ test.describe('/products access tests', () => {
 
         const { status } = await products.delete.raw(id, { anonymous: true });
 
-        expect([401, 403]).toContain(status);
+        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 });

@@ -76,6 +76,7 @@ import { IDENTITIES } from './identities.js';
 const test = withIdentities(base, IDENTITIES);
 
 // A local server stands in for your API, so this test passes offline without real credentials.
+// Delete this file when you replace the `demo` identity.
 let server: Server;
 let baseUrl = '';
 

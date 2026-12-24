@@ -25,7 +25,8 @@ interface ICallArguments {
 }
 
 /**
- * Writes the check of a status.
+ * Writes the check of a status. With several right statuses, the check gets a message, because the
+ * one of `toContain` calls the list "received" and the status "expected".
  *
  * @param status - The status, as source text.
  * @param accepted - The statuses that are right.
@@ -37,7 +38,7 @@ export function expectStatus(status: string, accepted: readonly number[]): strin
     const [only] = accepted;
     return accepted.length === 1
         ? `expect(${status}).toBe(${String(only)});`
-        : `expect([${accepted.join(', ')}]).toContain(${status});`;
+        : `expect([${accepted.join(', ')}], \`Status \${String(${status})} is not ${accepted.join(' or ')}\`).toContain(${status});`;
 }
 
 /**

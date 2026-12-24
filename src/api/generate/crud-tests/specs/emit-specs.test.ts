@@ -73,7 +73,7 @@ describe('the test files of an endpoint', () => {
 
                   expect(response.status).toBe(204);
                   const { status } = await toys.get.raw(id);
-                  expect([404, 410]).toContain(status);
+                  expect([404, 410], \`Status \${String(status)} is not 404 or 410\`).toContain(status);
               });
           });
           "
@@ -108,7 +108,7 @@ describe('the test files of an endpoint', () => {
 
                       const { status } = await toys.post.raw(body);
 
-                      expect([400, 422]).toContain(status);
+                      expect([400, 422], \`Status \${String(status)} is not 400 or 422\`).toContain(status);
                   });
               }
           });

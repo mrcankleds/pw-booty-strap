@@ -25,7 +25,7 @@ test.describe('/parcels access tests', () => {
 
         const { status } = await parcels.post.raw(body, { anonymous: true });
 
-        expect([401, 403]).toContain(status);
+        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 
     test('GET /parcels/{id} without a sign-in is refused', { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
@@ -43,6 +43,6 @@ test.describe('/parcels access tests', () => {
 
         const { status } = await parcels.delete.raw(id, { anonymous: true });
 
-        expect([401, 403]).toContain(status);
+        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 });

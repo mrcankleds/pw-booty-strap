@@ -17,7 +17,7 @@ describe('requests that must be refused', () => {
         const get = { security: [{ token: [] }], operationId: 'listToys', responses: answers(200) };
         const spec = specOf({ ...TOYS, '/toys': { post, get } }, '/toys', 'access');
         expect(spec).toContain('{ ...(await addToyOptions({ api })), anonymous: true }');
-        expect(spec).toContain('expect([401, 403]).toContain(status);');
+        expect(spec).toContain('is not 401 or 403`).toContain(status);');
         const reading = specOf({ ...TOYS, '/toys': { get } }, '/toys', 'no-changes');
         expect(reading).toContain('toys.get.raw({ anonymous: true })');
     });
