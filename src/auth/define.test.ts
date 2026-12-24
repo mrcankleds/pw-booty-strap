@@ -18,7 +18,8 @@ describe('defineIdentities', () => {
         expect(defined.identities).toBe(identities);
         expect(defined.options).toEqual({
             directory: IDENTITY_DEFAULTS.directory,
-            refreshBefore: IDENTITY_DEFAULTS.refreshBefore,
+            // Written out, so that a changed default fails here.
+            refreshBefore: 60_000,
         });
     });
 

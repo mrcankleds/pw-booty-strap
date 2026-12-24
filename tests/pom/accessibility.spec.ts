@@ -217,3 +217,17 @@ test('can be made for another page', async ({ context }, testInfo) => {
 
     expect(await messageOf(checks.check())).toContain('(label, critical)');
 });
+
+/** Two tiny buttons side by side, which only WCAG 2.2 forbids. */
+const CRAMPED =
+    '<div><button style="width:10px;height:10px;padding:0;border:0" aria-label="a"></button><button style="width:10px;height:10px;padding:0;border:0" aria-label="b"></button></div>';
+/** A wrong `autocomplete`, which WCAG 2.1 added. */
+const AUTOCOMPLETE = '<label>Email <input autocomplete="nope" /></label>';
+
+test('checks WCAG 2.1 and 2.2 rules by default', async ({ page, accessibility }, testInfo) => {
+    await show(page, CRAMPED + AUTOCOMPLETE);
+
+    await messageOf(accessibility.check());
+
+    expect(attachedRules(testInfo)).toEqual(['autocomplete-valid', 'target-size']);
+});

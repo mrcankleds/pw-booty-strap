@@ -364,3 +364,26 @@ describe('regressions', () => {
         }
     });
 });
+
+describe('documented defaults', () => {
+    test('a renewal is given 30 seconds', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'pb-default-timeout-'));
+        const store = new TokenStore({ directory, refreshBefore: 0 });
+        const started = spyOn(globalThis, 'setTimeout');
+        try {
+            await store.get(
+                'demo',
+                'default',
+                customToken(async () => Promise.resolve({ accessToken: 't', tokenType: 'Bearer' })),
+            );
+            expect(started.mock.calls.map(([, delay]) => delay)).toContain(30_000);
+        } finally {
+            started.mockRestore();
+            await removeFolder(directory);
+        }
+    });
+
+    test('a saved UI login lasts an hour', () => {
+        expect(uiLogin(async () => Promise.resolve()).maxAge).toBe(3_600_000);
+    });
+});

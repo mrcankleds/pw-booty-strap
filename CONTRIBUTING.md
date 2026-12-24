@@ -219,7 +219,8 @@ then `dts:check` and `e2e`:
    resolve; TypeDoc runs on TypeScript 6 in `tools/docs`.
 5. Format check: `bun run format:check`.
 6. Unit tests with coverage: `bun run test:coverage`. Thresholds are 90% of lines and 90% of
-   functions, set in `bunfig.toml`. Do not lower them to make a build pass.
+   functions, set in `bunfig.toml`. Do not lower them to make a build pass. Coverage counts only the
+   files that unit tests load, so it leaves out most page objects: `bun run test:pom` covers those.
 7. Playwright suites: `bun run test:pom`, `bun run test:api`, `bun run test:auth` and
    `bun run test:examples`.
 8. Build and emitted declarations: `bun run dts:check`. It builds, then compiles the compile-time

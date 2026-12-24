@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -30,6 +30,10 @@ beforeAll(async () => {
         join(cli, 'cli.js'),
         "console.log(process.argv.slice(2).join(' '), process.env.PW_BOOTY_STRAP_CLEAN_UP); process.exit(3);",
     );
+});
+// Each test starts without generated files.
+beforeEach(async () => {
+    await removeFolder(join(folder, 'tests'));
 });
 afterAll(async () => {
     await removeFolder(folder);

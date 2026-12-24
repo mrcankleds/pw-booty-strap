@@ -187,6 +187,11 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
         }
         const wasCalled = await failRequestsTo(fixtures.web.page, endpoint);
         const page = await this.#open(fixtures, () => [whenApiFails]);
+        // A part that is visible from the start ends the wait before a late request is sent.
+        await expect
+            .poll(wasCalled)
+            .toBe(true)
+            .catch(() => undefined);
         if (!wasCalled()) {
             this.#skipUncalled(endpoint, 'that request cannot be made to fail');
         }
@@ -227,6 +232,10 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
         const { endpoint, list } = found;
         const outcome = await emptyListsOf(fixtures.web.page, endpoint, list);
         const page = await this.#open(fixtures, () => [whenEmpty]);
+        await expect
+            .poll(async () => (await outcome()).wasEmptied)
+            .toBe(true)
+            .catch(() => undefined);
         const { wasCalled, wasEmptied } = await outcome();
         if (!wasCalled) {
             this.#skipUncalled(endpoint, 'its list cannot be emptied');

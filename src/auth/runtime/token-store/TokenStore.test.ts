@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -424,9 +424,10 @@ describe('TokenStore across processes', () => {
     let server: FakeOAuthServer;
     let sharedDirectory: string;
     /** The access token that the fake server issues next. */
-    let issued = 'shared-token';
+    let issued: string;
 
-    beforeAll(async () => {
+    beforeEach(async () => {
+        issued = 'shared-token';
         server = await FakeOAuthServer.start(() => ({
             delay: 300,
             json: { access_token: issued, expires_in: 3600 },
@@ -434,7 +435,7 @@ describe('TokenStore across processes', () => {
         sharedDirectory = await mkdtemp(join(tmpdir(), 'pb race-'));
     });
 
-    afterAll(async () => {
+    afterEach(async () => {
         await server.stop();
         await removeFolder(sharedDirectory);
     });
@@ -485,6 +486,7 @@ describe('TokenStore across processes', () => {
     test(
         'four processes refused the same token renew it once',
         async () => {
+            await race();
             issued = 'renewed-token';
             const outputs = await race({ RACE_REJECTED: 'shared-token' });
             expect(outputs.map((output) => output.code)).toEqual([0, 0, 0, 0]);

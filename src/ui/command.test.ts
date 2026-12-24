@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
@@ -47,6 +47,12 @@ beforeAll(async () => {
         '{ "type": "module", "exports": { "./cli": "./cli.js" } }',
     );
     await writeFile(join(cli, 'cli.js'), PLAYWRIGHT);
+});
+// Each test starts without answers, page data or generated tests.
+beforeEach(async () => {
+    for (const path of ['answers.json', 'tests/pages/page-data.ts', 'tests/generated']) {
+        await removeFolder(join(folder, path));
+    }
 });
 afterAll(async () => {
     await removeFolder(folder);
@@ -134,7 +140,6 @@ test('writes tests, says what it could not see, and then only suggests additions
 
 test('refuses to write the page data through a symbolic link', async () => {
     const data = join(folder, 'tests/pages/page-data.ts');
-    await rm(data, { force: true });
     // A link to nothing, which would otherwise count as a missing file.
     await symlink(join(folder, 'missing'), data, 'junction');
     await answer({ 'pages.json': ['HomePage'], 'HomePage.description.json': { parts: [] } });

@@ -221,6 +221,8 @@ interface IListsSite {
     readonly onEmpty?: string;
     /** Whether the page asks its API. */
     readonly asksApi?: boolean;
+    /** How long after loading it asks, in milliseconds. */
+    readonly asksAfter?: number;
 }
 
 /** Runs a check against a real server, because the test lets the page's own request through to it. */
@@ -229,7 +231,8 @@ async function onServer(
     check: (tests: PageTests<UsersPage>) => Promise<void>,
     settings: object = { ...SETTINGS, whenEmpty: 'help' },
 ): Promise<void> {
-    const { answer, onEmpty = "show('dialog')", asksApi = true } = site;
+    const { answer, onEmpty = "show('dialog')", asksApi = true, asksAfter = 0 } = site;
+    const ask = `fetch('/api/users').then((r) => r.json()).then((users) => { if (users.length === 0) { ${onEmpty}; } });`;
     const server = createServer((request, response) => {
         const isApi = request.url === '/api/users';
         response.writeHead(200, { 'content-type': isApi ? 'application/json' : 'text/html' });
@@ -240,7 +243,7 @@ async function onServer(
                    <p role="alert" hidden>Could not load</p><p role="dialog" hidden>Nobody here</p>
                    <script>
                    const show = (role) => { document.querySelector('[role=' + role + ']').hidden = false; };
-                   ${asksApi ? `fetch('/api/users').then((r) => r.json()).then((users) => { if (users.length === 0) { ${onEmpty}; } });` : ''}
+                   ${asksApi ? (asksAfter === 0 ? ask : `setTimeout(() => { ${ask} }, ${String(asksAfter)});`) : ''}
                    </script>`,
         );
     }).listen(0, '127.0.0.1');
@@ -340,6 +343,24 @@ for (const [step, settings] of [
                 expect(message).toContain(
                     'UsersPage has no part "list.gone". If it was renamed, run `pw-booty-strap generate-ui` again.',
                 );
+            },
+            settings,
+        );
+    });
+}
+
+for (const [step, settings] of [
+    ['openWithFailingApi', { whenApiFails: 'list.search' }],
+    ['openWithEmptyApi', { whenEmpty: 'list.search' }],
+] as const) {
+    test(`${step} waits for a request that comes after its part is visible`, async ({ web }) => {
+        await onServer(
+            { answer: [ADA], asksAfter: 300 },
+            async (tests) => {
+                const message = await messageOf(tests[step]({ web }));
+                // A skip would hide that the request was only late.
+                test.info().expectedStatus = 'passed';
+                expect(message).toBe('');
             },
             settings,
         );

@@ -7,7 +7,8 @@ linker = "isolated"
 # Only run unit tests from src/. The templates/ folder contains a Playwright spec that must not
 # be picked up by `bun test`.
 root = "src"
-# Coverage runs through `bun run test:coverage`; these keys only configure it.
+# Coverage runs through `bun run test:coverage`; these keys only configure it. It lists only the files
+# that unit tests load, so it says little about page objects, which `bun run test:pom` covers.
 coverageSkipTestFiles = true
 coverageReporter = ["text", "lcov"]
 coverageDir = "coverage"

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
@@ -102,6 +102,11 @@ describe('generateApis', () => {
         },
     };
 
+    // The first three tests write to the default folder. The others each have a folder of their own.
+    beforeEach(async () => {
+        await removeFolder(join(project, 'tests/api'));
+    });
+
     test('generates every spec family and the result type-checks under the strict settings', async () => {
         const result = generate(config);
         expect(result.written).toContain(join('tests', 'api', 'index.ts'));
@@ -125,6 +130,7 @@ describe('generateApis', () => {
     }, 120_000);
 
     test('a second run writes nothing, and create-once files survive edits', async () => {
+        generate(config);
         const auth = join(project, 'tests/api/oas30/auth.ts');
         await writeFile(auth, '// mine\n');
         const again = generate(config);
@@ -135,6 +141,7 @@ describe('generateApis', () => {
 
     test('leaves a registry the user wrote alone, with a warning', async () => {
         const registry = join(project, 'tests/api/index.ts');
+        await mkdir(dirname(registry), { recursive: true });
         await writeFile(registry, "// the user's\n");
         const result = generate(config);
         expect(await readFile(registry, 'utf8')).toBe("// the user's\n");
