@@ -31,7 +31,7 @@ interface IPageNode {
  *
  * @remarks
  * Rows and cells are matched by Playwright's role engine, then grouped in the page. A cell belongs
- * to every row it is inside, exactly as a search within that row would find it.
+ * to the row around it, not to an outer row whose cell holds a nested table.
  *
  * @param rows - The data rows.
  * @param cells - Every cell of the table.
@@ -57,11 +57,14 @@ export async function readColumnTexts(
             cellsOf.set(row, []);
         }
         // Walking up from each cell once keeps a table of thousands of rows fast.
-        for (const cell of nodes.filter((node) => !isRow(node))) {
+        const allCells = new Set(nodes.filter((node) => !isRow(node)));
+        for (const cell of allCells) {
             let current = cell.parentNode ?? cell.host;
-            while (current !== undefined) {
-                cellsOf.get(current)?.push(cell);
+            while (current !== undefined && !cellsOf.has(current) && !allCells.has(current)) {
                 current = current.parentNode ?? current.host;
+            }
+            if (current !== undefined) {
+                cellsOf.get(current)?.push(cell);
             }
         }
         return [...cellsOf.values()].map((own) => {

@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { Cell, cellsWithin, ColumnHeader, Row } from '../../atoms/table/index.ts';
+import { Cell, cellsOfRow, cellsWithin, ColumnHeader, Row } from '../../atoms/table/index.ts';
 import type { TSortDirection } from '../../atoms/table/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
 import { resolveDefinition } from '../../atoms/util.ts';
@@ -49,7 +49,9 @@ const ITEMS = new ItemMapBuilder<ITableConfig, 'columns', ColumnHeader, 'Column'
  *
  * Column lookup: when a header declares `aria-colindex`, each row's cell is matched by its own
  * `aria-colindex`, so sparse indexes (2, 4) work, provided data cells declare it too. Otherwise
- * the header's position is used as the cell ordinal (plain HTML tables). Unsupported: `colspan`
+ * the header's position is used as the cell ordinal (plain HTML tables). Columns that are not
+ * displayed, for example on a small screen, are not counted, and neither are the cells of a table
+ * nested in a cell. Unsupported: `colspan`
  * and `rowspan` (cells are not expanded to the columns they cover), `aria-rowindex`, and mixing
  * headers that declare `aria-colindex` with data cells that do not.
  *
@@ -180,7 +182,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
     ): Promise<Row> {
         const ref = await this.columnRef(column);
         const page = this.root.page();
-        const cells = cellsWithin(page);
+        const cells = cellsOfRow(page);
         const cell =
             ref.kind === 'logical'
                 ? cells.and(page.locator(`[aria-colindex="${String(ref.index)}"]`)).first()
@@ -217,7 +219,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      */
     public async columnTexts(column: TConfigItemName<TConfig, 'columns'>): Promise<string[]> {
         const ref = await this.columnRef(column);
-        const texts = await readColumnTexts(this.rows, cellsWithin(this.root), ref);
+        const texts = await this.readTexts(ref);
         return await Promise.all(
             texts.map(
                 async (text, index) =>
@@ -229,6 +231,10 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
     /**
      * Asserts the text of a column in every data row, retrying until it matches.
      *
+     * @remarks
+     * A row without a cell for the column, such as a placeholder while the table loads, counts as
+     * `null`, which matches no text.
+     *
      * @param column - The configured column name.
      * @param texts - The expected trimmed cell texts, in document order.
      * @param options - How long to retry.
@@ -239,7 +245,10 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
         texts: readonly string[],
         options?: TAssertionOptions,
     ): Promise<void> {
-        await expect.poll(async () => await this.columnTexts(column), options).toEqual(texts);
+        // Waiting here for a missing cell would use up the time to retry.
+        await expect
+            .poll(async () => await this.readTexts(await this.columnRef(column)), options)
+            .toEqual(texts);
     }
 
     /**
@@ -290,6 +299,16 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
             return { kind: 'logical', index: logical };
         }
         return { kind: 'position', index: (await header.columnIndex()) - 1 };
+    }
+
+    /**
+     * Reads the text of a column in every data row, without waiting for missing cells.
+     *
+     * @param ref - The column reference from {@link Table.columnRef}.
+     * @returns The trimmed texts, with `null` for a row that has no such cell.
+     */
+    private async readTexts(ref: TColumnRef): Promise<(string | null)[]> {
+        return await readColumnTexts(this.rows, cellsWithin(this.root), ref);
     }
 
     /**

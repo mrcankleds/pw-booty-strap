@@ -121,7 +121,7 @@ test.describe('table component', () => {
   </tbody>
 </table>`);
         const table = create(page.locator('#t'));
-        // As before: the nested table's row is a data row, and its cells count in the outer row.
+        // The nested table's row is a data row too.
         await table.expectColumnTexts('name', ['Bolt M4', 'Anvil', 'Kit', 'a']);
         const names = await table.columnTexts('name');
         const prices = await table.columnTexts('price');
@@ -132,6 +132,76 @@ test.describe('table component', () => {
         );
         expect(prices).toEqual(perRow);
         await (await table.rowWhere('name', 'Bolt M4')).cell(1).expectExactText('9');
+    });
+
+    test('reads the right column when an earlier one is not displayed', async ({ page }) => {
+        for (const style of ['display: none', '']) {
+            await page.setContent(`<table id="t">
+                <thead><tr><th style="${style}">Order</th><th>Status</th><th>Refund</th></tr></thead>
+                <tbody><tr><td style="${style}">7</td><td>Failed</td><td>Paid</td></tr></tbody></table>`);
+            const table = new Table(page.locator('#t'), { columns: { status: 'Status' } });
+            await table.expectColumnTexts('status', ['Failed']);
+            await (await table.cell(0, 'status')).expectExactText('Failed');
+            await (await table.rowWhere('status', 'Failed')).expectVisible();
+            await expect((await table.rowWhere('status', 'Paid')).locator).toHaveCount(0);
+        }
+    });
+
+    test('counts a column that only assistive technology cannot see', async ({ page }) => {
+        const tick = '<input type="checkbox">';
+        const heads = [
+            '<th aria-hidden="true"></th>',
+            '<th style="visibility: hidden">Select</th>',
+            '<td></td>',
+        ];
+        for (const head of heads) {
+            for (const cell of [`<td>${tick}</td>`, `<td aria-hidden="true">${tick}</td>`]) {
+                await page.setContent(`<table id="t">
+                    <thead><tr>${head}<th scope="col">Name</th><th scope="col">Price</th></tr></thead>
+                    <tbody><tr>${cell}<td>Bolt</td><td>9</td></tr></tbody></table>`);
+                const table = new Table(page.locator('#t'), { columns: { name: 'Name' } });
+                await table.expectColumnTexts('name', ['Bolt']);
+                await (await table.cell(0, 'name')).expectExactText('Bolt');
+                await (await table.rowWhere('name', 'Bolt')).cell(2).expectExactText('9');
+            }
+        }
+    });
+
+    test('counts only cells before a header, also when headers are wrapped', async ({ page }) => {
+        await page.setContent(`<div role="table" id="t">
+            <div role="row"><div><span role="columnheader" style="display: contents"><b>Name</b></span><i>|</i></div>
+                <div><span role="columnheader">Price</span></div></div>
+            <div role="row"><span role="cell">Bolt</span><span role="cell">9</span></div></div>`);
+        const table = new Table(page.locator('#t'), { columns: { price: 'Price' } });
+        await table.expectColumnTexts('price', ['9']);
+    });
+
+    test('keeps the cells of a nested table out of the outer row', async ({ page }) => {
+        const inner = '<table><tbody><tr><td>x</td><td>y</td></tr></tbody></table>';
+        const outer = `<table id="t"><thead><tr><th>Order</th><th>Items</th><th>Status</th></tr></thead>
+            <tbody><tr class="order"><td>1</td><td>${inner}</td><td>Sent</td></tr></tbody></table>`;
+        // The second page puts the whole table in a cell of a layout table.
+        for (const html of [outer, `<table><tbody><tr><td>${outer}</td></tr></tbody></table>`]) {
+            await page.setContent(html);
+            const table = new Table(page.locator('#t'), {
+                columns: { status: 'Status' },
+                rows: page.locator('.order'),
+            });
+            await table.expectColumnTexts('status', ['Sent']);
+            await (await table.cell(0, 'status')).expectExactText('Sent');
+            await (await table.rowWhere('status', 'Sent')).expectVisible();
+            expect(await table.row(0).cellTexts()).toHaveLength(3);
+        }
+    });
+
+    test('retries past placeholder rows that span the columns', async ({ page }) => {
+        await page.setContent(`<table id="t"><thead><tr><th>Name</th><th>Price</th></tr></thead>
+            <tbody>${'<tr><td colspan="2">...</td></tr>'.repeat(3)}</tbody></table>`);
+        const table = new Table(page.locator('#t'), { columns: { price: 'Price' } });
+        await page.evaluate(`setTimeout(() => { document.querySelector('tbody').innerHTML =
+            '<tr><td>Bolt</td><td>9</td></tr>'; }, 300)`);
+        await table.expectColumnTexts('price', ['9'], { timeout: 4000 });
+        await expect(table.expectColumnTexts('price', ['8'], { timeout: 200 })).rejects.toThrow();
     });
 
     test('finds rows by logical column when the columns are sparse and unordered', async ({

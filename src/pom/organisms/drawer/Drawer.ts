@@ -151,7 +151,9 @@ export class Drawer<
         if (!(await super.isOpen())) {
             return false;
         }
-        const box = await this.root.boundingBox();
+        // Asking the locator would wait for a panel that was removed a moment ago.
+        const [panel] = await this.root.elementHandles();
+        const box = (await panel?.boundingBox()) ?? null;
         const viewport = this.root.page().viewportSize();
         if (box === null || viewport === null) {
             return box !== null;

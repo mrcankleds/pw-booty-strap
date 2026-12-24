@@ -190,6 +190,31 @@ test.describe('pagination component', () => {
         await expect(page.getByRole('button')).toHaveText('Done');
     });
 
+    test('recognises the last page when the control is removed while it is read', async ({
+        page,
+    }) => {
+        await page.setContent(`<nav aria-label="Pages"><a href="#1">1</a>
+            <a href="#2" aria-current="page">2</a><button>Next</button></nav>`);
+        const pagination = new Pagination(page.getByRole('navigation'));
+        const { next } = pagination.locators;
+        const remove = async (): Promise<void> => {
+            await page.evaluate(`document.querySelector('button')?.remove()`);
+        };
+        const count = next.count.bind(next);
+        next.count = async () => {
+            const found = await count();
+            await remove();
+            return found;
+        };
+        const elementHandles = next.elementHandles.bind(next);
+        next.elementHandles = async () => {
+            const found = await elementHandles();
+            await remove();
+            return found;
+        };
+        await pagination.expectLastPage({ timeout: 2000 });
+    });
+
     test('accepts a resolver for a control', async ({ page }) => {
         await page.setContent(html(1));
         const pager = new Pagination(page.getByTestId('pager'), {

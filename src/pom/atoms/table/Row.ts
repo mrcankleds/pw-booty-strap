@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { Cell } from './Cell.ts';
-import { cellsWithin } from './cells-within.ts';
+import { cellsOfRow } from './cells-within.ts';
 import { Element } from '../Element.ts';
 import type { TAssertionOptions } from '../../locator-options.ts';
 import type { TAriaRole } from '../types.ts';
@@ -14,7 +14,8 @@ const SELECTED_ATTRIBUTE = 'aria-selected';
  * @remarks
  * {@link Row.isSelected} and {@link Row.cellTexts} read once and do not retry, whereas the
  * `expect*` methods retry until they pass or time out. Cells are the row's `cell`, `gridcell`,
- * `rowheader` and `columnheader` descendants, in document order.
+ * `rowheader` and `columnheader` descendants, in document order, without the cells of a table
+ * nested in one of them. Cells that are not displayed are left out.
  *
  * @example
  * ```ts
@@ -40,7 +41,7 @@ export class Row extends Element {
      */
     public constructor(locator: Locator) {
         super(locator);
-        this.cells = cellsWithin(locator);
+        this.cells = cellsOfRow(locator);
     }
 
     /**

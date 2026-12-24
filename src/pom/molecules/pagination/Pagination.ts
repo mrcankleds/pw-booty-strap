@@ -299,6 +299,27 @@ export class Pagination<
     }
 
     /**
+     * Says why a control can still be used, reading once and without waiting for it.
+     *
+     * @param name - Which control.
+     * @returns The reason, or `''` when it is disabled or absent.
+     */
+    private async controlProblem(name: (typeof PAGINATION_CONTROLS)[number]): Promise<string> {
+        const [control] = await this.locators[name].elementHandles();
+        if (control === undefined) {
+            return '';
+        }
+        try {
+            return (await control.isDisabled())
+                ? ''
+                : `The \`${name}\` control is still available.`;
+        } catch {
+            // It was removed between the two reads, so the next try decides.
+            return `The \`${name}\` control was replaced while it was read.`;
+        }
+    }
+
+    /**
      * Says why the pagination does not look to be at one end, reading once.
      *
      * @param step - The previous or next control.
@@ -307,9 +328,9 @@ export class Pagination<
      */
     private async endProblem(step: 'previous' | 'next', jump: 'first' | 'last'): Promise<string> {
         for (const name of [step, jump]) {
-            const control = this.locators[name];
-            if ((await control.count()) > 0 && !(await control.first().isDisabled())) {
-                return `The \`${name}\` control is still available.`;
+            const problem = await this.controlProblem(name);
+            if (problem !== '') {
+                return problem;
             }
         }
         if ((await this.locators[step].count()) > 0) {

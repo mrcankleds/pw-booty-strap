@@ -275,6 +275,18 @@ test.describe('drawer that slides off screen', () => {
         expect(await drawer.isOpen()).toBe(true);
     });
 
+    test('counts a panel that is removed while it is read as closed', async ({ page }) => {
+        await page.setContent('<section role="dialog" aria-label="Menu">Menu</section>');
+        const root = page.getByRole('dialog');
+        const isVisible = root.isVisible.bind(root);
+        root.isVisible = async () => {
+            const wasVisible = await isVisible();
+            await page.evaluate(`document.querySelector('section')?.remove()`);
+            return wasVisible;
+        };
+        await new Drawer(root).expectClosed({ timeout: 2000 });
+    });
+
     test('a drawer without a trigger is not open while off screen', async ({ page }) => {
         await page.setContent(SLIDING_HTML);
         const drawer = new Drawer(page.getByRole('complementary'), { closeButton: 'Close' });

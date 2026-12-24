@@ -1,3 +1,4 @@
+import { columnPosition } from './column-position.ts';
 import { Element } from '../Element.ts';
 import type { TAriaRole } from '../types.ts';
 
@@ -45,15 +46,13 @@ export class Cell extends Element {
      * @remarks
      * Uses `aria-colindex` when it is a valid number (a logical column number, which may differ
      * from the rendered position; see {@link Cell.declaredColumnIndex}); otherwise the cell's
-     * position among its sibling elements. This reads once and does not retry.
+     * position among the cells of its row. Cells that are not displayed (`display: none`) are not
+     * counted. This reads once and does not retry.
      *
      * @returns The one-based column index.
      * @throws A Playwright `TimeoutError` if the cell does not exist in time.
      */
     public async columnIndex(): Promise<number> {
-        return (
-            (await this.declaredColumnIndex()) ??
-            (await this.locator.locator('xpath=preceding-sibling::*').count()) + 1
-        );
+        return (await this.declaredColumnIndex()) ?? (await columnPosition(this.locator)) + 1;
     }
 }
