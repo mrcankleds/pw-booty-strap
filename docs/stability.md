@@ -15,7 +15,11 @@ This package has not reached 1.0, so its API can still change.
 - A patch version (`0.1.0` to `0.1.1`) is meant for fixes.
 
 A range such as `^0.1.0` in `package.json` takes new patches, not new minor versions. Read the
-release notes before moving up a minor version, then run your type check and tests.
+[changelog](https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md) before you upgrade,
+then run your type check and tests.
+
+The guides on GitHub and the documentation site describe the newest code, which may not be on npm yet.
+Those for the version that you installed are in `node_modules/pw-booty-strap/docs`.
 
 Files that `pw-booty-strap` wrote into your project are yours. Upgrading the package does not
 change them. Generated API files change only when you run `api:generate`, and generated UI tests

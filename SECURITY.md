@@ -14,6 +14,8 @@ Report them privately through GitHub's private vulnerability reporting:
 2. Select **Report a vulnerability**.
 3. Describe the problem and submit the report.
 
+One person maintains this project in spare time, so a reply may take a while.
+
 Include:
 
 - The package version and the Node.js, Playwright and package manager versions you used.

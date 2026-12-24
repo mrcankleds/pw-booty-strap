@@ -22,12 +22,17 @@ const FEATURES: readonly IFeature[] = [
     },
     {
         title: 'Typed API Testing',
-        text: 'Generate a typed client from one schema, then call endpoints with full autocomplete.',
+        text: 'Generate a typed client from each OpenAPI document, and tests for its endpoints if you want them.',
         to: '/api/api',
+    },
+    {
+        title: 'Sign-In',
+        text: 'Say who a test runs as. Tokens and browser logins are fetched, saved and shared between workers.',
+        to: '/docs/authentication',
     },
 ];
 
-/** Landing page: hero, call-to-action buttons and three feature cards. */
+/** Landing page: hero, call-to-action buttons and feature cards. */
 export default function Home(): ReactNode {
     return (
         <Layout

@@ -59,7 +59,7 @@ export const IDENTITIES = defineIdentities(
 
 The example spec runs against a local server that accepts `Bearer demo-token`, so it passes offline.
 A test picks an identity with `test.use({ identity: { api: 'service' } })` and reads its credentials through
-the `auth` fixture. `auth.as(name)` reads another identity in the same test. Both files below are
+the `auth` fixture. `auth.as(name)` reads another identity in the same test. Both files on this page are
 checked against the starter files by `bun test`:
 
 <!-- prettier-ignore -->
@@ -463,6 +463,8 @@ to the identity's token for that API. The environment variable is for calls that
 
 ```ts
 // tests/api/example/auth.ts (generated once; yours to edit)
+import { tokenFor, type TApiAuth } from 'pw-booty-strap/api';
+
 export const AUTH: TApiAuth<'BearerAuth'> = {
     BearerAuth: async ({ identity }) =>
         (await tokenFor(identity, 'example')) ?? process.env['EXAMPLE_BEARER_AUTH'] ?? '',

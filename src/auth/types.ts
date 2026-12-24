@@ -183,6 +183,8 @@ export interface IIdentityHandle<TCredentialName extends string = string> {
      * @param args - The credential name, then a refused access token to renew. The name defaults
      * to `"default"`, and is required when the identity declares no default credential.
      * @returns The access token.
+     * @throws An `Error` that names the identity, when it does not declare the credential or its
+     * token cannot be had, for example because an environment variable is missing.
      */
     token(...args: TCredentialReadArgs<TCredentialName>): Promise<string>;
     /**
@@ -191,6 +193,8 @@ export interface IIdentityHandle<TCredentialName extends string = string> {
      * @param args - The credential name, then a refused header value to renew. The name defaults
      * to `"default"`, and is required when the identity declares no default credential.
      * @returns The header value.
+     * @throws An `Error` that names the identity, when it does not declare the credential or its
+     * token cannot be had, for example because an environment variable is missing.
      */
     header(...args: TCredentialReadArgs<TCredentialName>): Promise<string>;
     /**
@@ -204,8 +208,8 @@ export interface IIdentityHandle<TCredentialName extends string = string> {
      */
     invalidate(credential?: TCredentialName): Promise<void>;
     /**
-     * Whether the identity declares a token credential, so that {@link IIdentityHandle.token} will
-     * not throw for it.
+     * Whether the identity declares a token credential. Getting it with {@link IIdentityHandle.token}
+     * can still fail, for example when an environment variable is missing.
      *
      * @param credential - The credential name. Defaults to `"default"`.
      * @returns `true` when the credential is declared.

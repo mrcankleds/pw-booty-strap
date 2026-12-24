@@ -66,11 +66,17 @@ export interface IApiEntryConfig {
      * to `docs/api-schema/<slug>.*`.
      */
     readonly schema?: TSchemaSetting | undefined;
-    /** Replaces the base URL found in the schema. */
+    /**
+     * The absolute http(s) URL that requests go to. Defaults to the schema's first server, or else
+     * to `http://localhost:3000`, with a warning.
+     */
     readonly baseUrl?: string | undefined;
-    /** Fail when an operation that needs a request body has none. Defaults to `true`. */
+    /** Makes POST, PUT and PATCH request bodies required when the schema does not say. Defaults to `true`. */
     readonly requireBodies?: boolean | undefined;
-    /** Treat every response field as required. Defaults to `false`. */
+    /**
+     * Makes every property of a schema that only responses use required. Schemas that requests use
+     * too are left alone, with a warning. Defaults to `false`.
+     */
     readonly requireResponseFields?: boolean | undefined;
     /** How `filterBy` finds its matches in this API. Defaults to `apiOptions.filter`. */
     readonly filter?: TFilterMode | undefined;
@@ -97,7 +103,8 @@ export interface IApiOptions {
     readonly output?: string | undefined;
     /**
      * The file that exports `IDENTITIES`, made with `defineIdentities`. When it exists, the
-     * generated registry passes it to `createApiTest`. Defaults to `tests/auth/identities.ts`.
+     * generated registry passes it to `createApiTest`. Defaults to `tests/auth/identities.ts`. A file
+     * that you name here must exist.
      */
     readonly identities?: string | undefined;
     /**

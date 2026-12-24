@@ -177,6 +177,7 @@ npm run api:generate
 import { expect, test } from './api/index.js'; // generated from your OpenAPI document
 
 test('the API is healthy', async ({ api }) => {
+    // The example schema puts the API at http://127.0.0.1:3000, so one must be running there.
     const status = await api.example.endpoint('/status').get();
     expect(status.ok).toBe(true);
 });
@@ -245,7 +246,8 @@ the API reference for every exported class, function and type. The same guides a
 - **Sign-in:** [Authentication](docs/authentication.md).
 - **Running:** [Tags](docs/tags.md), [CI and Debugging](docs/ci-and-debugging.md),
   [Troubleshooting](docs/troubleshooting.md).
-- **Reference:** [Versions and Stability](docs/stability.md).
+- **Reference:** [Versions and Stability](docs/stability.md),
+  [Changelog](https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md).
 
 ## Contributing
 

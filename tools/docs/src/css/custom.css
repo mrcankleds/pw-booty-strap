@@ -279,6 +279,8 @@ pre code {
 
 .table-of-contents__link {
     display: block;
+    min-height: 24px; /* the smallest target that WCAG 2.2 accepts */
+    padding-block: 0.15rem;
     overflow-wrap: anywhere;
 }
 
@@ -400,6 +402,27 @@ pre code {
         padding: 0.75rem 0.75rem 0.75rem 0;
         margin: -0.75rem -0.75rem -0.75rem auto;
     }
+}
+
+/* Some colours of the code theme are too weak to read, comments most of all. `!important` is needed
+   because the theme writes its colours into each element. */
+.theme-code-block .token.comment {
+    color: #a5adcb !important;
+}
+
+.theme-code-block .token:is(.boolean, .tag) {
+    color: #ff7a90 !important;
+}
+
+/* Green on a grey background needs a stronger green than green on the page. */
+.breadcrumbs__item--active .breadcrumbs__link,
+.markdown a > code {
+    color: var(--ifm-color-primary-darkest);
+}
+
+[data-theme='dark'] .breadcrumbs__item--active .breadcrumbs__link,
+[data-theme='dark'] .markdown a > code {
+    color: var(--ifm-color-primary-lightest);
 }
 
 /* Colour alone does not show a link to everybody. */

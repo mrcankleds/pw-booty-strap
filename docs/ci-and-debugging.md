@@ -59,7 +59,7 @@ tests. `--offline` uses the saved schema snapshot and makes no request:
 
 ```yaml
 - run: npm run api:generate -- --offline
-- run: test -z "$(git status --porcelain tests/api docs/api-schema)"
+- run: test -z "$(git status --porcelain tests/api tests/generated/api docs/api-schema)"
 ```
 
 If you do not commit them, run the first line alone.
@@ -123,8 +123,8 @@ Every `pw-booty-strap` command ends with one of these, so a build step can rely 
 | Code | Meaning                                                                                |
 | ---- | -------------------------------------------------------------------------------------- |
 | `0`  | It worked. Read the warnings: `generate-ui` only warns about a page it could not open. |
-| `1`  | It failed, and the message says why.                                                   |
-| `2`  | Nothing was done: a wrong option, a file in the way or a missing package.              |
+| `1`  | It failed, and the message says why. For `clean-up`, something may still be there.     |
+| `2`  | Nothing was done: a wrong option, a file in the way or a missing generator package.    |
 
 ## UI Mode
 

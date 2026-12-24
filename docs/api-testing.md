@@ -206,8 +206,8 @@ A page that names an `api` and no `endpoint` has this client as `this.api`.
 
 ## Mocking in Page Tests
 
-A page object can name an API instead of a URL. `mockOperation` answers one operation with a body
-that is checked against its response schema before it is served:
+A page object can name an API instead of a URL. `util.network.mock.operation` answers one operation
+with a body that is checked against its response schema before it is served:
 
 ```ts
 // tests/pages/status.page.ts
@@ -228,7 +228,7 @@ import { test } from './api/index.js';
 import { StatusPage } from './pages/status.page.js';
 
 test('the page runs with a mocked status', async ({ web }) => {
-    const page = await web.create(StatusPage, { api: 'example' });
+    const page = web.create(StatusPage, { api: 'example' });
     await page.mockStatus(); // register mocks before the page makes its requests
     await page.goto();
 });

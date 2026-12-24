@@ -12,8 +12,8 @@ updates:
       # A dependency joins the first group it matches.
       groups:
           # The versions the toolkit supports. Dependabot raises only the devDependencies pin, so
-          # also raise the matching peerDependencies range and the table in
-          # docs/getting-started.md before merging; a unit test fails until the range matches.
+          # also update the table in docs/stability.md before merging: a unit test fails until they
+          # match. Raise the peerDependencies range only to drop old versions.
           peers:
               patterns: ['@playwright/test', 'playwright', 'playwright-core', 'zod']
           # Shipped to users, and released together.
