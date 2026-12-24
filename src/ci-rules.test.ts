@@ -175,4 +175,26 @@ describe('ci.yml', () => {
             ),
         ).toEqual([]);
     });
+
+    // A branch rule needs only this job, so a job or a check that is missing here lets errors through.
+    test('"CI passed" waits for every job and checks each result', () => {
+        const lines = WORKFLOW.split('\n').filter((line) => !line.trim().startsWith('#'));
+        const jobs = lines.slice(lines.indexOf('jobs:')).join('\n');
+        const names = [...jobs.matchAll(/^ {4}([\w-]+):$/gmu)].map((match) => String(match[1]));
+        const gate = jobs.slice(jobs.indexOf('\n    passed:\n'));
+        const needs = /^ {8}needs: \[(.+)\]$/mu.exec(gate)?.[1]?.split(', ');
+        expect(needs).toEqual(names.filter((name) => name !== 'passed'));
+        for (const check of [
+            'if: always()',
+            "needs.plan.result != 'success'",
+            "needs.static.result != 'success'",
+            "needs.unit.result != 'success'",
+            "contains(needs.*.result, 'failure')",
+            "contains(needs.*.result, 'cancelled')",
+            'gh run view "$GITHUB_RUN_ID"',
+            'test -z "$unfinished"',
+        ]) {
+            expect(gate).toContain(check);
+        }
+    });
 });

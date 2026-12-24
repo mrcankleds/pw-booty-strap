@@ -28,22 +28,43 @@ test('every page names the lowest Node that package.json allows', () => {
     );
 });
 
-test('the support table names the lowest and the developed version of each package', () => {
+test('the support table names the lowest version and every tested version', () => {
     const manifest = JSON.parse(read('package.json')) as Readonly<
         Record<'peerDependencies' | 'devDependencies', Readonly<Record<string, string>>>
     >;
     const rows = read('docs/stability.md').split('\n');
-    const versions = { ...manifest.peerDependencies, typescript: undefined };
-    for (const name of Object.keys(versions)) {
+    for (const [name, range] of Object.entries(manifest.peerDependencies)) {
         const row = rows.find((line) => line.startsWith('|') && line.includes(`\`${name}\``)) ?? '';
-        const lowest = manifest.peerDependencies[name]?.replace(/^\^/u, '').replace(/\.0$/u, '');
-        if (lowest !== undefined) {
-            expect(row.split('|')[2]).toContain(lowest);
-        }
+        expect(row.split('|')[2]).toContain(range.replace(/^\^/u, '').replace(/\.0$/u, ''));
     }
-    for (const name of ['TypeScript', '`@playwright/test`', '`@axe-core/playwright`', '`zod`']) {
-        const row = rows.find((line) => line.startsWith(`| ${name}`)) ?? '';
-        const developed = manifest.devDependencies[name.replaceAll('`', '').toLowerCase()];
-        expect(row.split('|')[3]).toContain(String(developed));
+
+    const compatibility = read('tests/compatibility.ts');
+    const found = (text: string, pattern: RegExp): string[] =>
+        [...text.matchAll(pattern)].map((match) => String(match[1]));
+    const lowestAndDeveloped = (name: string): string[] => [
+        String(manifest.peerDependencies[name]).replace('^', ''),
+        String(manifest.devDependencies[name]),
+    ];
+    const tested = {
+        'Node.js': found(read('.github/workflows/ci.yml'), /node: (\d+(?:\.\d+)?)\.[x\d]+$/gmu),
+        TypeScript: ['typescript', 'typescript6'].map((name) =>
+            String(manifest.devDependencies[name]).replace('npm:typescript@', ''),
+        ),
+        '`@playwright/test`': [
+            ...lowestAndDeveloped('@playwright/test'),
+            ...found(compatibility, /NEWER_PLAYWRIGHT_FLOOR = '([\d.]+)'/gu),
+        ],
+        '`@axe-core/playwright`': lowestAndDeveloped('@axe-core/playwright'),
+        '`zod`': lowestAndDeveloped('zod'),
+        pnpm: found(compatibility, /tool: 'pnpm@(\d+)/gu),
+        Yarn: found(compatibility, /tool: '(?:yarn|@yarnpkg\/cli-dist)@(\d+\.\d+)/gu),
+    };
+    for (const [name, versions] of Object.entries(tested)) {
+        const cell = rows.find((line) => line.startsWith(`| ${name}`))?.split('|')[3] ?? '';
+        const stated = found(cell, /(\d+(?:\.\d+)*)/gu);
+        expect({ name, versions: stated }).toEqual({
+            name,
+            versions: [...new Set(versions)].toSorted(Bun.semver.order),
+        });
     }
 });

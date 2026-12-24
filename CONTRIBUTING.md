@@ -580,9 +580,10 @@ The first release is published by hand, because the package must exist on npm be
 publishing can be set up. Do not stage it: npm then publishes a placeholder version of a new package.
 npm also shows the email address of your account to everybody, so check it first.
 
-Put the date in `CHANGELOG.md`, push, and wait for CI to pass on that commit. Then, in a new clone of
-`main`, build one file, test that file and publish it. `npm publish` without a file name would pack
-again, and send a file that nobody has tested.
+Wait for CI to pass on `main`. Then, in a new clone of that commit, build one file, test that file and
+publish it. `npm publish` without a file name would pack again, and send a file that nobody has tested.
+Put the date in `CHANGELOG.md` afterwards: npm does not get that file, so the tested commit stays the
+published one.
 
 ```sh
 bun install --frozen-lockfile
