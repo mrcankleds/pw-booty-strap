@@ -11,7 +11,7 @@ import type {
 } from './types.ts';
 
 /**
- * The defaults of {@link IIdentitiesOptions}.
+ * The defaults of the `directory` and `refreshBefore` settings of {@link IIdentitiesOptions}.
  *
  * @public
  */

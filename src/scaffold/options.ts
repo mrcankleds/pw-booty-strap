@@ -1,5 +1,5 @@
-// Every user-configurable value is defined here once. Types are derived from the constants, so
-// the CLI help, validation and generated files cannot drift apart.
+// The choices and defaults of a new project are defined here once. Types are derived from the
+// constants, so the CLI help, validation and generated files cannot drift apart.
 
 /**
  * Browsers that a generated project can be configured to test against.

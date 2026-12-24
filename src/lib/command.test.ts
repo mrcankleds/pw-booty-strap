@@ -33,7 +33,7 @@ const run = async (...argv: readonly string[]): Promise<number> =>
         run: async ({ name }) => {
             await Promise.resolve();
             if (name === undefined) {
-                throw new Error('--name is missing');
+                throw new Error('--name is missing', { cause: new Error('secret') });
             }
             return name.length;
         },
@@ -53,6 +53,16 @@ describe('runCommand', () => {
     test('reports an error of the command', async () => {
         expect(await run()).toBe(1);
         expect(LOGGED).toEqual(['error: --name is missing']);
+    });
+
+    test('shows the stack of an error with --verbose, but not its cause', async () => {
+        const debug = spyOn(LOGGER, 'debug').mockImplementation((message) => {
+            LOGGED.push(`debug: ${message}`);
+        });
+        await run('--verbose');
+        debug.mockRestore();
+        expect(LOGGED.join()).toContain('command.test.ts');
+        expect(LOGGED.join()).not.toContain('secret');
     });
 
     test('explains a flag that does not exist', async () => {

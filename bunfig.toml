@@ -1,6 +1,6 @@
 [install]
 # Isolated linker: tools/lint gets its own TypeScript 6 copy (for typescript-eslint),
-# while the root uses TypeScript 7. See README "Tooling notes".
+# while the root uses TypeScript 7. See CONTRIBUTING.md, "Tooling Notes".
 linker = "isolated"
 
 [test]

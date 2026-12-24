@@ -4,7 +4,6 @@
  * @remarks
  * Requires `@playwright/test` and `zod` as peer dependencies. The generator (`generate-api`)
  * emits an API definition per slug and a registry whose `test` comes from {@link createApiTest}.
- * Generation needs Node 22.18 or newer; the runtime exports here do not.
  *
  * @packageDocumentation
  */

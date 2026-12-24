@@ -126,7 +126,12 @@ export class CreationLog {
      * @throws An `Error` when the directory belongs to something else or cannot be written.
      */
     public static async create(directory: string): Promise<CreationLog> {
-        const folder = await preparePrivateDirectory(directory, RECORDS_FOLDER, CLEAN_UP_DIRECTORY);
+        const folder = await preparePrivateDirectory(
+            directory,
+            RECORDS_FOLDER,
+            CLEAN_UP_DIRECTORY,
+            'clean-up directory',
+        );
         const name = `${String(Date.now())}-${String(process.pid)}${LOG_SUFFIX}`;
         return new CreationLog(join(folder, name));
     }

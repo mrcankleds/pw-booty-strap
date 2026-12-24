@@ -43,6 +43,7 @@ Arguments:
 Options:
   -b, --browsers <list>     Comma-separated: ${BROWSERS.join(', ')} (default: ${DEFAULT_BROWSERS.join(', ')})
   -p, --package-manager <pm>  One of: ${PACKAGE_MANAGERS.join(', ')} (default: the one running this, else ${DEFAULT_PACKAGE_MANAGER})
+                            With add: the one whose lockfile the project has
   --pom                     Add a page-object starter, with accessibility checks and a ui:generate script
   --api                     Add typed OpenAPI support: an api setting, a schema folder and an api:generate script
   --auth                    Add token handling: identities and an example spec using pw-booty-strap/auth

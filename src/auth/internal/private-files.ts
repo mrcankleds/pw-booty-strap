@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { chmod, link, mkdir, open, readdir, readFile, unlink } from 'node:fs/promises';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { isMissingPathError } from '../../lib/missing-path.ts';
+import { isSystemFile } from '../../lib/system-files.ts';
 import { retryTransientFs } from '../../lib/transient-fs.ts';
 import { assertWritablePath, isInside } from '../../lib/write-path.ts';
 import { DEFAULT_IDENTITIES_DIRECTORY, errorCode, sleep } from './shared.ts';
@@ -18,9 +19,6 @@ const IGNORE_EVERYTHING = '*\n';
 /** How often, and how many milliseconds apart, to look again at a `.gitignore` that has no text yet. */
 const IGNORE_RETRY = { times: 50, delay: 20 } as const;
 
-/** Files that the operating system drops into folders. They say nothing about who owns one. */
-const SYSTEM_FILES: ReadonlySet<string> = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
-
 /** The entries that this module, the stores and the clean-up log create inside a private directory. */
 const OWNED_ENTRIES: ReadonlySet<string> = new Set([
     '.gitignore',
@@ -29,17 +27,6 @@ const OWNED_ENTRIES: ReadonlySet<string> = new Set([
     'state',
     'records',
 ]);
-
-/**
- * Whether a file was added by the operating system. macOS also writes a `._` companion beside
- * each file on volumes such as FAT and exFAT.
- *
- * @param name - The file name.
- * @returns `true` for such a file.
- */
-function isSystemFile(name: string): boolean {
-    return SYSTEM_FILES.has(name) || name.startsWith('._');
-}
 
 /**
  * Whether a path is the current working directory or one of its ancestors.
@@ -91,9 +78,10 @@ function isOwned(entries: readonly string[]): boolean {
  *
  * @param root - The absolute directory, which exists.
  * @param directory - The directory as configured, for the message.
+ * @param kind - What the message calls the directory.
  * @throws Error when it has another `.gitignore`, which is left as it is.
  */
-async function ignoreEverything(root: string, directory: string): Promise<void> {
+async function ignoreEverything(root: string, directory: string, kind: string): Promise<void> {
     const file = join(root, '.gitignore');
     for (let attempt = 0; attempt < IGNORE_RETRY.times; attempt += 1) {
         if (await createExclusive(file, IGNORE_EVERYTHING)) {
@@ -110,8 +98,8 @@ async function ignoreEverything(root: string, directory: string): Promise<void> 
         await sleep(IGNORE_RETRY.delay);
     }
     throw new Error(
-        `The .gitignore in the identities directory "${directory}" is not the one that ` +
-            'pw-booty-strap writes, so saved logins and tokens could end up in Git. Choose a ' +
+        `The .gitignore in the ${kind} "${directory}" is not the one that ` +
+            'pw-booty-strap writes, so private files could end up in Git. Choose a ' +
             'new folder, or make `*` the only line of that file.',
     );
 }
@@ -135,6 +123,7 @@ async function ignoreEverything(root: string, directory: string): Promise<void> 
  * @param directory - The identities directory.
  * @param folder - The sub-folder, such as `tokens` or `state`.
  * @param example - The directory that the message suggests instead of a wrong one.
+ * @param kind - What the messages call the directory.
  * @returns The path of the sub-folder.
  * @throws Error when the directory is the working directory or an ancestor of it, is reached
  *   through a symbolic link as described above, or exists, is not empty and is not one that this
@@ -144,11 +133,12 @@ export async function preparePrivateDirectory(
     directory: string,
     folder: string,
     example: string = DEFAULT_IDENTITIES_DIRECTORY,
+    kind = 'identities directory',
 ): Promise<string> {
     const root = resolve(directory);
     if (isCwdOrAncestor(root)) {
         throw new Error(
-            `The identities directory "${directory}" is the working directory or one of its ` +
+            `The ${kind} "${directory}" is the working directory or one of its ` +
                 `parents. Use a dedicated folder such as "${example}".`,
         );
     }
@@ -157,14 +147,14 @@ export async function preparePrivateDirectory(
     const existing = (await listOrUndefined(root))?.filter((name) => !isSystemFile(name));
     if (existing !== undefined && !isOwned(existing)) {
         throw new Error(
-            `The identities directory "${directory}" already exists and was not created by ` +
+            `The ${kind} "${directory}" already exists and was not created by ` +
                 'pw-booty-strap. Choose a new or empty folder, or remove its contents.',
         );
     }
     // The marker goes in before any sub-folder, so that a process racing this one sees either an
     // empty folder or one that already carries it.
     await mkdir(root, { recursive: true, mode: 0o700 });
-    await ignoreEverything(root, directory);
+    await ignoreEverything(root, directory, kind);
     await chmod(root, 0o700);
     const target = join(root, folder);
     await mkdir(target, { recursive: true, mode: 0o700 });

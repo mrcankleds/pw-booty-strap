@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { DEFAULT_IDENTITIES_PATH, parseApiSettings, type IResolvedApiConfig } from '../config.ts';
+import { isSystemFile } from '../../lib/system-files.ts';
 import { isMissingPathError } from '../../lib/missing-path.ts';
 import { assertWritablePath } from '../../lib/write-path.ts';
 import { detectSpecVersion, type TSpecVersion } from './spec/detect-version.ts';
@@ -314,9 +315,6 @@ async function contentsOf(folder: string): Promise<string> {
     return JSON.stringify([files, contents]);
 }
 
-/** The files that a folder window adds by itself. Nobody misses them. */
-const SYSTEM_FILES: ReadonlySet<string> = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
-
 /**
  * Checks that the folder of an API's client holds only generated files, because hey-api empties it.
  *
@@ -334,7 +332,7 @@ async function assertOnlyGenerated(cwd: string, folder: string): Promise<void> {
         const file = join(entry.parentPath, entry.name);
         const isKept =
             entry.isDirectory() ||
-            SYSTEM_FILES.has(entry.name) ||
+            isSystemFile(entry.name) ||
             (entry.isFile() && (await readFile(file, 'utf8')).includes(HEY_API_MARKER));
         if (!isKept) {
             own.push(relative(cwd, file));

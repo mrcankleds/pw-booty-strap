@@ -261,6 +261,8 @@ await shop.offers.kettle.rating.stars.expectText('4');
 - A part cannot be called `root`, `api`, `locators`, `isVisible`, `expectVisible`,
   `expectHidden` or `requireLocator`, because every component already uses those names.
 - When a component does not fit this shape, extend `BaseComponent` by hand instead.
+- To share components between projects as a package, list `pw-booty-strap` in its
+  `peerDependencies`, so that each project has one copy of it.
 
 ## The `util` Toolkit
 

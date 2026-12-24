@@ -57,6 +57,10 @@ export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
         return await run(flags);
     } catch (error: unknown) {
         LOGGER.error(error instanceof Error ? error.message : String(error));
+        // Never the cause: it can quote private data, such as a downloaded schema.
+        if (error instanceof Error && error.stack !== undefined) {
+            LOGGER.debug(error.stack);
+        }
         return 1;
     }
 }
