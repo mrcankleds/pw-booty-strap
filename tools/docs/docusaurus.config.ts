@@ -94,7 +94,8 @@ const CONFIG: Config = {
             style: 'light',
             // A plain file, not a page: `pathname://` adds the base URL and skips the link check.
             links: [{ label: 'Third-Party Notices', to: 'pathname:///third-party-notices.txt' }],
-            copyright: 'Released under the MIT licence.',
+            copyright:
+                'Released under the MIT licence.<br />Independent project, not affiliated with Microsoft or the Playwright team.',
         },
         prism: { additionalLanguages: ['bash', 'json'] },
     } satisfies Preset.ThemeConfig,

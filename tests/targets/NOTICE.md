@@ -60,8 +60,8 @@ These come from npm, at an exact version. The pages in `harness/pages/` that use
 | `flatpickr`                | `flatpickr`                     | 4.6.13      | MIT        | The page of jQuery-era plugins                                |
 
 MUI 5 is the last version with a file that runs without a build step. Radix and shadcn/ui publish no
-such file, so they are not here: `tests/pom/hiding-popups.spec.ts` covers their popups with a copy of
-the markup.
+such file, so they are not here. `tests/pom/hiding-popups.spec.ts` covers how their popups behave, on
+a small page written for that test. It contains no code or markup from either project.
 
 Only open-source versions are used:
 

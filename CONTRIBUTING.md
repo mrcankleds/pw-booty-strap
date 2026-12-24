@@ -448,6 +448,10 @@ type-checking and build. typescript-eslint does not yet support TypeScript 7 (pe
 type-aware lint rules (`bunfig.toml` uses the isolated linker to keep the two copies apart).
 Remove this once typescript-eslint supports TypeScript 7.
 
+`overrides` in `package.json` replaces four packages that Docusaurus installs in versions with known
+vulnerabilities. It changes only this repository, never a project that installs the package. Remove an
+entry once `bun audit` stays clear of that package without it.
+
 ### Code Style
 
 - Prettier owns formatting: single quotes, 100 columns, 4 spaces. Run `bun run fix`.
