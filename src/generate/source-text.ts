@@ -111,11 +111,18 @@ export function literal(value: unknown): string {
 /**
  * Writes a property key, quoted only when it is not a plain identifier.
  *
+ * @remarks
+ * `__proto__` is written in brackets: in an object literal the plain or quoted key would set the
+ * prototype instead of making a property.
+ *
  * @param name - The key.
  * @returns The key as source text.
  *
  * @internal
  */
 export function keyOf(name: string): string {
+    if (name === '__proto__') {
+        return "['__proto__']";
+    }
     return /^[A-Za-z_$][A-Za-z0-9_$]*$/u.test(name) ? name : quote(name);
 }

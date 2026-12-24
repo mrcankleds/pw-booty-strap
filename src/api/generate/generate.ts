@@ -24,6 +24,7 @@ import { schemaCredentials } from './spec/schema-credentials.ts';
 import { describeSchema, schemaUrlOf } from './spec/schema-source.ts';
 import type { TJsonObject } from './spec/json.ts';
 import { normaliseSpec } from './analyse/normalise.ts';
+import { safeUrl } from '../../log/format.ts';
 import { baseUrlCredentialWarning, baseUrlOf, listOperations } from './analyse/operations.ts';
 import { groupEndpoints } from './analyse/endpoints.ts';
 import { groupResources } from './analyse/resources.ts';
@@ -221,12 +222,14 @@ interface IRunContext extends ITestRun {
  * @param api - The API's config.
  * @param specUrl - The server URL from the spec, if any.
  * @param hasSecurity - Whether the spec defines or uses any security scheme.
+ * @param hasTests - Whether tests that write data are generated.
  * @param note - Receives each warning.
  */
 function noteBaseUrlWarnings(
     api: IResolvedApiConfig['api'][string],
     specUrl: string | undefined,
     hasSecurity: boolean,
+    hasTests: boolean,
     note: (message: string) => void,
 ): void {
     if (api.baseUrl === undefined && specUrl === undefined) {
@@ -238,6 +241,11 @@ function noteBaseUrlWarnings(
     );
     if (credentialWarning !== undefined) {
         note(credentialWarning);
+    }
+    if (hasTests && api.baseUrl === undefined && specUrl !== undefined) {
+        note(
+            `no baseUrl is set, so generated tests will create, change and delete data on ${safeUrl(specUrl)}, from the spec. Set baseUrl to a test server.`,
+        );
     }
 }
 
@@ -373,7 +381,7 @@ async function generateOneApi(context: IRunContext, loaded: ILoadedApi): Promise
     const securitySchemes = securitySchemesOf(document, version);
     const schemes = [...new Set(operations.flatMap((operation) => operation.security.flat()))];
     const hasSecurity = schemes.length > 0 || Object.keys(securitySchemes).length > 0;
-    noteBaseUrlWarnings(api, specUrl, hasSecurity, note);
+    noteBaseUrlWarnings(api, specUrl, hasSecurity, writesTests(resolved, api), note);
 
     const directory = resolve(cwd, resolved.output, slug);
     const generated = join(directory, 'generated');

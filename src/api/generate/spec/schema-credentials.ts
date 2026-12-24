@@ -2,11 +2,13 @@
 // the project's identities.
 
 import { relative } from 'node:path';
+import { warnIfInsecure } from '../../../auth/internal/shared.ts';
 import { IdentityManager } from '../../../auth/runtime/IdentityManager.ts';
 import type { IIdentities } from '../../../auth/types.ts';
 import type { ISchemaSource } from '../../../define-config.ts';
 import { importProjectFile } from '../../../generate/index.ts';
 import { isRecord } from '../../../lib/is-record.ts';
+import { LOGGER } from '../../../log/index.ts';
 import { credentialNameFor } from '../../client/index.ts';
 import { DEFAULT_IDENTITIES_PATH, type IResolvedApiConfig } from '../../config.ts';
 import { SchemaAccessError, type ISchemaCredential } from './bundle/index.ts';
@@ -69,6 +71,7 @@ function credentialOf(
     manager: IdentityManager,
 ): ISchemaCredential {
     const { identity: name, header } = source;
+    warnIfInsecure(source.url, LOGGER, 'Schema download');
     const identity = manager.handle(name);
     const credential = credentialNameFor(identity, slug);
     if (credential === undefined) {

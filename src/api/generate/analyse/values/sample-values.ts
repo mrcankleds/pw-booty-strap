@@ -210,10 +210,12 @@ function plainFields(context: ISampleContext, node: unknown, example: unknown): 
     const inner = { document, variant, around: [...around, targetOf(document, node)] };
     const isDeep = new Set(inner.around).size > FULL_DEPTH;
     for (const [name, property, isRequired] of sentProperties(document, node, isDeep)) {
+        // An example holds only its own fields: `constructor` must not come from `Object`.
+        const sample = Object.hasOwn(examples, name) ? examples[name] : undefined;
         const code =
             name !== own && identifiesAnother(name)
-                ? referenceCode(inner, property, name, examples[name])
-                : sampleOf(inner, property, name, examples[name]);
+                ? referenceCode(inner, property, name, sample)
+                : sampleOf(inner, property, name, sample);
         if (code !== undefined) {
             fields.set(name, code);
         } else if (isRequired) {
