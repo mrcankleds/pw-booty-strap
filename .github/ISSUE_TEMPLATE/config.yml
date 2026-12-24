@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+    - name: Ask a question
+      url: https://github.com/mrcankleds/pw-booty-strap/discussions
+      about: Questions and ideas go to Discussions.
     - name: Troubleshooting
       url: https://mrcankleds.github.io/pw-booty-strap/docs/troubleshooting/
       about: Common errors and how to turn on debug logging. Check here before opening a bug.

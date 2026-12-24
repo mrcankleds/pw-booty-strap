@@ -1,12 +1,12 @@
 /* Playwright-style palette: green accent, near-black dark mode, tight system-font typography. */
 :root {
-    --ifm-color-primary: #2ead33;
-    --ifm-color-primary-dark: #29a22e;
-    --ifm-color-primary-darker: #279b2c;
-    --ifm-color-primary-darkest: #208025;
-    --ifm-color-primary-light: #33b838;
-    --ifm-color-primary-lighter: #3bbb40;
-    --ifm-color-primary-lightest: #52c557;
+    --ifm-color-primary: #208025;
+    --ifm-color-primary-dark: #1d7321;
+    --ifm-color-primary-darker: #1b6d1f;
+    --ifm-color-primary-darkest: #165a1a;
+    --ifm-color-primary-light: #238d29;
+    --ifm-color-primary-lighter: #259329;
+    --ifm-color-primary-lightest: #2aa030;
     --ifm-font-family:
         -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     --ifm-code-font-size: 90%;
@@ -400,4 +400,9 @@ pre code {
         padding: 0.75rem 0.75rem 0.75rem 0;
         margin: -0.75rem -0.75rem -0.75rem auto;
     }
+}
+
+/* Colour alone does not show a link to everybody. */
+.markdown a:not(.hash-link) {
+    text-decoration: underline;
 }

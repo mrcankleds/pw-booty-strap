@@ -65,6 +65,10 @@ body:
               - Page objects
               - API client
               - Authentication
+              - Generated tests
+              - Clean-up of test data
+              - Accessibility checks
+              - Documentation
               - Other or not sure
       validations:
           required: true

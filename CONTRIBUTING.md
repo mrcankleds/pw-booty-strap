@@ -29,7 +29,7 @@ The page-object and sign-in suites run in all three browsers; the other suites n
 use one browser, add its name, as in `bun run test:pom --project=chromium`. On Linux, add `--with-deps` to the install
 command for the system libraries. You install browsers yourself, following
 [Playwright's own documentation](https://playwright.dev/docs/browsers); local scripts report a
-missing browser and do not download it.
+missing browser and do not download it. `bun run e2e` is the exception: it downloads Chromium.
 
 To report a security problem, do not open a public issue: follow the
 [security policy](SECURITY.md).
@@ -129,7 +129,9 @@ molecule does one small job; an organism holds or controls other content.
    in `tools/docs/typedoc/pages/page-objects.ts`. Add the component to
    [`docs/components.md`](docs/components.md).
 
-Check it with `bun run test:pom <name>`, `bun run docs:check` and `bun run dts:check`.
+Check it with `bun run test:pom <name>`, `bun run docs:check`, `bun run dts:check`,
+`bun run knip` and `bun test src/pom`. A component and its spec can pass the
+[size limit](#pull-requests) of a pull request, so open an issue first to agree how to split it.
 
 ### Adding an Auth Provider
 
@@ -160,7 +162,16 @@ A provider is a function that returns an `ITokenProvider` (see `src/auth/types.t
    `sources` so that its types share the page; `bun run docs:check` fails on an export with no page.
    Describe it in [`docs/authentication.md`](docs/authentication.md#providers).
 
-Check it with `bun test src/auth`, `bun run test:auth` and `bun run docs:check`.
+Check it with `bun test src/auth`, `bun run test:auth`, `bun run docs:check` and `bun run knip`.
+
+### When a Test Fails
+
+- Run one Playwright spec: `bun run test:pom card --project=chromium`. Add `--headed` to watch
+  it, `--debug` to step through it, or `--trace on` to record a trace.
+- Run one unit test by its name: `bun run test <path> -t "<part of the name>"`.
+- The `pom`, `api` and `auth` suites write their results to `pw-booty-strap-<suite>-results` in
+  the system's temporary folder. Open a trace with `bunx playwright show-trace <trace.zip>`.
+- Set `PW_BOOTY_STRAP_LOG=debug` to see what the package does.
 
 ### Scripts
 

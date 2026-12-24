@@ -12,3 +12,5 @@
 
 - [ ] Docs updated
 - [ ] Docs not needed
+
+<!-- A change that users will notice also needs a line in the unreleased section of CHANGELOG.md. -->
