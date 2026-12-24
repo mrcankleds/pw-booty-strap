@@ -124,3 +124,58 @@ export function followRef(root: TJsonObject, node: unknown): unknown {
     }
     return node;
 }
+
+/**
+ * Finds the references to something in the same document that is not there, such as a misspelt schema.
+ *
+ * @param document - The whole document, before anything is bundled into it.
+ * @returns Each reference once. One whose path goes through another `$ref` is left out, because it
+ *   may be there after all.
+ *
+ * @internal
+ */
+export function brokenRefs(document: TJsonObject): readonly string[] {
+    return [...new Set(collectRefs(document))].filter((ref) => {
+        const parts = ref.split('/');
+        const around = parts.map((_, index) =>
+            resolvePointer(document, parts.slice(0, index + 1).join('/')),
+        );
+        return (
+            ref.startsWith('#/') &&
+            around.at(-1) === undefined &&
+            !around.some((node) => isRecord(node) && typeof node['$ref'] === 'string')
+        );
+    });
+}
+
+/**
+ * Collects the value of every `$ref`.
+ *
+ * @param node - Any JSON value.
+ * @returns The references, in document order.
+ *
+ * @internal
+ */
+export function collectRefs(node: unknown): string[] {
+    const found: string[] = [];
+    const seen = new Set<object>();
+    const visit = (value: unknown): void => {
+        if (typeof value !== 'object' || value === null || seen.has(value)) {
+            return;
+        }
+        seen.add(value);
+        if (Array.isArray(value)) {
+            value.forEach(visit);
+        } else if (isRecord(value)) {
+            for (const [key, child] of Object.entries(value)) {
+                if (key === '$ref' && typeof child === 'string') {
+                    found.push(child);
+                } else {
+                    visit(child);
+                }
+            }
+        }
+    };
+    visit(node);
+    return found;
+}

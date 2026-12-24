@@ -12,7 +12,7 @@ import { isInside } from '../../../../lib/write-path.ts';
 import { LoadBudget, type IBundleOptions } from './budget.ts';
 import { fetchDocument, vetUrlRef } from './download.ts';
 import { detectSpecVersion } from '../detect-version.ts';
-import { isRecord, type TJsonObject } from '../json.ts';
+import { brokenRefs, collectRefs, isRecord, type TJsonObject } from '../json.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
 
 /**
@@ -32,27 +32,22 @@ const SCHEME = /^[a-z][a-z\d+.-]+:/iu;
  * @internal
  */
 export function collectExternalRefs(node: unknown): string[] {
-    const found: string[] = [];
-    const seen = new Set<object>();
-    const visit = (value: unknown): void => {
-        if (typeof value !== 'object' || value === null || seen.has(value)) {
-            return;
-        }
-        seen.add(value);
-        if (Array.isArray(value)) {
-            value.forEach(visit);
-        } else if (isRecord(value)) {
-            for (const [key, child] of Object.entries(value)) {
-                if (key === '$ref' && typeof child === 'string' && !child.startsWith('#')) {
-                    found.push(child);
-                } else {
-                    visit(child);
-                }
-            }
-        }
-    };
-    visit(node);
-    return found;
+    return collectRefs(node).filter((ref) => !ref.startsWith('#'));
+}
+
+/**
+ * Warns about the references in a document that point at nothing. The parser puts an empty schema in
+ * their place, so nothing would be checked and nobody would know.
+ *
+ * @param document - The document.
+ * @param options - Where the warnings go.
+ */
+function warnAboutBrokenRefs(document: TJsonObject, options: IBundleOptions): void {
+    for (const ref of brokenRefs(document)) {
+        options.warn?.(
+            `The $ref "${ref}" points at nothing in the schema, so what uses it is not checked and may have no tests. Correct the name in the schema.`,
+        );
+    }
 }
 
 /**
@@ -198,6 +193,7 @@ export async function bundleFile(
         budget.check(path);
         seen.add(file);
         const document = await readFileDocument(await realpath(file), budget);
+        warnAboutBrokenRefs(document, options);
         for (const ref of collectExternalRefs(document)) {
             queue.push(await vetFileRef(ref, file, allowed, projectRoot));
         }
@@ -289,6 +285,7 @@ export async function bundleUrl(url: string, options: IBundleOptions = {}): Prom
     const queue: [string, TJsonObject][] = [[rootHref, root]];
     for (let item = queue.pop(); item !== undefined; item = queue.pop()) {
         const [from, document] = item;
+        warnAboutBrokenRefs(document, options);
         for (const ref of collectExternalRefs(document)) {
             const target = vetUrlRef(ref, from, origin);
             if (target === rootHref || documents.has(target)) {

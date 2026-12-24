@@ -376,6 +376,37 @@ describe('loadSpec from files', () => {
         ).toMatch(/docs\/api-schema\/billing\.json, docs\/api-schema\/billing\.yaml/u);
     });
 
+    test('names the API and the file when the file does not exist', async () => {
+        const problem = await loadSpec('shop', 'schemas/shpo.yaml', {
+            cwd: project,
+            offline: false,
+        }).catch(String);
+        expect(problem).toContain('The schema of "shop" does not exist: schemas/shpo.yaml.');
+    });
+
+    test('warns once about a reference that points at nothing, in a file and from a URL', async () => {
+        const use = (name: string): object => ({ $ref: `#/components/schemas/${name}` });
+        const properties = { pet: use('Pet'), typo: use('Pte'), again: use('Pte') };
+        const schemas = {
+            Pet: { type: 'object' },
+            Animal: use('Pet'),
+            Owner: { type: 'object', properties: { ...properties, name: use('Animal/name') } },
+        };
+        const text = JSON.stringify({
+            openapi: '3.0.3',
+            info: INFO,
+            paths: {},
+            components: { schemas },
+        });
+        await writeFile(join(project, 'typo.json'), text);
+        const remote = await serve(text);
+        for (const schema of ['typo.json', remote.url]) {
+            const { warnings } = await loadSpec('pets', schema, { cwd: project, offline: false });
+            expect(warnings).toHaveLength(1);
+            expect(warnings[0]).toContain('"#/components/schemas/Pte" points at nothing');
+        }
+    });
+
     test('merges a list of files', async () => {
         await writeFile(
             join(project, 'a.yaml'),

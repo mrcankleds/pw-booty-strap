@@ -188,6 +188,7 @@ async function loadFromUrl(slug: string, url: string, options: ILoadOptions): Pr
             const document = await bundleUrl(url, {
                 signal: options.signal,
                 credential: options.credential,
+                warn: (message) => warnings.push(message),
             });
             const snapshotChanged = await writeFileAtomicIfChanged(
                 absolute,
@@ -277,12 +278,19 @@ export async function loadSpec(
             `A list of schemas may only contain files, not URLs: ${urls.map(safeUrl).join(', ')}.`,
         );
     }
+    const missing = locations.filter((location) => !existsSync(resolve(options.cwd, location)));
+    if (missing.length > 0) {
+        throw new Error(
+            `The schema of "${slug}" does not exist: ${missing.join(', ')}. Correct "schema" in the config, or add the file.`,
+        );
+    }
+    const warnings: string[] = [];
     const documents = await Promise.all(
         locations.map(async (location) =>
             bundleFile(
                 isAbsolute(location) ? location : resolve(options.cwd, location),
                 options.cwd,
-                { signal: options.signal },
+                { signal: options.signal, warn: (message) => warnings.push(message) },
             ),
         ),
     );
@@ -290,5 +298,5 @@ export async function loadSpec(
         documents,
         locations.map((location) => relative(options.cwd, resolve(options.cwd, location))),
     );
-    return { document, snapshotPath: undefined, snapshotChanged: false, warnings: [] };
+    return { document, snapshotPath: undefined, snapshotChanged: false, warnings };
 }
