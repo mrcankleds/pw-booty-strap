@@ -2,9 +2,9 @@
 
 import { isRecord } from '../../../lib/is-record.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
-import { parameterNames } from '../../path-pattern.ts';
+import { lastParameter, parameterNames, readTemplate } from '../../path-pattern.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
-import { identifierOf } from '../clean-up/index.ts';
+import { createdIdentifier } from '../clean-up/index.ts';
 import type { ICreatedRecord } from './SharedRecord.ts';
 
 /**
@@ -51,14 +51,22 @@ export interface IRecordParts {
     readonly options?: TMakeTestData<unknown>;
     /** Finds what the endpoint belongs to. */
     readonly parent?: TMakeTestData<unknown>;
+    /** Whether the identifier is a number, also when only a header tells it, as text. */
+    readonly isNumbered?: boolean;
+}
+
+/** What a typed client gives for a `POST`. */
+interface IPostAnswer {
+    /** The checked body. */
+    readonly data: unknown;
+    /** The response. */
+    readonly response: Response;
 }
 
 /** A method of an endpoint, as far as creating a record needs it. */
 interface IPostMethod {
     /** Sends the request and gives the response too. */
-    readonly withResponse: (
-        ...args: readonly unknown[]
-    ) => Promise<{ readonly data: unknown; readonly response: Response }>;
+    readonly withResponse: (...args: readonly unknown[]) => Promise<IPostAnswer>;
 }
 
 /** The part of a typed client that opens an endpoint of any API. */
@@ -97,16 +105,36 @@ export function clientOf(fixtures: ITestDataFixtures, slug: string): IOpensEndpo
 }
 
 /**
- * Reads the identifier from the last part of a `Location` header.
+ * Reads the identifier from a `Location` header, when that is the path of an item. It can also be
+ * that of something else, such as the job that creates the item.
  *
  * @param response - The response to a `POST`.
- * @returns The identifier, or `undefined` without the header.
+ * @param item - The path of the endpoint's items.
+ * @returns The identifier, or `undefined` without such a header.
  */
-function locatedIdentifier(response: Response): string | undefined {
-    const location = response.headers.get('location');
-    const path = location === null ? '' : new URL(location, 'http://localhost').pathname;
-    const last = path.split('/').findLast((segment) => segment !== '');
-    return last === undefined ? undefined : decodeURIComponent(last);
+function locatedIdentifier(response: Response, item: string): string | undefined {
+    const location = response.headers.get('location') ?? '';
+    if (location === '' || !URL.canParse(location, 'http://localhost')) {
+        return undefined;
+    }
+    const { pathname } = new URL(location, 'http://localhost');
+    const segments = pathname.split('/').filter((segment) => segment !== '');
+    const depth = item.split('/').filter((segment) => segment !== '').length;
+    // Whatever comes before the item's own path is that of the API.
+    const base = `/${segments.slice(0, -depth).join('/')}`;
+    return readTemplate(pathname, base, item)?.[lastParameter(item)];
+}
+
+/**
+ * Gives an identifier from a header the type that the API's paths need.
+ *
+ * @param text - The identifier.
+ * @param isNumbered - Whether it has to be a number.
+ * @returns The number, or the text when that is what is needed or no number is exactly the same.
+ */
+function asIdentifier(text: string, isNumbered = false): string | number {
+    const value = Number(text);
+    return isNumbered && String(value) === text && Number.isSafeInteger(value) ? value : text;
 }
 
 /**
@@ -137,6 +165,32 @@ export interface IRecordPlan {
 }
 
 /**
+ * Finds the identifier of the item that a `POST` created.
+ *
+ * @param answer - What the client gave.
+ * @param plan - What was created, and where.
+ * @param parents - The identifiers of what it belongs to, by name.
+ * @returns The identifier, or `undefined` when the answer does not clearly say.
+ */
+function identifierFrom(
+    answer: IPostAnswer,
+    plan: IRecordPlan,
+    parents: Readonly<Record<string, unknown>>,
+): string | number | undefined {
+    const { data, response } = answer;
+    const { item, parts } = plan;
+    const known = Object.fromEntries(
+        Object.entries(parents).map(([name, value]) => [name, String(value)]),
+    );
+    const described = createdIdentifier({ status: response.status, body: data }, item, known);
+    const located = locatedIdentifier(response, item);
+    // The header is the more certain one, but it is always text.
+    return located === undefined || String(described) === located
+        ? described
+        : asIdentifier(located, parts.isNumbered);
+}
+
+/**
  * Creates an item through the API.
  *
  * @param plan - What to create, and where.
@@ -160,7 +214,8 @@ export async function createRecord(
     );
     const names = parameterNames(item);
     const last = names.at(-1) ?? '';
-    const own = identifierOf(data, last) ?? locatedIdentifier(response);
+    const parents = parent === undefined ? {} : named(names.slice(0, -1), parent);
+    const own = identifierFrom({ data, response }, plan, parents);
     if (own === undefined) {
         skipTest(
             `POST ${endpoint} does not answer with the identifier of what it creates, so there is no item to test with.`,

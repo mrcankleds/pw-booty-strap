@@ -17,6 +17,10 @@ const API = {
         removeUser: operation('DELETE', '/users/{userId}'),
         addOrder: operation('POST', '/users/{userId}/orders'),
         removeOrder: operation('DELETE', '/users/{userId}/orders/{order-id}'),
+        addMember: operation('POST', '/groups/{groupId}/members'),
+        removeMember: operation('DELETE', '/groups/{groupId}/members/{userId}'),
+        addLine: operation('POST', '/order-lines'),
+        removeLine: operation('DELETE', '/order-lines/{id}'),
         sendMail: operation('POST', '/mails'),
     },
     endpoints: {
@@ -30,6 +34,12 @@ const API = {
         '/users/{userId}/orders': {
             methods: { post: { collection: 'addOrder' }, delete: { item: 'removeOrder' } },
         },
+        '/groups/{groupId}/members': {
+            methods: { post: { collection: 'addMember' }, delete: { item: 'removeMember' } },
+        },
+        '/order-lines': {
+            methods: { post: { collection: 'addLine' }, delete: { item: 'removeLine' } },
+        },
         '/mails': { methods: { post: { collection: 'sendMail' } } },
     },
 } as unknown as Parameters<typeof matchCall>[0];
@@ -39,10 +49,15 @@ function match(method: string, path: string): IMatchedCall | undefined {
     return matchCall(API, method, new URL(`https://shop.example.com/api${path}`));
 }
 
+/** What an answer to a `POST` says was created. */
+function createdAt(path: string, body: unknown, status = 201, location?: string): unknown {
+    const call = match('POST', path);
+    return call && createdBy(call, { status, location, body: JSON.stringify(body) });
+}
+
 /** What an answer to `POST /users` says was created. */
 function created(body: unknown, status = 201, location?: string): unknown {
-    const call = match('POST', '/users');
-    return call && createdBy(call, { status, location, body: JSON.stringify(body) });
+    return createdAt('/users', body, status, location);
 }
 
 describe('matchCall', () => {
@@ -82,6 +97,7 @@ describe('createdBy', () => {
         ['a plain id', { id: 4 }, '4'],
         ['a plain id with an underscore', { _id: 'x' }, 'x'],
         ['a wrapper', { data: { id: 4 } }, '4'],
+        ['a wrapper with a message', { success: true, request_id: 'r1', data: { id: 4 } }, '4'],
     ])('reads %s', (_name, body, userId) => {
         expect(created(body)).toEqual([{ userId }]);
     });
@@ -122,6 +138,34 @@ describe('createdBy', () => {
         expect(created({ company: { id: 5 } })).toBeUndefined();
         expect(created({ companyId: 5, name: 'Ada' })).toBeUndefined();
         expect(created([{ id: 1 }, { name: 'no id' }])).toBeUndefined();
+    });
+
+    test('takes the identifier of the item itself, not of what it refers to', () => {
+        // An order line has the product in `item`, and a webhook has what it sends in `data`.
+        const line = { id: 100, quantity: 2, item: { id: 5 } };
+        expect(createdAt('/order-lines', line)).toEqual([{ id: '100' }]);
+        expect(createdAt('/order-lines', { id: 101, data: { id: 5 } })).toEqual([{ id: '101' }]);
+        expect(createdAt('/order-lines', { quantity: 2, item: { id: 5 } })).toBeUndefined();
+    });
+
+    test('takes a plain id only for what the path is about', () => {
+        // The 55 is the membership, and user 55 is somebody else.
+        const members = '/groups/1/members';
+        expect(createdAt(members, { id: 55, user: { id: 7 } })).toBeUndefined();
+        expect(createdAt(members, { id: 55, role: 'reader' })).toBeUndefined();
+        expect(createdAt(members, { id: 55, userId: 7 })).toEqual([{ groupId: '1', userId: '7' }]);
+        expect(created({ id: 55, user: { id: 7 } })).toBeUndefined();
+    });
+
+    test('does not take the id of a job for that of the item', () => {
+        expect(created({ id: 3, status: 'queued' }, 202, '/api/jobs/3')).toBeUndefined();
+        expect(created({ id: 3, userId: 4 }, 202)).toEqual([{ userId: '4' }]);
+        expect(created({ id: 3 }, 202, '/api/users/4')).toEqual([{ userId: '4' }]);
+    });
+
+    test('takes no list below a parent, which can hold what was there before', () => {
+        expect(createdAt('/users/7/orders', [{ id: 1 }, { id: 2 }])).toBeUndefined();
+        expect(createdAt('/users/7/orders', [{ orderId: 1 }], 200)).toEqual([]);
     });
 
     test.each([[undefined], [{}], [[]], ['text'], [{ id: '' }], [{ id: null }]])(

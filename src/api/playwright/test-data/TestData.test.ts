@@ -265,6 +265,30 @@ describe('record', () => {
         expect(withResponse).toHaveBeenCalledWith({ title: 'Tea' });
     });
 
+    test.each([
+        ['another resource', '/jobs/5', undefined, undefined],
+        ['an item', '/api/v1/books/5', undefined, '5'],
+        ['an item whose identifier is a number', '/books/5', true, 5],
+        ['an item whose identifier would be rounded', '/books/9007199254740993', true, undefined],
+    ])('reads a Location header that names %s', async (_name, location, isNumbered, expected) => {
+        const response = new Response(null, { status: 201, headers: { location } });
+        withResponse.mockResolvedValueOnce({ data: undefined, response });
+        const parts = isNumbered === undefined ? { body } : { body, isNumbered };
+        const making = dataWith({}).record('/books', '/books/{bookId}', parts)(FIXTURES);
+        if (location.startsWith('/jobs')) {
+            await expect(making).rejects.toThrow('does not answer with the identifier');
+        } else {
+            expect(await making).toBe(expected ?? '9007199254740993');
+        }
+    });
+
+    test('never works with a record that the new one only refers to', async () => {
+        const data = { id: 6, quantity: 2, item: { id: 5 } };
+        withResponse.mockResolvedValueOnce({ data, response: new Response() });
+        const id = await dataWith({}).record('/books', '/books/{bookId}', { body })(FIXTURES);
+        expect(id).toBe(6);
+    });
+
     test('creates the parent first, and gives both identifiers', async () => {
         const headers = { location: '/books/7/reviews/r%201' };
         withResponse.mockResolvedValueOnce({

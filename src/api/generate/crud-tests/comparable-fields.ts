@@ -1,6 +1,6 @@
 // Decides which fields of a request body a test can expect to find again in a response.
 
-import { ITEM_WRAPPERS } from '../../identifier-key.ts';
+import { ownIdentifierKeys, wrapperIn } from '../../identifier-key.ts';
 import { annotationOf, arrayItems, mergedSchema } from '../analyse/schemas.ts';
 import type { TJsonObject } from '../spec/json.ts';
 
@@ -42,14 +42,37 @@ export function itemIn(
     response: unknown,
 ): { readonly item: unknown; readonly wrapper: string | undefined } {
     const properties = mergedSchema(document, response)?.properties ?? new Map<string, unknown>();
-    const wrapper = ITEM_WRAPPERS.find(
-        (name) =>
-            properties.has(name) &&
-            mergedSchema(document, properties.get(name))?.types[0] === 'object',
+    const wrapper = wrapperIn(
+        [...properties.keys()],
+        (name) => mergedSchema(document, properties.get(name))?.types[0] === 'object',
     );
     return wrapper === undefined
         ? { item: response, wrapper }
         : { item: properties.get(wrapper), wrapper };
+}
+
+/**
+ * Finds the property of an item in a response that certainly holds its identifier.
+ *
+ * @param document - The whole document.
+ * @param item - The schema of the item.
+ * @param itemPath - The path of an item.
+ * @returns The name, or `undefined` when there is none.
+ *
+ * @internal
+ */
+export function ownKeyIn(
+    document: TJsonObject,
+    item: unknown,
+    itemPath: string,
+): string | undefined {
+    const properties = mergedSchema(document, item)?.properties ?? new Map<string, unknown>();
+    const [key] = ownIdentifierKeys(
+        [...properties.keys()],
+        itemPath,
+        (name) => mergedSchema(document, properties.get(name))?.types[0] === 'object',
+    );
+    return key;
 }
 
 /**

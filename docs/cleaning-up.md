@@ -41,6 +41,19 @@ An answer with a list counts as created records only with status `201`, so a sea
 deletes nothing. An answer that redirects is judged by that first answer, not by the one that it
 leads to.
 
+What was created is read from the `Location` header, or else from the body: the property with the
+name of the path's parameter, or `id`. When an answer does not clearly say, nothing is deleted and
+you get a warning. That is so when:
+
+- the only `id` is inside something that the record refers to, such as the product in
+  `{ "quantity": 2, "item": { "id": 5 } }`
+- the parameter identifies something else than the endpoint, such as `/members/{userId}`, and the
+  body has an `id` but no `userId`
+- the status is `202`, whose `id` can be that of a job
+- a nested endpoint answers with a list, which can hold older records too
+
+Use [`cleanUp.track`](#tracking-something-yourself) for these.
+
 To leave one API alone, set `cleanUp: false` on it: `shop: { cleanUp: false }`.
 
 ## Tracking Something Yourself
@@ -137,6 +150,8 @@ step that always runs. In GitHub Actions, with the same environment variables as
   bodies, tokens or headers. The folder ignores itself in Git.
 - `404` and `410` count as gone. Any other refusal keeps the record and prints a warning. It does not
   fail the test.
+- A `DELETE` that is redirected is not followed, and counts as refused.
+- A `DELETE` without an answer is given up after 10 seconds, and tried again by the next run.
 
 ## Limits
 

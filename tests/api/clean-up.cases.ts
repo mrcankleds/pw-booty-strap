@@ -56,6 +56,10 @@ test('clients', async ({ api, apiAs }) => {
     await members.delete(own.uuid);
 });
 
+test('creates one', async ({ api }) => {
+    await api.team.endpoint('/members').post(NEW_MEMBER);
+});
+
 test('nothing created', async ({ api }) => {
     expect((await api.team.endpoint('/members').post.raw({ name: 'refused' })).status).toBe(422);
 });

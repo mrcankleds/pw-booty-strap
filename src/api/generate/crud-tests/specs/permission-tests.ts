@@ -1,11 +1,10 @@
 // The tests of who may do what. They run once for each person that `permissions` in `test-data.ts` is
 // about, so that a change to it counts without generating again.
 
-import { identifierKeys } from '../../../identifier-key.ts';
-import { lastParameter, parameterNames } from '../../../path-pattern.ts';
+import { parameterNames } from '../../../path-pattern.ts';
 import { arrayItems, mergedSchema } from '../../analyse/schemas.ts';
 import { optionsName, type TBodyMethod } from '../emit-data.ts';
-import type { IComparison } from '../comparable-fields.ts';
+import { ownKeyIn, type IComparison } from '../comparable-fields.ts';
 import type { ITestedOperation } from '../endpoint-models.ts';
 import { quote } from '../../../../generate/index.ts';
 import { picked, wrapped, type EndpointWriter } from './EndpointWriter.ts';
@@ -292,10 +291,9 @@ function listsIdentifiers(writer: EndpointWriter, operation: ITestedOperation): 
         listKey === undefined
             ? response
             : mergedSchema(document, response)?.properties.get(listKey);
-    const fields = mergedSchema(document, arrayItems(document, list))?.properties;
     return (
         itemPath !== undefined &&
-        identifierKeys([...(fields?.keys() ?? [])], lastParameter(itemPath)).length > 0
+        ownKeyIn(document, arrayItems(document, list), itemPath) !== undefined
     );
 }
 

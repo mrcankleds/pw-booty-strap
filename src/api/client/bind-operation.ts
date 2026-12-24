@@ -278,6 +278,12 @@ export interface IInternalClientOptions extends IApiClientOptions {
      * of a missing credential.
      */
     readonly hasSavedLogin?: boolean | undefined;
+    /**
+     * What to do with a redirect.
+     *
+     * @defaultValue `'follow'`.
+     */
+    readonly redirect?: RequestInit['redirect'];
 }
 
 /**
@@ -366,7 +372,8 @@ export function createBinder<TOperations extends TOperationTypes<keyof TOperatio
              */
             const send: TPlaywrightFetch = async (input, init) => {
                 sent = true;
-                return through(input, init, id);
+                const { redirect } = options;
+                return through(input, redirect === undefined ? init : { ...init, redirect }, id);
             };
             let result: unknown;
             try {

@@ -1,9 +1,7 @@
 // The tests that show that each method of an endpoint works.
 
-import { identifierKeys } from '../../../identifier-key.ts';
-import { lastParameter } from '../../../path-pattern.ts';
 import { mergedSchema } from '../../analyse/schemas.ts';
-import { itemIn } from '../comparable-fields.ts';
+import { itemIn, ownKeyIn } from '../comparable-fields.ts';
 import { changedFields } from '../emit-data.ts';
 import { identifierField, type ITestedOperation } from '../endpoint-models.ts';
 import { keyOf } from '../../../../generate/index.ts';
@@ -141,10 +139,8 @@ export function readTest(writer: EndpointWriter): readonly IGeneratedTest[] {
 function expectedIdentifier(writer: EndpointWriter, get: ITestedOperation): string | undefined {
     const { document } = writer.input;
     const { post } = writer.model.own;
-    const keyIn = (response: unknown): string | undefined => {
-        const properties = mergedSchema(document, itemIn(document, response).item)?.properties;
-        return identifierKeys([...(properties?.keys() ?? [])], lastParameter(get.path))[0];
-    };
+    const keyIn = (response: unknown): string | undefined =>
+        ownKeyIn(document, itemIn(document, response).item, get.path);
     // An identifier from a `Location` header is text, whatever the item says.
     const isTyped = post === undefined || keyIn(post.shape.response) !== undefined;
     const key = isTyped ? keyIn(get.shape.response) : undefined;

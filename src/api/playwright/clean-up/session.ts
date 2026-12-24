@@ -8,7 +8,12 @@ import type { ICleanUp, IApiDefinition, TCleanUpSetting } from '../../types/inde
 import { newApiContext, savedLoginIfNeeded, type ILoginNeed } from '../request-context.ts';
 import { CreationTracker } from './CreationTracker.ts';
 import { ItemRemover } from './ItemRemover.ts';
-import { handleLeftovers, logOfWorker, removeLeftoversBeforeTests } from './leftovers.ts';
+import {
+    CLEAN_UP_TIMEOUT,
+    handleLeftovers,
+    logOfWorker,
+    removeLeftoversBeforeTests,
+} from './leftovers.ts';
 
 /** The tests that are running or have run. Hooks that run before the first one are not in it. */
 const TESTS = new WeakSet<TestInfo>();
@@ -103,7 +108,9 @@ export async function runSession(
     /** Deletes what is left of the test, then closes the connections. */
     const finish = async (): Promise<void> => {
         try {
-            await tracker.removeAll(remover.remove.bind(remover));
+            // Well before the fixture's own timeout, which would fail the test.
+            const deadline = Date.now() + (CLEAN_UP_TIMEOUT * 2) / 3;
+            await tracker.removeAll(remover.remove.bind(remover), deadline);
         } finally {
             await remover.dispose();
         }

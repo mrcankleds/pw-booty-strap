@@ -1,7 +1,7 @@
 // Renders the values of the generated tests: a `data.ts` for the API and for each endpoint, and the
 // `test-data.ts` that users edit.
 
-import { parameterNames } from '../../path-pattern.ts';
+import { lastParameter, parameterNames } from '../../path-pattern.ts';
 import type { IBodyShape } from '../analyse/operation-shapes.ts';
 import {
     objectCode,
@@ -13,7 +13,7 @@ import {
 import { mergedSchema, type IMergedSchema } from '../analyse/schemas.ts';
 import { apiConstantOf } from '../output/emit-text.ts';
 import type { TJsonObject } from '../spec/json.ts';
-import { comparableFields } from './comparable-fields.ts';
+import { comparableFields, itemIn, ownKeyIn } from './comparable-fields.ts';
 import {
     anyOperation,
     identifierField,
@@ -539,12 +539,38 @@ export class TestDataEmitter {
             ...(post.hasBody ? [`body: ${names.post}`] : []),
             ...(options === undefined ? [] : [`options: ${options}`]),
             ...(parameterNames(path).length === 0 ? [] : [`parent: ${names.parent}`]),
+            ...(this.#hasNumberInHeader(itemPath, post, typed) ? ['isNumbered: true'] : []),
         ];
         return [
             comment(`Creates ${names.one} for a test to use, and gives its identifier.`),
             `${start}, { ${parts.join(', ')} });`,
             '',
         ];
+    }
+
+    /**
+     * Whether only the `Location` header, which is text, tells an identifier that has to be a number.
+     *
+     * @param itemPath - The path of an item.
+     * @param post - The operation that creates an item.
+     * @param item - An operation on an item.
+     * @returns `true` when the text must be converted.
+     */
+    #hasNumberInHeader(
+        itemPath: string,
+        post: ITestedOperation,
+        item: ITestedOperation | undefined,
+    ): boolean {
+        const { document } = this.#input;
+        const name = lastParameter(itemPath);
+        const parameter = item?.shape.parameters.find(
+            (one) => one.place === 'path' && one.name === name,
+        );
+        const type = mergedSchema(document, parameter?.schema)?.types[0];
+        return (
+            (type === 'integer' || type === 'number') &&
+            ownKeyIn(document, itemIn(document, post.shape.response).item, itemPath) === undefined
+        );
     }
 }
 

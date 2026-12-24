@@ -3,7 +3,7 @@
 
 import { isRecord } from '../../../lib/is-record.ts';
 import type { IAnswer } from '../../client/index.ts';
-import { identifierKeys, ITEM_WRAPPERS } from '../../identifier-key.ts';
+import { ownIdentifierKeys, wrapperIn } from '../../identifier-key.ts';
 import { lastParameter, readTemplate } from '../../path-pattern.ts';
 import type { IApiDefinition } from '../../types/index.ts';
 import { fieldsOf } from '../pick.ts';
@@ -210,9 +210,9 @@ export function matchCall(
  * @remarks
  * A `Location` header that has the path of an item is the most certain source, so it comes first,
  * also on a redirect. Otherwise the identifier is a property of the body: one with the parameter's
- * name, or `id` when the parameter is some kind of id. Nothing else is taken, because a wrong
- * identifier would delete something that the test did not create. For the same reason, a list
- * counts only with `201`: a search is often a `POST` that answers `200` with records that exist
+ * name, or `id` when the parameter identifies what the path is about. Nothing else is taken, because
+ * a wrong identifier would delete something that the test did not create. For the same reason, a
+ * list counts only with `201`: a search is often a `POST` that answers `200` with records that exist
  * already.
  *
  * @param call - The request.
@@ -236,33 +236,26 @@ export function createdBy(
     if (located !== undefined) {
         return [{ ...located, ...known }];
     }
-    return status >= 200 && status < 300 ? describedBy(answer, known, missing) : [];
+    return status >= 200 && status < 300 ? describedBy(call, answer, missing) : [];
 }
 
 /**
  * Reads the identifiers from the body of a successful answer.
  *
+ * @param call - The request.
  * @param answer - What the server answered.
- * @param known - The identifiers that the request's own path gives.
  * @param missing - The parameter that only the body can tell.
  * @returns The same as {@link createdBy}.
  */
 function describedBy(
+    call: IMatchedCall,
     answer: IAnswer,
-    known: TIdentifiers,
     missing: string,
 ): readonly TIdentifiers[] | undefined {
-    const { items, isList } = contentOf(parsed(answer.body));
-    if (isList && answer.status !== 201) {
-        return [];
-    }
-    if (items.length === 0) {
-        return undefined;
-    }
-    const values = items.map((item) => identifierIn(item, missing, Object.values(known)));
-    return values.every((value) => value !== undefined)
-        ? values.map((value) => ({ ...known, [missing]: String(value) }))
-        : undefined;
+    const { known, removal } = call;
+    const { status } = answer;
+    const values = identifiersIn({ status, body: parsed(answer.body) }, removal.path, known);
+    return values?.map((value) => ({ ...known, [missing]: String(value) }));
 }
 
 /**
@@ -287,18 +280,76 @@ function locatedBy(
         : undefined;
 }
 
+/** An answer whose body is parsed. */
+interface IParsedAnswer {
+    /** The HTTP status. */
+    readonly status: number;
+    /** The parsed body. */
+    readonly body: unknown;
+}
+
 /**
- * Finds the identifier of the item that a response body describes.
+ * Finds the identifiers of what an answer to a `POST` says was created.
  *
- * @param body - The parsed body.
- * @param parameter - The name of the path parameter, such as `userId`.
- * @returns The value as the API gave it, or `undefined` when the body does not clearly hold it.
+ * @remarks
+ * A list below a parent, such as the lines of a cart, can hold all that the parent has, old and new.
+ * The `id` in a `202` is often that of a job. Neither says which item is new.
+ *
+ * @param answer - The answer.
+ * @param itemPath - The path of an item of the endpoint.
+ * @param known - The identifiers of the parents, which the path of the request has.
+ * @returns The values as the API gave them, an empty list when nothing was created, or `undefined`
+ *   when the answer does not clearly say.
+ */
+function identifiersIn(
+    answer: IParsedAnswer,
+    itemPath: string,
+    known: TIdentifiers,
+): readonly (string | number)[] | undefined {
+    const { status, body } = answer;
+    const { items, isList } = contentOf(body);
+    if (isList && status !== 201) {
+        return [];
+    }
+    const parents = Object.values(known);
+    if (items.length === 0 || (isList && parents.length > 0)) {
+        return undefined;
+    }
+    const isAccepted = status === 202;
+    const values = items.map((item) => identifierIn(item, itemPath, { parents, isAccepted }));
+    return values.every((value) => value !== undefined) ? values : undefined;
+}
+
+/**
+ * Finds the identifier of the one item that an answer to a `POST` says was created.
+ *
+ * @param answer - The answer.
+ * @param itemPath - The path of an item of the endpoint.
+ * @param known - The identifiers of the parents, which the path of the request has.
+ * @returns The value as the API gave it, or `undefined` when the answer does not clearly say.
  *
  * @internal
  */
-export function identifierOf(body: unknown, parameter: string): string | number | undefined {
-    const [item] = contentOf(body).items;
-    return item === undefined ? undefined : identifierIn(item, parameter);
+export function createdIdentifier(
+    answer: IParsedAnswer,
+    itemPath: string,
+    known: TIdentifiers,
+): string | number | undefined {
+    const values = identifiersIn(answer, itemPath, known);
+    return values?.length === 1 ? values[0] : undefined;
+}
+
+/**
+ * Finds the identifier of an item in a list.
+ *
+ * @param item - The item.
+ * @param itemPath - The path of an item of the endpoint.
+ * @returns The value as the API gave it, or `undefined` when the item does not clearly hold it.
+ *
+ * @internal
+ */
+export function identifierOf(item: unknown, itemPath: string): string | number | undefined {
+    return isRecord(item) ? identifierIn(item, itemPath) : undefined;
 }
 
 /**
@@ -332,7 +383,7 @@ interface IContent {
  */
 function contentOf(value: unknown): IContent {
     const wrapper = isRecord(value)
-        ? ITEM_WRAPPERS.find((name) => isObject(value, name))
+        ? wrapperIn(Object.keys(value), (name) => isObject(value, name))
         : undefined;
     const content = isRecord(value) && wrapper !== undefined ? value[wrapper] : value;
     const isList = Array.isArray(content);
@@ -351,23 +402,37 @@ function isObject(value: Readonly<Record<string, unknown>>, name: string): boole
     return typeof value[name] === 'object' && value[name] !== null;
 }
 
+/** What else is known about an item whose identifier is looked for. */
+interface IItemOrigin {
+    /**
+     * The identifiers in the path of the request. An `id` that equals one of them may be that of the
+     * parent, so it is not taken.
+     */
+    readonly parents?: readonly string[];
+    /** Whether the answer was `202`. Its `id` may be that of a job, so it is not taken. */
+    readonly isAccepted?: boolean;
+}
+
 /**
  * Finds the identifier of one item.
  *
  * @param item - The item.
- * @param parameter - The name of the path parameter, such as `userId`.
- * @param parents - The identifiers in the path of the request. An `id` that equals one of them may
- *   be that of the parent, so it is not taken.
+ * @param itemPath - The path of an item, such as `/users/{userId}`.
+ * @param origin - Where the item was found.
  * @returns The value, or `undefined` when no property clearly holds it, or when the one that does
  *   holds a rounded number. Another property is not tried then: it can be the `id` of something else.
  */
 function identifierIn(
     item: Readonly<Record<string, unknown>>,
-    parameter: string,
-    parents: readonly string[] = [],
+    itemPath: string,
+    origin: IItemOrigin = {},
 ): string | number | undefined {
-    const identifier = identifierKeys(Object.keys(item), parameter)
-        .filter((key) => !/^_?id$/iu.test(key) || !parents.includes(String(item[key])))
+    const { parents = [], isAccepted = false } = origin;
+    const names = Object.keys(item);
+    const identifier = ownIdentifierKeys(names, itemPath, (name) => isObject(item, name))
+        .filter(
+            (key) => !/^_?id$/iu.test(key) || !(isAccepted || parents.includes(String(item[key]))),
+        )
         .map((key) => item[key])
         .find(
             (value): value is string | number =>

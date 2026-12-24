@@ -35,6 +35,8 @@ class Site {
     public readonly items = new Set<string>();
     /** Every `DELETE`, as its path and token. */
     public readonly deleted: string[] = [];
+    /** What is wrong with every `DELETE`, if anything. */
+    public fault: 'never answers' | 'redirects to the list' | 'redirects to a page' | undefined;
     public url = '';
     readonly #server: Server;
 
@@ -121,12 +123,38 @@ class Site {
         } else if (method === 'POST') {
             this.#create(path, Buffer.concat(chunks).toString(), send);
         } else if (method === 'DELETE') {
-            send(this.#remove(path, headers.authorization?.replace('Bearer SECRET-', '')));
+            this.#delete(path, headers.authorization, response, send);
         } else if (path.startsWith('/members')) {
             this.#read(path, send);
         } else {
             response.writeHead(200, { 'content-type': 'text/html' });
             response.end(PAGE.replace('API +', `'${this.url}' +`));
+        }
+    }
+
+    #delete(
+        path: string,
+        authorization: string | undefined,
+        response: ServerResponse,
+        send: TSend,
+    ): void {
+        if (this.fault === undefined) {
+            send(this.#remove(path, authorization?.replace('Bearer SECRET-', '')));
+        } else {
+            this.#fail(path, response);
+        }
+    }
+
+    /** Answers a `DELETE` in a way that deletes nothing, except that of the whole list. */
+    #fail(path: string, response: ServerResponse): void {
+        this.deleted.push(path);
+        if (path === '/members') {
+            this.items.clear();
+            response.writeHead(204).end();
+        } else if (this.fault !== 'never answers') {
+            const isList = this.fault === 'redirects to the list';
+            response.writeHead(isList ? 307 : 303, { location: isList ? '/members' : '/login' });
+            response.end();
         }
     }
 
@@ -346,6 +374,36 @@ test('a refused deletion is a warning, and another identity can do it', async ({
     await site.run('next run', { CLEAN_UP_AS: 'admin' });
     expect(site.deleted.at(-1)).toContain('ADMIN');
     expect([...site.items]).toEqual([]);
+});
+
+for (const fault of ['redirects to the list', 'redirects to a page'] as const) {
+    test(`does not follow a DELETE that ${fault}`, async ({ site }) => {
+        site.items.add('/members/of-somebody-else');
+        site.fault = fault;
+        const { code, output } = await site.run('creates one', { CLEAN_UP_AS: 'admin' });
+
+        expect(code).toBe(0);
+        expect(output).toMatch(/was not deleted: the API answered 30[37]\./u);
+        expect(site.deleted).toHaveLength(1);
+        expect(site.items.size).toBe(2);
+        expect(await site.logs()).toHaveLength(1);
+    });
+}
+
+test('a DELETE that is never answered fails no test, now or in the next run', async ({ site }) => {
+    test.slow();
+    site.fault = 'never answers';
+    for (const title of ['creates one', 'next run']) {
+        const { code, output } = await site.run(title);
+        expect(output).toContain('was not deleted: the API did not answer in time.');
+        expect(output).toContain('1 passed');
+        expect(code).toBe(0);
+    }
+
+    site.fault = undefined;
+    await site.run('next run');
+    expect([...site.items]).toEqual([]);
+    expect(await site.logs()).toEqual([]);
 });
 
 for (const title of ['page that moves on', 'page at another address']) {

@@ -31,9 +31,21 @@ describe('data.ts', () => {
         expect(data).toContain("'/toys', '/toys/{id}', { body: newToy });");
         expect(data).toMatch(/export const partParent = .+createToy\);/u);
         expect(data).toMatch(
-            /export const createPart = .+\{ body: newPart, parent: partParent \}/u,
+            /export const createPart = .+\{ body: newPart, parent: partParent, isNumbered: true \}/u,
         );
         expect(data).toContain("import { createToy } from '../toys/data.js';");
+    });
+
+    test('says when only a header tells an identifier that is a number', () => {
+        const pathsWith = (type: string, answer?: object): TPaths => ({
+            '/toys': {
+                post: { requestBody: json(NAMED), responses: answers(201, answer) },
+            },
+            '/toys/{id}': { ...TOYS['/toys/{id}'], ...idIn('id', type) },
+        });
+        expect(dataOf(pathsWith('integer'))).toContain('{ body: newToy, isNumbered: true }');
+        expect(dataOf(pathsWith('string'))).toContain('{ body: newToy }');
+        expect(dataOf(pathsWith('integer', TOY))).toContain('{ body: newToy }');
     });
 
     test('names the fields that the schema gives no value for', () => {

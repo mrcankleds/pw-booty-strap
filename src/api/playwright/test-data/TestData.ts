@@ -395,7 +395,7 @@ export class TestData<TName extends string = never> {
         const { list } = fieldsOf(fieldsOf(this.#definition.endpoints)[endpoint]);
         const { key } = fieldsOf(list);
         const items = typeof key === 'string' ? fieldsOf(body)[key] : body;
-        const name = parameterNames(this.#records.get(endpoint)?.item ?? '').at(-1) ?? '';
+        const itemPath = this.#records.get(endpoint)?.item ?? '';
         if (!isUnknownArray(items)) {
             const place = typeof key === 'string' ? ` in \`${key}\`` : '';
             throw new Error(
@@ -403,7 +403,7 @@ export class TestData<TName extends string = never> {
             );
         }
         return items.map((item, index) => {
-            const identifier = identifierOf(item, name);
+            const identifier = identifierOf(item, itemPath);
             if (identifier === undefined) {
                 throw new Error(
                     `Item ${String(index + 1)} in the answer to GET ${endpoint} has no identifier, so this test cannot tell which record it is.`,

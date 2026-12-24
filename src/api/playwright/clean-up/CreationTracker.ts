@@ -24,6 +24,9 @@ const LOG = LOGGER.child('clean-up');
 /** How many items a warning names before it only counts them. */
 const MOST_WARNINGS = 5;
 
+/** How long, in milliseconds, the API may take to delete one item. */
+const REMOVAL_TIMEOUT = 10_000;
+
 /**
  * Deletes one item. Resolves with `undefined` when the item is gone, and otherwise with the reason
  * why it may still be there.
@@ -33,6 +36,7 @@ const MOST_WARNINGS = 5;
 export type TRemoveItem = (
     creation: ICreation,
     identifiers: TIdentifiers,
+    signal: AbortSignal,
 ) => Promise<string | undefined>;
 
 /**
@@ -69,7 +73,8 @@ export async function removeCreations(
 ): Promise<readonly string[]> {
     const left: string[] = [];
     for (const creation of creations) {
-        if (Date.now() >= deadline) {
+        const timeLeft = deadline - Date.now();
+        if (timeLeft <= 0) {
             left.push(`${describeCreation(creation)} was not deleted: there was no time left.`);
             continue;
         }
@@ -82,7 +87,8 @@ export async function removeCreations(
             log.close(key);
             continue;
         }
-        const reason = await remove(creation, identifiers);
+        const signal = AbortSignal.timeout(Math.min(REMOVAL_TIMEOUT, Math.ceil(timeLeft)));
+        const reason = await remove(creation, identifiers, signal);
         if (reason === undefined) {
             LOG.debug(`deleted ${describeCreation(creation)}`);
             log.close(key);
@@ -253,9 +259,10 @@ export class CreationTracker {
      * Deletes everything that this test created, and warns about what may still be there.
      *
      * @param remove - Deletes one item.
+     * @param deadline - When to stop, in epoch milliseconds.
      */
-    public async removeAll(remove: TRemoveItem): Promise<void> {
-        warnAboutLeft(await removeCreations(this.#log, this.open, remove));
+    public async removeAll(remove: TRemoveItem, deadline: number): Promise<void> {
+        warnAboutLeft(await removeCreations(this.#log, this.open, remove, deadline));
     }
 
     /**

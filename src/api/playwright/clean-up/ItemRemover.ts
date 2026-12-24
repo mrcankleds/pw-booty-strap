@@ -53,6 +53,17 @@ function isGone(status: number): boolean {
     return (status >= 200 && status < 300) || status === 404 || status === 410;
 }
 
+/**
+ * Whether the answer to a `DELETE` is a redirect. It is not followed: the next address can be that of
+ * the whole list, and a sign-in page that answers `200` says nothing about the item.
+ *
+ * @param status - The status.
+ * @returns `true` for a redirect.
+ */
+function isRedirect(status: number): boolean {
+    return status >= 300 && status < 400;
+}
+
 /** What came of asking somebody to delete an item. */
 interface IAttempt {
     /** Why the item may still be there, or `undefined` when it is gone. */
@@ -107,11 +118,13 @@ export class ItemRemover {
      *
      * @param creation - Where it belongs, and who created it.
      * @param identifiers - Its identifiers.
+     * @param signal - Stops waiting for the API, whoever is asked.
      * @returns `undefined` when it is gone, or the reason why it may still be there.
      */
     public async remove(
         creation: ICreation,
         identifiers: TIdentifiers,
+        signal: AbortSignal,
     ): Promise<string | undefined> {
         const found = removalIn(this.#options.definitions, creation.api, creation.endpoint);
         if (found === undefined) {
@@ -124,7 +137,7 @@ export class ItemRemover {
         }
         let problem: string | undefined;
         for (const name of this.#namesFor(creation)) {
-            const attempt = await this.#attempt(name, definition, removal.id, identifiers);
+            const attempt = await this.#attempt(name, definition, removal.id, identifiers, signal);
             ({ problem } = attempt);
             if (!attempt.isRefused) {
                 break;
@@ -151,6 +164,7 @@ export class ItemRemover {
      * @param definition - The item's API.
      * @param operation - The operation that deletes it.
      * @param path - Its identifiers.
+     * @param signal - Stops waiting for the API.
      * @returns What came of it.
      */
     async #attempt(
@@ -158,14 +172,18 @@ export class ItemRemover {
         definition: IApiDefinition,
         operation: string,
         path: TIdentifiers,
+        signal: AbortSignal,
     ): Promise<IAttempt> {
         try {
-            const status = await this.#send(name, definition, operation, path);
+            const status = await this.#send(name, definition, operation, path, signal);
             return {
                 problem: isGone(status) ? undefined : `the API answered ${String(status)}.`,
-                isRefused: status === 401 || status === 403,
+                isRefused: status === 401 || status === 403 || isRedirect(status),
             };
         } catch (error: unknown) {
+            if (signal.aborted) {
+                return { problem: 'the API did not answer in time.', isRefused: false };
+            }
             // Nobody has no credential to send, for example.
             const problem = error instanceof Error ? error.message : String(error);
             return { problem, isRefused: true };
@@ -179,6 +197,7 @@ export class ItemRemover {
      * @param definition - Its API.
      * @param operation - The operation that deletes it.
      * @param path - Its identifiers.
+     * @param signal - Stops waiting for the API.
      * @returns The status of the answer.
      */
     async #send(
@@ -186,6 +205,7 @@ export class ItemRemover {
         definition: IApiDefinition,
         operation: string,
         path: TIdentifiers,
+        signal: AbortSignal,
     ): Promise<number> {
         const identity = name === '' ? undefined : this.#options.handle(name);
         const context = await this.#contextFor(name);
@@ -194,8 +214,9 @@ export class ItemRemover {
             const binder = createBinder(definition, context, {
                 credentialContext: { identity, forceRefresh },
                 hasSavedLogin: this.#options.hasSavedLogin(name),
+                redirect: 'manual',
             });
-            ({ status } = await binder.raw(operation)({ path }));
+            ({ status } = await binder.raw(operation)({ path, signal }));
             if (status !== 401) {
                 break;
             }
