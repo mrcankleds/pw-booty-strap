@@ -93,6 +93,16 @@ export class ItemRemover {
     }
 
     /**
+     * Whether an item was created at the address that its API has now.
+     *
+     * @param creation - The item.
+     * @returns `false` also when the config no longer has the API.
+     */
+    public isAtAddressInUse(creation: ICreation): boolean {
+        return this.#options.definitions[creation.api]?.baseUrl === creation.baseUrl;
+    }
+
+    /**
      * Deletes one item.
      *
      * @param creation - Where it belongs, and who created it.

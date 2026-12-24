@@ -28,6 +28,20 @@ interface IRemovedLeftovers {
     readonly deleted: number;
     /** A message for each item that may still be there. */
     readonly left: readonly string[];
+    /** How many items wait for a later project of the command. */
+    readonly later: number;
+}
+
+/**
+ * Limits what a run deletes of the leftovers.
+ *
+ * @internal
+ */
+interface IRemovalLimits {
+    /** When to stop, in epoch milliseconds. */
+    readonly deadline?: number;
+    /** Whether to leave an item, without a message, to a later project of the command. */
+    readonly isForLater?: (creation: ICreation) => boolean;
 }
 
 /** After how long, in milliseconds, the lock of a worker that cannot be checked is taken over. */
@@ -73,13 +87,17 @@ function listLeftovers(): readonly ICreation[] {
  * Deletes what ended runs left behind. Other workers wait, so that no test starts beside leftovers.
  *
  * @param remove - Deletes one item.
- * @param deadline - When to stop, in epoch milliseconds, if there is a limit.
+ * @param limits - When to stop, and what to leave.
  * @returns What was deleted and what was not.
  */
-async function removeLeftovers(remove: TRemoveItem, deadline?: number): Promise<IRemovedLeftovers> {
+async function removeLeftovers(
+    remove: TRemoveItem,
+    limits: IRemovalLimits,
+): Promise<IRemovedLeftovers> {
+    const { deadline, isForLater = () => false } = limits;
     const directory = directoryInUse();
     if (CreationLog.abandoned(directory).length === 0) {
-        return { deleted: 0, left: [] };
+        return { deleted: 0, left: [], later: 0 };
     }
     const log = LOGGER.child('clean-up');
     const release = await acquireLock(join(directory, 'records', '.lock'), {
@@ -92,15 +110,17 @@ async function removeLeftovers(remove: TRemoveItem, deadline?: number): Promise<
     try {
         const left: string[] = [];
         let deleted = 0;
+        let later = 0;
         // Read again under the lock: another worker may have deleted everything by now.
         for (const abandoned of CreationLog.abandoned(directory)) {
-            const items = abandoned.open;
+            const items = abandoned.open.filter((creation) => !isForLater(creation));
+            later += abandoned.open.length - items.length;
             const kept = await removeCreations(abandoned, items, remove, deadline);
             abandoned.discardIfDone();
             left.push(...kept);
             deleted += items.length - kept.length;
         }
-        return { deleted, left };
+        return { deleted, left, later };
     } finally {
         await release();
     }
@@ -116,7 +136,9 @@ async function removeLeftovers(remove: TRemoveItem, deadline?: number): Promise<
  */
 export async function removeLeftoversBeforeTests(remove: TRemoveItem): Promise<void> {
     try {
-        const { left } = await removeLeftovers(remove, Date.now() + CLEAN_UP_TIMEOUT / 4);
+        const { left } = await removeLeftovers(remove, {
+            deadline: Date.now() + CLEAN_UP_TIMEOUT / 4,
+        });
         warnAboutLeft(left);
     } catch (error: unknown) {
         const reason = error instanceof Error ? error.message : String(error);
@@ -129,11 +151,16 @@ export async function removeLeftoversBeforeTests(remove: TRemoveItem): Promise<v
  *
  * @param listOnly - Whether to only list the items.
  * @param remove - Deletes one item.
+ * @param isForLater - Whether to leave an item, without a message, to a later project of the command.
  * @throws An `Error` that names each item that may still be there.
  *
  * @internal
  */
-export async function handleLeftovers(listOnly: boolean, remove: TRemoveItem): Promise<void> {
+export async function handleLeftovers(
+    listOnly: boolean,
+    remove: TRemoveItem,
+    isForLater: (creation: ICreation) => boolean,
+): Promise<void> {
     if (listOnly) {
         const items = listLeftovers().map(describeLeftover);
         LOGGER.info(
@@ -141,11 +168,15 @@ export async function handleLeftovers(listOnly: boolean, remove: TRemoveItem): P
         );
         return;
     }
-    const { deleted, left } = await removeLeftovers(remove);
+    const { deleted, left, later } = await removeLeftovers(remove, { isForLater });
     if (left.length > 0) {
         throw new Error(`These may still be there:\n${left.join('\n')}`);
     }
-    LOGGER.info(deleted === 0 ? NOTHING_LEFT : `Deleted ${String(deleted)} left by earlier runs.`);
+    if (deleted > 0) {
+        LOGGER.info(`Deleted ${String(deleted)} left by earlier runs.`);
+    } else if (later === 0) {
+        LOGGER.info(NOTHING_LEFT);
+    }
 }
 
 /**

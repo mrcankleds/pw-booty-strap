@@ -162,7 +162,14 @@ export function cleanUpFixture<TRegistry extends Readonly<Record<string, IApiDef
                 // There can be more than fit in the time of one test.
                 testInfo.setTimeout(0);
                 const { remover } = session;
-                await handleLeftovers(COMMAND === 'list', remover.remove.bind(remover));
+                // The command runs a project for each set of addresses, one after another. Only the
+                // last one can tell that no project uses an item's address.
+                const isLast = testInfo.project.name === testInfo.config.projects.at(-1)?.name;
+                await handleLeftovers(
+                    COMMAND === 'list',
+                    remover.remove.bind(remover),
+                    (creation) => !isLast && !remover.isAtAddressInUse(creation),
+                );
             }
         },
     };

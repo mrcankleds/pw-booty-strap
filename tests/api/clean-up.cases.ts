@@ -43,7 +43,6 @@ const { test, expect } = createApiTest(
         cleanUp: CLEAN_UP_AS === undefined ? true : { identity: CLEAN_UP_AS },
     },
 );
-test.use({ apiBaseUrls: { team: URL_IN_USE }, baseURL: URL_IN_USE });
 
 test('clients', async ({ api, apiAs }) => {
     const members = api.team.endpoint('/members');
@@ -81,6 +80,10 @@ test('never ends', async ({ api }) => {
 
 test('next run', async ({ api }) => {
     process.stdout.write(`LISTED ${String((await api.team.endpoint('/members').get()).total)}\n`);
+});
+
+test('the command', async ({ cleanUp }) => {
+    await cleanUp.leftovers();
 });
 
 test('refused', async ({ apiAs }) => {

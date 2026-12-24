@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as base } from '@playwright/test';
 import { childEnvironment } from '../child-environment.ts';
+import { CLEAN_UP_ENV } from '../../src/lib/api-files.ts';
 import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
 
 /** The page of the server. Its buttons call the API. */
@@ -286,6 +287,35 @@ test('keeps a record from another address, and sends nothing there', async ({ si
     expect(output).toContain('created at another address');
     expect(site.deleted).toEqual([]);
     expect(await site.logs()).toHaveLength(1);
+});
+
+test('the command deletes at the address of every project, and fails for any other', async ({
+    site,
+}) => {
+    const other = site.url.replace('127.0.0.1', 'localhost');
+    for (const url of [site.url, other]) {
+        const run = site.start('never ends', { CLEAN_UP_URL: url });
+        const end = ended(run);
+        await printed(run, 'CREATED');
+        killWithWorkers(run);
+        await end;
+    }
+    expect(site.items.size).toBe(2);
+
+    const alone = await site.run('the command', { [CLEAN_UP_ENV]: 'remove' });
+    expect(alone.code).toBe(1);
+    expect(alone.output).toContain('created at another address');
+    expect(site.items.size).toBe(1);
+
+    const both = await site.run('the command', {
+        [CLEAN_UP_ENV]: 'remove',
+        CLEAN_UP_OTHER_URL: other,
+    });
+    expect(both.output).toContain('Deleted 1 left by earlier runs.');
+    expect(both.output).not.toContain('Nothing is left');
+    expect(both.code).toBe(0);
+    expect([...site.items]).toEqual([]);
+    expect(await site.logs()).toEqual([]);
 });
 
 test('the default API identity deletes what its creator may not', async ({ site }) => {
