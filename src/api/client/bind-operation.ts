@@ -261,17 +261,21 @@ export interface IApiClientOptions {
      * @defaultValue The API's `includeErrorBody`, or else `false`.
      */
     readonly includeErrorBody?: boolean | undefined;
+}
+
+/**
+ * The settings that only this package's own fixtures pass to a client.
+ *
+ * @internal
+ */
+export interface IInternalClientOptions extends IApiClientOptions {
     /**
      * Is told about each request, for clean-up.
-     *
-     * @internal
      */
     readonly observer?: TCallObserver | undefined;
     /**
      * Whether the request context holds the saved login of whoever calls, which then takes the place
      * of a missing credential.
-     *
-     * @internal
      */
     readonly hasSavedLogin?: boolean | undefined;
 }
@@ -308,7 +312,7 @@ export function createBinder<TOperations extends TOperationTypes<keyof TOperatio
         'auth' | 'baseUrl' | 'includeErrorBody' | 'operations' | 'sdk' | 'securitySchemes' | 'slug'
     >,
     request: TRequestSource,
-    options: IApiClientOptions,
+    options: IInternalClientOptions,
 ): IBindOperation {
     const fetchOptions: IPlaywrightFetchOptions = {
         auth: definition.auth,

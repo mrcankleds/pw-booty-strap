@@ -2,7 +2,11 @@
 
 export { ApiError, type IApiOperationRef } from './ApiError.ts';
 export { ApiValidationError } from './ApiValidationError.ts';
-export { createBinder, type IApiClientOptions } from './bind-operation.ts';
+export {
+    createBinder,
+    type IApiClientOptions,
+    type IInternalClientOptions,
+} from './bind-operation.ts';
 export { createApiClient } from './client.ts';
 export { createEndpointClient } from './endpoint/index.ts';
 export {

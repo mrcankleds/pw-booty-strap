@@ -3,6 +3,7 @@
 
 import type { Page } from '@playwright/test';
 import type {
+    IApiClientOptions,
     IApiDefinition,
     IApiFixtures,
     TApiClientOf,
@@ -302,5 +303,12 @@ const TYPO_OVERRIDE: IApiFixtures<{ readonly users: typeof USERS_API }>['apiBase
     // @ts-expect-error -- "usres" is not a slug of the registry
     usres: 'https://intended.example',
 };
-export { FIXTURES, TYPO_OVERRIDE, VALID_OVERRIDE };
+/** The settings that only this package's fixtures pass to a client are not offered to users. */
+const INTERNAL_OPTIONS: readonly IApiClientOptions[] = [
+    // @ts-expect-error -- observer is internal
+    { observer: undefined },
+    // @ts-expect-error -- hasSavedLogin is internal
+    { hasSavedLogin: true },
+];
+export { FIXTURES, INTERNAL_OPTIONS, TYPO_OVERRIDE, VALID_OVERRIDE };
 export type { TNoReadBody };

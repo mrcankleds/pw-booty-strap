@@ -23,7 +23,7 @@ import { expect, test as base, type WebFixture } from '../../pom/fixtures/index.
 import {
     createApiClient,
     hasTokenFor,
-    type IApiClientOptions,
+    type IInternalClientOptions,
     type TRequestSource,
 } from '../client/index.ts';
 import {
@@ -296,7 +296,7 @@ export function createApiTest<
     const clientOptions = (
         identity: IIdentityHandle | undefined,
         session: ICleanUpSession | undefined,
-    ): IApiClientOptions => ({
+    ): IInternalClientOptions => ({
         credentialContext: { identity, forceRefresh: false },
         retryOnUnauthorized: options.retryOnUnauthorized,
         includeErrorBody: options.includeErrorBody,

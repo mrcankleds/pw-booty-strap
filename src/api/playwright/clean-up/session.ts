@@ -3,7 +3,7 @@
 
 import type { APIRequestContext, PlaywrightWorkerArgs, TestInfo } from '@playwright/test';
 import { CLEAN_UP_ENV } from '../../../lib/api-files.ts';
-import type { IApiClientOptions } from '../../client/index.ts';
+import type { IInternalClientOptions } from '../../client/index.ts';
 import type { ICleanUp, IApiDefinition, TCleanUpSetting } from '../../types/index.ts';
 import { newApiContext, savedLoginIfNeeded, type ILoginNeed } from '../request-context.ts';
 import { CreationTracker } from './CreationTracker.ts';
@@ -128,7 +128,7 @@ export async function runSession(
 export function observerOf(
     session: ICleanUpSession | undefined,
     identity: string,
-): IApiClientOptions['observer'] {
+): IInternalClientOptions['observer'] {
     return session === undefined
         ? undefined
         : (method, url) => session.tracker.start(method, url, identity);
