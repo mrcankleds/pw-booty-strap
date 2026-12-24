@@ -171,17 +171,17 @@ current one, and every command takes `--help`.
 | `--help`, `-h`                                      | Show usage.                                                                                         |
 | **`pw-booty-strap generate-api`**                   | Write the typed API clients, and tests when `generateTests` is set.                                 |
 | `--offline`                                         | Use the saved schema snapshots instead of downloading.                                              |
-| `--config <path>`                                   | The Playwright config with your APIs. Default `playwright.config.ts`.                               |
+| `--config <path>`                                   | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.   |
 | `--verbose`                                         | Diagnostic output.                                                                                  |
 | `--help`, `-h`                                      | Show usage.                                                                                         |
 | **`pw-booty-strap generate-ui`**                    | Write tests for your page objects. See [Generated UI Tests](generated-ui-tests.md).                 |
-| `--config <path>`                                   | The Playwright config. Default `playwright.config.ts`.                                              |
+| `--config <path>`                                   | The Playwright config. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                  |
 | `--project <name>`                                  | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                  |
 | `--verbose`                                         | Diagnostic output.                                                                                  |
 | `--help`, `-h`                                      | Show usage.                                                                                         |
 | **`pw-booty-strap clean-up`**                       | Delete what stopped test runs left behind. See [Cleaning Up](cleaning-up.md).                       |
 | `--dry-run`, `-n`                                   | List what is left, deleting nothing.                                                                |
-| `--config <path>`                                   | The Playwright config with your APIs. Default `playwright.config.ts`.                               |
+| `--config <path>`                                   | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.   |
 | `--help`, `-h`                                      | Show usage.                                                                                         |
 
 ## Generate the API Client

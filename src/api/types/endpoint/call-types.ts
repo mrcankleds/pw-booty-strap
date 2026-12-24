@@ -42,7 +42,8 @@ export interface IRawResponse {
 export interface IRawOptions extends ICallControls {
     /**
      * Whether to send the request as nobody: without the API's credentials, and without the
-     * cookies, extra headers and HTTP credentials of the test.
+     * cookies, extra headers and HTTP credentials of the test. Playwright's `clientCertificates` are
+     * still sent, because a server that requires one would not answer at all.
      *
      * @defaultValue `false`.
      */

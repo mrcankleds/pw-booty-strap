@@ -12,7 +12,7 @@ const GENERATE_UI_HELP = `Generate tests for the page objects that your project 
 Usage: pw-booty-strap generate-ui [options]
 
 Options:
-  --config <path>   Playwright config (default: playwright.config.ts)
+  --config <path>   Playwright config (default: playwright.config.*)
   --project <name>  Playwright project to open pages in (default: the first that runs @ui tests)
   --verbose         Print diagnostic detail to stderr (same as PW_BOOTY_STRAP_LOG=debug)
   -h, --help        Show this help

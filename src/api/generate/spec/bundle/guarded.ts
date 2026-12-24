@@ -41,11 +41,41 @@ export function collectExternalRefs(node: unknown): string[] {
  *
  * @param document - The document.
  * @param options - Where the warnings go.
+ * @returns The references.
  */
-function warnAboutBrokenRefs(document: TJsonObject, options: IBundleOptions): void {
-    for (const ref of brokenRefs(document)) {
+function warnAboutBrokenRefs(document: TJsonObject, options: IBundleOptions): readonly string[] {
+    const broken = brokenRefs(document);
+    for (const ref of broken) {
         options.warn?.(
             `The $ref "${ref}" points at nothing in the schema, so what uses it is not checked and may have no tests. Correct the name in the schema.`,
+        );
+    }
+    return broken;
+}
+
+/**
+ * Bundles a schema. The parser crashes on a reference into a section that does not exist, such as
+ * `#/definitions/User` in OpenAPI 3, so the references that point at nothing explain its error.
+ *
+ * @param bundle - Runs the parser.
+ * @param broken - The references that point at nothing.
+ * @returns What the parser made.
+ * @throws An `Error` that names the references, or the parser's own error when there are none.
+ */
+async function explained(
+    bundle: () => Promise<unknown>,
+    broken: readonly string[],
+): Promise<unknown> {
+    try {
+        return await bundle();
+    } catch (error: unknown) {
+        if (broken.length === 0) {
+            throw error;
+        }
+        const refs = broken.map((ref) => `"${ref}"`).join(', ');
+        throw new Error(
+            `The schema could not be read, because these $refs point at nothing in it: ${refs}. Correct them in the schema.`,
+            { cause: error },
         );
     }
 }
@@ -181,6 +211,7 @@ export async function bundleFile(
     );
     const seen = new Set<string>();
     const queue = [root];
+    const broken: string[] = [];
     for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
         if (seen.has(file)) {
             continue;
@@ -193,13 +224,13 @@ export async function bundleFile(
         budget.check(path);
         seen.add(file);
         const document = await readFileDocument(await realpath(file), budget);
-        warnAboutBrokenRefs(document, options);
+        broken.push(...warnAboutBrokenRefs(document, options));
         for (const ref of collectExternalRefs(document)) {
             queue.push(await vetFileRef(ref, file, allowed, projectRoot));
         }
     }
     const parser = new $RefParser();
-    const bundled: unknown = await parser.bundle({ pathOrUrlOrSchema: root });
+    const bundled = await explained(async () => parser.bundle({ pathOrUrlOrSchema: root }), broken);
     for (const read of parser.$refs.paths()) {
         if (!isAllowed(allowed, await realpath(read))) {
             throw new RefPolicyError(
@@ -283,9 +314,10 @@ export async function bundleUrl(url: string, options: IBundleOptions = {}): Prom
     detectSpecVersion(root);
     const documents = new Map<string, TJsonObject>();
     const queue: [string, TJsonObject][] = [[rootHref, root]];
+    const broken: string[] = [];
     for (let item = queue.pop(); item !== undefined; item = queue.pop()) {
         const [from, document] = item;
-        warnAboutBrokenRefs(document, options);
+        broken.push(...warnAboutBrokenRefs(document, options));
         for (const ref of collectExternalRefs(document)) {
             const target = vetUrlRef(ref, from, origin);
             if (target === rootHref || documents.has(target)) {
@@ -302,10 +334,14 @@ export async function bundleUrl(url: string, options: IBundleOptions = {}): Prom
         }
     }
     const parser = new VettedParser(documents);
-    const bundled: unknown = await parser.bundle({
-        pathOrUrlOrSchema: root,
-        resolvedInput: { path: rootHref, schema: root, type: 'json' },
-    });
+    const bundled = await explained(
+        async () =>
+            parser.bundle({
+                pathOrUrlOrSchema: root,
+                resolvedInput: { path: rootHref, schema: root, type: 'json' },
+            }),
+        broken,
+    );
     if (parser.$refs.paths().some((read) => !read.startsWith(`${origin}/`) && read !== origin)) {
         throw new RefPolicyError(`The schema ${safeUrl(url)} read a document from another origin.`);
     }

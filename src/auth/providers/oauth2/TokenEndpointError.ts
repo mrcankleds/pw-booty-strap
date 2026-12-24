@@ -29,9 +29,13 @@ const SAFE_CODES: ReadonlySet<string> = new Set([
  * recognised one. The server's `error_description` is never kept, because a server can echo the
  * submitted secrets in it, so the error is safe to log. The provider's own logs hold the detail.
  *
+ * In a test it is the `cause` of the error that `auth.token()` rejects with, which names the identity.
+ *
  * @example
  * ```ts
- * if (error instanceof TokenEndpointError && error.code === 'invalid_grant') {
+ * const error: unknown = await auth.token().catch((reason: unknown) => reason);
+ * const cause = error instanceof Error ? error.cause : undefined;
+ * if (cause instanceof TokenEndpointError && cause.code === 'invalid_grant') {
  *     // The refresh token, password or assertion was refused.
  * }
  * ```

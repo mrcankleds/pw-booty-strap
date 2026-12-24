@@ -54,11 +54,6 @@ const WRONG: readonly TWrong[] = [
         async (p) => new Combobox(p.locator('#r')).expectValue('b', SOON),
     ],
     [
-        'DatePicker.expectOpen',
-        '<div id="r"><input></div>',
-        async (p) => new DatePicker(p.locator('#r')).expectOpen(SOON),
-    ],
-    [
         'DatePicker.expectValue',
         '<div id="r"><input value="a"></div>',
         async (p) => new DatePicker(p.locator('#r')).expectValue('b', SOON),
@@ -172,8 +167,16 @@ test.describe('an assertion on the wrong state fails', () => {
         test(name, async ({ page }) => {
             await page.setContent(html);
 
-            // A wrong selector would reject too, so the message must be the matcher's own.
-            await expect(assert(page)).rejects.toThrow(/expect|Expected/u);
+            // The message must be the matcher's own, and not that of a selector that finds nothing.
+            const problem = String(await assert(page).catch((error: unknown) => error));
+            expect(problem).toMatch(/expect|Expected/u);
+            expect(problem).not.toContain('not found');
         });
     }
+
+    test('DatePicker.expectOpen, whose closed calendar is not on the page', async ({ page }) => {
+        await page.setContent('<div id="r"><input></div>');
+        const calendar = new DatePicker(page.locator('#r'));
+        await expect(calendar.expectOpen(SOON)).rejects.toThrow(/getByRole\('dialog'\)/u);
+    });
 });

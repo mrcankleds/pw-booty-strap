@@ -324,6 +324,16 @@ async function contentsOf(folder: string): Promise<string> {
 }
 
 /**
+ * Tells whether hey-api wrote a file. A file that only quotes the marker belongs to the user.
+ *
+ * @param content - The content of the file.
+ * @returns Whether one of its lines starts with the marker.
+ */
+function isFromHeyApi(content: string): boolean {
+    return content.split('\n').some((line) => line.startsWith(HEY_API_MARKER));
+}
+
+/**
  * Checks that the folder of an API's client holds only generated files, because hey-api empties it.
  *
  * @param cwd - The project root.
@@ -341,7 +351,7 @@ async function assertOnlyGenerated(cwd: string, folder: string): Promise<void> {
         const isKept =
             entry.isDirectory() ||
             isSystemFile(entry.name) ||
-            (entry.isFile() && (await readFile(file, 'utf8')).includes(HEY_API_MARKER));
+            (entry.isFile() && isFromHeyApi(await readFile(file, 'utf8')));
         if (!isKept) {
             own.push(relative(cwd, file));
         }

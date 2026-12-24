@@ -30,7 +30,7 @@ Usage: pw-booty-strap generate-api [options]
 
 Options:
   --offline         Use the saved schema snapshots instead of downloading
-  --config <path>   Playwright config with your APIs (default: playwright.config.ts)
+  --config <path>   Playwright config with your APIs (default: playwright.config.*)
   --verbose         Print diagnostic detail to stderr (same as PW_BOOTY_STRAP_LOG=debug)
   -h, --help        Show this help
 

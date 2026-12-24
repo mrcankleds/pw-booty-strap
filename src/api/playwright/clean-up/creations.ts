@@ -358,21 +358,22 @@ function isObject(value: Readonly<Record<string, unknown>>, name: string): boole
  * @param parameter - The name of the path parameter, such as `userId`.
  * @param parents - The identifiers in the path of the request. An `id` that equals one of them may
  *   be that of the parent, so it is not taken.
- * @returns The value, or `undefined` when no property clearly holds it, or only a rounded number.
+ * @returns The value, or `undefined` when no property clearly holds it, or when the one that does
+ *   holds a rounded number. Another property is not tried then: it can be the `id` of something else.
  */
 function identifierIn(
     item: Readonly<Record<string, unknown>>,
     parameter: string,
     parents: readonly string[] = [],
 ): string | number | undefined {
-    return identifierKeys(Object.keys(item), parameter)
+    const identifier = identifierKeys(Object.keys(item), parameter)
         .filter((key) => !/^_?id$/iu.test(key) || !parents.includes(String(item[key])))
         .map((key) => item[key])
         .find(
             (value): value is string | number =>
-                (typeof value === 'string' && value !== '') ||
-                (typeof value === 'number' && isExact(value)),
+                (typeof value === 'string' && value !== '') || typeof value === 'number',
         );
+    return typeof identifier === 'number' && !isExact(identifier) ? undefined : identifier;
 }
 
 /**

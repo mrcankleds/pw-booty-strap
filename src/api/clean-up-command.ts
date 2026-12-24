@@ -22,7 +22,7 @@ Usage: pw-booty-strap clean-up [options]
 
 Options:
   -n, --dry-run     List what is left, deleting nothing
-  --config <path>   Playwright config with your APIs (default: playwright.config.ts)
+  --config <path>   Playwright config with your APIs (default: playwright.config.*)
   -h, --help        Show this help
 
 Only deletes what tests recorded in playwright/.clean-up/. Needs \`cleanUp\` in your apiOptions.

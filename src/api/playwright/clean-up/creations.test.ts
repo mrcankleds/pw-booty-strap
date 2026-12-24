@@ -144,6 +144,16 @@ describe('createdBy', () => {
         ]);
     });
 
+    test('never takes another field when the identifier is a rounded number', () => {
+        const call = match('POST', '/users/7/orders');
+        const createdWith = (body: string): unknown =>
+            call && createdBy(call, { status: 201, body });
+        expect(createdWith('{ "orderId": 9007199254740993, "id": 5 }')).toBeUndefined();
+        expect(createdWith('{ "orderId": 6, "id": 5 }')).toEqual([
+            { userId: '7', 'order-id': '6' },
+        ]);
+    });
+
     test('creates nothing with an error or an unrelated redirect', () => {
         expect(created({ id: 4 }, 422)).toEqual([]);
         expect(created({ id: 4 }, 409, '/api/users/4')).toEqual([]);

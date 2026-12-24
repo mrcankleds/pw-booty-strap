@@ -297,7 +297,8 @@ expect(anonymous.status).toBe(401);
   identifier, and `undefined` there is refused. An empty identifier, `"."` and `".."` are still refused.
 - The options are `query`, `headers`, `signal` and `anonymous`.
 - `{ anonymous: true }` sends no credentials, and none of the test's cookies, extra headers or HTTP
-  credentials.
+  credentials. Playwright's `clientCertificates` are still sent, because a server that requires one
+  would not answer at all.
 - A `401` is returned as it is: credentials are not renewed.
 - It still throws when there is no response, or a credential is missing.
 

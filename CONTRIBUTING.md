@@ -569,8 +569,8 @@ The documentation site shows the version in `package.json`.
 
 1. In a pull request, run `npm version minor --no-git-tag-version` (or `patch` or `major`), and give
    the version a section with its date in `CHANGELOG.md`. A unit test fails without the section.
-2. Merge it, update your `main`, then tag that commit, for example with
-   `git tag v0.1.0 && git push origin v0.1.0`.
+2. Merge it, update your `main` and wait until CI has passed there. Then tag that commit, for
+   example with `git tag v0.2.0 && git push origin v0.2.0`.
 3. Wait for the [Release workflow](.github/workflows/release.yml). It checks that the tag matches
    `package.json` and that CI passed on `main` for that commit. It then packs the package, runs
    `bun run verify`, tests the packed file and stages that same file on npm.

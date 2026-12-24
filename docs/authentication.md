@@ -379,7 +379,7 @@ and the provider supports it. When that fails, the provider requests a new token
 
 An error about a token names the identity:
 `The token of the identity "admin" is not available: ...`. For a named credential it starts
-`The credential "delivery" of the identity "admin"`.
+`The credential "delivery" of the identity "admin"`. The provider's own error is its `cause`.
 
 A `TokenEndpointError` holds only the HTTP status and the OAuth `error` code, and the code only if
 it is a recognised one such as `invalid_client`. It drops `error_description`, because a server

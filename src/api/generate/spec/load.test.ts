@@ -407,6 +407,21 @@ describe('loadSpec from files', () => {
         }
     });
 
+    test('names a reference into a section that does not exist, in a file and from a URL', async () => {
+        const schema = { $ref: '#/definitions/User' };
+        const content = { 'application/json': { schema } };
+        const get = { responses: { '200': { description: 'ok', content } } };
+        const text = JSON.stringify({ openapi: '3.0.3', info: INFO, paths: { '/me': { get } } });
+        await writeFile(join(project, 'moved.json'), text);
+        const remote = await serve(text);
+        for (const source of ['moved.json', remote.url]) {
+            const problem = await failure(
+                loadSpec('moved', source, { cwd: project, offline: false }),
+            );
+            expect(problem).toContain('point at nothing in it: "#/definitions/User"');
+        }
+    });
+
     test('merges a list of files', async () => {
         await writeFile(
             join(project, 'a.yaml'),
