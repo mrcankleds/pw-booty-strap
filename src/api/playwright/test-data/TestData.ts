@@ -212,12 +212,17 @@ export class TestData<TName extends string = never> {
     /**
      * Describes the value of an endpoint that holds one thing, so that it can be put back.
      *
+     * @param endpoint - The endpoint's path.
      * @param fields - The fields that tests change.
      * @param calls - How the value is read and written.
      * @returns The value, for a `beforeAll` hook to read and an `afterAll` hook to put back.
      */
-    public original(fields: readonly string[], calls: IOriginalValueCalls): OriginalValue {
-        return new OriginalValue(fields, calls);
+    public original(
+        endpoint: string,
+        fields: readonly string[],
+        calls: IOriginalValueCalls,
+    ): OriginalValue {
+        return new OriginalValue({ slug: this.#definition.slug, endpoint }, fields, calls);
     }
 
     /**

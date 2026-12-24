@@ -15,8 +15,12 @@ import type { IPlace, TIdentifiers } from './creations.ts';
  */
 export const CLEAN_UP_DIRECTORY = 'playwright/.clean-up';
 
-/** The folder inside {@link CLEAN_UP_DIRECTORY} that holds one file per worker. */
-const RECORDS_FOLDER = 'records';
+/**
+ * The folder inside {@link CLEAN_UP_DIRECTORY} that holds one file per worker, and the locks.
+ *
+ * @internal
+ */
+export const RECORDS_FOLDER = 'records';
 
 /** The ending of the log files. */
 const LOG_SUFFIX = '.jsonl';

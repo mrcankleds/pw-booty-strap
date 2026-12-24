@@ -128,6 +128,10 @@ An endpoint that holds one thing is put back only when it was read first and a t
 it cannot be put back, for example without a `GET`, the tests that change it need
 [`allowPermanent`](#giving-your-own-values).
 
+If several projects run these tests, or you start two runs in the same folder, they take turns with
+that value. Runs on different machines, such as the shards of a CI job, cannot see each other. Give
+each its own test environment, or run these tests on one machine only.
+
 The limits are the shortest and longest text, the smallest and largest number, and the fewest and most
 items. A test has a title such as `POST /products with the longest name is accepted`. If the API
 answers `409`, the test is skipped, because another record has that value. A schema cannot say a rule

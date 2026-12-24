@@ -107,6 +107,8 @@ Choose something else if:
 - You write tests in JavaScript. This package generates TypeScript.
 - You want the lower-level `playwright` library, or component testing.
 - You use Yarn Plug'n'Play, which is not supported.
+- Your project has to stay on Zod 3 and you want API testing, which needs Zod 4. Without API testing,
+  see [Troubleshooting](docs/troubleshooting.md) for a setting that npm needs.
 - You need a stable 1.x API. This package is pre-1.0.
 
 It does not write a CI workflow or install browsers for you. For what is not covered, see

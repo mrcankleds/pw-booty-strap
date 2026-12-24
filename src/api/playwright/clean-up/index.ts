@@ -10,3 +10,4 @@ export {
     runSession,
     type ICleanUpSession,
 } from './session.ts';
+export { lockValue } from './value-lock.ts';

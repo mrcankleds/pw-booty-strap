@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test as base } from '@playwright/test';
 import * as z from 'zod';
 import { TAGS, type TTag } from '../../src/tags.ts';
@@ -99,6 +100,8 @@ class Library {
     readonly #owners = new Map<number, TPerson>();
     public hours: unknown = { opens: 9, closes: 17 };
     public fault: TFault | undefined;
+    /** How long, in milliseconds, it takes to answer. */
+    public delay = 0;
     public url = '';
     /** The methods of the requests that it received. */
     public readonly methods = new Set<string>();
@@ -107,7 +110,8 @@ class Library {
 
     private constructor(public readonly folder: string) {
         this.#server = createServer((request, response) => {
-            void this.#read(request).then(({ status, body, location }) => {
+            void this.#read(request).then(async ({ status, body, location }) => {
+                await sleep(this.delay);
                 response.writeHead(status, {
                     'content-type': 'application/json',
                     ...(location === undefined ? {} : { location }),
@@ -134,11 +138,12 @@ class Library {
     }
 
     /**
-     * Runs the generated tests, all of them or those with a tag, and gives the titles of those that
-     * failed and were skipped.
+     * Runs the generated tests, all of them or those with a tag, in one or more projects at once, and
+     * gives the titles of those that failed and were skipped.
      */
     public async runTests(
         tag?: TTag,
+        projects = 1,
     ): Promise<{ failed: string[]; passed: string[]; skipped: string[] }> {
         // Playwright's own variables would make the second process think that it is a worker.
         const inherited = Object.entries(process.env).filter(
@@ -152,6 +157,7 @@ class Library {
             env: {
                 ...Object.fromEntries(inherited),
                 LIBRARY_URL: this.url,
+                LIBRARY_PROJECTS: String(projects),
                 LIBRARY_OUTPUT: join(this.folder, 'results'),
             },
         });
@@ -470,6 +476,19 @@ test('change nothing when only those tagged @no-changes run', async ({ library }
     expect(passed).toContain('GET /books lists books');
     expect(passed).toContain('GET /hours is answered');
     expect([...library.methods]).toEqual(['GET']);
+});
+
+test('take turns with the one value of an endpoint when several projects run at once', async ({
+    library,
+}) => {
+    // Long enough for the tests of one project to fall between those of another.
+    library.delay = 20;
+    const { failed, passed } = await library.runTests('@opening-hours', 3);
+
+    expect(failed).toEqual([]);
+    expect(passed.filter((title) => title === 'PUT /hours replaces it')).toHaveLength(3);
+    expect(library.hours).toEqual({ opens: 9, closes: 17 });
+    expect(await readdir(join(library.folder, 'playwright/.clean-up/records'))).toEqual([]);
 });
 
 test('run by a tag that test-data.ts gives an endpoint', async ({ library }) => {

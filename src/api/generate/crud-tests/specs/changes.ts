@@ -112,7 +112,7 @@ export function putBack(writer: EndpointWriter): readonly string[] {
     const { get, change, fields } = found;
     const names = fields.map(quote).join(', ');
     return [
-        `const original = DATA.original([${names}], {`,
+        `const original = DATA.original(${quote(writer.model.path)}, [${names}], {`,
         '    read: async ({ api }) => {',
         `        ${writer.open()}`,
         `        return ${writer.call(get, '', {})};`,

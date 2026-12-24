@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test as playwrightTest } from '@playwright/test';
+import { removeFolder } from '../../../lib/testing/remove-folder.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
 import type { ITestIdentities } from './Permissions.ts';
 import { pick } from '../pick.ts';
@@ -25,6 +29,8 @@ const DEFINITION = {
 
 /** What `skip` was called with, and the running test. */
 const skip = mock<(condition: boolean, reason: string) => void>(() => undefined);
+/** What the running test's time limit was set to. */
+const setTimeout = mock<(timeout: number) => void>(() => undefined);
 /** What the POST received, and what it answers with. */
 const withResponse = mock<(...args: unknown[]) => Promise<{ data: unknown; response: Response }>>(
     async () => Promise.resolve({ data: { id: 5 }, response: new Response() }),
@@ -37,6 +43,8 @@ beforeEach(() => {
     spyOn(playwrightTest, 'info').mockReturnValue({
         title: 'GET /books lists books',
         skip,
+        timeout: 30_000,
+        setTimeout,
     } as unknown as ReturnType<typeof playwrightTest.info>);
 });
 afterEach(() => {
@@ -183,13 +191,49 @@ describe('a value that tests put back', () => {
     );
     let stored: unknown;
     const read = async () => Promise.resolve(stored);
-    beforeEach(() => {
+    const home = process.cwd();
+    let root = '';
+    beforeEach(async () => {
         write.mockClear();
+        setTimeout.mockClear();
         stored = { theme: 'light', version: 1 };
+        // The locks are in the folder that the tests run in.
+        root = await mkdtemp(join(tmpdir(), 'pb-original-value-'));
+        process.chdir(root);
+    });
+    afterEach(async () => {
+        process.chdir(home);
+        await removeFolder(root);
+    });
+
+    test('is not read by a second worker until the first has put it back', async () => {
+        const calls = {
+            read,
+            write: async (_fixtures: unknown, body: object) => {
+                stored = body;
+                return Promise.resolve();
+            },
+        };
+        const [first, second] = [1, 2].map(() =>
+            dataWith({}).original('/settings', ['theme'], calls),
+        );
+        await first?.read(FIXTURES);
+        stored = { theme: 'dark' };
+        const waiting = second?.read(FIXTURES);
+        await Bun.sleep(100);
+        await first?.putBack(FIXTURES);
+        await waiting;
+        // Read too early, the second worker would put back `dark`.
+        stored = { theme: 'blue' };
+        await second?.putBack(FIXTURES);
+        expect(stored).toEqual({ theme: 'light' });
+        expect(await readdir(join(root, 'playwright/.clean-up/records'))).toEqual([]);
+        expect(setTimeout.mock.calls.at(-2)).toEqual([0]);
+        expect(setTimeout.mock.calls.at(-1)?.[0]).toBeGreaterThanOrEqual(30_090);
     });
 
     test('is written with only the fields that tests change', async () => {
-        const original = dataWith({}).original(['theme'], { read, write });
+        const original = dataWith({}).original('/settings', ['theme'], { read, write });
         await original.read(FIXTURES);
         stored = { theme: 'dark', version: 2 };
         await original.putBack(FIXTURES);
@@ -197,20 +241,21 @@ describe('a value that tests put back', () => {
     });
 
     test('is left alone when nothing changed it', async () => {
-        const original = dataWith({}).original(['theme'], { read, write });
+        const original = dataWith({}).original('/settings', ['theme'], { read, write });
         await original.read(FIXTURES);
         await original.putBack(FIXTURES);
         expect(write).not.toHaveBeenCalled();
     });
 
     test('is left alone when it could not be read first', async () => {
-        const original = dataWith({}).original(['theme'], {
+        const original = dataWith({}).original('/settings', ['theme'], {
             read: async () => Promise.reject(new Error('GET answered 500')),
             write,
         });
         await expect(original.read(FIXTURES)).rejects.toThrow('GET answered 500');
         await original.putBack(FIXTURES);
         expect(write).not.toHaveBeenCalled();
+        expect(await readdir(join(root, 'playwright/.clean-up/records'))).toEqual([]);
     });
 });
 

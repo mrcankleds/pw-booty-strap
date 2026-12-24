@@ -34,6 +34,7 @@ export {
     type IPerson,
     type IRecordParts,
     type ITestIdentities,
+    type IValuePlace,
     type TMakeTestData,
 } from './playwright/test-data/index.ts';
 export {

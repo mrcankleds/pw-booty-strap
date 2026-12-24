@@ -219,7 +219,7 @@ describe('the test files of an endpoint', () => {
         };
         const spec = specOf(paths, '/settings');
         expect(spec).toContain("test.describe.configure({ mode: 'default' });");
-        expect(spec).toContain("    const original = DATA.original(['name'], {");
+        expect(spec).toContain("    const original = DATA.original('/settings', ['name'], {");
         expect(spec).toContain('test.beforeAll(async ({ api }) => original.read({ api }));');
         expect(spec).toContain('test.afterAll(async ({ api }) => original.putBack({ api }));');
         expect(spec).not.toContain('skipUnlessAllowed');
