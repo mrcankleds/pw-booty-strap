@@ -46,7 +46,7 @@ export interface ILoginRequestOptions extends ITokenLifetimeOptions {
     readonly method?: string;
     /** Extra request headers. */
     readonly headers?: Readonly<Record<string, string>>;
-    /** The JSON body. Each value may be a secret getter. */
+    /** The JSON body. Each value may be a secret getter. Not for `GET` or `HEAD`. */
     readonly body?: Readonly<Record<string, TSecret>>;
     /** Where the token is in the response. */
     readonly extract: TLoginExtract;
@@ -123,10 +123,17 @@ async function extractToken(
 /**
  * Resolves every secret in a login body.
  *
- * @param body - The body fields, whose values may be secrets.
+ * @param options - The login request, whose body fields may be secrets.
  * @returns The body with every value resolved to a string.
+ * @throws An `Error` if the method is one that cannot carry a body.
  */
-async function resolveBody(body: ILoginRequestOptions['body']): Promise<Record<string, string>> {
+async function resolveBody(options: ILoginRequestOptions): Promise<Record<string, string>> {
+    const { body, method = 'POST' } = options;
+    if (body !== undefined && /^(?:GET|HEAD)$/iu.test(method)) {
+        throw new Error(
+            `loginRequest cannot send a \`body\` with ${method}. Remove \`method\` to send a POST, or remove \`body\`.`,
+        );
+    }
     const resolved: Record<string, string> = {};
     for (const [key, value] of Object.entries(body ?? {})) {
         resolved[key] = await resolveSecret(value, `login body ${key}`);
@@ -174,7 +181,7 @@ export function loginRequest(options: ILoginRequestOptions): ITokenProvider {
         ],
         persist: true,
         async acquire(context): Promise<IToken> {
-            const body = await resolveBody(options.body);
+            const body = await resolveBody(options);
             const url = await resolveSecret(options.url, 'loginRequest url');
             warnIfInsecure(url, context.log);
             const response = await fetchWithoutRedirects(

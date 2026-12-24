@@ -389,6 +389,8 @@ export class DatePicker<
      * confirm button afterwards.
      *
      * @param date - The date to choose; only its year, month and day are used.
+     * They are read in local time, so write `new Date(2026, 11, 24)`: `new Date('2026-12-24')` is
+     * the day before in places west of UTC.
      * @throws If the heading is not within 20 years of the date, or an assertion error or
      * Playwright `TimeoutError` if a step does not complete in time.
      */

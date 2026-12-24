@@ -43,6 +43,14 @@ describe('loginRequest lifetime', () => {
     });
 });
 
+describe('loginRequest body', () => {
+    test.each(['GET', 'head'])('is refused with %s, which cannot carry one', async (method) => {
+        const provider = loginRequest({ ...OPTIONS, method, body: { user: 'ada' } });
+        const problem = await provider.acquire(contextAnswering('opaque')).catch(String);
+        expect(problem).toContain(`cannot send a \`body\` with ${method}`);
+    });
+});
+
 describe('loginRequest url', () => {
     test('is read from the environment when a token is needed', async () => {
         const sent: string[] = [];

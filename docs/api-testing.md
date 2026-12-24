@@ -234,7 +234,9 @@ test('the page runs with a mocked status', async ({ web }) => {
 });
 ```
 
-A mock resolves its base URL in the same way as [a page's client](#endpoints-on-pages).
+A mock resolves its base URL in the same way as [a page's client](#endpoints-on-pages). The mock of
+a path with a parameter, such as `/users/{id}`, also answers its neighbours, such as `/users/me`. If
+you mock both, register `/users/me` last: the newest mock that matches wins.
 
 ## Filtering
 

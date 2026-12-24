@@ -4,7 +4,7 @@ Run your tests on a build server and find out why one failed. [Back to the index
 
 **On this page:** [GitHub Actions](#github-actions) · [Caching](#caching) ·
 [Traces and Reports](#traces-and-reports) · [Verbose Output](#verbose-output) ·
-[UI Mode](#ui-mode) · [Workers, Shards and Logins](#workers-shards-and-logins)
+[Exit Codes](#exit-codes) · [UI Mode](#ui-mode) · [Workers, Shards and Logins](#workers-shards-and-logins)
 
 ## GitHub Actions
 
@@ -115,6 +115,16 @@ npm run api:generate -- --verbose
 On Windows, set the variable as shown in [Troubleshooting](troubleshooting.md#debugging). Debug
 lines never contain credentials, headers or full URLs. Playwright's own `DEBUG=pw:api` log can, so
 do not share it.
+
+## Exit Codes
+
+Every `pw-booty-strap` command ends with one of these, so a build step can rely on them:
+
+| Code | Meaning                                                                                |
+| ---- | -------------------------------------------------------------------------------------- |
+| `0`  | It worked. Read the warnings: `generate-ui` only warns about a page it could not open. |
+| `1`  | It failed, and the message says why.                                                   |
+| `2`  | Nothing was done: a wrong option, a file in the way or a missing package.              |
 
 ## UI Mode
 

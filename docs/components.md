@@ -43,6 +43,10 @@ The same names mean the same thing on every component that has them.
 | `isVisible()`, `expectVisible`, `expectHidden` | On every component: whether its root is visible. Elements have the two assertions.        |
 | `open()`, `close()`                            | Opens or closes a component. See the rules below for `close()`.                           |
 
+`next()` and `previous()` wait until the page, step or slide has changed. So does `Carousel.goTo`,
+but `goTo`, `goToFirst` and `goToLast` of a `Pagination` or `Stepper` only click, so follow them with
+`expectCurrent`.
+
 Names, labels, values and lists match exactly. To check that one item is selected without caring
 about the others, assert on the item: `await tree.items.readme.expectSelected()`.
 
@@ -306,6 +310,9 @@ const arrival = new DatePicker(page.getByTestId('arrival'), {
     input: (field) => field.getByRole('combobox'),
 });
 ```
+
+Give `pick` a local date, such as `new Date(2026, 11, 24)` for 24 December (months count from 0).
+`new Date('2026-12-24')` is midnight in UTC, which is still the 23rd in America.
 
 ### Tables with Other Rows
 
