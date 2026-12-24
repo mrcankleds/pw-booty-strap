@@ -59,13 +59,17 @@ async function managerFor(
     identities: Parameters<typeof defineIdentities>[0],
     refreshBefore = 1000,
     clock?: () => number,
-): Promise<{ manager: IdentityManager; directory: string }> {
+): Promise<{ manager: IdentityManager; directory: string; warnings: string[] }> {
+    const warnings: string[] = [];
+    const warn = (message: string): void => {
+        warnings.push(message);
+    };
     const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
     const manager = new IdentityManager(
         defineIdentities(identities, { directory: join(directory, 'auth'), refreshBefore }),
-        { log: { debug: () => undefined, warn: () => undefined }, ...(clock ? { clock } : {}) },
+        { log: { debug: () => undefined, warn }, ...(clock ? { clock } : {}) },
     );
-    return { manager, directory };
+    return { manager, directory, warnings };
 }
 
 describe('IdentityManager tokens', () => {
@@ -304,6 +308,23 @@ describe('IdentityManager storage state', () => {
         await save('sid');
         await manager.storageStateFor('web', fakeBrowser(), undefined);
         expect(logins).toBe(2);
+    });
+
+    test('warns when the login does not set the named session cookie', async () => {
+        const login = async (): Promise<void> => Promise.resolve();
+        const { manager, warnings } = await managerFor({
+            named: { storageState: uiLogin(login, { sessionCookie: 'sesion' }) },
+            unnamed: { storageState: uiLogin(login) },
+        });
+        const cookies = [{ name: 'sesion', expires: -1 }];
+        const right = fakeBrowser({
+            context: { storageState: async () => Promise.resolve({ cookies, origins: [] }) },
+        });
+        await manager.storageStateFor('named', right, 'http://127.0.0.1:1');
+        await manager.storageStateFor('unnamed', fakeBrowser(), undefined);
+        expect(warnings).toEqual([]);
+        await manager.storageStateFor('named', fakeBrowser(), undefined);
+        expect(warnings.join('\n')).toContain('"named" set no cookie called "sesion"');
     });
 
     test('a login that keeps failing is not tried again, until its inputs change', async () => {

@@ -211,6 +211,17 @@ describe('cli', () => {
         expect(stderr.trim().split('\n')).toHaveLength(1);
         expect(stderr).not.toContain('    at ');
     });
+
+    // Windows reports a name that is too long with another code.
+    test.skipIf(process.platform === 'win32')(
+        'a name that is too long prints one line',
+        async () => {
+            const { stderr, code } = await runWith('node', path.join(workDir, 'x'.repeat(300)));
+            expect(code).toBe(1);
+            expect(stderr).toContain('ENAMETOOLONG');
+            expect(stderr.trim().split('\n')).toHaveLength(1);
+        },
+    );
 });
 
 describe('cli words and flags', () => {

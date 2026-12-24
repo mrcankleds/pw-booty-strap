@@ -78,7 +78,8 @@ your `playwright.config.ts` and writes:
 
 3. **Use your own document.** In `playwright.config.ts`, set `schema` to your document's URL or
    file, and `baseUrl` to the address of a test environment. You can rename `example`, and tests then
-   use that name, as in `api.users`:
+   use that name, as in `api.users`. The folder of the old name stays until you delete it, because
+   it can hold values of your own:
 
     ```ts
     // playwright.config.ts

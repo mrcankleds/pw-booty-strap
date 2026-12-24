@@ -11,7 +11,7 @@ import { escapeRegExp } from '../lib/text-pattern.ts';
  */
 function templateSource(path: string, segment: string): string {
     return path
-        .split(/(\{[^}]+\})/u)
+        .split(/(\{[^{}]+\})/u)
         .map((part) => (part.startsWith('{') ? segment : escapeRegExp(part)))
         .join('');
 }
@@ -31,11 +31,24 @@ function decoded(segment: string): string {
 }
 
 /**
+ * Encodes a path template as a URL encodes a path, keeping the braces of each `{parameter}`.
+ *
+ * @param template - A path such as `/users/{id}`.
+ * @returns The encoded path, without slashes at either end.
+ */
+function encodedTemplate(template: string): string {
+    return new URL(`http://localhost/${template.replace(/^\/+/u, '')}`).pathname
+        .replace(/%7B/gu, '{')
+        .replace(/%7D/gu, '}')
+        .replace(/^\/+|\/+$/gu, '');
+}
+
+/**
  * Converts a path template into a regular-expression source, where each `{parameter}` matches
- * one path segment.
+ * one path segment. The template is encoded as a URL would encode it.
  *
  * @param path - A path such as `/users/{id}`.
- * @returns The source, without anchors.
+ * @returns The source, without anchors or a slash at the end.
  *
  * @internal
  */
@@ -43,7 +56,7 @@ export function pathPattern(path: string): {
     /** The regular-expression source, without anchors. */
     readonly source: string;
 } {
-    return { source: templateSource(path, '[^/]+') };
+    return { source: templateSource(`/${encodedTemplate(path)}`, '[^/]+') };
 }
 
 /**
@@ -67,17 +80,14 @@ export function readTemplate(
     basePath: string,
     template: string,
 ): Readonly<Record<string, string>> | undefined {
-    const encoded = new URL(`http://localhost/${template.replace(/^\/+/u, '')}`).pathname
-        .replace(/%7B/gu, '{')
-        .replace(/%7D/gu, '}')
-        .replace(/^\/+|\/+$/gu, '');
+    const encoded = encodedTemplate(template);
     const prefix = escapeRegExp(basePath.replace(/\/+$/u, ''));
     const rest = encoded === '' ? '/*' : `/+${templateSource(encoded, '([^/]+)')}/?`;
     const values = new RegExp(`^${prefix}${rest}$`, 'u').exec(pathname)?.slice(1);
     if (values === undefined) {
         return undefined;
     }
-    const names = [...template.matchAll(/\{([^}]+)\}/gu)].map(([, name]) => name ?? '');
+    const names = [...template.matchAll(/\{([^{}]+)\}/gu)].map(([, name]) => name ?? '');
     return Object.fromEntries(names.map((name, index) => [name, decoded(values[index] ?? '')]));
 }
 
@@ -105,7 +115,7 @@ export function followsTemplate(pathname: string, basePath: string, template: st
  * @internal
  */
 export function parameterNames(path: string): string[] {
-    return [...path.matchAll(/\{([^}]+)\}/gu)].map((match) => match[1] ?? '');
+    return [...path.matchAll(/\{([^{}]+)\}/gu)].map((match) => match[1] ?? '');
 }
 
 /**

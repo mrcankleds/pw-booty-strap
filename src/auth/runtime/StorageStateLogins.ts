@@ -90,6 +90,26 @@ export interface IStorageStateRequest {
 }
 
 /**
+ * Reads the cookies of a storage state.
+ *
+ * @param content - The state as JSON text.
+ * @returns The cookies, or `undefined` when the text is not a storage state.
+ */
+function cookiesOf(content: string): readonly Record<string, unknown>[] | undefined {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(content);
+    } catch {
+        return undefined;
+    }
+    if (!isRecord(parsed) || !Array.isArray(parsed['cookies'])) {
+        return undefined;
+    }
+    const cookies: unknown[] = parsed['cookies'];
+    return cookies.filter(isRecord);
+}
+
+/**
  * Whether the cookies of a storage-state file still sign somebody in, as far as their dates tell.
  *
  * @remarks
@@ -102,24 +122,14 @@ export interface IStorageStateRequest {
  * @returns `true` when the file parses and no such cookie has expired.
  */
 function isStillSignedIn(content: string, sessionCookie: string | undefined, now: number): boolean {
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(content);
-    } catch {
-        return false;
-    }
-    if (!isRecord(parsed) || !Array.isArray(parsed['cookies'])) {
-        return false;
-    }
-    const cookies: unknown[] = parsed['cookies'];
-    return cookies
-        .filter(isRecord)
-        .filter(({ name, httpOnly }) =>
-            sessionCookie === undefined ? httpOnly === true : name === sessionCookie,
-        )
-        .every(
+    const cookies = cookiesOf(content)?.filter(({ name, httpOnly }) =>
+        sessionCookie === undefined ? httpOnly === true : name === sessionCookie,
+    );
+    return (
+        cookies?.every(
             ({ expires }) => typeof expires !== 'number' || expires <= 0 || expires * 1000 > now,
-        );
+        ) ?? false
+    );
 }
 
 /**
@@ -459,6 +469,15 @@ export class StorageStateLogins {
                 this.logIn(request, limit),
             );
             await writeFileAtomic(file, state, { mode: 0o600 });
+            const { sessionCookie } = provider;
+            if (
+                sessionCookie !== undefined &&
+                cookiesOf(state)?.some(({ name }) => name === sessionCookie) !== true
+            ) {
+                log.warn(
+                    `The login of "${request.identity.name}" set no cookie called "${sessionCookie}", so nothing tells when it expires. Check \`sessionCookie\` in its \`uiLogin\`.`,
+                );
+            }
             return file;
         } finally {
             await release();

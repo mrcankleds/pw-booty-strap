@@ -144,7 +144,9 @@ const EXPECTED_FS_ERROR_CODES: ReadonlySet<string> = new Set([
     'EACCES',
     'ENOTDIR',
     'EEXIST',
+    'ENAMETOOLONG',
     'ENOSPC',
+    'EPERM',
     'EROFS',
 ]);
 

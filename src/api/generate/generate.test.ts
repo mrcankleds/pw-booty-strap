@@ -513,6 +513,15 @@ describe('generateApis', () => {
         ]);
     }, 180_000);
 
+    test('keeps the client of an API that was renamed, and says so', () => {
+        const apiOptions = { output: 'renamed/api' };
+        expect(generate({ apiOptions, api: { before: config.api.oas30 } }).warnings).toEqual([]);
+        expect(generate({ apiOptions, api: { after: config.api.oas30 } }).warnings).toEqual([
+            `${join('renamed/api', 'before')} belongs to an API that is no longer in the config. Move what you wrote there, then delete the folder.`,
+        ]);
+        expect(existsSync(join(project, 'renamed/api/before/generated'))).toBe(true);
+    }, 120_000);
+
     test('refuses to write tests outside the project', () => {
         const apiOptions = { output: 'outside/api', cleanUp: true, generateTests: true };
         expect(() => generate({ ...config, apiOptions }, join('..', 'elsewhere'))).toThrow(

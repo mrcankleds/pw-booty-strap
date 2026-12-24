@@ -420,6 +420,32 @@ async function generateOneApi(context: IRunContext, loaded: ILoadedApi): Promise
 }
 
 /**
+ * Finds the client folders of APIs that the config no longer has. They are never deleted, because
+ * they can hold the user's own test data.
+ *
+ * @param cwd - The project root.
+ * @param output - The folder of the generated files, relative to the root.
+ * @param slugs - The names of the APIs in the config.
+ * @returns A warning for each such folder.
+ */
+async function warnAboutOldClients(
+    cwd: string,
+    output: string,
+    slugs: readonly string[],
+): Promise<readonly string[]> {
+    return (await readdir(resolve(cwd, output)))
+        .filter(
+            (name) =>
+                !slugs.includes(name) &&
+                existsSync(resolve(cwd, output, name, 'generated/sdk.gen.ts')),
+        )
+        .map(
+            (name) =>
+                `${join(output, name)} belongs to an API that is no longer in the config. Move what you wrote there, then delete the folder.`,
+        );
+}
+
+/**
  * Generates types, Zod schemas, an SDK and a wrapper for every API in the config.
  *
  * @remarks
@@ -497,6 +523,10 @@ export async function generateApis(
     return {
         written: writer.written,
         deleted: writer.deleted,
-        warnings: [...warnings, ...writer.warnings],
+        warnings: [
+            ...warnings,
+            ...writer.warnings,
+            ...(await warnAboutOldClients(cwd, resolved.output, slugs)),
+        ],
     };
 }
