@@ -20,10 +20,35 @@ concurrency:
 # checks come first, because nothing else is worth running when the code does not compile.
 # Time limits are there to stop a hang, not to allow for slow runs.
 # "CI passed" sums the stages up, so it is the only check a branch rule needs to require.
-#
-# Pull requests from Dependabot's "tooling" group (see dependabot.yml) run on Linux only and skip
-# compatibility, because they change nothing that ships. The push to main runs everything.
 jobs:
+    # A pull request runs only the jobs that its files can affect. The push to main and a manual run
+    # get every job. The rules are in tests/ci-rules.ts.
+    plan:
+        name: Choose the checks
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        outputs:
+            systems: ${{ steps.plan.outputs.systems }}
+            suites: ${{ steps.plan.outputs.suites }}
+            docs: ${{ steps.plan.outputs.docs }}
+            compatibility: ${{ steps.plan.outputs.compatibility }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  # All of the history, so that the merge base can be found.
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+              with:
+                  workspaces: package
+            - id: plan
+              env:
+                  # Empty unless this is a pull request.
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+                  HEAD_REF: ${{ github.head_ref }}
+              run: bun tests/ci-plan.ts
+
     # Keeps outside pull requests small enough to review. Reads the history only, so it needs no
     # install and no secrets.
     size:
@@ -66,13 +91,13 @@ jobs:
 
     static:
         name: Static checks (${{ startsWith(matrix.os, 'windows') && 'Windows' || 'Linux' }})
+        needs: plan
         runs-on: ${{ matrix.os }}
         timeout-minutes: 10
         strategy:
             fail-fast: false
             matrix:
-                # Tooling updates cannot behave differently per system; main still checks both.
-                os: ${{ fromJSON(startsWith(github.head_ref, 'dependabot/bun/tooling-') && '["ubuntu-24.04"]' || '["ubuntu-24.04", "windows-2025"]') }}
+                os: ${{ fromJSON(needs.plan.outputs.systems) }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -101,13 +126,13 @@ jobs:
     # Nothing is built first, so a unit test that needs `dist/` fails here, as in any clean checkout.
     unit:
         name: Unit tests (${{ startsWith(matrix.os, 'windows') && 'Windows' || 'Linux' }})
+        needs: plan
         runs-on: ${{ matrix.os }}
         timeout-minutes: 10
         strategy:
             fail-fast: false
             matrix:
-                # Tooling updates cannot behave differently per system; main still checks both.
-                os: ${{ fromJSON(startsWith(github.head_ref, 'dependabot/bun/tooling-') && '["ubuntu-24.04"]' || '["ubuntu-24.04", "windows-2025"]') }}
+                os: ${{ fromJSON(needs.plan.outputs.systems) }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -119,31 +144,15 @@ jobs:
 
     # `--max-failures` ends a suite that is broken throughout, instead of waiting for every timeout.
     suites:
-        name: ${{ matrix.suite }} (${{ startsWith(matrix.os, 'windows') && 'Windows' || 'Linux' }})
-        needs: static
+        name: ${{ matrix.suite }} (${{ matrix.system }})
+        needs: [plan, static]
+        if: needs.plan.outputs.suites != '[]'
         runs-on: ${{ matrix.os }}
         timeout-minutes: 20
         strategy:
             fail-fast: false
             matrix:
-                # Tooling updates cannot behave differently per system; main still checks both.
-                os: ${{ fromJSON(startsWith(github.head_ref, 'dependabot/bun/tooling-') && '["ubuntu-24.04"]' || '["ubuntu-24.04", "windows-2025"]') }}
-                suite:
-                    - Page objects
-                    - Firefox
-                    - WebKit
-                    - API and targets
-                    - Generated projects
-                    - Generated projects 1/2
-                    - Generated projects 2/2
-                # Creating projects is several times slower on Windows, so only Windows splits them.
-                # Firefox and WebKit are tested on Linux only.
-                exclude:
-                    - { os: windows-2025, suite: Firefox }
-                    - { os: windows-2025, suite: WebKit }
-                    - { os: windows-2025, suite: Generated projects }
-                    - { os: ubuntu-24.04, suite: Generated projects 1/2 }
-                    - { os: ubuntu-24.04, suite: Generated projects 2/2 }
+                include: ${{ fromJSON(needs.plan.outputs.suites) }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -187,7 +196,8 @@ jobs:
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
               with:
                   path: node_modules/.cache/targets
-                  key: targets-${{ runner.os }}-${{ hashFiles('tests/targets/**') }}
+                  # Only the manifest decides which files are downloaded, so an edited spec keeps them.
+                  key: targets-${{ runner.os }}-${{ hashFiles('tests/targets/harness/manifest/**') }}
             - name: Real-world targets
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
               run: bun run test:targets --max-failures=20
@@ -212,7 +222,8 @@ jobs:
     # builds the same site.
     docs:
         name: Docs site
-        if: github.event_name != 'push'
+        needs: plan
+        if: github.event_name != 'push' && needs.plan.outputs.docs == 'true'
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         steps:
@@ -227,8 +238,8 @@ jobs:
     # if one fails, and the log ends with the result of each.
     compatibility:
         name: Compatibility (${{ matrix.name }})
-        needs: static
-        if: ${{ !startsWith(github.head_ref, 'dependabot/bun/tooling-') }}
+        needs: [plan, static]
+        if: needs.plan.outputs.compatibility == 'true'
         runs-on: ${{ matrix.os }}
         timeout-minutes: 15
         strategy:
@@ -282,7 +293,7 @@ jobs:
 
     passed:
         name: CI passed
-        needs: [size, static, unit, suites, docs, compatibility]
+        needs: [plan, size, static, unit, suites, docs, compatibility]
         if: always()
         runs-on: ubuntu-24.04
         timeout-minutes: 5

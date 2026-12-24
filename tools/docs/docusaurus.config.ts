@@ -1,5 +1,6 @@
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import PACKAGE from '../../package.json';
 import { GUIDE_DESCRIPTIONS } from './guide-descriptions.ts';
 import { rehypeAnchorTargets } from './rehype-anchor-targets.ts';
 import { rehypeStackedTables } from './rehype-stacked-tables.ts';
@@ -76,6 +77,12 @@ const CONFIG: Config = {
             items: [
                 { to: '/docs/', label: 'Guides', position: 'left', activeBaseRegex: '^/docs' },
                 { to: '/api', label: 'API Reference', position: 'left' },
+                // The version that the site describes, linked to what changed in it.
+                {
+                    href: 'https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md',
+                    label: `v${PACKAGE.version}`,
+                    position: 'right',
+                },
                 {
                     href: 'https://github.com/mrcankleds/pw-booty-strap',
                     label: 'GitHub',
