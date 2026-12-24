@@ -325,16 +325,26 @@ test('open replaces how the page is opened, and may end at another address', asy
     await tests.expectShown(await tests.open({ web }), PARTS);
 });
 
-test('a part that the page object no longer has says to generate again', async ({ page, web }) => {
-    await serve(page);
-    const tests = new PageTests('UsersPage', UsersPage, { whenApiFails: 'list.gone' });
-
-    const users = await tests.openWithFailingApi({ web });
-
-    expect(await messageOf(tests.expectFailureShown(users))).toContain(
-        'UsersPage has no part "list.gone". If it was renamed, run `pw-booty-strap generate-ui` again.',
-    );
-});
+for (const [step, settings] of [
+    ['openWithFailingApi', { whenApiFails: 'list.gone' }],
+    ['openWithEmptyApi', { whenEmpty: 'list.gone' }],
+] as const) {
+    test(`${step} says to generate again when its part is gone`, async ({ web }) => {
+        // Without a request, this could be skipped for the wrong reason.
+        await onServer(
+            { answer: [ADA], asksApi: false },
+            async (tests) => {
+                const message = await messageOf(tests[step]({ web }));
+                // A skip would hide that the message is wrong.
+                test.info().expectedStatus = 'passed';
+                expect(message).toContain(
+                    'UsersPage has no part "list.gone". If it was renamed, run `pw-booty-strap generate-ui` again.',
+                );
+            },
+            settings,
+        );
+    });
+}
 
 test('tags hold the layer, the test, the origin and the page', () => {
     const tests = new PageTests('UsersPage', UsersPage, { tags: ['@people', '@smoke'] });

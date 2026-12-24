@@ -280,7 +280,7 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
      * @param fixtures - The fixtures of the test.
      * @param waitFor - Names the parts to wait for.
      * @returns The page object.
-     * @throws An `Error` when this is not the page that was asked for.
+     * @throws An `Error` when this is not the page that was asked for, or has no such part.
      */
     async #open(
         fixtures: IPageTestFixtures,
@@ -294,6 +294,11 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
         const problem = opened.problem();
         if (problem !== undefined) {
             throw new Error(problem.message);
+        }
+        // Checked here, because a renamed part is never waited for, so a late request looks missing.
+        const parts = partsOf(opened.page);
+        for (const name of waitFor([...parts.keys()])) {
+            this.#part(parts, name);
         }
         this.#opened.set(opened.page, opened);
         return opened.page;
@@ -310,17 +315,27 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
     async #missing(page: TPage, names: readonly string[]): Promise<readonly string[]> {
         const parts = partsOf(page);
         const visible = await Promise.all(
-            names.map(async (name) => {
-                const part = parts.get(name);
-                if (part === undefined) {
-                    throw new Error(
-                        `${this.#name} has no part "${name}". If it was renamed, run \`pw-booty-strap generate-ui\` again.`,
-                    );
-                }
-                return part.isVisible();
-            }),
+            names.map(async (name) => this.#part(parts, name).isVisible()),
         );
         return names.filter((_name, index) => visible[index] !== true);
+    }
+
+    /**
+     * Finds a part by its name.
+     *
+     * @param parts - The parts of the page object.
+     * @param name - The name of the part.
+     * @returns The locator of the part.
+     * @throws An `Error` when the page object has no such part.
+     */
+    #part(parts: ReadonlyMap<string, Locator>, name: string): Locator {
+        const part = parts.get(name);
+        if (part === undefined) {
+            throw new Error(
+                `${this.#name} has no part "${name}". If it was renamed, run \`pw-booty-strap generate-ui\` again.`,
+            );
+        }
+        return part;
     }
 
     /**
