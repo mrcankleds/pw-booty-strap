@@ -297,8 +297,26 @@ jobs:
         if: always()
         runs-on: ubuntu-24.04
         timeout-minutes: 5
+        permissions:
+            actions: read
         steps:
             # A skipped job is fine: it is either not needed here or follows one that failed.
+            - name: Fail if a job that always runs did not pass
+              if: >-
+                  needs.plan.result != 'success' || needs.static.result != 'success' ||
+                  needs.unit.result != 'success'
+              run: exit 1
             - name: Fail if any job failed or was cancelled
               if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
               run: exit 1
+            # `needs` can miss a job that never got a machine, so this asks GitHub for each one.
+            - name: Fail if any job did not finish
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  unfinished=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs --jq '.jobs[]
+                      | select(.name != "CI passed" and .conclusion != "success" and .conclusion != "skipped")
+                      | "\(.name): \(.conclusion)"')
+                  echo "$unfinished"
+                  test -z "$unfinished"
