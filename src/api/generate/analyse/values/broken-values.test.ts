@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { brokenFields } from './broken-values.ts';
+import { sampleOf } from './sample-values.ts';
 
 /** Every way to break one field, as `problem: code`. */
 function problemsOf(property: object, required: readonly string[] = []): readonly string[] {
@@ -117,5 +118,34 @@ describe('brokenFields', () => {
         const problems = brokenFields({ document, variant: 0 }, node).map(({ problem }) => problem);
         expect(problems).toContain('with next as text');
         expect(problems.length).toBeLessThan(5);
+    });
+
+    test('fills in a nested object no deeper than the body itself', () => {
+        const names = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((index) => `Table${String(index)}`);
+        const refTo = (index: number): object => ({
+            $ref: `#/components/schemas/${names[index % names.length] ?? ''}`,
+        });
+        const tables = names.map((name, index) => {
+            const text = { type: 'string', maxLength: 9 };
+            const properties = { text, left: refTo(index + 1), right: refTo(index + 2) };
+            return [name, { type: 'object', properties }] as const;
+        });
+        const context = {
+            document: { components: { schemas: Object.fromEntries(tables) } },
+            variant: 0,
+        };
+        /** How many objects are inside one another. */
+        const depthOf = (code: string): number => {
+            let [depth, deepest] = [0, 0];
+            for (const { 0: brace } of code.matchAll(/[{}]/gu)) {
+                depth += brace === '{' ? 1 : -1;
+                deepest = Math.max(deepest, depth);
+            }
+            return deepest;
+        };
+        const body = depthOf(sampleOf(context, refTo(0), 'body') ?? '');
+        const changes = brokenFields(context, refTo(0)).map(({ code }) => depthOf(`{ ${code} }`));
+        expect(body).toBe(4);
+        expect(Math.max(...changes)).toBeLessThanOrEqual(body);
     });
 });

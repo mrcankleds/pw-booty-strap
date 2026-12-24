@@ -232,6 +232,20 @@ describe('values that would be guesses', () => {
         expect(sampleOf(context, refTo('Person'), 'person')).toBe('{}');
     }, 1000);
 
+    test('gives up at once on schemas that all require each other', () => {
+        const names = 'abcdefghijkl'.match(/./gu)?.map((letter) => `Table-${letter}`) ?? [];
+        const tables = names.map((name) => {
+            const others = names.filter((other) => other !== name);
+            return [
+                name,
+                needs(Object.fromEntries(others.map((other) => [other, refTo(other)]))),
+            ] as const;
+        });
+        const circle = { components: { schemas: Object.fromEntries(tables) } };
+        const { missing } = sampleFields({ document: circle, variant: 0 }, refTo('Table-a'));
+        expect(missing).toEqual(names.slice(1));
+    }, 1000);
+
     test('names a schema that inherits a discriminator, and leaves its base unnamed', () => {
         expect(sampleOf(context, refTo('Dog'), 'pet')).toBe("{ petType: 'hound' }");
         expect(sampleOf(context, refTo('Cat'), 'pet')).toBe("{ petType: 'Cat' }");

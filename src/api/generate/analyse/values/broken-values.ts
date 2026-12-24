@@ -286,7 +286,8 @@ function brokenLists(
         values.push({ problem: `with ${path} holding too few items`, code: '[]' });
     }
     const most = limitOf(keywords, 'maxItems') ?? Infinity;
-    const item = most < LONGEST ? sampleOf(context, keywords['items'] ?? {}, path) : undefined;
+    const inside = { ...context, depth: depth + 1 };
+    const item = most < LONGEST ? sampleOf(inside, keywords['items'] ?? {}, path) : undefined;
     if (item !== undefined) {
         values.push({
             problem: `with ${path} holding too many items`,
@@ -318,7 +319,7 @@ function brokenObjects(
     depth: number,
 ): readonly IBrokenValue[] {
     return changedObjects(
-        sampleFields(context, node),
+        sampleFields({ ...context, depth: depth + 1, needsAll: true }, node),
         fieldsOf(context, node, `${path}.`, depth + 1),
     );
 }

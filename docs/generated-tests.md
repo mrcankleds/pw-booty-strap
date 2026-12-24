@@ -297,6 +297,9 @@ test('a new product has a price', async ({ api }) => {
   [Turn Them On](#turn-them-on).
 - Do not edit the generated files. Each run writes them again, and deletes the test files of an
   endpoint that left the schema. Files of your own are left alone.
+- The number of tests grows with the rules in your schema. Each rule is checked up to three objects
+  deep, for `POST` and for the change, so an object inside others adds tests to every endpoint that
+  sends it. For a quick run, leave them out with `npx playwright test --grep-invert @validation`.
 - Exclude `tests/generated/` from your linter. The files do not follow your code style.
 - To leave one API out, set `generateTests: false` on it: `shop: { generateTests: false }`.
 - These are tests of your APIs. For tests of your pages, see

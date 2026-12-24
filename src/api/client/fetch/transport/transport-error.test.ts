@@ -5,6 +5,7 @@ describe('transportError', () => {
     test.each([
         ['connect ECONNREFUSED 127.0.0.1:1', 'ECONNREFUSED'],
         ['getaddrinfo ENOTFOUND certificate.example', 'ENOTFOUND'],
+        ['connect EADDRNOTAVAIL 127.0.0.1:1 - Local (0.0.0.0:0)', 'no free port'],
         ['Request timed out after 30000ms', 'timed out'],
         ['Timeout 5000ms exceeded.', 'timed out'],
         ['self-signed certificate', 'TLS certificate'],

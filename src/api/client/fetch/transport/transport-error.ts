@@ -14,6 +14,7 @@ const REASONS: readonly (readonly [RegExp, string])[] = [
     [/EAI_AGAIN/u, 'EAI_AGAIN, the host name lookup failed'],
     [/EHOSTUNREACH/u, 'EHOSTUNREACH, the host cannot be reached'],
     [/ENETUNREACH/u, 'ENETUNREACH, the network cannot be reached'],
+    [/EADDRNOTAVAIL/u, 'EADDRNOTAVAIL, this computer has no free port left for now'],
     [/ETIMEDOUT/u, 'ETIMEDOUT, the connection timed out'],
     [/EPIPE|socket hang up|socket disconnected/u, 'the connection was closed'],
     [/timed out|Timeout \d+ms exceeded/u, 'the request timed out'],

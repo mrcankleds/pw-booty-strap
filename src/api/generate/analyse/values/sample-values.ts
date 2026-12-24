@@ -27,6 +27,10 @@ export interface ISampleContext {
     readonly variant: number;
     /** The schemas around this one. A value that needs itself cannot be made. */
     readonly around?: readonly unknown[];
+    /** How many objects are around the value that `around` does not name. */
+    readonly depth?: number | undefined;
+    /** Whether the fields are of no use without every required one, so that one missing is enough. */
+    readonly needsAll?: boolean;
     /** The field of the body that holds the identifier of the record itself. */
     readonly own?: string | undefined;
 }
@@ -80,7 +84,7 @@ export function sampleOf(
         return value === undefined ? undefined : literal(value);
     }
     if (merged.types[0] === 'object') {
-        return wholeObject(sampleFields(context, node, example));
+        return wholeObject(sampleFields({ ...context, needsAll: true }, node, example));
     }
     const given = example ?? givenExample(context.document, node);
     return given === undefined || given === null
@@ -202,27 +206,63 @@ function chosenFields(
  * @returns The fields.
  */
 function plainFields(context: ISampleContext, node: unknown, example: unknown): ISampleFields {
-    const { document, variant, around = [], own } = context;
-    const given = example ?? givenExample(document, node);
-    const examples = isRecord(given) ? given : {};
+    const { document, variant, around = [], depth, own } = context;
+    const examples = fieldExamples(document, node, example);
     const fields = new Map<string, string>();
     const missing: string[] = [];
-    const inner = { document, variant, around: [...around, targetOf(document, node)] };
-    const isDeep = new Set(inner.around).size > FULL_DEPTH;
-    for (const [name, property, isRequired] of sentProperties(document, node, isDeep)) {
+    const inner = { document, variant, depth, around: [...around, targetOf(document, node)] };
+    const sent = sentProperties(document, node, isBelowFullDepth(inner));
+    for (const [name, property, isRequired] of sent) {
         // An example holds only its own fields: `constructor` must not come from `Object`.
         const sample = Object.hasOwn(examples, name) ? examples[name] : undefined;
-        const code =
-            name !== own && identifiesAnother(name)
-                ? referenceCode(inner, property, name, sample)
-                : sampleOf(inner, property, name, sample);
+        const make = name !== own && identifiesAnother(name) ? referenceCode : sampleOf;
+        const code = make(inner, property, name, sample);
         if (code !== undefined) {
             fields.set(name, code);
         } else if (isRequired) {
             missing.push(name);
+            if (endsSearch(context, property)) {
+                break;
+            }
         }
     }
     return inherited(document, node, { fields, missing });
+}
+
+/**
+ * Reads the examples of an object's fields from an example of the whole object.
+ *
+ * @param document - The whole document.
+ * @param node - The schema of the object.
+ * @param example - An example from around the schema.
+ * @returns The examples by field, which can be none.
+ */
+function fieldExamples(document: TJsonObject, node: unknown, example: unknown): TJsonObject {
+    const given = example ?? givenExample(document, node);
+    return isRecord(given) ? given : {};
+}
+
+/**
+ * Whether the other fields of an object need not be tried after a required one had no value. Schemas
+ * that require each other in circles have too many routes through them to try them all.
+ *
+ * @param context - What the object is made from.
+ * @param node - The schema of the field without a value.
+ * @returns `true` for an object or a list, in an object that is of no use without it.
+ */
+function endsSearch(context: ISampleContext, node: unknown): boolean {
+    const type = mergedSchema(context.document, node)?.types[0];
+    return context.needsAll === true && (type === 'object' || type === 'array');
+}
+
+/**
+ * Whether an object is so deep that only what it requires is sent.
+ *
+ * @param context - The context of its fields.
+ * @returns `true` below {@link FULL_DEPTH}.
+ */
+function isBelowFullDepth(context: ISampleContext): boolean {
+    return new Set(context.around).size + (context.depth ?? 0) > FULL_DEPTH;
 }
 
 /**
