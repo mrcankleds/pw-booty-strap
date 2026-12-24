@@ -367,6 +367,25 @@ function pageReadingConfig<TTest, TWorker>(
     };
 }
 
+/** This package's settings, as `defineConfig` keeps them on the config that it returns. */
+interface IKeptSettings {
+    /** `api` and `apiOptions`. */
+    readonly [API_SETTINGS_KEY]?: IApiSettings;
+    /** `ui`. */
+    readonly [UI_SETTINGS_KEY]?: IUiSettings['ui'];
+}
+
+/**
+ * Finds the value that wins when each may replace the ones before it.
+ *
+ * @typeParam TValue - The type of the values.
+ * @param values - The values, from the weakest to the strongest.
+ * @returns The last value that is set, or `undefined` when none is.
+ */
+function lastDefined<TValue>(values: readonly TValue[]): TValue | undefined {
+    return values.findLast((value) => value !== undefined);
+}
+
 /**
  * Playwright's `defineConfig`, which also takes the APIs to generate typed clients for and the page
  * objects to generate tests for. Use it as the default export of `playwright.config.ts`, so that a
@@ -376,6 +395,9 @@ function pageReadingConfig<TTest, TWorker>(
  * Playwright receives only its own settings. `pw-booty-strap generate-api` reads `api` and
  * `apiOptions`, `pw-booty-strap generate-ui` reads `ui`, and each checks them in full. A project
  * that uses neither can keep Playwright's own `defineConfig`.
+ *
+ * A config can build on another, as an argument or with a spread. It keeps each of the three
+ * settings that it does not set itself.
  *
  * @example
  * ```ts
@@ -404,19 +426,28 @@ export function defineConfig<TTest = object, TWorker = object>(
     ...configs: PlaywrightTestConfig<TTest, TWorker>[]
 ): PlaywrightTestConfig<TTest, TWorker> {
     const { api, apiOptions, ui, ...playwright } = config;
-    const settings: IApiSettings = { api, apiOptions };
-    // Kept under a symbol, out of sight of Playwright and of code that lists the config's keys.
     const merged = definePlaywrightConfig<TTest, TWorker>(playwright, ...configs);
+    // From the weakest to the strongest: what `config` was built on, what it sets, what follows it.
+    const layers: readonly (IKeptSettings & PlaywrightTestConfig<TTest, TWorker>)[] = [
+        playwright,
+        { [API_SETTINGS_KEY]: { api, apiOptions }, [UI_SETTINGS_KEY]: ui },
+        ...configs,
+    ];
+    const settings: IApiSettings = {
+        api: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.api)),
+        apiOptions: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.apiOptions)),
+    };
     if (process.env[CLEAN_UP_ENV] !== undefined) {
-        return cleanUpConfig(merged, apiOptions?.output ?? DEFAULT_API_OUTPUT);
+        return cleanUpConfig(merged, settings.apiOptions?.output ?? DEFAULT_API_OUTPUT);
     }
     const reading = process.env[PAGE_READING_ENV];
     if (reading !== undefined) {
         // Written by `generate-ui` of this same package.
         return pageReadingConfig(merged, JSON.parse(reading) as IPageReading);
     }
-    return Object.defineProperties(merged, {
-        [API_SETTINGS_KEY]: { value: settings },
-        [UI_SETTINGS_KEY]: { value: ui },
-    });
+    // Symbols stay out of sight of code that lists the config's keys, but a spread copies them.
+    return Object.assign(merged, {
+        [API_SETTINGS_KEY]: settings,
+        [UI_SETTINGS_KEY]: lastDefined(layers.map((layer) => layer[UI_SETTINGS_KEY])),
+    } satisfies IKeptSettings);
 }

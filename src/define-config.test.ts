@@ -34,6 +34,47 @@ describe('defineConfig', () => {
         expect(Reflect.get(config, API_SETTINGS_KEY)).toEqual({ api: { shop: {} } });
     });
 
+    describe('building on another config', () => {
+        const api = { shop: { schema: 'shop.yaml' } };
+        const apiOptions = { output: 'tests/clients' };
+        const ui = { pages: 'pages.ts' };
+        const base = defineConfig({ api, apiOptions, ui, retries: 1 });
+
+        test.each([
+            ['an argument', defineConfig(base, { retries: 2 })],
+            ['a later argument', defineConfig({ retries: 1 }, base, { retries: 2 })],
+            ['a spread', defineConfig({ ...base, retries: 2 })],
+            ["Playwright's own function", playwrightDefineConfig(base, { retries: 2 })],
+        ])('keeps the settings of the base, given as %s', (_form, config) => {
+            expect(config.retries).toBe(2);
+            expect(Reflect.get(config, API_SETTINGS_KEY)).toEqual({ api, apiOptions });
+            expect(Reflect.get(config, UI_SETTINGS_KEY)).toEqual(ui);
+        });
+
+        test('replaces only what the new config sets, and leaves the base as it was', () => {
+            const other = { delivery: { schema: 'delivery.yaml' } };
+
+            for (const config of [
+                defineConfig({ ...base, api: other }),
+                defineConfig(base, defineConfig({ api: other })),
+            ]) {
+                expect(Reflect.get(config, API_SETTINGS_KEY)).toEqual({ api: other, apiOptions });
+                expect(Reflect.get(config, UI_SETTINGS_KEY)).toEqual(ui);
+            }
+            expect(Reflect.get(base, API_SETTINGS_KEY)).toEqual({ api, apiOptions });
+        });
+
+        test('cleans up in the output folder of the base', () => {
+            process.env[CLEAN_UP_ENV] = 'remove';
+            try {
+                const { testDir } = defineConfig({ ...base });
+                expect(testDir).toBe(resolve('tests/clients'));
+            } finally {
+                Reflect.deleteProperty(process.env, CLEAN_UP_ENV);
+            }
+        });
+    });
+
     test('runs only the clean-up file, once per address, when the command asks for it', () => {
         process.env[CLEAN_UP_ENV] = 'remove';
         try {
