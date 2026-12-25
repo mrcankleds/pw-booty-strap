@@ -122,8 +122,8 @@ describe('symlinked or non-directory parents', () => {
         const link = path.join(workDir, 'link');
         await symlink(path.join(workDir, 'gone'), link, 'junction');
         const options = resolveOptions({ targetDir: link });
-        for (const attempt of [planProject(options), scaffoldProject(options)]) {
-            const error = await rejection(attempt);
+        for (const attempt of [planProject, scaffoldProject]) {
+            const error = await rejection(attempt(options));
             expect(error).toBeInstanceOf(OptionsError);
             expect(String(error)).toContain(`${link} is a symbolic link that leads nowhere.`);
         }
