@@ -3,7 +3,7 @@ import * as fsPromises from 'node:fs/promises';
 import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { resolveOptions } from './options.ts';
+import { OptionsError, resolveOptions } from './options.ts';
 import { ConflictError, planProject, scaffoldProject } from './scaffold.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
 
@@ -116,6 +116,18 @@ describe('symlinked or non-directory parents', () => {
         await symlink(real, link, 'junction');
         await scaffoldProject(resolveOptions({ targetDir: link }));
         expect(await readdir(real)).toContain('package.json');
+    });
+
+    test('a target that is a link to nothing is named, in plan and in scaffold', async () => {
+        const link = path.join(workDir, 'link');
+        await symlink(path.join(workDir, 'gone'), link, 'junction');
+        const options = resolveOptions({ targetDir: link });
+        for (const attempt of [planProject(options), scaffoldProject(options)]) {
+            const error = await rejection(attempt);
+            expect(error).toBeInstanceOf(OptionsError);
+            expect(String(error)).toContain(`${link} is a symbolic link that leads nowhere.`);
+        }
+        expect(await readdir(workDir)).toEqual(['link']);
     });
 });
 

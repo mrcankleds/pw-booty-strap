@@ -526,7 +526,8 @@ header, is sent instead of the identity's.
 
 Credentials are sent only to operations whose `security` lists the scheme:
 
-- an API key goes in the header, query parameter or cookie that the spec names;
+- an API key goes in the header, query parameter or cookie that the spec names. Playwright sends no
+  other cookies with a request that has a cookie key, so not those of a browser login either;
 - an HTTP bearer token, and an OAuth 2 or OpenID Connect token, goes in `Authorization: Bearer`;
 - HTTP basic takes `"user:password"` from the function.
 
@@ -638,6 +639,7 @@ Playwright test or setup project.
 - `multipleOf` is not checked, in requests or responses, because hey-api does not generate it.
 - A `pattern` that is not a JavaScript regular expression, such as `(?i)abc`, is not checked, and
   `generate-api` warns about it.
+- A path parameter that the schema does not describe is typed as text, with a warning.
 - `TRACE` operations are left out with a warning, because `fetch` cannot send them.
 - A schema with no operations still generates, with a warning, but its client has no methods. The
   `schema` setting usually points at the wrong file.

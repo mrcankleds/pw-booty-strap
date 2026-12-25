@@ -93,6 +93,55 @@ describe('normaliseSpec', () => {
         });
     });
 
+    describe('path parameters', () => {
+        test('are declared as text when the document does not describe them, with a warning', () => {
+            const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer' } };
+            const { document, warnings } = normaliseSpec(
+                openApi({
+                    '/pets/{id}/toys/{toy}': {
+                        parameters: [id],
+                        get: { responses: {} },
+                        put: { parameters: [{ ...id, name: 'toy' }], responses: {} },
+                    },
+                }),
+                '3.0',
+                OPTIONS,
+            );
+            const path = '#/paths/~1pets~1{id}~1toys~1{toy}';
+            expect(at(document, `${path}/get/parameters`)).toEqual([
+                { name: 'toy', in: 'path', required: true, schema: { type: 'string' } },
+            ]);
+            expect(at(document, `${path}/put/parameters`)).toHaveLength(1);
+            expect(warnings).toHaveLength(1);
+            expect(warnings[0]).toContain('GET /pets/{id}/toys/{toy} does not describe "toy"');
+        });
+
+        test('have their type on the parameter itself in Swagger 2.0', () => {
+            const { document } = normaliseSpec(
+                { swagger: '2.0', paths: { '/pets/{id}': { get: { responses: {} } } } },
+                '2.0',
+                OPTIONS,
+            );
+            expect(at(document, '#/paths/~1pets~1{id}/get/parameters')).toEqual([
+                { name: 'id', in: 'path', required: true, type: 'string' },
+            ]);
+        });
+
+        test('are left alone when described, whatever style the path marks them with', () => {
+            const parameters = [{ name: 'id', in: 'path', required: true, schema: {} }];
+            const get = { parameters, responses: {} };
+            const { document, warnings } = normaliseSpec(
+                openApi({ '/a/{id}': { get }, '/b/{id*}': { get }, '/c/{;id}': { get } }),
+                '3.0',
+                OPTIONS,
+            );
+            for (const path of ['~1a~1{id}', '~1b~1{id*}', '~1c~1{;id}']) {
+                expect(at(document, `#/paths/${path}/get/parameters`)).toHaveLength(1);
+            }
+            expect(warnings.filter((warning) => warning.includes('describe'))).toEqual([]);
+        });
+    });
+
     describe('requireBodies', () => {
         test('marks POST, PUT and PATCH bodies required unless stated', async () => {
             const { document } = normaliseSpec(await fixture('openapi30.yaml'), '3.0', OPTIONS);

@@ -135,7 +135,7 @@ beforeAll(async () => {
     // Call types that must hold: numbers for ids, and the bundled client's own types intact.
     await writeFile(
         join(project, 'tests/use.ts'),
-        "import { listPets } from './api/pets/generated/sdk.gen.js';\n" +
+        "import { getPhoto, listPets } from './api/pets/generated/sdk.gen.js';\n" +
             "import type { TPet } from './api/pets/generated/types.gen.js';\n" +
             "import { REGISTRY } from './api/index.js';\n" +
             'export const ID: number = {} as TPet["id"];\n' +
@@ -147,6 +147,9 @@ beforeAll(async () => {
             "    await listPets({ query: { id: 'x' } });\n" +
             '    // @ts-expect-error -- the client is typed, not any\n' +
             '    await listPets({ nonsense: status });\n' +
+            "    await getPhoto({ path: { petId: 'a' } });\n" +
+            '    // @ts-expect-error -- the path has a parameter, although the schema does not describe it\n' +
+            '    await getPhoto({});\n' +
             '    return data;\n' +
             '}\n',
     );
@@ -272,5 +275,13 @@ describe('a schema that hey-api mistranslates', () => {
         );
         expect(warnings.join('\n')).toContain('GET /pets');
         expect(warnings.join('\n')).toContain('"ids"');
+    });
+
+    test('warns about a path parameter that the schema does not describe', () => {
+        for (const method of ['GET', 'DELETE']) {
+            expect(warnings.join('\n')).toContain(
+                `${method} /pets/{petId}/photo does not describe "petId"`,
+            );
+        }
     });
 });

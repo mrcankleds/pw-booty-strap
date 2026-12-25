@@ -19,6 +19,22 @@ const COMMONJS_VARIABLES = {
 } as const;
 
 /**
+ * Whether a module has a variable of its own with some name: declared, taken out of an object, or
+ * imported, but not imported under another name.
+ *
+ * @param source - The module's source.
+ * @param name - The name.
+ * @returns `true` when declaring it again would be an error.
+ */
+function declares(source: string, name: string): boolean {
+    return [
+        String.raw`\b(?:const|let|var|function)\s+${name}\b`,
+        String.raw`\b(?:const|let|var)\s*\{[^{}=]*\b${name}\b(?!\s*:)[^{}=]*\}\s*=`,
+        String.raw`^\s*import\s[^'"();=]*\b${name}\b(?!\s+as\b)[^'"();=]*\sfrom\b`,
+    ].some((pattern) => new RegExp(pattern, 'mu').test(source));
+}
+
+/**
  * Declares the CommonJS variables that an ES module uses and does not declare itself.
  *
  * @param source - The module's source.
@@ -28,8 +44,7 @@ function commonJsVariables(source: string): string {
     return Object.entries(COMMONJS_VARIABLES)
         .filter(
             ([name]) =>
-                new RegExp(String.raw`\b${name}\b`, 'u').test(source) &&
-                !new RegExp(String.raw`\b(?:const|let|var|function)\s+${name}\b`, 'u').test(source),
+                new RegExp(String.raw`\b${name}\b`, 'u').test(source) && !declares(source, name),
         )
         .map(([name, value]) => `const ${name} = ${value};`)
         .join('');

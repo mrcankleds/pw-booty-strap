@@ -161,6 +161,41 @@ export default defineConfig({
         });
     });
 
+    test.each([
+        ['imports', "import { __dirname } from './paths.js';"],
+        ['imports among others', "import {\n    other,\n    __dirname,\n} from './paths.js';"],
+        [
+            'takes out of an object',
+            "import * as paths from './paths.js';\nconst { __dirname } = paths;",
+        ],
+        ['imports for another', "import { other as __dirname } from './paths.js';"],
+    ])('leaves alone a CommonJS variable that a config %s', async (_how, line) => {
+        const config = `${line}
+import { defineConfig } from './define-config.js';
+export default defineConfig({ api: { shop: { schema: __dirname } } });
+`;
+        const paths = "export const __dirname = 'mine';\nexport const other = 'mine';\n";
+        expect(
+            await settingsFrom(
+                { 'playwright.config.ts': config, 'paths.ts': paths },
+                'playwright.config.ts',
+            ),
+        ).toMatchObject({ settings: { api: { shop: { schema: 'mine' } } } });
+    });
+
+    test('still gives a CommonJS variable that is imported under another name', async () => {
+        const config = `import { __dirname as root } from './paths.js';
+import { defineConfig } from './define-config.js';
+export default defineConfig({ api: { shop: { schema: [root, typeof __dirname, String(root === __dirname)] } } });
+`;
+        expect(
+            await settingsFrom(
+                { 'playwright.config.ts': config, 'paths.ts': "export const __dirname = 'mine';" },
+                'playwright.config.ts',
+            ),
+        ).toMatchObject({ settings: { api: { shop: { schema: ['mine', 'string', 'false'] } } } });
+    });
+
     test('finds the folder of the tests in the first project when the config names none', async () => {
         const config = `import { defineConfig } from './define-config.js';
 export default defineConfig({

@@ -88,7 +88,8 @@ export function toCamelCase(text: string): string {
  * @remarks
  * 64-bit integers are typed and returned as `number`. `JSON.parse` rounds those beyond
  * `Number.MAX_SAFE_INTEGER`, so their last digits cannot be compared. Text that would close a
- * comment is escaped, and query styles that cannot be sent become `form`.
+ * comment is escaped, query styles that cannot be sent become `form`, and path parameters that
+ * the document does not describe are declared as text.
  *
  * @param input - The bundled document; it is not modified.
  * @param version - The specification family.
@@ -107,6 +108,7 @@ export function normaliseSpec(
     restoreSecuritySchemes(document, version);
     inlinePathItemRefs(document);
     dropTraceOperations(document, warnings);
+    declarePathParameters(document, version, warnings);
     canonicaliseOperationIds(document, warnings);
     patchQueryStyles(document, version, warnings);
     patchSchemas(document, warnings);
@@ -175,6 +177,47 @@ function dropTraceOperations(document: TJsonObject, warnings: string[]): void {
             warnings.push(`TRACE ${path} is left out: fetch cannot send TRACE requests.`);
         }
     }
+}
+
+/** Matches a parameter in a path. The style marks of `{;id*}` are not part of its name. */
+const PATH_PARAMETER = /\{[.;]?(?<name>[^{}?+*=/.;][^{}?+*=/;]*)\*?\}/gu;
+
+/**
+ * Declares the parameters that a path has but its operations do not describe. Without that, the
+ * client has no way to fill them in, and the generated tests do not compile.
+ *
+ * @param document - The document, changed in place.
+ * @param version - The specification family. Swagger 2.0 has the type on the parameter itself.
+ * @param warnings - Receives a warning for each operation that lacks one.
+ */
+function declarePathParameters(
+    document: TJsonObject,
+    version: TSpecVersion,
+    warnings: string[],
+): void {
+    const type = version === '2.0' ? { type: 'string' } : { schema: { type: 'string' } };
+    forEachOperation(document, (path, method, pathItem, operation) => {
+        const declared = new Set(
+            parametersOf(document, pathItem, operation)
+                .filter((parameter) => parameter['in'] === 'path')
+                .map((parameter) => parameter['name']),
+        );
+        const missing = [
+            ...new Set([...path.matchAll(PATH_PARAMETER)].map((match) => match.groups?.['name'])),
+        ].filter((name) => name !== undefined && !declared.has(name));
+        if (missing.length === 0) {
+            return;
+        }
+        const { parameters } = operation;
+        const own: readonly unknown[] = Array.isArray(parameters) ? parameters : [];
+        operation['parameters'] = [
+            ...own,
+            ...missing.map((name) => ({ name, in: 'path', required: true, ...type })),
+        ];
+        warnings.push(
+            `${method} ${path} does not describe ${missing.map((name) => `"${String(name)}"`).join(' and ')}, so any text is accepted there. Add it to "parameters" in the schema, with "in: path".`,
+        );
+    });
 }
 
 /**

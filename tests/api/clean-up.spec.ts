@@ -40,7 +40,8 @@ class Site {
     /** The `x-tenant` header of every `DELETE`. */
     public readonly tenants: (string | string[] | undefined)[] = [];
     /** What is wrong with every `DELETE`, if anything. */
-    public fault: 'never answers' | 'redirects to the list' | 'redirects to a page' | undefined;
+    public fault:
+        'fails' | 'never answers' | 'redirects to the list' | 'redirects to a page' | undefined;
     public url = '';
     readonly #server: Server;
 
@@ -157,6 +158,8 @@ class Site {
         if (path === '/members') {
             this.items.clear();
             response.writeHead(204).end();
+        } else if (this.fault === 'fails') {
+            response.writeHead(500).end();
         } else if (this.fault !== 'never answers') {
             const isList = this.fault === 'redirects to the list';
             response.writeHead(isList ? 307 : 303, { location: isList ? '/members' : '/login' });
@@ -395,6 +398,22 @@ for (const fault of ['redirects to the list', 'redirects to a page'] as const) {
         expect(await site.logs()).toHaveLength(1);
     });
 }
+
+test('a DELETE that the server fails is a warning, and the next run repeats it', async ({
+    site,
+}) => {
+    site.fault = 'fails';
+    const { code, output } = await site.run('creates one', { CLEAN_UP_AS: 'admin' });
+    expect(code).toBe(0);
+    expect(output).toContain('was not deleted: the API answered 500.');
+    expect(site.items.size).toBe(1);
+    expect(await site.logs()).toHaveLength(1);
+
+    site.fault = undefined;
+    await site.run('next run', { CLEAN_UP_AS: 'admin' });
+    expect([...site.items]).toEqual([]);
+    expect(await site.logs()).toEqual([]);
+});
 
 test('a DELETE that is never answered fails no test, now or in the next run', async ({ site }) => {
     test.slow();

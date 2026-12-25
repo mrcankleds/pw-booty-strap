@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Stepper.next` and `previous` no longer end early when the page takes the current mark away for a
   moment and puts it back on the same step.
 - `withTag` no longer finds every test in a folder that is named like the tag, such as `@api/`.
+- `generate-api` types a path parameter that the schema does not describe as text, with a warning.
+  Before, the generated code did not compile.
+- `generate-api`, `generate-ui` and `clean-up` load a Playwright config that imports a `__dirname`,
+  `__filename` or `require` from another file.
+- Creating a project in a folder that is a broken symbolic link says so, without a stack trace.
 
 ## 0.1.0 - 2026-12-25
 

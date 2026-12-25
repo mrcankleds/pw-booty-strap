@@ -85,6 +85,19 @@ paths:
                     description: created
                     content:
                         application/json: { schema: { $ref: '#/components/schemas/Pet' } }
+    # Neither operation describes the parameter.
+    /pets/{petId}/photo:
+        get:
+            operationId: getPhoto
+            responses:
+                '200':
+                    description: ok
+                    content:
+                        application/json: { schema: { $ref: '#/components/schemas/Pet' } }
+        delete:
+            operationId: deletePhoto
+            responses:
+                '204': { description: deleted }
     /pets/{id}:
         get:
             operationId: getPet

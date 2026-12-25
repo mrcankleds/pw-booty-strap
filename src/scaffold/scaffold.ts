@@ -1,8 +1,9 @@
-import { lstat, mkdir, open, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, open, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isRecord } from '../lib/is-record.ts';
 import { isMissingPathError } from '../lib/missing-path.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/playwright-config-names.ts';
-import type { IScaffoldOptions } from './options.ts';
+import { OptionsError, type IScaffoldOptions } from './options.ts';
 import { renderProject, type IGeneratedFile } from './templates.ts';
 
 /**
@@ -159,6 +160,29 @@ export interface IScaffoldPlan {
 }
 
 /**
+ * Fails if the project directory is a symbolic link that leads nowhere, which cannot be written to.
+ *
+ * @param targetDir - Absolute path of the project directory.
+ * @throws {@link OptionsError} If its target is missing, or it leads back to itself.
+ * @throws Any other file system error.
+ */
+async function assertNotBrokenLink(targetDir: string): Promise<void> {
+    try {
+        await stat(targetDir);
+    } catch (error: unknown) {
+        const isLoop = isRecord(error) && error['code'] === 'ELOOP';
+        if (isLoop || (isMissingPathError(error) && (await exists(targetDir)))) {
+            throw new OptionsError(
+                `${targetDir} is a symbolic link that leads nowhere. Remove the link, or choose another folder.`,
+            );
+        }
+        if (!isMissingPathError(error)) {
+            throw error;
+        }
+    }
+}
+
+/**
  * Works out what {@link scaffoldProject} would create, after checking for conflicts, without
  * writing anything.
  *
@@ -171,11 +195,13 @@ export interface IScaffoldPlan {
  * @param options - Validated options, for example from {@link resolveOptions}.
  * @returns The directory and the files that would be written.
  * @throws {@link ConflictError} If any file that would be created already exists.
+ * @throws {@link OptionsError} If the directory is a symbolic link that leads nowhere.
  *
  * @internal
  */
 export async function planProject(options: IScaffoldOptions): Promise<IScaffoldPlan> {
     const targetDir = path.resolve(options.targetDir);
+    await assertNotBrokenLink(targetDir);
     const files = await renderProject({ ...options, targetDir });
 
     // Check our own files plus any Playwright config, even one with a different extension.
