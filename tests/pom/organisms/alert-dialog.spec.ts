@@ -78,6 +78,19 @@ test.describe('alert dialog component', () => {
         const alert = new AlertDialog(page.getByRole('alertdialog'), { confirmButton: 'OK' });
         await expect(alert.cancel()).rejects.toThrow(/cancelButton/u);
         await expect(alert.message()).rejects.toThrow(/aria-describedby/u);
+        await expect(alert.expectMessage('Sure?', { timeout: 200 })).rejects.toThrow(
+            /AlertDialog has no message/u,
+        );
+    });
+
+    test('waits for an aria-describedby that is added late', async ({ page }) => {
+        await page.setContent(`<div role="alertdialog"><p id="m">Sure?</p><button>OK</button></div>
+            <script>setTimeout(() => {
+                document.querySelector('div').setAttribute('aria-describedby', 'm');
+            }, 300);</script>`);
+        const alert = new AlertDialog(page.getByRole('alertdialog'), { confirmButton: 'OK' });
+
+        await alert.expectExactMessage('Sure?');
     });
 
     test('partial and exact message, with RegExp button names', async ({ page }) => {

@@ -296,7 +296,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
         if (before !== -1 && options?.trial !== true) {
             const name = button === this.nextButton ? 'nextButton' : 'previousButton';
             await expect
-                .poll(async () => await this.currentPosition(), {
+                .poll(async () => await this.settledPosition(), {
                     message: `The current step did not change. If the test expects that, click \`${name}\` itself: \`${name}.click()\`.`,
                 })
                 .not.toBe(before);
@@ -314,6 +314,24 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
             async (step) => (await this.marker(step).count()) > 0,
         );
         return position ?? -1;
+    }
+
+    /**
+     * Finds the current step after a click. A page that checks the step first can take the mark away
+     * for a moment and put it back on the same step, so a missing mark is given time to return.
+     * After the last step it stays away.
+     *
+     * @returns Its 0-based position, or -1 when no step is marked current.
+     */
+    private async settledPosition(): Promise<number> {
+        const position = await this.currentPosition();
+        if (position !== -1) {
+            return position;
+        }
+        const mark = this.marker(this.allSteps).first();
+        return (await appearsWithin(mark, INNER_CONTROL_GRACE_MS))
+            ? await this.currentPosition()
+            : -1;
     }
 
     /**

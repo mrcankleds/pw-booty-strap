@@ -219,9 +219,28 @@ test.describe('Slider', () => {
 
     test('expectValueNow fails on the wrong value', async ({ page }) => {
         await expect(new Slider(page.locator('#s')).expectValueNow(9)).rejects.toThrow(
-            /toHaveAttribute/,
+            /aria-valuenow of locator\('#s'\)/,
         );
     });
+
+    for (const target of [0.3, 0.7, 1]) {
+        test(`setValue reaches ${String(target)} on a slider that adds up steps of 0.1`, async ({
+            page,
+        }) => {
+            await page.setContent(`<div role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"></div>
+<script>
+  document.querySelector('div').onkeydown = ({ key, currentTarget }) => {
+      const now = Number(currentTarget.getAttribute('aria-valuenow'));
+      currentTarget.setAttribute('aria-valuenow', String(now + (key === 'ArrowRight' ? 0.1 : -0.1)));
+  };
+</script>`);
+            const slider = new Slider(page.getByRole('slider'));
+
+            await slider.setValue(target);
+            await slider.expectValueNow(target);
+            await expect(slider.expectValueNow(target + 0.1, { timeout: 200 })).rejects.toThrow();
+        });
+    }
 });
 
 const TREE_HTML = `

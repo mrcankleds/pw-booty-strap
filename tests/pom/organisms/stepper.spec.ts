@@ -246,6 +246,35 @@ test.describe('stepper waiting and scoping', () => {
         expect(await stepper.currentStep()).toBe('a');
     });
 
+    test('next is not fooled by a mark that goes away and returns to the same step', async ({
+        page,
+    }) => {
+        await page.setContent(`<div data-testid="stepper"><ol><li aria-current="step">A</li><li>B</li></ol>
+            <button>Next</button></div>
+            <script>
+                const [a, b] = document.querySelectorAll('li');
+                const mark = (step) => step.setAttribute('aria-current', 'step');
+                document.querySelector('button').onclick = () => {
+                    a.removeAttribute('aria-current');
+                    setTimeout(() => mark(a), 50);
+                    setTimeout(() => { a.removeAttribute('aria-current'); mark(b); }, 250);
+                };
+            </script>`);
+        const stepper = new Stepper(page.getByTestId('stepper'), { steps: { a: 'A', b: 'B' } });
+
+        await stepper.next();
+        expect(await stepper.currentStep()).toBe('b');
+    });
+
+    test('next accepts that no step is marked after the last one', async ({ page }) => {
+        await page.setContent(`<div data-testid="stepper"><ol><li aria-current="step">A</li></ol>
+            <button onclick="document.querySelector('li').removeAttribute('aria-current')">Next</button></div>`);
+        const stepper = new Stepper(page.getByTestId('stepper'), { steps: { a: 'A' } });
+
+        await stepper.next();
+        expect(await stepper.currentStep()).toBeUndefined();
+    });
+
     test('next only clicks when no step is marked', async ({ page }) => {
         await page.setContent(
             `<div data-testid="stepper"><ol><li>A</li></ol><button>Next</button></div>`,

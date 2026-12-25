@@ -258,6 +258,7 @@ export function withTag(...tags: readonly [TTag, ...TTag[]]): RegExp {
     const any = tags
         .map((tag) => tag.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`))
         .join('|');
-    // Playwright matches against the titles and the tags of a test, with a space between them.
-    return new RegExp(String.raw`(?<!\S)(?:${any})(?![^\s/])`, 'u');
+    // Playwright matches against the file, the titles and the tags of a test, with a space between
+    // them. A file in a folder that is named like a tag, such as `@api/users.spec.ts`, does not count.
+    return new RegExp(String.raw`(?<!\S)(?:${any})(?![^\s/]|/\S*\.[cm]?[jt]sx?(?!\S))`, 'u');
 }

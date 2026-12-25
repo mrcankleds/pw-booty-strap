@@ -14,6 +14,16 @@ import { isNativeElement, NATIVE_RANGE_XPATH } from '../native-element.ts';
 import type { TActionOptions, TAssertionOptions } from '../../locator-options.ts';
 
 /**
+ * Drops the rounding error of a sum of decimals, so that `0.1 + 0.2` is `0.3`.
+ *
+ * @param value - The value.
+ * @returns The value with 12 significant digits.
+ */
+function withoutRoundingError(value: number): number {
+    return Number(value.toPrecision(12));
+}
+
+/**
  * A semantic wrapper for an element with the `slider` role (one thumb).
  *
  * @remarks
@@ -182,6 +192,9 @@ export class Slider extends Element {
     /**
      * Asserts the current value, retrying until it matches or the timeout passes.
      *
+     * @remarks
+     * A script that adds up decimal steps can report `0.30000000000000004`, which counts as `0.3`.
+     *
      * @param value - The expected value.
      * @param options - How long to retry.
      * @throws An assertion error if the value still differs at the timeout.
@@ -191,7 +204,15 @@ export class Slider extends Element {
         if (await this.isNative()) {
             await expect(this.locator).toHaveValue(String(value), options);
         } else {
-            await expect(this.locator).toHaveAttribute(ARIA_VALUE_NOW, String(value), options);
+            await expect
+                .poll(
+                    async () => {
+                        const now = await this.locator.getAttribute(ARIA_VALUE_NOW);
+                        return withoutRoundingError(parseNumberAttribute(now, Number.NaN));
+                    },
+                    { ...options, message: `${ARIA_VALUE_NOW} of ${String(this.locator)}` },
+                )
+                .toBe(withoutRoundingError(value));
         }
     }
 
@@ -258,13 +279,14 @@ export class Slider extends Element {
      * @param target - The value to reach.
      */
     private async stepTowards(target: number): Promise<void> {
-        let current = await this.value();
-        while (current !== target) {
-            const direction = target > current ? 1 : -1;
+        const wanted = withoutRoundingError(target);
+        let current = withoutRoundingError(await this.value());
+        while (current !== wanted) {
+            const direction = wanted > current ? 1 : -1;
             await this.press(direction > 0 ? 'ArrowRight' : 'ArrowLeft');
             const previous = current;
             current = await this.waitForChangeFrom(previous, target);
-            if ((current - target) * direction > 0) {
+            if ((current - wanted) * direction > 0) {
                 throw new Error(
                     `Cannot set the slider to ${String(target)}: its steps jump from ${String(previous)} past it to ${String(current)}.`,
                 );
@@ -282,12 +304,14 @@ export class Slider extends Element {
      */
     private async waitForChangeFrom(previous: number, target: number): Promise<number> {
         try {
-            await expect.poll(async () => await this.value()).not.toBe(previous);
+            await expect
+                .poll(async () => withoutRoundingError(await this.value()))
+                .not.toBe(previous);
         } catch {
             throw new Error(
                 `Cannot set the slider to ${String(target)}: its value stopped changing at ${String(previous)}.`,
             );
         }
-        return await this.value();
+        return withoutRoundingError(await this.value());
     }
 }

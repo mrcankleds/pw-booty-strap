@@ -19,6 +19,10 @@ import type { TAlertDialogLocators, IAlertDialogConfig } from './types.ts';
 /** The elements that hold a message: at least one. */
 type TMessageParts = readonly [Locator, ...Locator[]];
 
+/** Says that there is no message to read. */
+const NO_MESSAGE =
+    'AlertDialog has no message. Pass `message` or set aria-describedby on the dialog.';
+
 /** Optional structural locators exposed under the same name as their configuration key. */
 const ALERT_DIALOG_PARTS = ['message'] as const;
 
@@ -184,15 +188,19 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
     }
 
     /**
-     * Waits for the dialog to be on the page, so that `aria-describedby` can be read, then finds
-     * the message.
+     * Waits for the dialog to be on the page and, without a configured message, for its
+     * `aria-describedby`, then finds the message.
      *
-     * @param options - How long to wait for the dialog.
+     * @param options - How long to wait for each.
      * @returns The locators of the message's elements.
      * @throws If the dialog is missing or has no message.
      */
     private async requireMessage(options?: TAssertionOptions): Promise<TMessageParts> {
         await expect(this.root, 'Alert dialog is not on the page').toBeAttached(options);
+        if (this.messageOverride === undefined) {
+            // Some libraries only add it once the message has been rendered.
+            await expect(this.root, NO_MESSAGE).toHaveAttribute('aria-describedby', /\S/u, options);
+        }
         return await this.messageParts();
     }
 
@@ -209,9 +217,7 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
         const ids = (await this.root.getAttribute('aria-describedby'))?.split(/\s+/u) ?? [];
         const [first, ...rest] = ids.filter((id) => id !== '');
         if (first === undefined) {
-            throw new Error(
-                'AlertDialog has no message. Pass `message` or set aria-describedby on the dialog.',
-            );
+            throw new Error(NO_MESSAGE);
         }
         return [byId(this.root, first), ...rest.map((id) => byId(this.root, id))];
     }

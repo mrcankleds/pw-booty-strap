@@ -110,6 +110,14 @@ describe('withTag', () => {
         expect(withTag(TAGS.crud.create).test(`x ${TAGS.crud.create}`)).toBe(true);
     });
 
+    test('leaves out a file in a folder that is named like a tag', () => {
+        const api = withTag('@api');
+
+        expect(api.test('chromium @api/users.spec.ts lists users')).toBe(false);
+        expect(api.test('chromium @api/users.spec.ts lists users @api')).toBe(true);
+        expect(api.test('chromium a.spec.ts lists users @api/v1.2')).toBe(true);
+    });
+
     test('finds any of several tags', () => {
         const either = withTag(TAGS.layer.api, '@a.b');
 

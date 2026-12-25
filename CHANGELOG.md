@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   worker. Hooks now share their connections.
 - A `beforeAll` hook that calls the API as a user with a browser login, such as `apiAs('admin')`,
   no longer fails with a timeout of about 100 ms once the login is done.
+- `Slider` accepts a script's rounding errors: `0.30000000000000004` is `0.3`.
+- `AlertDialog.expectMessage` and `expectExactMessage` wait for an `aria-describedby` that is added
+  after the dialog opens.
+- `Stepper.next` and `previous` no longer end early when the page takes the current mark away for a
+  moment and puts it back on the same step.
+- `withTag` no longer finds every test in a folder that is named like the tag, such as `@api/`.
 
 ## 0.1.0 - 2026-12-25
 
