@@ -135,6 +135,48 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
         }
     });
 
+    test('a DELETE is repeated only where the address ends in the same item', async () => {
+        const seen: string[] = [];
+        const items = createServer((incoming, outgoing) => {
+            const url = incoming.url ?? '';
+            seen.push(`${String(incoming.method)} ${url}`);
+            const [, status, location] = /^\/v1\/(\d+)(\/.*)$/u.exec(url) ?? [];
+            const target = {
+                '/list/7': '/v1/list',
+                '/login/7': '/v1/login?next=7',
+                '/slash/7': '/v1/slash/7/',
+                '/moved/7': '/v2/moved/7',
+            }[location ?? ''];
+            outgoing.writeHead(target === undefined ? 204 : Number(status), {
+                ...(target === undefined ? {} : { location: target }),
+            });
+            outgoing.end();
+        });
+        await new Promise<void>((resolve) => {
+            items.listen(0, '127.0.0.1', resolve);
+        });
+        try {
+            const address = z.object({ port: z.number() }).parse(items.address());
+            const origin = `http://127.0.0.1:${String(address.port)}`;
+            for (const [path, status, requests] of [
+                ['/v1/301/list/7', 301, []],
+                ['/v1/302/list/7', 302, []],
+                ['/v1/307/list/7', 307, []],
+                ['/v1/308/login/7', 308, []],
+                ['/v1/303/list/7', 204, ['GET /v1/list']],
+                ['/v1/308/slash/7', 204, ['DELETE /v1/slash/7/']],
+                ['/v1/302/moved/7', 204, ['DELETE /v2/moved/7']],
+            ] as const) {
+                seen.length = 0;
+                const response = await send()(`${origin}${path}`, { method: 'DELETE' });
+                expect(response.status, path).toBe(status);
+                expect(seen).toEqual([`DELETE ${path}`, ...requests]);
+            }
+        } finally {
+            items.close();
+        }
+    });
+
     test('an observer is told the answer to the request itself, not to the GET after it', async () => {
         const told: unknown[] = [];
         const observer = () => (outcome: unknown) => told.push(outcome);

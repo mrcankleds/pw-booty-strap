@@ -219,6 +219,28 @@ function rewriteForRedirect(state: IRedirectState, status: number): void {
 }
 
 /**
+ * Reads the last part of an address, which names the item there.
+ *
+ * @param url - The address.
+ * @returns The part, whether or not a slash follows it.
+ */
+function lastPart(url: URL): string | undefined {
+    return url.pathname.replace(/\/+$/u, '').split('/').at(-1);
+}
+
+/**
+ * Whether following a redirect would delete something else than was asked for. Some servers answer
+ * the `DELETE` of an item by leading to the whole list, and a `DELETE` there can empty it.
+ *
+ * @param state - The state, with the method that the next request would have.
+ * @param next - The redirect target.
+ * @returns `true` for a `DELETE` at an address that does not end in the same item.
+ */
+function deletesSomethingElse(state: IRedirectState, next: URL): boolean {
+    return state.verb === 'DELETE' && lastPart(state.target) !== lastPart(next);
+}
+
+/**
  * Removes credentials from a request that leaves the first request's or the API's origin.
  *
  * @param context - What the fetch needs to send.
@@ -239,7 +261,8 @@ function stripForeignCredentials(context: IAttemptContext, state: IRedirectState
 }
 
 /**
- * Sends the request with the given credentials, following redirects by hand.
+ * Sends the request with the given credentials, following redirects by hand. A `DELETE` is not
+ * repeated at the address of something else: the redirect is then the final response.
  *
  * @param context - What the fetch needs to send.
  * @param credentials - The credentials to apply.
@@ -276,6 +299,9 @@ export async function attempt(
             context.outgoing.signal.throwIfAborted();
             const next = redirectTarget(location, state.target, context.label);
             rewriteForRedirect(state, response.status);
+            if (deletesSomethingElse(state, next)) {
+                return { response, own: state.target.origin === context.base.origin };
+            }
             stripForeignCredentials(context, state, next);
             state.target = next;
         }

@@ -534,7 +534,11 @@ Other schemes, such as digest, are not supported: calls to operations that use t
 error. An `AbortSignal` cancels a call.
 
 Redirects are followed by the toolkit (`redirect: 'follow' | 'manual' | 'error'` is honoured).
-When one leaves the API's origin, the toolkit drops:
+One is not: a `DELETE` that is redirected to an address that does not end in the same item, such as
+from `/notes/7` to `/notes`. Repeating it there could empty the list, so the call fails with the
+status of the redirect. A `303` is followed with `GET`, as always.
+
+When a redirect leaves the API's origin, the toolkit drops:
 
 - `Authorization`, `Proxy-Authorization`, `Cookie` and the API's key headers;
 - every query parameter named after one of the API's query keys, ignoring case, whoever set it.
