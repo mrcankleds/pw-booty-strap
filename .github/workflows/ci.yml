@@ -22,7 +22,7 @@ concurrency:
 # "CI passed" sums the stages up, so it is the only check a branch rule needs to require.
 jobs:
     # A pull request runs only the jobs that its files can affect. The push to main and a manual run
-    # get every job. The rules are in tests/ci-rules.ts.
+    # get every job, apart from macOS, which only a manual run gets. The rules are in tests/ci-rules.ts.
     plan:
         name: Choose the checks
         runs-on: ubuntu-24.04
@@ -269,11 +269,6 @@ jobs:
                       node: 24.x
                       cases: pnpm-10 pnpm-12 yarn-1 yarn-4 bun
                       browsers: chromium
-                    - name: npm package, macOS
-                      os: macos-15
-                      node: 24.x
-                      cases: npm
-                      browsers: chromium
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -287,13 +282,30 @@ jobs:
             - run: bunx playwright install-deps ${{ matrix.browsers }}
               if: runner.os == 'Linux'
             - run: bun run compat ${{ matrix.cases }}
+
+    # Only when somebody starts CI by hand, which CONTRIBUTING.md says to do before a release: GitHub
+    # is often short of Macs, and a push would wait for one, or fail without any test having run.
+    macos:
+        name: npm package (macOS)
+        needs: static
+        if: github.event_name == 'workflow_dispatch'
+        runs-on: macos-15
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+              with:
+                  workspaces: package
+            - run: bun run compat npm
             - name: Packed npm consumer
-              if: ${{ !cancelled() && runner.os == 'macOS' }}
+              if: ${{ !cancelled() }}
               run: bun tests/consumer-import.ts
 
     passed:
         name: CI passed
-        needs: [plan, size, static, unit, suites, docs, compatibility]
+        needs: [plan, size, static, unit, suites, docs, compatibility, macos]
         if: always()
         runs-on: ubuntu-24.04
         timeout-minutes: 5

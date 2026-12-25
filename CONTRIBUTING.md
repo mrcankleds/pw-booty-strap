@@ -274,7 +274,8 @@ The unit tests also check the documentation:
   script.
 
 CI runs these checks on Ubuntu and Windows, with Firefox and WebKit on Ubuntu only. It also runs `bun run compat`: every case on Ubuntu, the
-pnpm, Yarn and Bun cases on Windows, where `bun run e2e` covers npm, and the npm case on macOS. The
+pnpm, Yarn and Bun cases on Windows, where `bun run e2e` covers npm. The npm case on macOS runs only
+when you start CI by hand, because GitHub is often short of Macs. The
 browser suites and `compat` start once the static checks pass, and none of them stops another, so one run shows every
 failure on every system. Lint rejects what is known to differ between systems in a test, such as the
 order of a folder or the `/` in a printed path: build expected paths with `join()`. On Windows, turn on Developer Mode before running the unit tests, because some of them
@@ -282,7 +283,7 @@ create symbolic links to files.
 
 A pull request runs only the jobs that its files can affect, so a guide does not start the browser
 suites. The rules are in [`tests/ci-rules.ts`](tests/ci-rules.ts). A file that no rule matches runs
-everything, and so does every push to `main`.
+everything except macOS, and so does every push to `main`.
 
 `bun run test:targets` is separate because its first run needs the network. CI runs it with
 the API suites, on Ubuntu and Windows. See `tests/targets/NOTICE.md` for what it downloads and under
@@ -569,8 +570,10 @@ The documentation site shows the version in `package.json`.
 
 1. In a pull request, run `npm version minor --no-git-tag-version` (or `patch` or `major`), and give
    the version a section with its date in `CHANGELOG.md`. A unit test fails without the section.
-2. Merge it, update your `main` and wait until CI has passed there. Then tag that commit, for
-   example with `git tag v0.2.0 && git push origin v0.2.0`.
+2. Merge it, update your `main` and wait until CI has passed there. Then test it on macOS too: on
+   GitHub, choose Actions, CI and "Run workflow". If GitHub has no free Mac, the job is cancelled:
+   run it again later. When it has passed, tag that commit, for example with
+   `git tag v0.2.0 && git push origin v0.2.0`.
 3. Wait for the [Release workflow](.github/workflows/release.yml). It checks that the tag matches
    `package.json` and that CI passed on `main` for that commit. It then packs the package, runs
    `bun run verify`, tests the packed file and stages that same file on npm.
