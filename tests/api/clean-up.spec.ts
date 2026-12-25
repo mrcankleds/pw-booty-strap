@@ -35,6 +35,10 @@ class Site {
     public readonly items = new Set<string>();
     /** Every `DELETE`, as its path and token. */
     public readonly deleted: string[] = [];
+    /** The `Cookie` header of every `DELETE`. */
+    public readonly cookies: (string | undefined)[] = [];
+    /** The `x-tenant` header of every `DELETE`. */
+    public readonly tenants: (string | string[] | undefined)[] = [];
     /** What is wrong with every `DELETE`, if anything. */
     public fault: 'never answers' | 'redirects to the list' | 'redirects to a page' | undefined;
     public url = '';
@@ -123,6 +127,8 @@ class Site {
         } else if (method === 'POST') {
             this.#create(path, Buffer.concat(chunks).toString(), send);
         } else if (method === 'DELETE') {
+            this.cookies.push(headers.cookie);
+            this.tenants.push(headers['x-tenant']);
             this.#delete(path, headers.authorization, response, send);
         } else if (path.startsWith('/members')) {
             this.#read(path, send);
@@ -444,4 +450,27 @@ test('keeps what a beforeAll hook creates for all of its tests', async ({ site }
     expect((await site.run('hook data')).output).toContain('2 passed');
     expect(site.deleted).toHaveLength(1);
     expect([...site.items]).toEqual([]);
+});
+
+test('beforeAll hooks share a connection when their settings are the same', async ({ site }) => {
+    const run = await site.run('one of several hooks');
+    expect(run.output).toContain('OPEN 1\n');
+    expect(run.output).toContain('4 passed');
+    expect(site.deleted).toHaveLength(3);
+    expect([...site.items]).toEqual([]);
+});
+
+test('each beforeAll hook deletes with its own headers', async ({ site }) => {
+    expect((await site.run('hook of tenant')).output).toContain('3 passed');
+    // The newest first.
+    expect(site.tenants).toEqual(['c', 'b', 'a']);
+    expect([...site.items]).toEqual([]);
+});
+
+test('a beforeAll hook deletes with the login that was saved last', async ({ site }) => {
+    expect((await site.run('hook with a login')).output).toContain('2 passed');
+    const [last, first] = site.cookies.filter((cookie) => cookie !== undefined);
+    expect(first).toMatch(/^login=\d+$/);
+    expect(last).toMatch(/^login=\d+$/);
+    expect(last).not.toBe(first);
 });

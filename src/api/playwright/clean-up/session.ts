@@ -1,6 +1,7 @@
 // One test's clean-up: what it records, who deletes it, and when. A `beforeAll` hook has a session
 // of its own, whose items are deleted when the worker ends.
 
+import { stat } from 'node:fs/promises';
 import type { APIRequestContext, PlaywrightWorkerArgs, TestInfo } from '@playwright/test';
 import { CLEAN_UP_ENV } from '../../../lib/api-files.ts';
 import type { IInternalClientOptions } from '../../client/index.ts';
@@ -59,12 +60,17 @@ export interface ISessionOptions extends ILoginNeed {
     readonly playwright: PlaywrightWorkerArgs['playwright'];
     /** What to do when the worker ends. */
     readonly atEnd: (() => Promise<void>)[];
+    /** The request contexts of `beforeAll` hooks, which stay open until the worker ends. */
+    readonly hookContexts: Map<string, Promise<APIRequestContext>>;
+    /** The settings of the test that Playwright gives to every request context. */
+    readonly requestSettings: Readonly<Record<string, unknown>>;
     /** The running test or hook. */
     readonly testInfo: TestInfo;
 }
 
 /**
- * Opens a request context that deletes as somebody.
+ * Opens a request context that deletes as somebody. Hooks with the same login and settings share
+ * one, because Playwright does some work for every open context before and after each test.
  *
  * @param options - What the session takes from the test.
  * @param name - The identity's name, or an empty string for nobody.
@@ -76,7 +82,15 @@ async function openFor(options: ISessionOptions, name: string): Promise<APIReque
         name === options.own
             ? await options.ownRequest.storageState()
             : await savedLoginIfNeeded(options, name);
-    return newApiContext(options.playwright, session);
+    if (TESTS.has(options.testInfo)) {
+        return newApiContext(options.playwright, session);
+    }
+    // A login that is renewed is saved in the same file.
+    const savedAt = typeof session === 'string' ? (await stat(session)).mtimeMs : undefined;
+    const key = JSON.stringify([session, savedAt, options.requestSettings]);
+    const context = options.hookContexts.get(key) ?? newApiContext(options.playwright, session);
+    options.hookContexts.set(key, context);
+    return context;
 }
 
 /**
@@ -105,18 +119,18 @@ export async function runSession(
         await removeLeftoversBeforeTests(remover.remove.bind(remover));
     }
     await use({ tracker, remover });
-    /** Deletes what is left of the test, then closes the connections. */
+    /** Deletes what is left of the test. */
     const finish = async (): Promise<void> => {
+        // Well before the fixture's own timeout, which would fail the test.
+        const deadline = Date.now() + (CLEAN_UP_TIMEOUT * 2) / 3;
+        await tracker.removeAll(remover.remove.bind(remover), deadline);
+    };
+    if (TESTS.has(options.testInfo)) {
         try {
-            // Well before the fixture's own timeout, which would fail the test.
-            const deadline = Date.now() + (CLEAN_UP_TIMEOUT * 2) / 3;
-            await tracker.removeAll(remover.remove.bind(remover), deadline);
+            await finish();
         } finally {
             await remover.dispose();
         }
-    };
-    if (TESTS.has(options.testInfo)) {
-        await finish();
     } else {
         // What a `beforeAll` hook created is for the tests that have yet to run. `finish` is queued
         // before `prepare`, so that a failure still cleans up.

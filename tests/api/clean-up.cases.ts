@@ -1,8 +1,9 @@
 // Tests that create things and leave them for clean-up. Run by `clean-up.spec.ts`, never on their own.
 
+import type { APIRequestContext } from '@playwright/test';
 import * as z from 'zod';
 import { createApiTest, tokenFor, type IApiDefinition } from '../../src/api/index.ts';
-import { defineIdentities, staticToken } from '../../src/auth/index.ts';
+import { defineIdentities, staticToken, uiLogin } from '../../src/auth/index.ts';
 import { TEAM_API, type ITeamOperations } from './.generated/team/index.ts';
 
 const URL_IN_USE = process.env['CLEAN_UP_URL'] ?? '';
@@ -37,6 +38,19 @@ const { test, expect } = createApiTest(
             {
                 admin: { token: staticToken('SECRET-ADMIN') },
                 limited: { token: staticToken('SECRET-LIMITED') },
+                visitor: {
+                    // Too old at once, so everybody who needs it logs in again.
+                    storageState: uiLogin(
+                        async ({ page }) => {
+                            await page
+                                .context()
+                                .addCookies([
+                                    { name: 'login', value: String(Date.now()), url: URL_IN_USE },
+                                ]);
+                        },
+                        { maxAge: 1 },
+                    ),
+                },
             },
             { defaultApiIdentity: 'admin' },
         ),
@@ -157,3 +171,60 @@ test.describe('with a hook', () => {
         });
     }
 });
+
+test.describe('one of several hooks', () => {
+    const contexts: APIRequestContext[] = [];
+    for (const name of ['first', 'second', 'third']) {
+        test.describe(name, () => {
+            test.beforeAll(async ({ api, playwright }) => {
+                await api.team.endpoint('/members').post(NEW_MEMBER);
+                // Clean-up opens its connection when the hook has ended.
+                const { request } = playwright;
+                const open = request.newContext.bind(request);
+                request.newContext = async (options) => {
+                    request.newContext = open;
+                    const context = await open(options);
+                    contexts.push(context);
+                    return context;
+                };
+            });
+            test('runs', () => {
+                expect(contexts.length).toBeGreaterThan(0);
+            });
+        });
+    }
+    test('counts', async () => {
+        const states = await Promise.allSettled(
+            contexts.map(async (context) => context.storageState()),
+        );
+        const open = states.filter(({ status }) => status === 'fulfilled');
+        process.stdout.write(`OPEN ${String(open.length)}\n`);
+    });
+});
+
+for (const [tenant, use] of Object.entries({
+    a: { extraHTTPHeaders: { 'x-tenant': 'a' } },
+    b: { extraHTTPHeaders: { 'x-tenant': 'b' } },
+    c: { contextOptions: { extraHTTPHeaders: { 'x-tenant': 'c' } } },
+})) {
+    test.describe(`hook of tenant ${tenant}`, () => {
+        test.use(use);
+        test.beforeAll(async ({ api }) => {
+            await api.team.endpoint('/members').post(NEW_MEMBER);
+        });
+        test('runs', () => {
+            expect(tenant).not.toBe('');
+        });
+    });
+}
+
+for (const name of ['first', 'second']) {
+    test.describe(`the ${name} hook with a login`, () => {
+        test.beforeAll(async ({ apiAs }) => {
+            await apiAs('visitor').team.endpoint('/members').post(NEW_MEMBER);
+        });
+        test('runs', () => {
+            expect(name).not.toBe('');
+        });
+    });
+}

@@ -1,6 +1,6 @@
 // `createApiTest`: the generated registry's `test`, with a typed `api` fixture.
 
-import type { APIRequestContext, TestInfo, TestType } from '@playwright/test';
+import type { APIRequestContext, TestType } from '@playwright/test';
 import { defineIdentities } from '../../auth/define.ts';
 import {
     LOGIN_FIXTURE_TIMEOUT,
@@ -41,7 +41,8 @@ import {
     type TApiDefinitions,
     type TBaseUrlOverrides,
 } from './page-registry.ts';
-import { newApiContext, savedLoginIfNeeded } from './request-context.ts';
+import { disposeAll, newApiContext, savedLoginIfNeeded } from './request-context.ts';
+import { withTimeOfItsOwn } from './sign-in-time.ts';
 import type { ICleanUp, TApiClientOf, TCleanUpSetting } from '../types/index.ts';
 
 /**
@@ -146,6 +147,8 @@ interface IApiWorkerFixture {
         readonly identities: IIdentityManager;
         /** What to do when the worker ends: delete what `beforeAll` hooks created. */
         readonly atEnd: (() => Promise<void>)[];
+        /** The request contexts that those jobs use. */
+        readonly hookContexts: Map<string, Promise<APIRequestContext>>;
     };
 }
 
@@ -165,30 +168,6 @@ interface IApiRequestFixture {
      * `undefined` when both are the same.
      */
     readonly _apiRequest: APIRequestContext | undefined;
-}
-
-/**
- * Signs somebody in during a test, without using up the time of the test itself.
- *
- * @typeParam T - What signing in gives.
- * @param testInfo - The running test.
- * @param signIn - Signs in. It stops by itself after as much time as one test has.
- * @returns What signing in gave.
- */
-async function withTimeOfItsOwn<T>(testInfo: TestInfo, signIn: () => Promise<T>): Promise<T> {
-    const { timeout: allowance } = testInfo;
-    if (allowance === 0) {
-        return signIn();
-    }
-    const start = performance.now();
-    // Adds and subtracts, because several people can sign in at the same time.
-    testInfo.setTimeout(testInfo.timeout + allowance);
-    try {
-        return await signIn();
-    } finally {
-        const spent = Math.ceil(performance.now() - start);
-        testInfo.setTimeout(testInfo.timeout - allowance + spent);
-    }
 }
 
 /** The test-scoped and worker-scoped fixtures of the `test` of `pw-booty-strap/pom`. */
@@ -372,9 +351,14 @@ export function createApiTest<
         _cleanUpWorker: [
             async ({ identities }, use) => {
                 const atEnd: (() => Promise<void>)[] = [];
-                await use({ identities, atEnd });
-                for (const job of atEnd.reverse()) {
-                    await job();
+                const hookContexts = new Map<string, Promise<APIRequestContext>>();
+                await use({ identities, atEnd, hookContexts });
+                try {
+                    for (const job of atEnd.reverse()) {
+                        await job();
+                    }
+                } finally {
+                    await disposeAll(hookContexts.values());
                 }
             },
             { scope: 'worker', timeout: CLEAN_UP_TIMEOUT, box: true },
@@ -390,13 +374,22 @@ export function createApiTest<
         _cleanUpSession: [
             async (
                 {
-                    _cleanUpWorker: { identities, atEnd },
+                    _cleanUpWorker: { identities, atEnd, hookContexts },
                     playwright,
                     request,
                     _apiRequest: apiRequest,
                     _savedLogin: savedLogin,
                     apiBaseUrls,
                     identity,
+                    actionTimeout,
+                    baseURL,
+                    clientCertificates,
+                    contextOptions,
+                    extraHTTPHeaders,
+                    httpCredentials,
+                    ignoreHTTPSErrors,
+                    proxy,
+                    userAgent,
                 },
                 use,
                 testInfo,
@@ -418,6 +411,18 @@ export function createApiTest<
                         ownRequest: apiRequest ?? request,
                         playwright,
                         atEnd,
+                        hookContexts,
+                        requestSettings: {
+                            actionTimeout,
+                            baseURL,
+                            clientCertificates,
+                            contextOptions,
+                            extraHTTPHeaders,
+                            httpCredentials,
+                            ignoreHTTPSErrors,
+                            proxy,
+                            userAgent,
+                        },
                         testInfo,
                     },
                     use,

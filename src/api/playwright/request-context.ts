@@ -28,6 +28,20 @@ export async function newApiContext(
     return playwright.request.newContext({ storageState });
 }
 
+/**
+ * Closes request contexts, also when some of them could not be opened.
+ *
+ * @param contexts - The contexts.
+ */
+export async function disposeAll(contexts: Iterable<Promise<APIRequestContext>>): Promise<void> {
+    const opened = await Promise.allSettled(contexts);
+    await Promise.all(
+        opened.map(async (result) =>
+            result.status === 'fulfilled' ? result.value.dispose() : undefined,
+        ),
+    );
+}
+
 /** Who may need a saved login, and how to get it. */
 export interface ILoginNeed {
     /** The slugs of every API. */

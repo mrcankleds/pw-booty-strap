@@ -222,10 +222,10 @@ function rewriteForRedirect(state: IRedirectState, status: number): void {
  * Reads the last part of an address, which names the item there.
  *
  * @param url - The address.
- * @returns The part, whether or not a slash follows it.
+ * @returns The part, whether or not a slash follows it, or `undefined` when there is none.
  */
 function lastPart(url: URL): string | undefined {
-    return url.pathname.replace(/\/+$/u, '').split('/').at(-1);
+    return url.pathname.split('/').findLast((part) => part !== '');
 }
 
 /**

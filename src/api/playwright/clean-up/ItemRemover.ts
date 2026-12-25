@@ -4,6 +4,7 @@ import type { APIRequestContext } from '@playwright/test';
 import type { IIdentityHandle } from '../../../auth/types.ts';
 import { createBinder } from '../../client/index.ts';
 import type { IApiDefinition } from '../../types/index.ts';
+import { disposeAll } from '../request-context.ts';
 import type { ICreation } from './CreationLog.ts';
 import { removalIn, type TIdentifiers } from './creations.ts';
 
@@ -148,12 +149,7 @@ export class ItemRemover {
 
     /** Closes the request contexts. */
     public async dispose(): Promise<void> {
-        const contexts = await Promise.allSettled(this.#contexts.values());
-        await Promise.all(
-            contexts.map(async (result) =>
-                result.status === 'fulfilled' ? result.value.dispose() : undefined,
-            ),
-        );
+        await disposeAll(this.#contexts.values());
         this.#contexts.clear();
     }
 

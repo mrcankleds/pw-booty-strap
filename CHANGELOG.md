@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.1.1 - Unreleased
+
+### Fixed
+
+- With `cleanUp`, each `beforeAll` hook that created something slowed down every later test in its
+  worker. Hooks now share their connections.
+- A `beforeAll` hook that calls the API as a user with a browser login, such as `apiAs('admin')`,
+  no longer fails with a timeout of about 100 ms once the login is done.
+
 ## 0.1.0 - 2026-12-25
 
 The first release. It is an early version, so the API can still change: see
