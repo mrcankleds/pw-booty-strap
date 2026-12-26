@@ -8,7 +8,7 @@ Delete what your tests create, even when they fail. [Back to the index](README.m
 
 ## Turn It On
 
-Test data piles up. A test fails halfway, and its order stays for the next run to trip over. One
+Test data builds up. When a test fails halfway, its order stays and can make the next run fail. One
 setting stops that:
 
 ```ts
@@ -54,7 +54,9 @@ you get a warning. That is so when:
 
 Use [`cleanUp.track`](#tracking-something-yourself) for these.
 
-To leave one API alone, set `cleanUp: false` on it: `shop: { cleanUp: false }`.
+To leave one API alone, set `cleanUp: false` on it: `shop: { cleanUp: false }`. If you use
+[generated tests](generated-tests.md), turn those off for it too:
+`shop: { cleanUp: false, generateTests: false }`.
 
 ## Tracking Something Yourself
 
@@ -160,7 +162,7 @@ step that always runs. In GitHub Actions, with the same environment variables as
   rounds it and the result could be another record's. You are warned, and delete the item by hand.
   An API that also sends a `Location` header is not affected.
 - A `POST` that answers `200` with a record that already existed counts as a creation, so that record
-  is deleted. Set `cleanUp: false` for that API.
+  is deleted. [Leave that API alone](#what-is-deleted) to prevent it.
 - Tests in `describe.serial` that share data lose it after the first test. Create it in `beforeAll`.
 - Playwright's `request` fixture, browser contexts that you open yourself and your own `route.fetch`
   are not seen. Use `cleanUp.track`.

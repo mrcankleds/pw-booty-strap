@@ -41,10 +41,10 @@ only when you run `ui:generate`.
 | Bun                                                | 1.5, as a package manager                             | 1.5.0. Playwright still runs on Node         |
 | Browsers                                           | Chromium, Firefox and WebKit                          | See [Limits](#limits) for Firefox and WebKit |
 
-The Playwright and Zod floors are the lowest versions that pass this toolkit's own browser suites. With
+The lowest supported Playwright and Zod versions are the oldest that pass this toolkit's own tests. With
 Playwright 1.56 and older, table columns are not found by name. On Node 26, use Playwright 1.60 or
-newer: `playwright install` never finishes with older versions there. The toolkit is developed against
-the newest versions tested, and the axe floor is one of those. Use the newest versions you can, for
+newer: `playwright install` never finishes with older versions there. The toolkit is developed with
+the newest versions tested. For axe, that is also the lowest supported version. Use the newest versions you can, for
 their security fixes. New projects get the newest version in the range.
 
 TypeScript 5.9 is not tested here, and may ask for a type that newer versions infer, as in
