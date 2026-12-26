@@ -421,6 +421,8 @@ playwright/.auth/pw-booty-strap/
 
 - The folders are created with mode `0o700` and each file with `0o600`. Writes go to a temporary
   file that is then renamed, so a reader never sees a partial file.
+- Those modes let only your user read the files on Linux and macOS. Windows ignores them, and uses the
+  permissions of your project's folder. So keep the project where other users cannot read it.
 - The `.gitignore` inside the folder ignores everything in it, so the folder stays out of Git even
   without the root `.gitignore` entry (the scaffold adds that too). Other files in
   `playwright/.auth/` are not covered by it. A folder with another `.gitignore` is refused.

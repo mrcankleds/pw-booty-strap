@@ -4,14 +4,15 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.2.0 - Unreleased
+## 0.2.0 - 2026-12-26
 
 ### Added
 
 - **Lighthouse checks.** The `lighthouse` fixture of `pw-booty-strap/pom` checks a page's speed,
-  accessibility, good practice, SEO and use by AI agents. Turn each check on or off, or set its lowest score, with
-  `lighthouseOptions` in `playwright.config.ts`. It needs the optional package `lighthouse` and
-  Chromium. See [Lighthouse](docs/lighthouse.md).
+  accessibility, good practice, SEO and use by AI agents. Turn each check on or off, or set its
+  lowest score, with `lighthouseOptions` in `playwright.config.ts`. It needs the optional package
+  `lighthouse` and Chromium. If your project already has a `lighthouse` older than 13.9.1, upgrade it
+  first. See [Lighthouse](docs/lighthouse.md).
 - `generate-ui` writes a Lighthouse test for each page object when `lighthouse` is installed. New
   projects with `--pom` have it. Turn it off with `ui: { lighthouse: false }`.
 - `allowPermanent` in `playwright.config.ts` lets generated API tests make changes that cannot be

@@ -17,7 +17,8 @@ unless they leave out Chromium.
 npm install --save-dev lighthouse
 ```
 
-It is optional. The package itself asks for at least Node 22.19.
+It is optional. The package itself asks for at least Node 22.19. On Node 22.18, Yarn 1 refuses to
+install it.
 
 ## Choose Your Checks
 
