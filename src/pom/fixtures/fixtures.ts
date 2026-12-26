@@ -49,7 +49,7 @@ export interface IBaseFixtureOptions {
      * settings of the config. To change something for one check, pass it to `lighthouse.check()`.
      *
      * @defaultValue `{}`, which needs 50 for performance, 80 for best practices and SEO, and only
-     * reports agentic browsing.
+     * reports accessibility and agentic browsing.
      */
     readonly lighthouseOptions: ILighthouseOptions;
 }

@@ -21,9 +21,10 @@ function resultOf(
 const SEO = new Map([['seo', 80]]);
 
 describe('minimumScores', () => {
-    test('checks everything by default, and only reports agentic browsing', () => {
+    test('checks everything by default, and only reports accessibility and agentic browsing', () => {
         const usual = [
             ['performance', 50],
+            ['accessibility', 0],
             ['best-practices', 80],
             ['seo', 80],
             ['agentic-browsing', 0],
@@ -33,6 +34,7 @@ describe('minimumScores', () => {
         expect(
             minimumScores({
                 performance: true,
+                accessibility: true,
                 bestPractices: true,
                 seo: true,
                 agenticBrowsing: true,
@@ -43,12 +45,14 @@ describe('minimumScores', () => {
     test('every score can be turned off, or given its own limit', () => {
         expect([...minimumScores({ performance: 90, seo: false, agenticBrowsing: 60 })]).toEqual([
             ['performance', 90],
+            ['accessibility', 0],
             ['best-practices', 80],
             ['agentic-browsing', 60],
         ]);
         expect(
             minimumScores({
                 performance: false,
+                accessibility: false,
                 bestPractices: false,
                 seo: false,
                 agenticBrowsing: false,

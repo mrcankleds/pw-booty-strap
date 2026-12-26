@@ -38,6 +38,7 @@ export default defineConfig({
 | Setting           | What it checks                                                 | Lowest score that passes |
 | ----------------- | -------------------------------------------------------------- | ------------------------ |
 | `performance`     | How fast the page loads                                        | 50                       |
+| `accessibility`   | Whether people with a disability can use the page              | None: it only reports    |
 | `bestPractices`   | Good practice, such as HTTPS and no errors in the console      | 80                       |
 | `seo`             | Whether search engines can find and read the page              | 80                       |
 | `agenticBrowsing` | Whether AI agents can read and use the page                    | None: it only reports    |
@@ -56,8 +57,11 @@ You can also give these settings elsewhere, and the two ways differ:
 - `test.use({ lighthouseOptions })` **replaces** the whole value. Settings from your config are not kept.
 - An option passed to `check()` is **merged** over the config, for that check only.
 
-Lighthouse also has an accessibility score. It is not used here, because the
-[accessibility checks](accessibility.md) run the same rules and name each problem.
+Two checks only report their score, unless you give them a number:
+
+- `accessibility`, because the [accessibility checks](accessibility.md) test more rules, also work in Firefox
+  and WebKit, and name each element;
+- `agenticBrowsing`, because Lighthouse still changes what it looks at.
 
 ## A First Check
 

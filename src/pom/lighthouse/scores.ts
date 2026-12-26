@@ -8,6 +8,8 @@ type TScoreName = Exclude<keyof ILighthouseOptions, 'fullReport'>;
 /** Each score: its option, Lighthouse's name for it, and the lowest value that passes by default. */
 const SCORES: readonly (readonly [option: TScoreName, id: string, minimum: number])[] = [
     ['performance', 'performance', 50],
+    // The `accessibility` fixture checks more, and a problem should not fail two tests.
+    ['accessibility', 'accessibility', 0],
     ['bestPractices', 'best-practices', 80],
     ['seo', 'seo', 80],
     // Lighthouse calls it "still under development", so an update must not fail tests.

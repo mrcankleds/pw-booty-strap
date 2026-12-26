@@ -102,7 +102,13 @@ describe('renderProject with pom', () => {
         const config = contentOf(withChromium, 'playwright.config.ts');
         expect(config).toMatch(/^ {4}lighthouse: true,$/mu);
         expect(config).toMatch(/^ {4}lighthouseOptions: \{$/mu);
-        for (const name of ['performance', 'bestPractices', 'seo', 'agenticBrowsing']) {
+        for (const name of [
+            'performance',
+            'accessibility',
+            'bestPractices',
+            'seo',
+            'agenticBrowsing',
+        ]) {
             expect(config).toContain(`      ${name}: true,`);
         }
         expect(config).toContain(

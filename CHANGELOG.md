@@ -8,8 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- **Lighthouse checks.** The `lighthouse` fixture of `pw-booty-strap/pom` checks a page's speed, good
-  practice, SEO and use by AI agents. Turn each check on or off, or set its lowest score, with
+- **Lighthouse checks.** The `lighthouse` fixture of `pw-booty-strap/pom` checks a page's speed,
+  accessibility, good practice, SEO and use by AI agents. Turn each check on or off, or set its lowest score, with
   `lighthouseOptions` in `playwright.config.ts`. It needs the optional package `lighthouse` and
   Chromium. See [Lighthouse](docs/lighthouse.md).
 - `generate-ui` writes a Lighthouse test for each page object when `lighthouse` is installed. New

@@ -28,6 +28,13 @@ export interface ILighthouseOptions {
      */
     readonly performance?: TLighthouseCheck;
     /**
+     * Whether people with a disability can use the page. The `accessibility` fixture checks more rules
+     * and names each element that breaks one, so this only adds the score.
+     *
+     * @defaultValue `true`, which only reports the score.
+     */
+    readonly accessibility?: TLighthouseCheck;
+    /**
      * Whether the page follows good practice, such as HTTPS and no errors in the console.
      *
      * @defaultValue `true`, which needs 80.

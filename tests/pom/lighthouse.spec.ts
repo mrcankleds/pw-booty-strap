@@ -77,6 +77,7 @@ test('checks a page behind a sign-in, and attaches the scores without private va
 
     expect(Object.keys(attachedScores(testInfo))).toEqual([
         'Performance',
+        'Accessibility',
         'Best Practices',
         'SEO',
         'Agentic Browsing',
@@ -93,7 +94,12 @@ test('says what lowers a score, and leaves out what is turned off', async ({
 }, testInfo) => {
     await page.goto(`${site}/poor`);
 
-    await lighthouse.check({ bestPractices: false, seo: 10, agenticBrowsing: false });
+    await lighthouse.check({
+        accessibility: false,
+        bestPractices: false,
+        seo: 10,
+        agenticBrowsing: false,
+    });
     expect(Object.keys(attachedScores(testInfo))).toEqual(['Performance', 'SEO']);
 
     await expect(
@@ -126,7 +132,7 @@ test.describe('on a phone', () => {
     test.use({
         isMobile: true,
         extraHTTPHeaders: { 'x-shop': 'demo' },
-        lighthouseOptions: { seo: false, agenticBrowsing: false },
+        lighthouseOptions: { accessibility: false, seo: false, agenticBrowsing: false },
     });
 
     test('checks the page as a phone shows it, with the settings of the config', async ({
@@ -150,6 +156,7 @@ test('is skipped when every check is off', async ({ page, lighthouse }) => {
     await expect(
         lighthouse.check({
             performance: false,
+            accessibility: false,
             bestPractices: false,
             seo: false,
             agenticBrowsing: false,
