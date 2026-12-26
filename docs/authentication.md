@@ -59,8 +59,8 @@ export const IDENTITIES = defineIdentities(
 
 The example spec runs against a local server that accepts `Bearer demo-token`, so it passes offline.
 A test picks an identity with `test.use({ identity: { api: 'service' } })` and reads its credentials through
-the `auth` fixture. `auth.as(name)` reads another identity in the same test. Both files on this page are
-checked against the starter files by `bun test`:
+the `auth` fixture. `auth.as(name)` reads another identity in the same test. Both files on this
+page are the ones that `--auth` creates. This is the second:
 
 <!-- prettier-ignore -->
 ```ts
@@ -202,18 +202,18 @@ test.use({ identity: { ui: 'guest' } }); // signed out; the API is still the adm
 
 ## Providers
 
-| Provider                                            | Use it for                                                                                                                                                      |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `staticToken(secret)`                               | A personal access token, API key or pre-issued JWT. Expiry is read from a JWT `exp` claim when there is one. Not persisted.                                     |
-| `basicCredentials({ username, password })`          | HTTP basic authentication. Not persisted.                                                                                                                       |
-| `oauth2.clientCredentials(options)`                 | Machine-to-machine access. Persisted.                                                                                                                           |
-| `oauth2.password(options)`                          | The resource owner password grant (`username`, `password`), for test tenants that still allow it. Persisted.                                                    |
-| `oauth2.refreshToken(options)`                      | Starting from a long-lived `refreshToken`. Persisted.                                                                                                           |
-| `oauth2.jwtBearer(options)`                         | The RFC 7523 JWT bearer grant, with an `assertion` string or a `jwt()` provider. Persisted.                                                                     |
-| `jwt(options)`                                      | Signing a JWT locally with `node:crypto`. `algorithm` is `HS256`, `RS256`, `ES256`, `PS256` or `EdDSA`. Takes `key`, `claims` and `maxAge` (ms). Not persisted. |
-| `loginRequest(options)`                             | A custom login endpoint. `extract` reads a `json` path, a `header`, a `cookie`, or a function of the response. Persisted.                                       |
-| `customToken(acquire, options?)`                    | An escape hatch. Pass an `acquire` function and, optionally, `refresh`. Not persisted unless `persist: true`, which needs a non-empty `fingerprint`.            |
-| `uiLogin(inputs, login, options?)` (`storageState`) | Logs in through the browser once and saves the browser state for reuse (see below). Set it as an identity's `storageState`, not its `token`.                    |
+| Provider                                            | Use it for                                                                                                                                                            |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `staticToken(secret)`                               | A personal access token, API key or pre-issued JWT. Expiry is read from a JWT `exp` claim when there is one. Not persisted.                                           |
+| `basicCredentials({ username, password })`          | HTTP basic authentication. Not persisted.                                                                                                                             |
+| `oauth2.clientCredentials(options)`                 | Machine-to-machine access. Persisted.                                                                                                                                 |
+| `oauth2.password(options)`                          | The resource owner password grant (`username`, `password`), for test tenants that still allow it. Persisted.                                                          |
+| `oauth2.refreshToken(options)`                      | Starting from a long-lived `refreshToken`. Persisted.                                                                                                                 |
+| `oauth2.jwtBearer(options)`                         | The RFC 7523 JWT bearer grant, with an `assertion` string or a `jwt()` provider. Persisted.                                                                           |
+| `jwt(options)`                                      | Signing a JWT locally with `node:crypto`. `algorithm` is `HS256`, `RS256`, `ES256`, `PS256` or `EdDSA`. Takes `key`, `claims` and `maxAge` (ms). Not persisted.       |
+| `loginRequest(options)`                             | A custom login endpoint. `extract` reads a `json` path, a `header`, a `cookie`, or a function of the response. Persisted.                                             |
+| `customToken(acquire, options?)`                    | For any other way to get a token. Pass an `acquire` function and, optionally, `refresh`. Not persisted unless `persist: true`, which needs a non-empty `fingerprint`. |
+| `uiLogin(inputs, login, options?)` (`storageState`) | Logs in through the browser once and saves the browser state for reuse (see below). Set it as an identity's `storageState`, not its `token`.                          |
 
 The OAuth 2 providers take an endpoint, either `tokenUrl` or `issuer`. With `issuer`, the
 `token_endpoint` comes from OIDC discovery (`/.well-known/openid-configuration`), read once.
@@ -251,8 +251,10 @@ environments. Each worker reads a provider's secrets once to name its cache file
 provider requests a token. It reads the inputs of a `uiLogin` once.
 
 `maxAge` is in milliseconds for `loginRequest`, for `jwt` and for `signJwt`, which signs a single
-JWT without an identity. In `loginRequest` it is the lifetime of a token that states none, and it
-is one hour unless you set it; in `jwt` and `signJwt` it is required and sets the `exp` claim.
+JWT without an identity:
+
+- In `loginRequest` it is the lifetime of a token that states none. The default is one hour.
+- In `jwt` and `signJwt` it is required, and sets the `exp` claim.
 
 ### Logging in Through the UI
 
@@ -286,8 +288,8 @@ needs `use.baseURL` in `playwright.config.ts`. A login that needs no inputs is j
 **Give the user and password as inputs.** A saved login belongs to the source text of the login
 function, its inputs, its `maxAge`, the `baseURL` and the project's `httpCredentials`,
 `extraHTTPHeaders`, `clientCertificates` and `locale`. So another user never reuses it. A value that
-the function reads by itself, such as an environment variable or a constant, is not part of that, and
-a run for a new user could continue as the previous one. Only a salted hash of the inputs is stored.
+the function reads by itself, such as an environment variable or a constant, is not part of that. Pass
+it as an input, or a run for a new user could continue as the previous one. Only a salted hash of the inputs is stored.
 
 - **Settings.** The login runs in a fresh, signed-out browser context with the project's settings,
   such as `baseURL`, `locale`, `proxy`, `httpCredentials`, `ignoreHTTPSErrors` and `viewport`, but
@@ -295,7 +297,8 @@ a run for a new user could continue as the previous one. Only a salted hash of t
   those settings chooses the user or site, make it an input too.
 - **Browser.** It starts only when a login has to be made.
 - **Time limit.** A login may take as long as one test, and that time is not taken from the test.
-  It gives up a little earlier, so end it by waiting for something that appears once signed in.
+  The login stops just before that limit, to give you a clear error. End your function by waiting for
+  something that appears only once signed in.
 - **Errors.** A failed login names the identity and keeps the step that failed: the call of Playwright,
   the locator it waited for and the line of your function. The login's inputs and URL query strings are
   removed. The message of an error that is not from Playwright, such as one that you throw, is left
@@ -421,10 +424,10 @@ playwright/.auth/pw-booty-strap/
 - The `.gitignore` inside the folder ignores everything in it, so the folder stays out of Git even
   without the root `.gitignore` entry (the scaffold adds that too). Other files in
   `playwright/.auth/` are not covered by it. A folder with another `.gitignore` is refused.
-- A token file name includes a 16-character HMAC-SHA256 of the provider's kind and settings,
-  secrets included (also those read from the environment), keyed by the salt in `.salt` (mode
-  `0o600`, created once). Rotating a secret therefore starts a new cache file, and the old one is
-  ignored. Corrupt files and files of an unknown version are replaced.
+- A token file name includes a 16-character HMAC-SHA256 of the provider's kind and settings. That
+  covers secrets, also those read from the environment. The key is the salt in `.salt`, a file that is
+  created once with mode `0o600`.
+- Rotating a secret therefore starts a new cache file, and the old one is ignored. Corrupt files and files of an unknown version are replaced.
 - To clear the cache, delete `playwright/.auth/pw-booty-strap/`. There is no CLI command for
   it.
 
@@ -437,9 +440,10 @@ current and removes only its own lock.
 If a run is killed, its lock is recovered without help:
 
 - On the same machine, a lock whose process has ended is taken over at once.
-- From another machine or container, or on a file system without hard links such as FAT and exFAT
-  (where the lock may be left empty), the lock is taken over after it has not been touched for
-  30 seconds (tokens) or 2 minutes (UI logins). So recovery takes 2 minutes at most.
+- From another machine or container, a lock is taken over once nothing has touched it for 30 seconds
+  (tokens) or 2 minutes (UI logins). So recovery takes 2 minutes at most.
+- The same goes for a file system without hard links, such as FAT and exFAT. The lock may be left
+  empty there.
 
 ## API Integration
 
@@ -557,9 +561,12 @@ and only then. The request contexts of other identities copy `baseURL`, `extraHT
 - Do not commit `playwright/.auth/`. Its `.gitignore` covers it, but a `git add -f` would still
   add it. The cache file names hold a salted hash of the secrets; the salt is in the same folder,
   so keep the folder private. Never put it in a CI cache.
-- `jwt()` checks that the key suits the algorithm: a shared secret for `HS256`, an RSA private key
-  for `RS256` and `PS256`, a P-256 key for `ES256` and an Ed25519 or Ed448 key for `EdDSA`.
-  Unsigned (`alg: none`) tokens cannot be made.
+- `jwt()` checks that the key suits the algorithm:
+    - `HS256`: a shared secret.
+    - `RS256` and `PS256`: an RSA private key.
+    - `ES256`: a P-256 key.
+    - `EdDSA`: an Ed25519 or Ed448 key.
+- Unsigned (`alg: none`) tokens cannot be made.
 
 ## Limitations
 

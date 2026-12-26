@@ -269,8 +269,8 @@ await shop.offers.kettle.rating.stars.expectText('4');
 Every page has `this.util`, which adds two network helpers to Playwright:
 
 - `util.network.wait.forResponse(url, { status?, timeout? })` waits for a matching response. `url` is
-  a regular expression or a string that Playwright matches as a glob against the whole URL, not as a
-  substring: use `'**/api/users'`, or a path that resolves against `baseURL`. A query string is part
+  a regular expression or a string. Playwright matches a string as a glob against the whole URL, not
+  as a substring. So use `'**/api/users'`, or a path that resolves against `baseURL`. A query string is part
   of the URL. Start waiting before the action that sends the request.
 - `util.network.mock.operation(api, id, body)` serves a response validated against a generated API
   schema (see [API Testing](api-testing.md)).

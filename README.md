@@ -227,10 +227,9 @@ OAuth 2, JWT, basic auth, custom login endpoints and UI login are covered. Read 
 
 ## See It in Use
 
-The [examples guide](docs/examples.md), with its page on
-[identities and API tests](docs/examples-api.md), is a test project for an online shop and the
-company that delivers its parcels: two sites and two APIs, with signing in, searching, a basket and
-checkout. In a clone of the repository, run it with `bun run test:examples` (needs Chromium).
+The [examples guide](docs/examples.md) is a test project for an online shop and the company that
+delivers its parcels. It has two sites and two APIs, and covers signing in, searching, a basket and
+checkout. One page is about [identities and API tests](docs/examples-api.md). In a clone of the repository, run it with `bun run test:examples` (needs Chromium).
 
 ## Read More
 

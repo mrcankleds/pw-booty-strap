@@ -2,7 +2,7 @@
 
 This folder holds the building blocks for organising browser tests in a clear, reusable way. You import it as `pw-booty-strap/pom`.
 
-The idea is simple: instead of writing the same selectors and clicks in every test, you describe each page and each part of a page once, then write your tests in terms of what a user sees and does.
+The idea is simple. Describe each page, and each part of a page, once. Then write your tests in terms of what a user sees and does, without repeating selectors and clicks.
 
 ## What Is in Here
 
@@ -14,6 +14,8 @@ The idea is simple: instead of writing the same selectors and clicks in every te
 | `atoms/`         | Wrappers for single controls, such as a button, a link, a checkbox or a text input.                                                               |
 | `base/`          | Base classes for components (`BaseComponent`, `defineComponent`) and the types they share.                                                        |
 | `fixtures/`      | Shared setup that Playwright Test gives to each test, so pages and utilities are ready to use.                                                    |
+| `accessibility/` | The accessibility check: the `accessibility` fixture and its settings.                                                                            |
+| `page-tests/`    | What the generated UI tests call.                                                                                                                 |
 | `utilities/`     | Network helpers: waiting for a response, typed mocks, and an untyped API client.                                                                  |
 | `BaseLocator.ts` | The base class that finds elements on the page.                                                                                                   |
 | `index.ts`       | The public entry point. Everything you import from the package is exported here.                                                                  |

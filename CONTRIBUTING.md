@@ -48,12 +48,12 @@ node dist/cli.js ../my-tests --pom --api --auth --package-manager npm
 
 cd ../my-tests
 npm pack ../pw-booty-strap --pack-destination .
-node -e "require('fs').renameSync('pw-booty-strap-0.1.0.tgz', 'pw-booty-strap-local-1.tgz')"
+node -e "require('fs').renameSync('pw-booty-strap-<version>.tgz', 'pw-booty-strap-local-1.tgz')"
 npm pkg set devDependencies.pw-booty-strap=file:./pw-booty-strap-local-1.tgz
 npm install
 ```
 
-- `npm pack` names the file after the version in `package.json`, so change `0.1.0` to match.
+- Replace `<version>` with the version in `package.json`: `npm pack` names the file after it.
 - For pnpm, yarn or bun, change only the two `npm` words in `--package-manager npm` and the last
   line. `npm pack` and `npm pkg set` work for all four, as npm comes with Node.
 - Change the manifest before installing. `pnpm add` and `bun add` of the tarball fail, because they
@@ -579,27 +579,6 @@ The documentation site shows the version in `package.json`.
    `bun run verify`, tests the packed file and stages that same file on npm.
 4. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
 
-The first release is published by hand, because the package must exist on npm before trusted
-publishing can be set up. Do not stage it: npm then publishes a placeholder version of a new package.
-npm also shows the email address of your account to everybody, so check it first.
-
-Wait for CI to pass on `main`. Then, in a new clone of that commit, build one file, test that file and
-publish it. `npm publish` without a file name would pack again, and send a file that nobody has tested.
-Put the date in `CHANGELOG.md` afterwards: npm does not get that file, so the tested commit stays the
-published one.
-
-```sh
-bun install --frozen-lockfile
-npm run build
-npm pack --pack-destination ..
-bun run verify
-bun tests/consumer-import.ts ../pw-booty-strap-<version>.tgz
-npm login
-npm profile get email
-npm publish ../pw-booty-strap-<version>.tgz
-```
-
-Do not push a `v*` tag for this version: the Release workflow would try to publish it again. Set up
-trusted publishing for `release.yml` in the package's settings on npmjs.com just before the second
-release, because a new setup expires if it has not published within 2 days. No npm token is stored
-in GitHub.
+The workflow publishes through npm's trusted publishing, so no npm token is stored in GitHub. After
+approving, install the new version from npm in an empty folder and run the
+[quick start](README.md#quick-start).

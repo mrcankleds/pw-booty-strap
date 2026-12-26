@@ -3,10 +3,10 @@
 Ready-made, typed wrappers for common UI patterns. [Back to the index](README.md). Read
 [Page Objects](page-objects.md) first for the ideas they build on.
 
-Each component is anchored to the WAI-ARIA Authoring Practices roles for its pattern. It takes the
-names that vary between apps as a typed map (an exact accessible name, a raw locator, or a
-root-scoped resolver) and provides the open, choose, wait and assert methods tests otherwise write
-by hand. Every one also accepts `elements` for extra content and exposes typed `locators`.
+Each component finds its parts by the roles that the WAI-ARIA Authoring Practices give its pattern.
+You tell it the names that vary between apps, in a typed map. Each is an exact accessible name, a raw
+locator, or a function that finds the part inside the component's root. In return you get methods to
+open, choose, wait and assert, which tests otherwise write by hand. Every one also accepts `elements` for extra content and exposes typed `locators`.
 
 **On this page:** [Which Select Class](#which-select-class) · [Vocabulary](#vocabulary) ·
 [Strictness Rules](#strictness-rules) · [Dialog](#dialog) ·
@@ -81,8 +81,9 @@ Playwright's options, as do the component methods that perform one such action, 
 ## Dialog
 
 `Dialog` takes its container as the first constructor argument. Its required `closeButton` can be
-an exact accessible button name, a raw locator, or a root-scoped resolver; `close()` waits for the
-dialog to be open, clicks it and waits for the container to become hidden. Optional `header`, `body` and `footer` locators are kept
+the button's exact accessible name, a raw locator, or a function that finds the button inside the
+dialog. `close()` waits for the dialog to be open, clicks the button and waits for the container to
+become hidden. Optional `header`, `body` and `footer` locators are kept
 as `dialog.locators.header`, `.body` and `.footer`.
 
 `closeWithEscape()` closes the dialog with the keyboard instead, and `expectFocusInside()` checks
@@ -152,9 +153,9 @@ await dialog.confirmAndClose();
 
 A molecule does one small job, such as a text field, a select or an alert.
 
-`Alert`, `Toast`, `TextField`, `Pagination`, `Breadcrumb`, `Combobox`, `Card`, `Carousel`,
-`DatePicker` and `Drawer` need no configuration: `new Alert(root)`, `new TextField(root)`,
-`new Pagination(root)`, `new Carousel(root)` and `new DatePicker(root)` work as they are.
+`Alert`, `Toast`, `TextField`, `Pagination`, `Breadcrumb`, `Combobox` and `Card` need no configuration,
+and neither do the [organisms](#organisms) `Carousel`, `DatePicker` and `Drawer`. For example,
+`new Alert(root)` and `new DatePicker(root)` work as they are.
 
 | Component       | Anchor (`root`) and required parts                                                    | Typical methods                                                                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
