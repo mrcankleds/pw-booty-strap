@@ -17,7 +17,13 @@ const SIDEBARS: SidebarsConfig = {
             type: 'category',
             label: 'Page Objects',
             collapsed: false,
-            items: ['page-objects', 'components', 'accessibility', 'generated-ui-tests'],
+            items: [
+                'page-objects',
+                'components',
+                'accessibility',
+                'lighthouse',
+                'generated-ui-tests',
+            ],
         },
         {
             type: 'category',

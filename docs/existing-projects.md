@@ -47,7 +47,8 @@ of your own, it does not create `tests/tags.ts`: see [Tags](tags.md) to add your
 
 **Packages.** Run the install command that `add` prints. Every layer needs
 `pw-booty-strap`, `@playwright/test` and `@types/node`. `pom` also needs
-`@axe-core/playwright`, for [accessibility checks](accessibility.md). `api` also needs `zod` and
+`@axe-core/playwright`, for [accessibility checks](accessibility.md), and `lighthouse`, for
+[Lighthouse checks](lighthouse.md). `api` also needs `zod` and
 the two `@hey-api` generator packages, at exact versions. Packages that your `package.json` already lists
 are left out of the command, unless they are older than the
 [Supported Versions](stability.md#supported-versions). `add` names those, and the command updates
@@ -72,7 +73,7 @@ saved logins.
 **Playwright config.** Skip this if `add` created the config. Otherwise, after `add pom` or `add api`, import `defineConfig` from this package
 instead of `@playwright/test`. The command prints the import, the settings to add and the
 `projects` to use, and it does not edit your config. If you add a second layer, keep your projects and
-put the tags of both layers in them, as in `withTag(TAGS.layer.api, TAGS.check.accessibility)`. This `defineConfig` takes all the settings you
+put the tags of both layers in them, as in `withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance)`. This `defineConfig` takes all the settings you
 already have. After `add api`, list your APIs:
 
 ```ts
@@ -93,8 +94,8 @@ it out to keep that data. Add `generateTests: true` beside it for
 [generated tests](generated-tests.md).
 
 After `add pom`, the settings name the file of your page objects, for
-[generated UI tests](generated-ui-tests.md). The projects run the accessibility tests once, not in
-every browser:
+[generated UI tests](generated-ui-tests.md). The projects run the accessibility and Lighthouse tests
+once, not in every browser:
 
 ```ts
 // playwright.config.ts
@@ -111,8 +112,13 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'] },
         },
         {
+            name: 'lighthouse',
+            grep: withTag(TAGS.check.performance),
+            use: { ...devices['Desktop Chrome'] },
+        },
+        {
             name: 'chromium',
-            grepInvert: withTag(TAGS.check.accessibility),
+            grepInvert: withTag(TAGS.check.accessibility, TAGS.check.performance),
             use: { ...devices['Desktop Chrome'] },
         },
     ],

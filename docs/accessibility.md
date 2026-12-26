@@ -119,7 +119,8 @@ to remove the entry. Entries in the config get no annotation, because they may b
 ## Generated Checks
 
 [Generated UI tests](generated-ui-tests.md) include one accessibility check for each page. They use
-the settings in your config, and you can set more for one page in `page-data.ts`.
+the settings in your config, and you can set more for one page in `page-data.ts`. To leave them out, set
+`ui: { accessibility: false }` in your config.
 
 ## What a Check Cannot Find
 

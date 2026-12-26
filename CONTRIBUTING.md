@@ -313,6 +313,7 @@ src/                     the package itself
     fixtures/            the extended Playwright test (web, http) and WebFixture
     utilities/           the util toolkit (network waits and mocks) and a page's api client
     accessibility/       the accessibility fixture, which runs axe
+    lighthouse/          the lighthouse fixture, which runs Lighthouse in a browser of its own
     page-tests/          what generated UI tests run: opening a page and its checks
   api/                   pw-booty-strap/api: typed client, fixtures, mocking
     client/              the typed client: requests, endpoints, filtering and errors
@@ -409,21 +410,21 @@ use the tags.
 
 Files are copied into the new project as they are, except for these placeholders:
 
-| Placeholder                | Replaced with                                                                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `{{name}}`                 | package name derived from the target directory                                                                                          |
-| `{{nodeEngine}}`           | this package's own `engines.node` range                                                                                                 |
-| `{{playwrightRange}}`      | the `@playwright/test` peer range in the root `package.json`                                                                            |
-| `{{reporter}}`             | list reporter for API or auth projects, HTML reporter otherwise                                                                         |
-| `{{trace}}`                | no trace for API or auth projects, a trace on the first retry otherwise                                                                 |
-| `{{exec}}`                 | the package manager's run command, e.g. `npx`                                                                                           |
-| `{{browsers}}`             | chosen browsers, space-separated                                                                                                        |
-| `{{projects}}`             | one `projects` entry per chosen browser; with `--api` or `--pom`, also projects chosen by tag                                           |
-| `{{extraDevDependencies}}` | `pw-booty-strap` with any layer; with `--pom`, `@axe-core/playwright`; with `--api`, `zod` and the `@hey-api/*` generators              |
-| `{{configImports}}`        | with `--api` or `--pom`, `defineConfig` and `withTag` from this package and the project's `TAGS`; otherwise Playwright's `defineConfig` |
-| `{{settings}}`             | the `api` setting with `--api` and the `ui` setting with `--pom`, which `add` prints too                                                |
-| `{{extraScripts}}`         | the `api:generate` script with `--api` and `ui:generate` with `--pom`                                                                   |
-| `{{pageDataImports}}`      | the types that `page-data.ts` imports, which differ with `--api`                                                                        |
+| Placeholder                | Replaced with                                                                                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{{name}}`                 | package name derived from the target directory                                                                                                              |
+| `{{nodeEngine}}`           | this package's own `engines.node` range                                                                                                                     |
+| `{{playwrightRange}}`      | the `@playwright/test` peer range in the root `package.json`                                                                                                |
+| `{{reporter}}`             | list reporter for API or auth projects, HTML reporter otherwise                                                                                             |
+| `{{trace}}`                | no trace for API or auth projects, a trace on the first retry otherwise; then `lighthouseOptions` with `--pom` and Chromium                                 |
+| `{{exec}}`                 | the package manager's run command, e.g. `npx`                                                                                                               |
+| `{{browsers}}`             | chosen browsers, space-separated                                                                                                                            |
+| `{{projects}}`             | one `projects` entry per chosen browser; with `--api` or `--pom`, also projects chosen by tag                                                               |
+| `{{extraDevDependencies}}` | `pw-booty-strap` with any layer; with `--pom`, `@axe-core/playwright` and, with Chromium, `lighthouse`; with `--api`, `zod` and the `@hey-api/*` generators |
+| `{{configImports}}`        | with `--api` or `--pom`, `defineConfig` and `withTag` from this package and the project's `TAGS`; otherwise Playwright's `defineConfig`                     |
+| `{{settings}}`             | the `api` setting with `--api` and the `ui` setting with `--pom`, which `add` prints too                                                                    |
+| `{{extraScripts}}`         | the `api:generate` script with `--api` and `ui:generate` with `--pom`                                                                                       |
+| `{{pageDataImports}}`      | the types that `page-data.ts` imports, which differ with `--api`                                                                                            |
 
 `_gitignore` is written as `.gitignore`, because npm drops `.gitignore` files when publishing, and
 `_yarnrc.yml` as `.yarnrc.yml`, so that Yarn does not read the template as its own config.
@@ -451,7 +452,7 @@ Work through these in order, using `--api` as the fullest existing example.
    the CLI runs from a checkout, the printed steps also [install your copy](#install-from-a-checkout).
    A layer that does not use the package needs `needsOwnPackage` changed.
 7. Decide the rest of `placeholderValues` in the same file. Other dependencies go in
-   `extraDevDependencies` (`--pom` adds `@axe-core/playwright`, and `--api` adds `zod` and the
+   `extraDevDependencies` (`--pom` adds `@axe-core/playwright` and `lighthouse`, and `--api` adds `zod` and the
    generators, using the root peer ranges), scripts in
    `extraScripts`, and a layer that sends credentials must join `sendsCredentials` so that the
    project gets the list reporter.
@@ -477,7 +478,7 @@ and on the site. See `tools/docs/README.md` for the site.
 
 ### Maintenance
 
-- **A new version of Playwright, axe or Zod.** Dependabot raises only `devDependencies`. Raise the range
+- **A new version of Playwright, axe, Lighthouse or Zod.** Dependabot raises only `devDependencies`. Raise the range
   in `peerDependencies` only to drop old versions, then update the table in
   [Supported Versions](docs/stability.md#supported-versions): `src/supported-versions.test.ts` compares
   them.

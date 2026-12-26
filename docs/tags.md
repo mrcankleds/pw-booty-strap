@@ -93,7 +93,7 @@ To leave out the refused ones, add `--grep-invert @negative`.
 | `validation`    | `@validation`    | Values at a limit pass, broken ones do not | API tests                                  |
 | `accessibility` | `@accessibility` | People with a disability can use it        | [Accessibility](accessibility.md) tests    |
 | `visual`        | `@visual`        | It looks right, usually by screenshots     | None                                       |
-| `performance`   | `@performance`   | It is fast enough                          | None                                       |
+| `performance`   | `@performance`   | It is fast enough                          | [Lighthouse](lighthouse.md) tests          |
 
 ### `TAGS.security`
 

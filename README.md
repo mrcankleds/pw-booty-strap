@@ -60,7 +60,8 @@ test('a new user is listed', async ({ web, page }) => {
 - **API tests that check the contract.** Generate a typed client from your OpenAPI document, with
   every response validated.
 - **API tests written for you.** Get tests for every endpoint from the same document.
-- **UI tests written for you.** Get tests for your page objects, with accessibility checks.
+- **UI tests written for you.** Get tests for your page objects, with checks of accessibility, speed
+  and SEO.
 - **Tests that tidy up.** What a test creates through your API is deleted afterwards, even when it fails.
 - **Login handled for you.** Tokens are fetched, cached, refreshed and shared between workers.
 - **Safe to try.** Existing files are never overwritten, and `--dry-run` shows the plan first.
@@ -156,7 +157,9 @@ test('sign in', async ({ page }) => {
 ```
 
 The starter adds a `ui:generate` script, which writes tests for your page objects to
-`tests/generated/ui/`. They can check [accessibility](docs/accessibility.md) too:
+`tests/generated/ui/`. They also check [accessibility](docs/accessibility.md), and
+speed and SEO with [Lighthouse](docs/lighthouse.md). Turn each check on or off in
+`playwright.config.ts`:
 
 ```sh
 npm run ui:generate
@@ -241,7 +244,7 @@ the API reference for every exported class, function and type. The same guides a
 - **Start:** [Get Started](docs/getting-started.md), [Existing Projects](docs/existing-projects.md),
   [Examples](docs/examples.md), [Identities and API Tests](docs/examples-api.md).
 - **Page objects:** [Page Objects](docs/page-objects.md), [Component Library](docs/components.md),
-  [Accessibility](docs/accessibility.md), [Generated UI Tests](docs/generated-ui-tests.md).
+  [Accessibility](docs/accessibility.md), [Lighthouse](docs/lighthouse.md), [Generated UI Tests](docs/generated-ui-tests.md).
 - **API:** [API Testing](docs/api-testing.md), [Generated Tests](docs/generated-tests.md),
   [Cleaning Up](docs/cleaning-up.md).
 - **Sign-in:** [Authentication](docs/authentication.md).

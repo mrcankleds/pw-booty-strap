@@ -26,9 +26,11 @@ export const GUIDE_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'generated-tests.md':
         'Generate Playwright tests for every endpoint in your OpenAPI schema: what it does, refuses and allows.',
     'generated-ui-tests.md':
-        'Generate first UI tests from your Playwright page objects, including accessibility and empty-data checks.',
+        'Generate first UI tests from your Playwright page objects, including accessibility, Lighthouse and empty-data checks.',
     'getting-started.md':
         'Create a Playwright Test project with one command, then write a test of your own site.',
+    'lighthouse.md':
+        'Check speed, good practice, SEO and AI agents with Lighthouse inside your Playwright tests, each with a switch.',
     'page-objects.md':
         'Organise Playwright UI tests with one typed class per page and reusable components inside it.',
     'stability.md':

@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Lighthouse checks.** The `lighthouse` fixture of `pw-booty-strap/pom` checks a page's speed, good
+  practice, SEO and use by AI agents. Turn each check on or off, or set its lowest score, with
+  `lighthouseOptions` in `playwright.config.ts`. It needs the optional package `lighthouse` and
+  Chromium. See [Lighthouse](docs/lighthouse.md).
+- `generate-ui` writes a Lighthouse test for each page object when `lighthouse` is installed. New
+  projects with `--pom` have it. Turn it off with `ui: { lighthouse: false }`.
 - `allowPermanent` in `playwright.config.ts` lets generated API tests make changes that cannot be
   undone, such as a `POST` to an endpoint without a `DELETE`. Set it for every API in `apiOptions`, or
   for one under `api`. Before, each endpoint needed it in `test-data.ts`. See

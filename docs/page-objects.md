@@ -337,7 +337,7 @@ anything not covered here.
 
 ## Fixtures
 
-`import { test, expect } from "pw-booty-strap/pom"` gives three fixtures:
+`import { test, expect } from "pw-booty-strap/pom"` gives four fixtures:
 
 - `web`: `web.create(PageClass, ...options)` creates a page object, and
   `web.open(PageClass, ...options)` also calls `goto()`. Options are type-checked like the
@@ -350,6 +350,9 @@ anything not covered here.
 - `accessibility`: `accessibility.check()` checks the page, or one part of it. It needs the
   optional package `@axe-core/playwright`, and its settings are the `accessibilityOptions` option.
   See [Accessibility](accessibility.md).
+- `lighthouse`: `lighthouse.check()` checks the page with Lighthouse, in Chromium. It needs the optional
+  package `lighthouse`, and its settings are the `lighthouseOptions` option. See
+  [Lighthouse](lighthouse.md).
 
 ```ts
 import { expect, test } from 'pw-booty-strap/pom';
@@ -366,7 +369,7 @@ test('home page and API', async ({ web, http }) => {
 ## Starter with `--pom`
 
 `--pom` adds `tests/pages/example.page.ts` (a page made with `definePage`) and
-`tests/example-pom.spec.ts`, and adds `pw-booty-strap` and `@axe-core/playwright` to the
+`tests/example-pom.spec.ts`, and adds `pw-booty-strap`, `@axe-core/playwright` and `lighthouse` to the
 generated project's `devDependencies`. The example runs offline: its page is built with
 `setContent`.
 

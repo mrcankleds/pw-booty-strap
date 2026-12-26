@@ -19,6 +19,7 @@ guide stands alone and starts with a short summary.
 | [Page Objects](page-objects.md)             | Organise UI tests into pages and components (`--pom`).                       |
 | [Component Library](components.md)          | Look up the ready-made accordion, tabs, table, dialog and so on.             |
 | [Accessibility](accessibility.md)           | Check pages for problems that stop people with a disability from using them. |
+| [Lighthouse](lighthouse.md)                 | Check speed, good practice, SEO and AI agents.                               |
 | [Generated UI Tests](generated-ui-tests.md) | Have tests written for your page objects (`generate-ui`).                    |
 
 ## API

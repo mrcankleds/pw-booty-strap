@@ -29,9 +29,11 @@ export default defineConfig({
 | `pages`         | The file that exports your page objects | `tests/pages/index.ts`                      |
 | `fixtures`      | The file that exports your `test`       | The `test` of your APIs, or of this package |
 | `accessibility` | Whether to write accessibility tests    | `true`                                      |
+| `lighthouse`    | Whether to write Lighthouse tests       | `true` if `lighthouse` is installed         |
 | `apiData`       | Whether to write tests that use the API | `true`                                      |
 
-The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it). If your config lists
+The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it), and the Lighthouse
+tests need [`lighthouse`](lighthouse.md#install-it) and Chromium. If your config lists
 APIs, run `npx pw-booty-strap generate-api` first. Then run:
 
 ```sh
@@ -71,13 +73,14 @@ test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negati
 
 ## What Is Tested
 
-| Test                                 | What passes                                                                  | When it is written                             |
-| ------------------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------- |
-| `opens and shows its parts`          | No redirect or error status, the parts are visible, and no error is thrown   | For every page object                          |
-| `is accessible`                      | The parts are visible and the [accessibility check](accessibility.md) passes | For every page object                          |
-| `shows a new record of /products`    | A record that the test creates is visible on the page                        | The endpoint can `GET` and `POST` its list     |
-| `says when there is nothing to show` | With an empty list, the page says so and throws no error                     | The endpoint's `GET` answers a list of objects |
-| `says when its API fails`            | With every `GET` of the endpoint answering `500`, the page shows the message | The endpoint has a `GET`                       |
+| Test                                 | What passes                                                                      | When it is written                             |
+| ------------------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `opens and shows its parts`          | No redirect or error status, the parts are visible, and no error is thrown       | For every page object                          |
+| `is accessible`                      | The parts are visible and the [accessibility check](accessibility.md) passes     | For every page object                          |
+| `has good Lighthouse scores`         | The parts are visible and the [Lighthouse scores](lighthouse.md) are high enough | For every page object, with `lighthouse`       |
+| `shows a new record of /products`    | A record that the test creates is visible on the page                            | The endpoint can `GET` and `POST` its list     |
+| `says when there is nothing to show` | With an empty list, the page says so and throws no error                         | The endpoint's `GET` answers a list of objects |
+| `says when its API fails`            | With every `GET` of the endpoint answering `500`, the page shows the message     | The endpoint has a `GET`                       |
 
 The last three are only for a page object that names an `api` and an `endpoint`.
 
@@ -103,17 +106,18 @@ to show before that, it cannot tell, and prints that.
 
 All settings are optional, for each page object:
 
-| Setting         | What it gives                                                                   |
-| --------------- | ------------------------------------------------------------------------------- |
-| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages    |
-| `whenApiFails`  | The part that says the data could not be loaded                                 |
-| `whenEmpty`     | The part that says there is nothing to show                                     |
-| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search   |
-| `open`          | How to open the page, when its address is not enough or its class needs options |
-| `identity`      | Who opens the page, when it is not the default                                  |
-| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it      |
-| `tags`          | [Your tags](tags.md), added to every test of the page                           |
-| `skip`          | Tests to skip, as their full title and the reason                               |
+| Setting         | What it gives                                                                     |
+| --------------- | --------------------------------------------------------------------------------- |
+| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages      |
+| `whenApiFails`  | The part that says the data could not be loaded                                   |
+| `whenEmpty`     | The part that says there is nothing to show                                       |
+| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search     |
+| `open`          | How to open the page, when its address is not enough or its class needs options   |
+| `identity`      | Who opens the page, when it is not the default                                    |
+| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it        |
+| `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it |
+| `tags`          | [Your tags](tags.md), added to every test of the page                             |
+| `skip`          | Tests to skip, as their full title and the reason                                 |
 
 ```ts
 // tests/pages/page-data.ts
