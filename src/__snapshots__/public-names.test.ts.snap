@@ -39,6 +39,7 @@ exports[`the run-time exports of ./pom/index.ts 1`] = `
   "ExpandableComponent",
   "ExpandableItemsComponent",
   "GridCell",
+  "LighthouseFixture",
   "Link",
   "Listbox",
   "Menu",

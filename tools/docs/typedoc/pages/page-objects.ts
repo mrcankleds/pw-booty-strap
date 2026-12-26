@@ -139,6 +139,14 @@ const OTHER_PAGES: readonly IPageDefinition[] = [
         sources: ['src/pom/accessibility/'],
     },
     {
+        path: 'pom/pages/lighthouse-fixture',
+        section: ['Page Objects', 'Pages'],
+        module: 'pom',
+        label: 'LighthouseFixture',
+        lead: 'LighthouseFixture',
+        sources: ['src/pom/lighthouse/'],
+    },
+    {
         path: 'pom/pages/page-data',
         section: ['Page Objects', 'Pages'],
         module: 'pom',

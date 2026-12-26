@@ -287,7 +287,7 @@ async function checkMinimum(workDir: string): Promise<void> {
         }),
     );
     const peers = [`@playwright/test@${await lowestPlaywright(dir)}`];
-    for (const name of ['zod', '@axe-core/playwright']) {
+    for (const name of ['zod', '@axe-core/playwright', 'lighthouse']) {
         peers.push(`${name}@${await lowestPeer(name)}`);
     }
     await run(dir, 'npm', 'install', ...NPM_QUIET, ...peers);

@@ -106,6 +106,7 @@
         "@hey-api/json-schema-ref-parser": "0.0.0-next-20260930190945",
         "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
         "@playwright/test": "^1.57.0",
+        "lighthouse": "^13.9.1",
         "zod": "^4.0.0"
     },
     "peerDependenciesMeta": {
@@ -119,6 +120,9 @@
             "optional": true
         },
         "@playwright/test": {
+            "optional": true
+        },
+        "lighthouse": {
             "optional": true
         },
         "zod": {
@@ -139,6 +143,7 @@
         "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
         "knip": "^6.57.0",
+        "lighthouse": "13.9.1",
         "prettier": "^3.10.3",
         "typescript": "7.1.2",
         "typescript6": "npm:typescript@6.0.3",

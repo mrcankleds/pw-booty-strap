@@ -1,9 +1,12 @@
 // Playwright Test fixtures that hand tests ready-made page objects (`web`), an API client
-// (`http`) and accessibility checks (`accessibility`). Import `test` from here instead of `@playwright/test` to get them.
+// (`http`), accessibility checks (`accessibility`) and Lighthouse checks (`lighthouse`). Import `test`
+// from here instead of `@playwright/test` to get them.
 
 import { test as base } from '@playwright/test';
 import { AccessibilityFixture, type IAccessibilityOptions } from '../accessibility/index.ts';
+import { LighthouseFixture, type ILighthouseOptions } from '../lighthouse/index.ts';
 import { ApiClient } from '../utilities/ApiClient.ts';
+import { skipTest } from '../../lib/skip-test.ts';
 import { WebFixture } from './WebFixture.ts';
 
 /**
@@ -38,6 +41,17 @@ export interface IBaseFixtureOptions {
      * @defaultValue `{}`, which fails on serious and critical problems at WCAG levels A and AA.
      */
     readonly accessibilityOptions: IAccessibilityOptions;
+    /**
+     * What the `lighthouse` fixture checks, and which scores fail a test.
+     *
+     * @remarks
+     * Playwright replaces the whole value, so `test.use({ lighthouseOptions })` does not keep the
+     * settings of the config. To change something for one check, pass it to `lighthouse.check()`.
+     *
+     * @defaultValue `{}`, which needs 50 for performance, 80 for best practices and SEO, and only
+     * reports agentic browsing.
+     */
+    readonly lighthouseOptions: ILighthouseOptions;
 }
 
 /**
@@ -52,11 +66,14 @@ export interface IBaseFixtures {
     readonly http: ApiClient;
     /** Checks the test's `page`, or a part of it, for accessibility problems. */
     readonly accessibility: AccessibilityFixture;
+    /** Checks the test's `page` with Lighthouse: speed, good practice, SEO and AI agents. Only in
+     * Chromium. */
+    readonly lighthouse: LighthouseFixture;
 }
 
 /**
- * Playwright Test's `test`, extended with the `web`, `http` and `accessibility` fixtures and their
- * options.
+ * Playwright Test's `test`, extended with the `web`, `http`, `accessibility` and `lighthouse`
+ * fixtures and their options.
  *
  * @remarks
  * Fixtures are created only when a test asks for them, so a test that uses only `http` never
@@ -81,8 +98,19 @@ export interface IBaseFixtures {
 export const test = base.extend<IBaseFixtures & IBaseFixtureOptions>({
     apiUrl: [undefined, { option: true }],
     accessibilityOptions: [{}, { option: true }],
+    lighthouseOptions: [{}, { option: true }],
     accessibility: async ({ page, accessibilityOptions }, use, testInfo) => {
         await use(new AccessibilityFixture(page, testInfo, accessibilityOptions));
+    },
+    lighthouse: async (
+        { browserName, isMobile, launchOptions, lighthouseOptions: options, page },
+        use,
+        testInfo,
+    ) => {
+        if (browserName !== 'chromium') {
+            skipTest('Lighthouse only works in Chromium.');
+        }
+        await use(new LighthouseFixture(page, { testInfo, isMobile, launchOptions, options }));
     },
     web: async ({ page }, use) => {
         await use(new WebFixture(page));

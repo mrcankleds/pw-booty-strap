@@ -55,6 +55,7 @@ test('the support table names the lowest version and every tested version', () =
             ...found(compatibility, /NEWER_PLAYWRIGHT_FLOOR = '([\d.]+)'/gu),
         ],
         '`@axe-core/playwright`': lowestAndDeveloped('@axe-core/playwright'),
+        '`lighthouse`': lowestAndDeveloped('lighthouse'),
         '`zod`': lowestAndDeveloped('zod'),
         pnpm: found(compatibility, /tool: 'pnpm@(\d+)/gu),
         Yarn: found(compatibility, /tool: '(?:yarn|@yarnpkg\/cli-dist)@(\d+\.\d+)/gu),

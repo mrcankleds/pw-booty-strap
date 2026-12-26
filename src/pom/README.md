@@ -15,6 +15,7 @@ The idea is simple. Describe each page, and each part of a page, once. Then writ
 | `base/`          | Base classes for components (`BaseComponent`, `defineComponent`) and the types they share.                                                        |
 | `fixtures/`      | Shared setup that Playwright Test gives to each test, so pages and utilities are ready to use.                                                    |
 | `accessibility/` | The accessibility check: the `accessibility` fixture and its settings.                                                                            |
+| `lighthouse/`    | The Lighthouse check: the `lighthouse` fixture and its settings.                                                                                  |
 | `page-tests/`    | What the generated UI tests call.                                                                                                                 |
 | `utilities/`     | Network helpers: waiting for a response, typed mocks, and an untyped API client.                                                                  |
 | `BaseLocator.ts` | The base class that finds elements on the page.                                                                                                   |

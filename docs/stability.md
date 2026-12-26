@@ -26,25 +26,26 @@ only when you run `ui:generate`.
 
 ## Supported Versions
 
-| What                                               | Supported                                             | Tested                                       |
-| -------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------- |
-| Node.js                                            | 22.18 or newer                                        | 22.18, 24 and 26                             |
-| TypeScript                                         | 6.0 or newer                                          | 6.0.3 and 7.1.2                              |
-| `@playwright/test`                                 | 1.57 up to, but not including, 2                      | 1.57.0, 1.60.0 and 1.66.1                    |
-| `@axe-core/playwright` (accessibility checks only) | 4.14.1 up to, but not including, 5                    | 4.14.1                                       |
-| `zod` (API testing only)                           | 4.0 up to, but not including, 5                       | 4.0.0 and 4.6.7                              |
-| `@hey-api/openapi-ts`                              | `0.0.0-next-20260930190945` exactly (generation only) | That version                                 |
-| `@hey-api/json-schema-ref-parser`                  | `0.0.0-next-20260930190945` exactly (generation only) | That version                                 |
-| npm                                                | The one that comes with your Node                     | 10 and 11                                    |
-| pnpm                                               | 10 or newer                                           | 10 and 12                                    |
-| Yarn                                               | 1, or 4 with `node_modules`                           | 1.22 and 4.19                                |
-| Bun                                                | 1.5, as a package manager                             | 1.5.0. Playwright still runs on Node         |
-| Browsers                                           | Chromium, Firefox and WebKit                          | See [Limits](#limits) for Firefox and WebKit |
+| What                                               | Supported                                                   | Tested                                       |
+| -------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------- |
+| Node.js                                            | 22.18 or newer                                              | 22.18, 24 and 26                             |
+| TypeScript                                         | 6.0 or newer                                                | 6.0.3 and 7.1.2                              |
+| `@playwright/test`                                 | 1.57 up to, but not including, 2                            | 1.57.0, 1.60.0 and 1.66.1                    |
+| `@axe-core/playwright` (accessibility checks only) | 4.14.1 up to, but not including, 5                          | 4.14.1                                       |
+| `lighthouse` (Lighthouse checks only)              | 13.9.1 up to, but not including, 14, on at least Node 22.19 | 13.9.1                                       |
+| `zod` (API testing only)                           | 4.0 up to, but not including, 5                             | 4.0.0 and 4.6.7                              |
+| `@hey-api/openapi-ts`                              | `0.0.0-next-20260930190945` exactly (generation only)       | That version                                 |
+| `@hey-api/json-schema-ref-parser`                  | `0.0.0-next-20260930190945` exactly (generation only)       | That version                                 |
+| npm                                                | The one that comes with your Node                           | 10 and 11                                    |
+| pnpm                                               | 10 or newer                                                 | 10 and 12                                    |
+| Yarn                                               | 1, or 4 with `node_modules`                                 | 1.22 and 4.19                                |
+| Bun                                                | 1.5, as a package manager                                   | 1.5.0. Playwright still runs on Node         |
+| Browsers                                           | Chromium, Firefox and WebKit                                | See [Limits](#limits) for Firefox and WebKit |
 
 The lowest supported Playwright and Zod versions are the oldest that pass this toolkit's own tests. With
 Playwright 1.56 and older, table columns are not found by name. On Node 26, use Playwright 1.60 or
 newer: `playwright install` never finishes with older versions there. The toolkit is developed with
-the newest versions tested. For axe, that is also the lowest supported version. Use the newest versions you can, for
+the newest versions tested. For axe and Lighthouse, that is also the lowest supported version. Use the newest versions you can, for
 their security fixes. New projects get the newest version in the range.
 
 TypeScript 5.9 is not tested here, and may ask for a type that newer versions infer, as in
@@ -57,8 +58,9 @@ Yarn Plug'n'Play is not supported, so `--package-manager yarn` writes a `.yarnrc
 follows the oldest release line still maintained: Node 22 reaches its end of life on 30 April
 2027, after which the minimum is due to move to 24.
 
-All of the `@playwright/test`, axe, Zod and `@hey-api` peers are optional, so your package manager
-installs only what you ask for. `@axe-core/playwright` has its own licence, MPL-2.0.
+All of the `@playwright/test`, axe, Lighthouse, Zod and `@hey-api` peers are optional, so your package manager
+installs only what you ask for. `@axe-core/playwright` has its own licence, MPL-2.0. So does `lighthouse`,
+Apache-2.0.
 
 ## Upgrading
 
@@ -88,7 +90,7 @@ change in any release.
 | Import                        | Contents                                                                            |
 | ----------------------------- | ----------------------------------------------------------------------------------- |
 | `pw-booty-strap`              | `defineConfig`, for your Playwright config, and `TAGS`, `defineTags` and `withTag`. |
-| `pw-booty-strap/pom`          | Page objects, components and accessibility checks.                                  |
+| `pw-booty-strap/pom`          | Page objects, components, accessibility and Lighthouse checks.                      |
 | `pw-booty-strap/api`          | The typed API client and its fixtures.                                              |
 | `pw-booty-strap/auth`         | Identities, tokens and saved logins.                                                |
 | `pw-booty-strap/package.json` | The package's manifest.                                                             |

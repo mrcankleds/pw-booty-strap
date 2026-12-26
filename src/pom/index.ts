@@ -245,6 +245,11 @@ export {
     type TAccessibilityStandard,
 } from './accessibility/index.ts';
 export {
+    LighthouseFixture,
+    type ILighthouseOptions,
+    type TLighthouseCheck,
+} from './lighthouse/index.ts';
+export {
     ApiClient,
     NetworkUtility,
     NetworkMockUtility,

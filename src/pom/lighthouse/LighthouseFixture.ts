@@ -1,0 +1,136 @@
+import type { LaunchOptions, Page, TestInfo } from '@playwright/test';
+import { skipTest } from '../../lib/skip-test.ts';
+import { safePageUrl } from '../accessibility/problems.ts';
+import { runLighthouse } from './run-lighthouse.ts';
+import { isTooLow, minimumScores, readScores, scoreMessage } from './scores.ts';
+import type { ILighthouseOptions } from './types.ts';
+
+/** How much longer a test may take for each check, in milliseconds. */
+const EXTRA_TIME = 60_000;
+
+/**
+ * What a check needs to know about the running test.
+ *
+ * @internal
+ */
+export interface ILighthouseSetup {
+    /** The running test, whose report gets the results. */
+    readonly testInfo: TestInfo;
+    /** Whether the project tests a phone or a tablet. */
+    readonly isMobile: boolean;
+    /** The `launchOptions` of the config. */
+    readonly launchOptions: LaunchOptions;
+    /** The `lighthouseOptions` of the test. */
+    readonly options: ILighthouseOptions;
+}
+
+/**
+ * Leaves out what does not make it another page: the query and the fragment.
+ *
+ * @param url - The address.
+ * @returns The origin and path.
+ */
+function placeOf(url: string): string {
+    const { origin, pathname } = new URL(url);
+    return origin + pathname;
+}
+
+/**
+ * Checks how fast a page loads, whether it follows good practice, and whether search engines and AI
+ * agents can read it, with [Lighthouse](https://github.com/GoogleChrome/lighthouse): the `lighthouse` fixture.
+ *
+ * @remarks
+ * It needs a project that uses Chromium. In Firefox and WebKit, a test that asks for the fixture is
+ * skipped.
+ *
+ * @example
+ * ```ts
+ * import { TAGS } from 'pw-booty-strap';
+ * import { test } from 'pw-booty-strap/pom';
+ *
+ * test('the shop loads fast', { tag: [TAGS.check.performance] }, async ({ web, lighthouse }) => {
+ *     await web.open(ShopPage);
+ *
+ *     await lighthouse.check({ performance: 80 });
+ * });
+ * ```
+ *
+ * @public
+ */
+export class LighthouseFixture {
+    /** The page that is checked. */
+    readonly #page: Page;
+    /** What is known about the running test. */
+    readonly #setup: ILighthouseSetup;
+
+    /**
+     * Creates the fixture.
+     *
+     * @param page - The page to check.
+     * @param setup - What is known about the running test.
+     *
+     * @internal
+     */
+    public constructor(page: Page, setup: ILighthouseSetup) {
+        this.#page = page;
+        this.#setup = setup;
+    }
+
+    /**
+     * Checks the address that the page is at.
+     *
+     * @remarks
+     * Lighthouse opens the address again in a browser of its own, with the cookies and the local storage
+     * of the test. So it does not see what the test clicked, typed or mocked.
+     *
+     * The scores and what lowers them are attached to the report as `lighthouse.json`. The test gets a
+     * minute more for each check.
+     *
+     * @param options - Settings for this check, over those of the config.
+     * @returns Nothing. It passes when no score is lower than the settings say.
+     * @throws An `Error` that lists the scores that are too low, or that says how to install Lighthouse
+     * or why it could not check the page.
+     */
+    public async check(options: ILighthouseOptions = {}): Promise<void> {
+        const { testInfo, isMobile, launchOptions, options: configured } = this.#setup;
+        const settings = { ...configured, ...options };
+        const minimums = minimumScores(settings);
+        if (minimums.size === 0) {
+            skipTest('The Lighthouse settings turn every check off.');
+        }
+        const url = this.#page.url();
+        const shownUrl = safePageUrl(url);
+        if (shownUrl === undefined) {
+            throw new Error(
+                'Lighthouse opens the address of the page again, but this page has no web address. Open it with `web.open()` or `page.goto()` first.',
+            );
+        }
+        if (testInfo.timeout > 0) {
+            testInfo.setTimeout(testInfo.timeout + EXTRA_TIME);
+        }
+        const { result, finalUrl, report } = await runLighthouse({
+            url,
+            categories: [...minimums.keys()],
+            isMobile,
+            storageState: await this.#page.context().storageState(),
+            launchOptions,
+        });
+        if (placeOf(finalUrl) !== placeOf(url)) {
+            throw new Error(
+                `Lighthouse opened ${shownUrl}, but was sent to ${safePageUrl(finalUrl) ?? 'another page'}. It can only check a page that opens by its address.`,
+            );
+        }
+        const scores = readScores(result, minimums);
+        await testInfo.attach('lighthouse.json', {
+            body: JSON.stringify({ url: shownUrl, scores }, null, 2),
+            contentType: 'application/json',
+        });
+        if (settings.fullReport === true) {
+            await testInfo.attach('lighthouse.html', { body: report, contentType: 'text/html' });
+        }
+        const failing = scores.filter(isTooLow);
+        if (failing.length > 0) {
+            throw new Error(scoreMessage(failing, shownUrl));
+        }
+    }
+}
