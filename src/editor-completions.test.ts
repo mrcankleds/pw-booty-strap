@@ -140,6 +140,7 @@ test.each([
             'accessibility',
             'findRecord',
             'hiddenAtFirst',
+            'lighthouse',
             'open',
             'skip',
             'tags',

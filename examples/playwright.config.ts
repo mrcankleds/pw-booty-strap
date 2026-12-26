@@ -36,8 +36,13 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'] },
         },
         {
+            name: 'lighthouse',
+            grep: withTag(TAGS.check.performance),
+            use: { ...devices['Desktop Chrome'] },
+        },
+        {
             name: 'chromium',
-            grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility),
+            grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance),
             use: { ...devices['Desktop Chrome'] },
         },
     ],

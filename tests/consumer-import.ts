@@ -53,9 +53,9 @@ const TAGS = defineTags({ checkout: "@checkout" });
 
 export default defineConfig({
     testDir: "./tests",
-    use: { baseURL: "http://localhost", accessibilityOptions: { failOn: "critical" } },
+    use: { baseURL: "http://localhost", accessibilityOptions: { failOn: "critical" }, lighthouseOptions: { performance: 70, seo: false } },
     projects: [{ name: "checkout", grep: withTag(TAGS.checkout, TAGS.run.smoke) }],
-    ui: { pages: "tests/pages/index.ts", accessibility: false },
+    ui: { pages: "tests/pages/index.ts", accessibility: false, lighthouse: true },
     ...settings,
 });
 `;
@@ -103,6 +103,7 @@ export const open = (page: Page): Promise<HomePage> => new HomePage(page).goto()
 export const OPTIONS: IBaseFixtureOptions = {
     apiUrl: "https://example.com/api",
     accessibilityOptions: { failOn: "critical" },
+    lighthouseOptions: { performance: 70, seo: false },
 };
 
 test("fixtures are typed", async ({ web, http }) => {

@@ -1,0 +1,123 @@
+# Lighthouse
+
+Check how fast your pages load, whether they follow good practice, and whether search engines and AI
+agents can read them. The checks run [Lighthouse](https://github.com/GoogleChrome/lighthouse) inside
+your tests. [Back to the index](README.md).
+
+**On this page:** [Install It](#install-it) · [Choose Your Checks](#choose-your-checks) ·
+[A First Check](#a-first-check) · [Generated Checks](#generated-checks) ·
+[In the Report](#in-the-report) · [Things to Know](#things-to-know)
+
+## Install It
+
+The checks need one more package, and Chromium. Projects created with `--pom` have the package already,
+unless they leave out Chromium.
+
+```sh
+npm install --save-dev lighthouse
+```
+
+It is optional. The package itself asks for at least Node 22.19.
+
+## Choose Your Checks
+
+Every check is on by default. Set `lighthouseOptions` under `use` to change that:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    use: {
+        lighthouseOptions: { performance: 70, seo: false },
+    },
+});
+```
+
+| Setting           | What it checks                                                 | Lowest score that passes |
+| ----------------- | -------------------------------------------------------------- | ------------------------ |
+| `performance`     | How fast the page loads                                        | 50                       |
+| `bestPractices`   | Good practice, such as HTTPS and no errors in the console      | 80                       |
+| `seo`             | Whether search engines can find and read the page              | 80                       |
+| `agenticBrowsing` | Whether AI agents can read and use the page                    | None: it only reports    |
+| `fullReport`      | Nothing. `true` [attaches Lighthouse's report](#in-the-report) |                          |
+
+Give each check one of these:
+
+- `true`: check it, with the lowest score in the table;
+- `false`: leave it out;
+- a whole number from 0 to 100: your own lowest score. With `0`, the score is only reported.
+
+Changes apply on the next test run. There is no need to generate tests again.
+
+You can also give these settings elsewhere, and the two ways differ:
+
+- `test.use({ lighthouseOptions })` **replaces** the whole value. Settings from your config are not kept.
+- An option passed to `check()` is **merged** over the config, for that check only.
+
+Lighthouse also has an accessibility score. It is not used here, because the
+[accessibility checks](accessibility.md) run the same rules and name each problem.
+
+## A First Check
+
+The `lighthouse` fixture comes with the `test` of `pw-booty-strap/pom`, and with the generated `test` of
+your APIs. Open a page, then check it:
+
+```ts
+// tests/home-speed.spec.ts
+import { TAGS } from 'pw-booty-strap';
+import { test } from 'pw-booty-strap/pom';
+
+test(
+    'the home page loads fast',
+    { tag: [TAGS.check.performance] },
+    async ({ page, lighthouse }) => {
+        await page.goto('/');
+
+        await lighthouse.check({ performance: 80 });
+    },
+);
+```
+
+A check fails with each score that is too low, and what lowers it the most.
+
+## Generated Checks
+
+[Generated UI tests](generated-ui-tests.md) include one Lighthouse check for each page object, once
+`lighthouse` is installed. To leave them out, set `ui: { lighthouse: false }` in your config and run
+`npx pw-booty-strap generate-ui` again.
+
+For one page, use `page-data.ts`. It takes the same settings, or `false` to skip the test:
+
+```ts
+// tests/pages/page-data.ts
+import type { TPageData } from 'pw-booty-strap/pom';
+import type * as pages from './index.js';
+// Also import the type of `test` from your fixtures.
+
+export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
+    // Search engines never see this page.
+    AccountPage: { lighthouse: { seo: false } },
+};
+```
+
+## In the Report
+
+Each check attaches `lighthouse.json` to the test. It holds the scores, and what lowers them. The query of
+the page's address is left out, because it can be private.
+
+With `fullReport: true`, Lighthouse's own report is attached too, as `lighthouse.html`. It shows a picture
+of the page and every address that it loads. Do not share it if those are private.
+
+## Things to Know
+
+- **Lighthouse opens the address again, in a browser of its own.** It has the cookies and local storage of
+  your test, so pages behind a sign-in work. It does not see what your test clicked, typed or mocked.
+- **Only Chromium.** In Firefox and WebKit, a test that uses `lighthouse` is skipped.
+- **Phones.** In a project with `isMobile: true`, the page is checked as a phone shows it.
+- **Speed changes from run to run.** It depends on the computer and on what else is running. Set
+  `performance` a little below what you usually get.
+- **Time.** A check takes a few seconds or more, so run these tests once and not in every browser. New
+  projects have a `lighthouse` project for that. See [Tags](tags.md).
+- **A development server is slower than your real site.** Check a production build for a fair score.

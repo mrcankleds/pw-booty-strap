@@ -10,5 +10,7 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     open: async ({ web }) => web.create(ExamplePage).show(),
     // The message is empty until something is saved.
     hiddenAtFirst: ['form.message'],
+    // Lighthouse opens a page by its address, and this one has none. Remove this for a real page.
+    lighthouse: false,
   },
 };

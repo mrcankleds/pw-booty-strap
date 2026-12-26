@@ -88,7 +88,7 @@ export const TAGS = {
         accessibility: '@accessibility',
         /** It looks right, usually by comparing screenshots. For your own tests. */
         visual: '@visual',
-        /** It is fast enough. For your own tests. */
+        /** It is fast enough. On generated Lighthouse tests, which also check good practice, SEO and AI agents. */
         performance: '@performance',
     },
     /** Whether a system resists misuse. */

@@ -35,3 +35,11 @@ test('LoginPage is accessible', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.
 
     await accessibility.check(undefined, options);
 });
+
+test('LoginPage has good Lighthouse scores', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
+    const options = PAGE.lighthouseOptions();
+    const page = await PAGE.open({ web, api });
+    await PAGE.expectShown(page, PARTS);
+
+    await lighthouse.check(options);
+});

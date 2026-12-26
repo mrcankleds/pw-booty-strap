@@ -40,6 +40,7 @@ test('a project without settings has the default files and every kind of test', 
         apiTests: join(root, 'tests/generated/api'),
         hasApi: false,
         accessibility: true,
+        lighthouse: false,
         apiData: true,
     });
 });
@@ -52,6 +53,20 @@ test('the `test` is that of the APIs, unless the settings name one', () => {
     expect(
         find({ apis: ['shop'], ui: { fixtures: 'tests/fixtures.ts', accessibility: false } }),
     ).toMatchObject({ fixtures: join(root, 'tests/fixtures.ts'), accessibility: false });
+});
+
+test('Lighthouse tests are on once the project has Lighthouse, or when the settings say so', async () => {
+    expect(find()).toMatchObject({ lighthouse: false });
+    expect(find({ ui: { lighthouse: true } })).toMatchObject({ lighthouse: true });
+
+    const folder = join(root, 'node_modules/lighthouse');
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, 'package.json'), '{ "name": "lighthouse", "main": "index.js" }');
+    await writeFile(join(folder, 'index.js'), '');
+
+    expect(find()).toMatchObject({ lighthouse: true });
+    expect(find({ ui: { lighthouse: false } })).toMatchObject({ lighthouse: false });
+    await removeFolder(join(root, 'node_modules'));
 });
 
 test('a missing file is named, with what to do about it', () => {

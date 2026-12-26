@@ -14,12 +14,14 @@ import { LOGGER } from '../log/index.ts';
 import {
     API_CONFIG_LINES,
     HTML_REPORTER,
+    lighthouseLines,
     LIST_REPORTER,
     NO_TRACE,
     OWN_CONFIG_IMPORTS,
     projectLines,
     RETRY_TRACE,
-    UI_CONFIG_LINES,
+    uiConfigLines,
+    usesLighthouse,
 } from './config-settings.ts';
 import {
     PACKAGE_MANAGER_COMMANDS,
@@ -175,6 +177,9 @@ export type TGeneratorPackage = (typeof GENERATOR_PACKAGES)[number];
 /** The optional peer that accessibility checks load. `--pom` adds it to a project. */
 const AXE_PACKAGE = '@axe-core/playwright';
 
+/** The optional peer that Lighthouse checks load. `--pom` adds it to a project with Chromium. */
+const LIGHTHOUSE_PACKAGE = 'lighthouse';
+
 /**
  * The parts of this package's `package.json` that generated projects are derived from.
  *
@@ -193,6 +198,8 @@ export interface IOwnManifest {
     readonly generatorVersions: Readonly<Record<TGeneratorPackage, string>>;
     /** The `peerDependencies` range of the package for accessibility checks, used by `--pom` starters. */
     readonly axeRange: string;
+    /** The `peerDependencies` range of the package for Lighthouse checks, used by `--pom` starters. */
+    readonly lighthouseRange: string;
 }
 
 /**
@@ -219,6 +226,7 @@ export async function ownManifest(): Promise<IOwnManifest> {
         playwrightRange: textAt('peerDependencies', '@playwright/test'),
         zodRange: textAt('peerDependencies', 'zod'),
         axeRange: textAt('peerDependencies', AXE_PACKAGE),
+        lighthouseRange: textAt('peerDependencies', LIGHTHOUSE_PACKAGE),
         generatorVersions: {
             '@hey-api/json-schema-ref-parser': textAt(
                 'peerDependencies',
@@ -243,6 +251,9 @@ function extraDevDependencies(
     return [
         ...(needsOwnPackage(options) ? [[OWN_PACKAGE_NAME, `^${manifest.version}`] as const] : []),
         ...(options.pom ? [[AXE_PACKAGE, manifest.axeRange] as const] : []),
+        ...(usesLighthouse(options)
+            ? [[LIGHTHOUSE_PACKAGE, manifest.lighthouseRange] as const]
+            : []),
         ...(options.api
             ? [
                   ...GENERATOR_PACKAGES.map(
@@ -352,7 +363,7 @@ async function placeholderValues(
         // Rendered straight after the last setting, so each one starts with a new line.
         settings: [
             ...(options.api ? [API_CONFIG_LINES] : []),
-            ...(options.pom ? [UI_CONFIG_LINES] : []),
+            ...(options.pom ? [uiConfigLines(options)] : []),
         ]
             .map((lines) => `\n\n${lines.join('\n')}`)
             .join(''),
@@ -361,7 +372,7 @@ async function placeholderValues(
             ? "import type { TPageData } from 'pw-booty-strap/pom';\nimport type { test } from '../api/index.js';"
             : "import type { TPageData, test } from 'pw-booty-strap/pom';",
         reporter: sendsCredentials ? LIST_REPORTER : HTML_REPORTER,
-        trace: sendsCredentials ? NO_TRACE : RETRY_TRACE,
+        trace: [sendsCredentials ? NO_TRACE : RETRY_TRACE, ...lighthouseLines(options)].join('\n'),
         browsers: options.browsers.join(' '),
         // Rendered straight after the comma of the previous entry, so each one ends with a comma.
         extraDevDependencies: extraDevDependencies(options, manifest)

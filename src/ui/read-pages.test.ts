@@ -51,6 +51,7 @@ async function read(playwrightProject?: string) {
         apiTests: join(root, 'tests/generated/api'),
         hasApi: false,
         accessibility: true,
+        lighthouse: true,
         apiData: true,
     };
     return readPages(project, 'playwright.config.ts', playwrightProject);

@@ -6,6 +6,7 @@ import { skipTest } from '../../lib/skip-test.ts';
 import { hasUniqueEnding } from '../../lib/unique-ending.ts';
 import { TAGS, type TTag } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
+import type { ILighthouseOptions } from '../lighthouse/index.ts';
 import type { BasePage } from '../templates/BasePage.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
 import { emptyListsOf } from './empty-api.ts';
@@ -141,6 +142,19 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
         return accessibility === false
             ? skipTest(`page-data.ts turns accessibility off for ${this.#name}.`)
             : accessibility;
+    }
+
+    /**
+     * Reads the settings for the Lighthouse test of this page, or skips the test when `page-data.ts`
+     * says `lighthouse: false`.
+     *
+     * @returns The settings for `lighthouse.check()`.
+     */
+    public lighthouseOptions(): ILighthouseOptions {
+        const { lighthouse = {} } = this.#settings;
+        return lighthouse === false
+            ? skipTest(`page-data.ts turns Lighthouse off for ${this.#name}.`)
+            : lighthouse;
     }
 
     /**

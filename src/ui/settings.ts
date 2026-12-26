@@ -9,6 +9,7 @@ const TYPES = {
     pages: 'string',
     fixtures: 'string',
     accessibility: 'boolean',
+    lighthouse: 'boolean',
     apiData: 'boolean',
 } as const satisfies Record<keyof IUiOptions, 'boolean' | 'string'>;
 

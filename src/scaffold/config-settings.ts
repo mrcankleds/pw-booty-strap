@@ -94,22 +94,67 @@ export const API_CONFIG_LINES = [
     '  },',
 ] as const;
 
+/** The options that decide which projects a config has. */
+type TProjectOptions = Pick<IScaffoldOptions, 'api' | 'browsers' | 'pom'>;
+
 /**
- * The `ui` setting that a config starts with, for new projects and for `add pom` to print.
+ * Whether a project gets Lighthouse tests. They need page objects to check, and Chromium.
+ *
+ * @param options - The browsers and layers.
+ * @returns `true` when it does.
  *
  * @internal
  */
-export const UI_CONFIG_LINES = [
-    '  // The page objects that `ui:generate` writes tests for, to tests/generated/ui/.',
-    '  ui: {',
-    "    pages: 'tests/pages/index.ts',",
-    "    // fixtures: 'tests/fixtures.ts', // your own `test`, once you have one",
-    '    // accessibility: false, // leaves out the accessibility tests',
-    '  },',
-] as const;
+export function usesLighthouse(options: TProjectOptions): boolean {
+    return options.pom && options.browsers.includes('chromium');
+}
 
-/** The options that decide which projects a config has. */
-type TProjectOptions = Pick<IScaffoldOptions, 'api' | 'browsers' | 'pom'>;
+/**
+ * Writes the `ui` setting that a config starts with, for new projects and for `add pom` to print.
+ *
+ * @param options - The browsers and layers.
+ * @returns The lines, or none without page objects.
+ *
+ * @internal
+ */
+export function uiConfigLines(options: TProjectOptions): readonly string[] {
+    if (!options.pom) {
+        return [];
+    }
+    return [
+        '  // The page objects that `ui:generate` writes tests for, to tests/generated/ui/.',
+        '  ui: {',
+        "    pages: 'tests/pages/index.ts',",
+        "    // fixtures: 'tests/fixtures.ts', // your own `test`, once you have one",
+        '    accessibility: true,',
+        usesLighthouse(options)
+            ? '    lighthouse: true,'
+            : '    lighthouse: false, // Lighthouse needs Chromium',
+        '  },',
+    ];
+}
+
+/**
+ * Writes the switches of the Lighthouse checks, which belong under `use`.
+ *
+ * @param options - The browsers and layers.
+ * @returns The lines, or none for a project without Lighthouse tests.
+ *
+ * @internal
+ */
+export function lighthouseLines(options: TProjectOptions): readonly string[] {
+    return usesLighthouse(options)
+        ? [
+              '    // What Lighthouse checks: `true`, `false`, or the lowest score that passes, such as 80.',
+              '    lighthouseOptions: {',
+              '      performance: true,',
+              '      bestPractices: true,',
+              '      seo: true,',
+              '      agenticBrowsing: true, // AI agents; `true` only reports this score',
+              '    },',
+          ]
+        : [];
+}
 
 /**
  * Writes the `projects` of a config: one for each browser, and one for each kind of test that needs
@@ -125,7 +170,12 @@ export function projectLines(options: TProjectOptions): readonly string[] {
     const [first = 'chromium'] = browsers;
     const useOf = (browser: TBrowser): string =>
         `use: { ...devices['${DEVICE_BY_BROWSER[browser]}'] }`;
-    const once = [...(api ? ['TAGS.layer.api'] : []), ...(pom ? ['TAGS.check.accessibility'] : [])];
+    const lighthouse = usesLighthouse(options);
+    const once = [
+        ...(api ? ['TAGS.layer.api'] : []),
+        ...(pom ? ['TAGS.check.accessibility'] : []),
+        ...(lighthouse ? ['TAGS.check.performance'] : []),
+    ];
     if (once.length === 0) {
         return browsers.map((browser) => `    { name: '${browser}', ${useOf(browser)} },`);
     }
@@ -139,6 +189,9 @@ export function projectLines(options: TProjectOptions): readonly string[] {
         ...(api ? ["    { name: 'api', grep: withTag(TAGS.layer.api) },"] : []),
         ...(pom
             ? project('accessibility', 'grep: withTag(TAGS.check.accessibility)', useOf(first))
+            : []),
+        ...(lighthouse
+            ? project('lighthouse', 'grep: withTag(TAGS.check.performance)', useOf('chromium'))
             : []),
         ...browsers.flatMap((browser) =>
             project(browser, `grepInvert: withTag(${once.join(', ')})`, useOf(browser)),

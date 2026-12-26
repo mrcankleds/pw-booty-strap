@@ -135,6 +135,29 @@ function accessibilityTest(name: string, names: readonly string[]): readonly str
 }
 
 /**
+ * Renders the test that checks the page with Lighthouse. It opens the page first, because Lighthouse
+ * needs its address, and would score an error page as well.
+ *
+ * @param name - The name of the page object.
+ * @param names - The names of the fixtures.
+ * @returns The lines.
+ */
+function lighthouseTest(name: string, names: readonly string[]): readonly string[] {
+    return testLines(
+        `${name} has good Lighthouse scores`,
+        ['check.performance', 'run.noChanges'],
+        [...names, 'lighthouse'],
+        [
+            'const options = PAGE.lighthouseOptions();',
+            `const page = await PAGE.open({ ${names.join(', ')} });`,
+            'await PAGE.expectShown(page, PARTS);',
+            '',
+            'await lighthouse.check(options);',
+        ],
+    );
+}
+
+/**
  * Renders the test that opens the page while its list is empty.
  *
  * @param input - The page object.
@@ -209,6 +232,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         '});',
         ...openingTest(input, names),
         ...(project.accessibility ? accessibilityTest(name, names) : []),
+        ...(project.lighthouse ? lighthouseTest(name, names) : []),
         ...record,
         ...(project.apiData ? emptyApiTest(input, names) : []),
         ...(project.apiData ? failingApiTest(input, names) : []),

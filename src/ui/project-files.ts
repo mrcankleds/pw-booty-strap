@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { ILoadedUiSettings } from '../generate/index.ts';
 import { GENERATED_TESTS } from '../lib/api-files.ts';
@@ -26,8 +27,30 @@ export interface IUiProject {
     readonly hasApi: boolean;
     /** Whether to write accessibility tests. */
     readonly accessibility: boolean;
+    /** Whether to write Lighthouse tests. */
+    readonly lighthouse: boolean;
     /** Whether to write tests of what a page does with its API. */
     readonly apiData: boolean;
+}
+
+/**
+ * Whether to write Lighthouse tests. A project from before these tests, which does not have the
+ * package, gets none until it asks for them.
+ *
+ * @param wanted - What the settings say, if anything.
+ * @param cwd - The project root.
+ * @returns What the settings say, or else whether the package is installed.
+ */
+function writesLighthouse(wanted: boolean | undefined, cwd: string): boolean {
+    if (wanted !== undefined) {
+        return wanted;
+    }
+    try {
+        createRequire(join(cwd, 'package.json')).resolve('lighthouse');
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -73,6 +96,7 @@ export function findUiProject(
         apiTests: join(testDir, GENERATED_TESTS),
         hasApi: apis.length > 0,
         accessibility: ui.accessibility ?? true,
+        lighthouse: writesLighthouse(ui.lighthouse, cwd),
         apiData: ui.apiData ?? true,
     };
 }

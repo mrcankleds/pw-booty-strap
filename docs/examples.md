@@ -81,8 +81,13 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'] },
         },
         {
+            name: 'lighthouse',
+            grep: withTag(TAGS.check.performance),
+            use: { ...devices['Desktop Chrome'] },
+        },
+        {
             name: 'chromium',
-            grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility),
+            grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance),
             use: { ...devices['Desktop Chrome'] },
         },
     ],
@@ -322,8 +327,8 @@ import type * as pages from './index.js';
 
 /**
  * Settings for each page object, all optional: `hiddenAtFirst`, `open`, `identity`, `whenApiFails`,
- * `whenEmpty`, `findRecord`, `accessibility`, `tags` and `skip`. Your editor completes the names of
- * pages and parts.
+ * `whenEmpty`, `findRecord`, `accessibility`, `lighthouse`, `tags` and `skip`. Your editor completes
+ * the names of pages and parts.
  */
 export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     CataloguePage: {
@@ -615,5 +620,6 @@ test('CataloguePage says when there is nothing to show', { tag: PAGE.tags(TAGS.r
 
 The schemas' `example`s, defaults and limits decide the values that the API tests send, so good
 examples make good tests. See [Generated Tests](generated-tests.md) for what each test checks,
-[Generated UI Tests](generated-ui-tests.md) and [Accessibility](accessibility.md) for the pages, and
+[Generated UI Tests](generated-ui-tests.md), [Accessibility](accessibility.md) and
+[Lighthouse](lighthouse.md) for the pages, and
 [Cleaning Up](cleaning-up.md) for how the data they create is removed.

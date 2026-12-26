@@ -90,8 +90,31 @@ describe('renderProject with pom', () => {
         expect(JSON.parse(text)).toBeObject();
         expect(text).toMatch(/"pw-booty-strap": "\^\d+\.\d+\.\d+[^"]*",/u);
         expect(text).toContain('"@axe-core/playwright": "^4.14.1"');
+        expect(text).toContain('"lighthouse": "^13.9.1"');
         expect(text).toContain('"ui:generate": "pw-booty-strap generate-ui"');
         expect(contentOf(files, 'playwright.config.ts')).toMatch(/^ {2}ui: \{$/mu);
+    });
+
+    test('has Lighthouse tests, each check with a switch, only when it has Chromium', async () => {
+        const filesOf = async (browsers: string) =>
+            renderProject(resolveOptions({ targetDir: 'demo', pom: true, browsers }));
+        const withChromium = await filesOf('firefox,chromium');
+        const config = contentOf(withChromium, 'playwright.config.ts');
+        expect(config).toMatch(/^ {4}lighthouse: true,$/mu);
+        expect(config).toMatch(/^ {4}lighthouseOptions: \{$/mu);
+        for (const name of ['performance', 'bestPractices', 'seo', 'agenticBrowsing']) {
+            expect(config).toContain(`      ${name}: true,`);
+        }
+        expect(config).toContain(
+            "      name: 'lighthouse',\n      grep: withTag(TAGS.check.performance),\n      use: { ...devices['Desktop Chrome'] },",
+        );
+
+        const without = await filesOf('firefox');
+        const other = contentOf(without, 'playwright.config.ts');
+        expect(other).toContain('    lighthouse: false, // Lighthouse needs Chromium');
+        expect(other).not.toContain('lighthouseOptions');
+        expect(other).not.toContain('TAGS.check.performance');
+        expect(contentOf(without, 'package.json')).not.toContain('"lighthouse"');
     });
 
     test('types the page data with the test that the project uses', async () => {

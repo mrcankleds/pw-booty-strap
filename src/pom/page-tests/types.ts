@@ -4,6 +4,7 @@ import type { Locator, Page, TestType } from '@playwright/test';
 import type { TTag } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { WebFixture } from '../fixtures/index.ts';
+import type { ILighthouseOptions } from '../lighthouse/index.ts';
 import type { BasePage } from '../templates/BasePage.ts';
 
 /**
@@ -136,6 +137,8 @@ export type TPageSettings<TPage extends BasePage, TTest> = {
     readonly open?: (fixtures: TPageFixtures<TTest>) => Promise<TPage>;
     /** Settings for the accessibility test of this page, or `false` to skip it. */
     readonly accessibility?: IAccessibilityOptions | false;
+    /** Settings for the Lighthouse test of this page, or `false` to skip it. */
+    readonly lighthouse?: ILighthouseOptions | false;
     /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */
     readonly tags?: readonly TTag[];
     /** Tests to skip, as their full title and the reason. */
@@ -192,6 +195,8 @@ export interface IAnyPageSettings<TIdentity = unknown> {
     readonly open?: (fixtures: never) => Promise<BasePage>;
     /** Settings for the accessibility test. */
     readonly accessibility?: IAccessibilityOptions | false;
+    /** Settings for the Lighthouse test. */
+    readonly lighthouse?: ILighthouseOptions | false;
     /** Who opens the page. */
     readonly identity?: TIdentity;
     /** Tags to add. */

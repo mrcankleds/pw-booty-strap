@@ -311,6 +311,19 @@ for (const [why, site, settings, reason] of [
     });
 }
 
+test('the Lighthouse settings of a page are handed on, and `false` skips its test', () => {
+    const tests = (settings: TPageSettings<UsersPage, typeof test>) =>
+        new PageTests('UsersPage', UsersPage, settings);
+
+    expect(tests({}).lighthouseOptions()).toEqual({});
+    expect(tests({ lighthouse: { seo: false } }).lighthouseOptions()).toEqual({ seo: false });
+    expect(() => tests({ lighthouse: false }).lighthouseOptions()).toThrow(
+        'page-data.ts turns Lighthouse off for UsersPage.',
+    );
+    // Skipping marked this test as skipped too.
+    test.info().expectedStatus = 'passed';
+});
+
 test('open replaces how the page is opened, and may end at another address', async ({
     page,
     web,

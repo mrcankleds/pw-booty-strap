@@ -123,13 +123,16 @@ describe('add', () => {
         expect(stdout).toContain('"ui:generate": "pw-booty-strap generate-ui",');
         expect(stdout).toContain("    pages: 'tests/pages/index.ts',");
         expect(stdout).toContain('      grep: withTag(TAGS.check.accessibility),');
+        expect(stdout).toContain('      grep: withTag(TAGS.check.performance),');
+        expect(stdout).toContain('And to its `use`:\n    // What Lighthouse checks');
         expect(stdout).toContain('"@axe-core/playwright@^4.14.1"');
+        expect(stdout).toContain('"lighthouse@^13.9.1"');
         expect(stdout).toContain('npm run ui:generate');
     });
 
     test.each([
         ['api', ['api', 'chromium']],
-        ['pom', ['accessibility', 'chromium']],
+        ['pom', ['accessibility', 'lighthouse', 'chromium']],
     ] as const)('%s prints a config that loads as it is', async (layer, projects) => {
         const { stdout } = await run('add', layer);
         const lines = stdout.split('\n');

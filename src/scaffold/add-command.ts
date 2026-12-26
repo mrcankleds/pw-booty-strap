@@ -9,8 +9,9 @@ import { planAddition, type IAdditionPlan } from './add.ts';
 import {
     API_CONFIG_LINES,
     CONFIG_IMPORTS,
+    lighthouseLines,
     projectLines,
-    UI_CONFIG_LINES,
+    uiConfigLines,
 } from './config-settings.ts';
 import { localInstall } from './local-install.ts';
 import { OptionsError, PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from './options.ts';
@@ -88,11 +89,14 @@ function configEdits(options: IScaffoldOptions): readonly (readonly string[])[] 
                       "In your Playwright config, use these imports. Remove defineConfig from your own import of '@playwright/test', and do not import devices twice:",
                       ...CONFIG_IMPORTS.map((line) => `  ${line}`),
                       'Then add to its settings:',
-                      ...(options.api ? API_CONFIG_LINES : UI_CONFIG_LINES),
+                      ...(options.api ? API_CONFIG_LINES : uiConfigLines(options)),
                   ],
+                  ...(lighthouseLines(options).length === 0
+                      ? []
+                      : [['And to its `use`:', ...lighthouseLines(options)]]),
                   [
                       'To run some tests once instead of in every browser, change its projects to these. Keep your own settings and browsers.',
-                      'If your projects choose tests by tag already, add these tags to theirs, as in withTag(TAGS.layer.api, TAGS.check.accessibility):',
+                      'If your projects choose tests by tag already, add these tags to theirs, as in withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance):',
                       '  projects: [',
                       ...projectLines(options),
                       '  ],',

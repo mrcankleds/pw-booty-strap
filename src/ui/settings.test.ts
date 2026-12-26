@@ -7,6 +7,7 @@ describe('parseUiSettings', () => {
             pages: 'pages.ts',
             fixtures: 'fixtures.ts',
             accessibility: false,
+            lighthouse: false,
             apiData: true,
         };
 

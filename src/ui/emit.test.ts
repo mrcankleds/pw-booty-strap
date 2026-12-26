@@ -23,6 +23,7 @@ const PROJECT: IUiProject = {
     apiTests: join(TESTS, 'generated', 'api'),
     hasApi: true,
     accessibility: true,
+    lighthouse: true,
     apiData: true,
 };
 
@@ -48,6 +49,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
+            'ShopPage has good Lighthouse scores',
             'ShopPage shows a new record of /products',
             'ShopPage says when there is nothing to show',
             'ShopPage says when its API fails',
@@ -55,19 +57,20 @@ describe('renderPageTests', () => {
         expect(content.match(/PAGE\.tags\(.*?\)/gu)).toEqual([
             'PAGE.tags(TAGS.run.smoke, TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges)',
+            'PAGE.tags(TAGS.check.performance, TAGS.run.noChanges)',
             'PAGE.tags()',
             'PAGE.tags(TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.negative, TAGS.run.noChanges)',
         ]);
         expect(content).toContain(String.raw`    'it\'s',`);
-        // An accessibility test that runs alone must not pass on a page that is still loading.
-        expect(content.match(/await PAGE\.expectShown\(page, PARTS\);/gu)).toHaveLength(2);
+        // A test that runs alone must not pass on a page that is still loading.
+        expect(content.match(/await PAGE\.expectShown\(page, PARTS\);/gu)).toHaveLength(3);
         expect(content).toContain("import { test } from '../../fixtures.js';");
         expect(content).toContain("import { DATA } from '../api/shop/index.js';");
     });
 
     test('leaves out what the settings turn off', () => {
-        const project = { ...PROJECT, accessibility: false, apiData: false };
+        const project = { ...PROJECT, accessibility: false, lighthouse: false, apiData: false };
 
         const content = renderPageTests(project, PAGE);
 
@@ -85,6 +88,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
+            'ShopPage has good Lighthouse scores',
             'ShopPage says when there is nothing to show',
             'ShopPage says when its API fails',
         ]);
@@ -97,6 +101,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
+            'ShopPage has good Lighthouse scores',
             'ShopPage says when its API fails',
         ]);
     });
@@ -111,7 +116,11 @@ describe('renderPageTests', () => {
             apiValues: undefined,
         });
 
-        expect(titlesOf(content)).toEqual(['AboutPage opens', 'AboutPage is accessible']);
+        expect(titlesOf(content)).toEqual([
+            'AboutPage opens',
+            'AboutPage is accessible',
+            'AboutPage has good Lighthouse scores',
+        ]);
         expect(content).toContain("import { PageTests, test } from 'pw-booty-strap/pom';");
         expect(content).toContain('async ({ web }) => {');
         expect(content).toContain('const PARTS = [] as const;');
