@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig } from '../../src/index.ts';
 
 /** How many projects run the same tests at the same time. */
 const PROJECTS = Number(process.env['LIBRARY_PROJECTS'] ?? 1);
@@ -17,5 +17,6 @@ export default defineConfig<{ apiBaseUrls: { library: string } }>({
         name: `project-${String(index)}`,
     })),
     reporter: 'json',
+    apiOptions: { allowPermanent: process.env['LIBRARY_IS_THROWN_AWAY'] === 'true' },
     use: { apiBaseUrls: { library: process.env['LIBRARY_URL'] ?? '' } },
 });

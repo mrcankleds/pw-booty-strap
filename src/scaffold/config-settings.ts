@@ -89,6 +89,8 @@ export const API_CONFIG_LINES = [
     '    // Those tests create, change and delete records at `baseUrl` (without one, the',
     "    // schema's first server), so point it at a test environment.",
     '    // generateTests: true,',
+    '    // For an environment that is thrown away: also run tests whose data cannot be deleted.',
+    '    // allowPermanent: true,',
     '  },',
 ] as const;
 

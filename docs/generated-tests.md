@@ -4,8 +4,9 @@ Get tests for every endpoint of your API, written from its schema and run by Pla
 own tests. [Back to the index](README.md).
 
 **On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
-[What Is Tested](#what-is-tested) · [Running Tests by Tag](#running-tests-by-tag) · [Giving Your Own Values](#giving-your-own-values) ·
-[Who May Do What](#who-may-do-what) ·
+[What Is Tested](#what-is-tested) · [Running Tests by Tag](#running-tests-by-tag) ·
+[Giving Your Own Values](#giving-your-own-values) ·
+[Throwaway Environments](#throwaway-environments) · [Who May Do What](#who-may-do-what) ·
 [Skipped Tests](#skipped-tests) · [Better Tests from a Better Schema](#better-tests-from-a-better-schema) ·
 [Using the Values in Your Own Tests](#using-the-values-in-your-own-tests) ·
 [Things to Know](#things-to-know)
@@ -126,7 +127,7 @@ change it are in `crud.spec.ts` and never run at the same time.
 
 An endpoint that holds one thing is put back only when it was read first and a test changed it. When
 it cannot be put back, for example without a `GET`, the tests that change it need
-[`allowPermanent`](#giving-your-own-values).
+[`allowPermanent`](#throwaway-environments).
 
 If several projects run these tests, or you start two runs in the same folder, they take turns with
 that value. Runs on different machines, such as the shards of a CI job, cannot see each other. Give
@@ -155,16 +156,16 @@ your own.
 Values come from the schema. Where it cannot say enough, add yours to
 `tests/api/<api>/test-data.ts`, by endpoint:
 
-| Setting                | What it gives                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `post`, `put`, `patch` | Body fields, merged over the schema's. `put` uses those of `post` when it has none                     |
-| `options`              | Query and header parameters for a method, such as `{ get: { query: { year: 2030 } } }`                 |
-| `parent`               | The identifier of what the endpoint belongs to. Without it, one is created if the schema can           |
-| `item`                 | An existing identifier, for an endpoint without a `POST`. Only read, unless `allowPermanent` is `true` |
-| `allowPermanent`       | `true` runs tests whose changes clean-up cannot undo                                                   |
-| `permissions`          | [Who may do what](#who-may-do-what), in a project with identities                                      |
-| `skip`                 | Tests to skip, as their full title and the reason                                                      |
-| `tags`                 | Tags to add to every test of the endpoint, such as `[TAGS.run.slow]`                                   |
+| Setting                | What it gives                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `post`, `put`, `patch` | Body fields, merged over the schema's. `put` uses those of `post` when it has none                                                                                              |
+| `options`              | Query and header parameters for a method, such as `{ get: { query: { year: 2030 } } }`                                                                                          |
+| `parent`               | The identifier of what the endpoint belongs to. Without it, one is created if the schema can. With it, tests that change an endpoint that holds one thing need `allowPermanent` |
+| `item`                 | An existing identifier, for an endpoint without a `POST`. Only read, unless `allowPermanent` is `true`                                                                          |
+| `allowPermanent`       | `true` runs tests whose changes clean-up cannot undo. See [below](#throwaway-environments)                                                                                      |
+| `permissions`          | [Who may do what](#who-may-do-what), in a project with identities                                                                                                               |
+| `skip`                 | Tests to skip, as their full title and the reason                                                                                                                               |
+| `tags`                 | Tags to add to every test of the endpoint, such as `[TAGS.run.slow]`                                                                                                            |
 
 A value can also be a function, or an async one that receives `{ api }`. It runs each time a test needs it.
 
@@ -185,6 +186,44 @@ export const TEST_DATA: TApiTestData<'users', typeof test> = {
 ```
 
 Your changes apply on the next test run. You do not need to generate again.
+
+## Throwaway Environments
+
+Some changes cannot be undone, such as a `POST` to an endpoint without a `DELETE`. Their tests are
+written, but skipped, so that they never fill up an environment that you keep.
+
+Is your environment deleted after the run, such as a preview or a container? Then allow them all with
+one line:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    api: {
+        shop: { schema: 'docs/api-schema/shop.yaml' },
+    },
+    apiOptions: {
+        cleanUp: true,
+        generateTests: true,
+        allowPermanent: true,
+    },
+});
+```
+
+It applies on the next test run, without generating again. So it can depend on where the tests run,
+with a variable that you choose: `allowPermanent: process.env['PREVIEW'] === 'true'`.
+
+You can set `allowPermanent` to `true` or `false` in three places. The most specific one wins:
+
+| For          | Where                                                                |
+| ------------ | -------------------------------------------------------------------- |
+| Every API    | `apiOptions` in `playwright.config.ts`                               |
+| One API      | Its entry under `api`, such as `payments: { allowPermanent: false }` |
+| One endpoint | Its entry in [`test-data.ts`](#giving-your-own-values)               |
+
+What can be deleted is still deleted.
 
 ## Who May Do What
 
@@ -228,8 +267,8 @@ After a refused change, the test reads the record again and checks that it did n
 anywhere and they can sign in to it, a `401` fails the test, because their sign-in did not work. For
 others, such as a `guest`, `401` is a correct refusal too.
 
-The CRUD tests already run as `defaultApiIdentity`. So here it is only tested for being refused, when
-you leave it out. `:own` adds nothing for it.
+The CRUD tests already run as `defaultApiIdentity`. So the permission tests use it only for actions that
+you leave it out of, where it must be refused. Adding `:own` to its name adds no tests.
 
 Each identity signs in at most once, when a test first needs it. This works with tokens and with saved
 browser logins. These tests have the tag `@security/auth`, and `@negative` when somebody is
@@ -246,9 +285,10 @@ Some limits:
 ## Skipped Tests
 
 A test that cannot run is skipped, not failed. The reason in the report says what to add to
-`test-data.ts`. For example, a `POST` to an endpoint without a `DELETE` is skipped until you set
-`allowPermanent: true`, because what it creates stays.
+`test-data.ts`.
 
+- **Changes that stay.** A `POST` to an endpoint without a `DELETE` is skipped, because what it creates
+  cannot be deleted. Allow it with [`allowPermanent`](#throwaway-environments).
 - **Values that are never invented.** A required reference to another record, such as `customerId`,
   and a text format that is not known, have no made-up value. Give them in
   [`test-data.ts`](#giving-your-own-values), unless the schema has an `example` or allowed values.

@@ -73,6 +73,7 @@ const BOOK = z.strictObject({
         .optional(),
 });
 const REVIEW = z.object({ text: z.string() });
+const LETTER = z.object({ to: z.email() });
 const HOUR = z.int().min(0).max(23);
 const HOURS = z.object({ opens: HOUR, closes: HOUR });
 
@@ -103,6 +104,10 @@ class Library {
     /** How long, in milliseconds, it takes to answer. */
     public delay = 0;
     public url = '';
+    /** Who was sent a letter, which nobody can take back. */
+    public readonly letters: string[] = [];
+    /** Whether the config of the tests says that nobody needs the data afterwards. */
+    public isThrownAway = false;
     /** The methods of the requests that it received. */
     public readonly methods = new Set<string>();
     readonly #server: Server;
@@ -158,6 +163,7 @@ class Library {
                 ...Object.fromEntries(inherited),
                 LIBRARY_URL: this.url,
                 LIBRARY_PROJECTS: String(projects),
+                LIBRARY_IS_THROWN_AWAY: String(this.isThrownAway),
                 LIBRARY_OUTPUT: join(this.folder, 'results'),
             },
         });
@@ -215,6 +221,9 @@ class Library {
         if (collection === 'notes') {
             return this.#notes(call, id);
         }
+        if (collection === 'letters') {
+            return this.#sendLetter(body);
+        }
         if (collection !== 'books') {
             return { status: 404 };
         }
@@ -222,6 +231,15 @@ class Library {
             return this.#review(method, `${id}/${reviewId}`, body);
         }
         return id === undefined ? this.#books(call) : this.#oneBook(call, Number(id));
+    }
+
+    #sendLetter(body: unknown): IReply {
+        const letter = LETTER.safeParse(body);
+        if (!letter.success) {
+            return { status: 400 };
+        }
+        this.letters.push(letter.data.to);
+        return { status: 202 };
     }
 
     #books({ method, body, person }: ICall): IReply {
@@ -465,8 +483,20 @@ test('pass on an API that does what its schema says, and leave nothing behind', 
     expect(reasonFor('POST /letters is accepted')).toContain(
         "`'/letters': { allowPermanent: true }`",
     );
+    expect(library.letters).toEqual([]);
     expect(reasonFor('POST /loans creates a loan')).toContain("`'/loans': { post: { card: … } }`");
     expect(reasonFor('GET /members/{id} reads a member')).toContain("`'/members': { item: … }`");
+});
+
+test('also make changes that clean-up cannot undo when the config allows them', async ({
+    library,
+}) => {
+    library.isThrownAway = true;
+    const { failed, passed } = await library.runTests(TAGS.crud.create);
+
+    expect(failed).toEqual([]);
+    expect(passed).toContain('POST /letters is accepted');
+    expect(library.letters).not.toHaveLength(0);
 });
 
 test('change nothing when only those tagged @no-changes run', async ({ library }) => {

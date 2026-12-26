@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.2.0 - Unreleased
+
+### Added
+
+- `allowPermanent` in `playwright.config.ts` lets generated API tests make changes that cannot be
+  undone, such as a `POST` to an endpoint without a `DELETE`. Set it for every API in `apiOptions`, or
+  for one under `api`. Before, each endpoint needed it in `test-data.ts`. See
+  [Throwaway Environments](docs/generated-tests.md#throwaway-environments).
+
 ## 0.1.1 - 2026-12-25
 
 ### Fixed

@@ -178,7 +178,7 @@ await users.api.delete(ada.id);
   `const { data, response } = await users.post.withResponse({ name: 'Ada' });`
 - **One-off endpoints**, such as `/settings`, have no identifier: `get()` gives the object.
 
-With `{ api }`, `this.api` is the typed client and takes precedence over `apiUrl`.
+When a page names an `api`, `this.api` is the typed client, even if the page also has an `apiUrl`.
 
 A page's client follows the test exactly as the `api` fixture does: the same `apiBaseUrls`, identity and
 `retryOnUnauthorized`. The one difference is cookies: a page shares them with its browser, unless
@@ -381,6 +381,7 @@ Each API needs a camelCase name, such as `users` or `billingV2`, and tests call 
 | `includeErrorBody`      | `apiOptions.includeErrorBody`                         | Shows this API's [response bodies](#response-bodies-in-messages) in `ApiError` messages.                                                                                                                                            |
 | `cleanUp`               | `apiOptions.cleanUp`                                  | Set `false` to leave what tests create in this API alone. See [Cleaning Up](cleaning-up.md).                                                                                                                                        |
 | `generateTests`         | `apiOptions.generateTests`                            | Set `false` to write no tests for this API. See [Generated Tests](generated-tests.md). Generated tests create, change and delete records: use a test environment.                                                                   |
+| `allowPermanent`        | `apiOptions.allowPermanent`                           | `true` runs the generated tests of this API whose data cannot be deleted. `false` skips them. See [Throwaway Environments](generated-tests.md#throwaway-environments).                                                              |
 | `requireBodies`         | `true`                                                | Makes POST, PUT and PATCH request bodies required when the spec does not say so.                                                                                                                                                    |
 | `requireResponseFields` | `false`                                               | Makes every property of a schema used only by responses required. Schemas shared with request bodies are left alone, and the generator warns about them.                                                                            |
 | `resources`             | `{}`                                                  | For the [resource types](#naming). Corrects the guessed resource and operation for a route. Keys are `"METHOD /path"`; values are `{ resource: "User", operation: "update" }`, where `operation` is any CRUD name except `partial`. |
@@ -395,9 +396,11 @@ Each API needs a camelCase name, such as `users` or `billingV2`, and tests call 
 | `includeErrorBody` | `false`                      | Shows [response bodies](#response-bodies-in-messages) in `ApiError` messages.                                                                                                   |
 | `cleanUp`          | `false`                      | Deletes what tests create through your APIs. Takes `true` or `{ identity }`; see [Cleaning Up](cleaning-up.md).                                                                 |
 | `generateTests`    | `false`                      | Makes `generate-api` write tests too. It needs `cleanUp`; see [Generated Tests](generated-tests.md). Generated tests create, change and delete records: use a test environment. |
+| `allowPermanent`   | `false`                      | Runs generated tests whose data cannot be deleted. See [Throwaway Environments](generated-tests.md#throwaway-environments).                                                     |
 
-Run `api:generate` after changing any of these. It finds the same `playwright.config.*` file that
-Playwright does; pass `--config <path>` for another.
+Run `api:generate` after changing any of these, except `allowPermanent`, which applies on the next test
+run. The command finds the same `playwright.config.*` file that Playwright does. Pass `--config <path>`
+for another.
 
 **What the config file can contain.** Playwright compiles the config, but `generate-api` loads it
 with Node, which allows less. In that file, and in files it imports:
@@ -579,10 +582,18 @@ Names come from the spec's `operationId`s, or from the method and path when ther
 | Registry constant  | `USERS_API`, `BILLING_V2_API`   | `<SLUG>_API`, with the slug in UPPER_SNAKE_CASE.                                                                                                                 |
 | Operations type    | `IUsersOperations`              | `I<Slug>Operations`. Every other type of the API derives from it.                                                                                                |
 
-The CRUD name is guessed from the route: `POST` on a collection is `create`, `GET` on a collection
-is `list`, and on an item (a path ending in a parameter, such as `/users/{id}`) `GET` is `read`,
-`PUT` is `replace`, `PATCH` is `update` and `DELETE` is `delete`. A one-off endpoint such as
-`/settings` is named like an item. Other routes get no resource alias until `resources` names one.
+The CRUD name is guessed from the route:
+
+| Method   | On a collection, such as `/users` | On an item, such as `/users/{id}` |
+| -------- | --------------------------------- | --------------------------------- |
+| `GET`    | `list`                            | `read`                            |
+| `POST`   | `create`                          |                                   |
+| `PUT`    |                                   | `replace`                         |
+| `PATCH`  |                                   | `update`                          |
+| `DELETE` |                                   | `delete`                          |
+
+A one-off endpoint such as `/settings` is named like an item. Other routes get no resource alias until
+`resources` names one.
 
 ## Generated Files
 

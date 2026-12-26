@@ -9,6 +9,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
 import { CLEAN_UP_ENV, CLEAN_UP_FILE, DEFAULT_API_OUTPUT } from './lib/api-files.ts';
+import { keepPermanentSettings } from './lib/permanent-changes.ts';
 import { PAGE_READING_ENV, UI_SETTINGS_KEY, type IPageReading } from './lib/ui-files.ts';
 import { TAGS } from './tags.ts';
 import type { IBaseFixtureOptions } from './pom/index.ts';
@@ -89,6 +90,11 @@ export interface IApiEntryConfig {
     readonly cleanUp?: false | undefined;
     /** Set to `false` to write no tests for this API, although `apiOptions.generateTests` is on. */
     readonly generateTests?: false | undefined;
+    /**
+     * Whether the generated tests of this API may leave data behind. Defaults to
+     * `apiOptions.allowPermanent`.
+     */
+    readonly allowPermanent?: boolean | undefined;
     /** Corrections to the CRUD guess, keyed by route, such as `"POST /users"`. */
     readonly resources?: Readonly<Record<string, IResourceOverride>> | undefined;
 }
@@ -139,6 +145,16 @@ export interface IApiOptions {
      * whatever address the config gives, so choose it with care.
      */
     readonly generateTests?: boolean | undefined;
+    /**
+     * Whether generated tests may make changes that clean-up cannot undo, such as a `POST` to an
+     * endpoint without a `DELETE`. They are skipped otherwise. Turn it on for an environment that is
+     * thrown away after the run. Defaults to `false`.
+     *
+     * @remarks
+     * An API can choose otherwise, and so can an endpoint in `test-data.ts`. A change applies to the
+     * next test run, without generating again.
+     */
+    readonly allowPermanent?: boolean | undefined;
 }
 
 /**
@@ -444,6 +460,7 @@ export function defineConfig<TTest = object, TWorker = object>(
         api: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.api)),
         apiOptions: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.apiOptions)),
     };
+    keepPermanentSettings(settings);
     if (process.env[CLEAN_UP_ENV] !== undefined) {
         return cleanUpConfig(merged, settings.apiOptions?.output ?? DEFAULT_API_OUTPUT);
     }

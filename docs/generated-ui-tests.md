@@ -31,7 +31,8 @@ export default defineConfig({
 | `accessibility` | Whether to write accessibility tests    | `true`                                      |
 | `apiData`       | Whether to write tests that use the API | `true`                                      |
 
-The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it). Then run:
+The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it). If your config lists
+APIs, run `npx pw-booty-strap generate-api` first. Then run:
 
 ```sh
 npx pw-booty-strap generate-ui
@@ -82,7 +83,8 @@ The last three are only for a page object that names an `api` and an `endpoint`.
 
 The new record test also needs the API's [`generateTests`](generated-tests.md), because it uses the
 same values, and a list endpoint without a parameter such as `{id}`. It creates data, and
-[clean-up](cleaning-up.md) deletes it.
+[clean-up](cleaning-up.md) deletes it. If the API cannot delete it, the test is skipped until you set
+[`allowPermanent`](generated-tests.md#throwaway-environments).
 
 For the empty list test, the page's request reaches your API, and the list in the answer is emptied on
 its way to the page. Totals beside the list become `0`. Your API's data does not change. The part in

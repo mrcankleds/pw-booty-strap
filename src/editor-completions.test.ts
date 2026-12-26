@@ -187,6 +187,7 @@ test("an editor completes Playwright's settings and this package's in one config
     }
     expect(completionsAt('defineConfig({ use: { | } });')).toContain('baseURL');
     expect(completionsAt('defineConfig({ api: { shop: { | } } });')).toEqual([
+        'allowPermanent',
         'baseUrl',
         'cleanUp',
         'filter',

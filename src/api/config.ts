@@ -120,6 +120,7 @@ const API_ENTRY_SCHEMA = z.strictObject({
     includeErrorBody: z.boolean().optional(),
     cleanUp: z.literal(false).optional(),
     generateTests: z.literal(false).optional(),
+    allowPermanent: z.boolean().optional(),
     resources: keyedRecord(
         ROUTE_PATTERN,
         'Use "METHOD /path", such as "POST /users".',
@@ -148,6 +149,8 @@ export interface IResolvedApiConfig {
     readonly cleanUp: TCleanUpSetting;
     /** Whether tests are written, unless an API says otherwise. */
     readonly generateTests: boolean;
+    /** Whether tests may leave data behind. The running tests read it from the config themselves. */
+    readonly allowPermanent: boolean;
     /** The settings of each API, by slug. */
     readonly api: Readonly<Record<string, z.output<typeof API_ENTRY_SCHEMA>>>;
 }
@@ -182,6 +185,7 @@ const API_SETTINGS_SCHEMA = z
                     .union([z.boolean(), z.strictObject({ identity: z.string().min(1) })])
                     .default(false),
                 generateTests: z.boolean().default(false),
+                allowPermanent: z.boolean().default(false),
             })
             .refine(({ cleanUp, generateTests }) => !generateTests || cleanUp !== false, {
                 path: ['generateTests'],

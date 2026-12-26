@@ -3,6 +3,7 @@
 
 import { test } from '@playwright/test';
 import { isRecord, isUnknownArray } from '../../../lib/is-record.ts';
+import { allowsPermanent } from '../../../lib/permanent-changes.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
 import { TAGS, type TTag } from '../../../tags.ts';
 import { parameterNames } from '../../path-pattern.ts';
@@ -304,23 +305,25 @@ export class TestData<TName extends string = never> {
     }
 
     /**
-     * Skips the test unless `test-data.ts` allows changes that clean-up cannot undo.
+     * Skips the test unless `test-data.ts`, or else the config, allows changes that clean-up cannot
+     * undo.
      *
      * @param endpoint - The endpoint's path.
      */
     public skipUnlessAllowed(endpoint: string): void {
-        if (this.#dataOf(endpoint)['allowPermanent'] !== true) {
+        const own = this.#dataOf(endpoint)['allowPermanent'];
+        if ((own ?? allowsPermanent(this.#definition.slug)) !== true) {
             this.#skipWithout(
                 endpoint,
                 'allowPermanent: true',
-                'Clean-up cannot undo what this test does. To run it anyway:',
+                'Clean-up cannot undo what this test does. In an environment that is thrown away, set `allowPermanent: true` in the `apiOptions` of your config. To allow only this endpoint:',
             );
         }
     }
 
     /**
-     * Skips the test when `test-data.ts` gives the `parent` of an endpoint, unless it also allows
-     * changes that clean-up cannot undo. A parent that the test creates is deleted with its changes.
+     * Skips the test when `test-data.ts` gives the `parent` of an endpoint, unless changes that
+     * clean-up cannot undo are allowed. A parent that the test creates is deleted with its changes.
      *
      * @param endpoint - The endpoint's path.
      */
@@ -471,7 +474,7 @@ export class TestData<TName extends string = never> {
 
     /**
      * Creates an item through the API. The test is skipped when clean-up could not delete it, unless
-     * `test-data.ts` allows that.
+     * that is allowed.
      *
      * @param plan - What to create, and where.
      * @param fixtures - The fixtures of the test.

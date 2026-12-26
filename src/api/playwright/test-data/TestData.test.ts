@@ -3,6 +3,7 @@ import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test as playwrightTest } from '@playwright/test';
+import { keepPermanentSettings } from '../../../lib/permanent-changes.ts';
 import { removeFolder } from '../../../lib/testing/remove-folder.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
 import type { ITestIdentities } from './Permissions.ts';
@@ -49,6 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => {
     mock.restore();
+    keepPermanentSettings({});
     skip.mockClear();
     withResponse.mockClear();
 });
@@ -363,6 +365,35 @@ describe('record', () => {
         await expect(letters(dataWith({}))).rejects.toThrow('allowPermanent: true');
         expect(withResponse).not.toHaveBeenCalled();
         expect(await letters(dataWith({ '/letters': { allowPermanent: true } }))).toBe(5);
+    });
+
+    test.each([
+        ['every API', { apiOptions: { allowPermanent: true } }, {}, true],
+        ['this API', { api: { library: { allowPermanent: true } } }, {}, true],
+        ['another API', { api: { shop: { allowPermanent: true } } }, {}, false],
+        [
+            'every API but this one',
+            { apiOptions: { allowPermanent: true }, api: { library: { allowPermanent: false } } },
+            {},
+            false,
+        ],
+        [
+            'every API, but not this endpoint',
+            { apiOptions: { allowPermanent: true } },
+            { '/letters': { allowPermanent: false } },
+            false,
+        ],
+        ['a value that is not `true`', { apiOptions: { allowPermanent: 'true' } }, {}, false],
+    ])('follows a config that allows it for %s', (_name, settings, given, isAllowed) => {
+        keepPermanentSettings(settings);
+        const checking = (): void => {
+            dataWith(given).skipUnlessAllowed('/letters');
+        };
+        if (isAllowed) {
+            expect(checking).not.toThrow();
+        } else {
+            expect(checking).toThrow('allowPermanent: true');
+        }
     });
 
     test('skips the test when the answer does not identify the item', async () => {

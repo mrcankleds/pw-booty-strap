@@ -259,9 +259,10 @@ export type TEndpointTestData<TOperations, TMethods> = {
           >;
     /**
      * Runs the tests whose changes clean-up cannot undo, such as a `POST` to an endpoint without a
-     * `DELETE`. They are skipped otherwise.
+     * `DELETE`. They are skipped otherwise. To allow it for a whole API or for all of them, set
+     * `allowPermanent` in `playwright.config.ts`.
      *
-     * @defaultValue `false`.
+     * @defaultValue What the config says, which is `false` unless you set it.
      */
     readonly allowPermanent?: boolean;
     /** Tags to add to every generated test of the endpoint, such as those of your own `tests/tags.ts`. */

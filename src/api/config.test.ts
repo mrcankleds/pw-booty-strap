@@ -12,6 +12,7 @@ describe('parseApiSettings', () => {
             includeErrorBody: false,
             cleanUp: false,
             generateTests: false,
+            allowPermanent: false,
             api: {
                 users: { requireBodies: true, requireResponseFields: false, resources: {} },
             },
@@ -64,6 +65,16 @@ describe('parseApiSettings', () => {
             identity: 'admin',
             header: 'X-API-Key',
         });
+    });
+
+    test('lets tests leave data behind for every API, or all but one', () => {
+        const config = parseApiSettings({
+            apiOptions: { allowPermanent: true },
+            api: { users: {}, billing: { allowPermanent: false } },
+        });
+        expect(config.allowPermanent).toBe(true);
+        expect(config.api['users']?.allowPermanent).toBeUndefined();
+        expect(config.api['billing']?.allowPermanent).toBe(false);
     });
 
     test('writes tests only for the APIs that do not opt out', () => {
