@@ -1,9 +1,10 @@
 // Runs Lighthouse in a Chromium of its own, with the login of the test.
 
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, type BrowserContext, type LaunchOptions } from '@playwright/test';
+import { readDebuggingPort } from './debugging-port.ts';
 import type { ILighthouseResult } from './scores.ts';
 
 /** The package that does the checking. */
@@ -11,9 +12,6 @@ const LIGHTHOUSE_PACKAGE = 'lighthouse';
 
 /** The argument that lets Lighthouse connect to a browser. */
 const PORT_ARGUMENT = '--remote-debugging-port';
-
-/** The file in which Chromium notes the port that it chose. */
-const PORT_FILE = 'DevToolsActivePort';
 
 /** What a browser remembers of a visitor. */
 type TStorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
@@ -121,11 +119,10 @@ export async function runLighthouse(run: ILighthouseRun): Promise<ILighthouseOut
         });
         try {
             await copyLogin(context, run.storageState);
-            const [port = ''] = (await readFile(path.join(folder, PORT_FILE), 'utf8')).split('\n');
             const found = await lighthouse(
                 run.url,
                 {
-                    port: Number(port),
+                    port: await readDebuggingPort(folder),
                     logLevel: 'silent',
                     output: 'html',
                     onlyCategories: [...run.categories],
