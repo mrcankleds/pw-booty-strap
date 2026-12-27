@@ -1,17 +1,17 @@
 // What the generated UI tests of one page object call.
 
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { isRecord } from '../../lib/is-record.ts';
 import { skipTest } from '../../lib/skip-test.ts';
 import { hasUniqueEnding } from '../../lib/unique-ending.ts';
 import { TAGS, type TTag } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { ILighthouseOptions } from '../lighthouse/index.ts';
-import type { BasePage } from '../templates/BasePage.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
 import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
+import type { TPageClass } from './page-class.ts';
 import { listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPagePartName } from './types.ts';
@@ -42,15 +42,15 @@ export type TPageUse<TIdentity> = unknown extends TIdentity
  *
  * @public
  */
-export class PageTests<TPage extends BasePage, TIdentity = unknown> {
+export class PageTests<TPage extends object, TIdentity = unknown> {
     /** The name that the page object is exported with. */
     readonly #name: string;
     /** Its class. */
-    readonly #pageClass: new (page: Page) => TPage;
+    readonly #pageClass: TPageClass<TPage>;
     /** What `page-data.ts` says about it. */
     readonly #settings: IAnyPageSettings<TIdentity>;
     /** What happened when each page object was opened. */
-    readonly #opened = new WeakMap<BasePage, IOpenedPage<TPage>>();
+    readonly #opened = new WeakMap<object, IOpenedPage<TPage>>();
 
     /**
      * Creates the tests of a page object.
@@ -61,7 +61,7 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
      */
     public constructor(
         name: string,
-        pageClass: new (page: Page) => TPage,
+        pageClass: TPageClass<TPage>,
         settings: IAnyPageSettings<TIdentity> = {},
     ) {
         this.#name = name;
@@ -161,11 +161,16 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
      * Checks that the page shows a record. It is found with `findRecord` of `page-data.ts`, or else
      * by its first text that no other record has.
      *
-     * @param page - The page object.
+     * @param page - The page object, as {@link PageTests.open} gave it.
      * @param record - The record.
+     * @throws An `Error` when the page object was not opened by {@link PageTests.open}.
      */
     public async expectRecord(page: TPage, record: unknown): Promise<void> {
         const { findRecord } = this.#settings;
+        const opened = this.#opened.get(page);
+        if (opened === undefined) {
+            throw new Error(`Open ${this.#name} with \`open\` of its PageTests first.`);
+        }
         const text = Object.values(isRecord(record) ? record : {}).find(hasUniqueEnding);
         if (findRecord === undefined && text === undefined) {
             this.#skipWithout(
@@ -175,7 +180,7 @@ export class PageTests<TPage extends BasePage, TIdentity = unknown> {
         }
         const locator: Locator =
             findRecord === undefined
-                ? page.page.getByText(text ?? '').first()
+                ? opened.browser.getByText(text ?? '').first()
                 : // `TPageSettings` checks what it gives.
                   ((await Reflect.apply(findRecord, undefined, [page, record])) as Locator);
         await expect(

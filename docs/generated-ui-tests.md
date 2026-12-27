@@ -4,14 +4,15 @@ Get first tests for your pages, written from your page objects and run by Playwr
 tests. [Back to the index](README.md).
 
 **On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
-[What Is Tested](#what-is-tested) · [Your Settings](#your-settings) ·
+[What Is Tested](#what-is-tested) · [Which Classes Count](#which-classes-count) ·
+[Your Settings](#your-settings) ·
 [Pages Behind a Sign-In](#pages-behind-a-sign-in) · [Skipped Tests](#skipped-tests) ·
 [Things to Know](#things-to-know)
 
 ## Turn Them On
 
-The tests come from your [page objects](page-objects.md): the `definePage` classes that one file
-exports by name. Nothing is guessed from your site. Tell the command where they are:
+The tests come from your [page objects](page-objects.md): the classes that one file exports by name.
+They can be made with `definePage`, extend `BasePage`, or be [your own](#which-classes-count). Nothing is guessed from your site. Tell the command where they are:
 
 ```ts
 // playwright.config.ts
@@ -93,6 +94,57 @@ For the empty list test, the page's request reaches your API, and the list in th
 its way to the page. Totals beside the list become `0`. Your API's data does not change. The part in
 `whenEmpty` must be visible, and the part in `whenApiFails` must not, because an empty list is not a
 failure.
+
+## Which Classes Count
+
+| Your class              | How its page is opened                                                 | Its parts                                     |
+| ----------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
+| Made by `definePage`    | `goto()`                                                               | Its sections                                  |
+| Extends `BasePage`      | `goto()`                                                               | Its fields that hold a locator or a component |
+| Your own, with a `page` | `goto()` if that takes no arguments, or else the address in its `path` | The same                                      |
+
+This class works as it is:
+
+```ts
+// tests/pages/GuidePage.ts
+import type { Locator, Page } from '@playwright/test';
+
+export class GuidePage {
+    readonly heading: Locator;
+
+    constructor(private readonly page: Page) {
+        this.heading = page.getByRole('heading', { level: 1 });
+    }
+
+    async goto() {
+        await this.page.goto('/guide');
+    }
+}
+```
+
+- Fields marked `private` or `protected` are parts too. Getters, methods and `#private` fields are not.
+- Components and base classes get no tests. To leave out a page, do not export it from that file.
+- Only a `definePage` class can name an `endpoint`, so only those get the last three tests above.
+
+A class with neither a `path` nor such a `goto()`, or that needs more than a `page`, needs `open` in
+[`page-data.ts`](#your-settings). The command names each one:
+
+```ts
+// tests/pages/page-data.ts
+import type { TPageData, test } from 'pw-booty-strap/pom';
+import type * as pages from './index.js';
+import { UserPage } from './index.js';
+// If your project has its own `test`, import that type from your fixtures instead.
+
+export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
+    UserPage: {
+        open: async ({ web }) => {
+            await web.page.goto('/users/1');
+            return new UserPage(web.page, { name: 'Ada' });
+        },
+    },
+};
+```
 
 ## Your Settings
 

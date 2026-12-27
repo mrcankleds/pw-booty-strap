@@ -214,12 +214,14 @@ export { BasePage, type TBasePageArgs } from './templates/BasePage.ts';
 export { definePage } from './templates/define-page.ts';
 export type {
     IConfiguredPage,
+    IDefinedPageMark,
     IPageConfig,
     IPageConfigChecks,
     IPageEndpointCheck,
     TDefinedPage,
     TDefinedPageClass,
     TDefinedPageOptions,
+    TIsDefinedPage,
     TNoSections,
     TPageConfigApi,
     TPageConfigArgument,
@@ -267,8 +269,12 @@ export type {
     IAnyPageSettings,
     IPageApiData,
     IPageTestFixtures,
+    TElementName,
+    TFieldPartName,
     TFixturesOf,
+    TPageClass,
     TPageData,
+    TPageElement,
     TPageFixtures,
     TPageModule,
     TPageNameOf,
@@ -277,4 +283,5 @@ export type {
     TPageRecord,
     TPageSettings,
     TPageUse,
+    TSectionPartName,
 } from './page-tests/index.ts';

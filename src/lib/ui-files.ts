@@ -90,6 +90,8 @@ export interface IPageDescription {
     readonly parts: readonly string[];
     /** The endpoint that it uses. */
     readonly api?: IPageApi | undefined;
+    /** Whether it does not say where it is, so that it cannot be opened, or is no page at all. */
+    readonly hasNoAddress?: boolean;
     /** Why it could not be created. */
     readonly problem?: string;
 }

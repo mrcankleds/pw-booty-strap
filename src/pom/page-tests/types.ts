@@ -1,11 +1,13 @@
 // The types of `page-data.ts`, where users say what generated UI tests cannot know.
 
-import type { Locator, Page, TestType } from '@playwright/test';
+import type { Locator, TestType } from '@playwright/test';
 import type { TTag } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { WebFixture } from '../fixtures/index.ts';
 import type { ILighthouseOptions } from '../lighthouse/index.ts';
 import type { BasePage } from '../templates/BasePage.ts';
+import type { TIsDefinedPage } from '../templates/types.ts';
+import type { TPageClass } from './page-class.ts';
 
 /**
  * The page objects of a project: everything that `tests/pages/index.ts` exports.
@@ -21,11 +23,7 @@ export type TPageModule = Readonly<Record<string, unknown>>;
  *
  * @public
  */
-export type TPageOf<TClass> = TClass extends new (page: Page) => infer TPage
-    ? TPage extends BasePage
-        ? TPage
-        : never
-    : never;
+export type TPageOf<TClass> = TClass extends TPageClass<infer TPage> ? TPage : never;
 
 /**
  * The names of the page objects in a module.
@@ -40,13 +38,14 @@ export type TPageNameOf<TPages> = {
     string;
 
 /**
- * The names of a page's parts: `section.part`, or the name of a section that is one component.
+ * The names of the parts of a page that `definePage` made: `section.part`, or the name of a section
+ * that is one component.
  *
  * @typeParam TPage - The page object.
  *
  * @public
  */
-export type TPagePartName<TPage> = {
+export type TSectionPartName<TPage> = {
     [TName in Exclude<keyof TPage, keyof BasePage> & string]: TPage[TName] extends
         Locator | ((...args: never) => unknown)
         ? never
@@ -59,6 +58,68 @@ export type TPagePartName<TPage> = {
             ? `${TName}.${keyof TPage[TName] & string}`
             : never;
 }[Exclude<keyof TPage, keyof BasePage> & string];
+
+/**
+ * An element, or a component that has one.
+ *
+ * @public
+ */
+export type TPageElement =
+    | Locator
+    | {
+          /** The outermost element of a component. */
+          readonly root: Locator;
+      }
+    | {
+          /** The element. */
+          readonly locator: Locator;
+      };
+
+/**
+ * The names of the fields that hold an element or a component.
+ *
+ * @typeParam TParent - The object with the fields.
+ *
+ * @public
+ */
+export type TElementName<TParent> = {
+    [TName in keyof TParent & string]: TParent[TName] extends TPageElement ? TName : never;
+}[keyof TParent & string];
+
+/**
+ * The names of the parts of a page that is written by hand: `field`, or `field.part` for a field that
+ * holds several.
+ *
+ * @remarks
+ * It takes any other name too, because a private field is a part, and no type can name it.
+ *
+ * @typeParam TPage - The page object.
+ *
+ * @public
+ */
+export type TFieldPartName<TPage> =
+    | {
+          [
+              TName in Exclude<keyof TPage, keyof BasePage> & string
+          ]: TPage[TName] extends TPageElement
+              ? TName
+              : TPage[TName] extends (...args: never) => unknown
+                ? never
+                : TPage[TName] extends object
+                  ? `${TName}.${TElementName<TPage[TName]>}`
+                  : never;
+      }[Exclude<keyof TPage, keyof BasePage> & string]
+    | (string & Record<never, never>);
+
+/**
+ * The names of a page's parts.
+ *
+ * @typeParam TPage - The page object.
+ *
+ * @public
+ */
+export type TPagePartName<TPage> =
+    TIsDefinedPage<TPage> extends true ? TSectionPartName<TPage> : TFieldPartName<TPage>;
 
 /**
  * A record that a page shows: an item of the endpoint that the page names.
@@ -108,7 +169,7 @@ export type TPageFixtures<TTest> = Pick<
  *
  * @public
  */
-export interface IPageApiData<TPage extends BasePage> {
+export interface IPageApiData<TPage extends object> {
     /** The part that tells the visitor that the page's data could not be loaded. */
     readonly whenApiFails?: TPagePartName<TPage>;
     /** The part that tells the visitor that there is nothing to show, when the list is empty. */
@@ -128,7 +189,7 @@ export interface IPageApiData<TPage extends BasePage> {
  *
  * @public
  */
-export type TPageSettings<TPage extends BasePage, TTest> = {
+export type TPageSettings<TPage extends object, TTest> = {
     /**
      * The parts that are not visible when the page has just opened, such as dialogs and messages.
      */
@@ -192,7 +253,7 @@ export interface IAnyPageSettings<TIdentity = unknown> {
     /** Finds a record on the page. */
     readonly findRecord?: (page: never, record: never) => Locator | Promise<Locator>;
     /** Opens the page. */
-    readonly open?: (fixtures: never) => Promise<BasePage>;
+    readonly open?: (fixtures: never) => Promise<object>;
     /** Settings for the accessibility test. */
     readonly accessibility?: IAccessibilityOptions | false;
     /** Settings for the Lighthouse test. */

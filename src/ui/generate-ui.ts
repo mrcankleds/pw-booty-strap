@@ -63,6 +63,21 @@ function warningsOf(page: IReadPage): readonly string[] {
 }
 
 /**
+ * Says which classes have no tests because nothing says where they are.
+ *
+ * @param classes - The classes.
+ * @returns The message, or none when there are no such classes.
+ */
+function noAddressWarning(classes: readonly IReadPage[]): readonly string[] {
+    const names = classes.map(({ name }) => name).join(', ');
+    return names === ''
+        ? []
+        : [
+              `No tests for ${names}: nothing says where to find them. Give a page a \`path\` or a \`goto()\` without arguments, or set \`open\` for it in page-data.ts. Components and base classes need nothing.`,
+          ];
+}
+
+/**
  * Writes the tests of one page object.
  *
  * @param project - The project's files.
@@ -110,12 +125,14 @@ export async function generateUi(
 ): Promise<IGenerateUiResult> {
     const project = findUiProject(await loadUiSettings(configFile, cwd), configFile, cwd);
     LOGGER.info('Opening your pages to see what is on them…');
-    const pages = await readPages(project, configFile, playwrightProject);
-    if (pages.length === 0) {
+    const found = await readPages(project, configFile, playwrightProject);
+    if (found.length === 0) {
         throw new Error(
-            `${shownPath(cwd, project.pages)} exports no page objects. Export each class that \`definePage\` made by its name.`,
+            `${shownPath(cwd, project.pages)} exports no page objects. Export each class by its name.`,
         );
     }
+    const pages = found.filter(({ description }) => description?.hasNoAddress !== true);
+    const others = found.filter((page) => !pages.includes(page));
     const writer = new FileWriter(cwd);
     const hadPageData = existsSync(project.pageData);
     // A file that is there is the user's and is never written, so it may be a link.
@@ -132,7 +149,7 @@ export async function generateUi(
     return {
         written: writer.written,
         deleted: writer.deleted,
-        warnings: [...writer.warnings, ...pages.flatMap(warningsOf)],
+        warnings: [...writer.warnings, ...pages.flatMap(warningsOf), ...noAddressWarning(others)],
         additions: hadPageData ? pages.flatMap(({ name, visit }) => pageSettings(name, visit)) : [],
         pageData: shownPath(cwd, project.pageData),
     };

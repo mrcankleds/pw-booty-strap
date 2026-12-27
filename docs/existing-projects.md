@@ -273,6 +273,9 @@ test('moves to the second page', async ({ page }) => {
 });
 ```
 
+The page classes you already have can get [generated tests](generated-ui-tests.md#which-classes-count)
+without a change. Export them from one file, and name it in `ui.pages`.
+
 A sensible order:
 
 1. Use a ready-made [component](components.md) where a test has fiddly locators.

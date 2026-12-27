@@ -138,6 +138,25 @@ test('writes tests, says what it could not see, and then only suggests additions
     );
 });
 
+test('names the classes that do not say where they are, and still writes page-data.ts', async () => {
+    const nowhere = { parts: ['title'], hasNoAddress: true };
+    await answer({
+        'pages.json': ['AppPage', 'BannerBar'],
+        'AppPage.description.json': nowhere,
+        'BannerBar.description.json': nowhere,
+        'BannerBar.visit.json': { problem: 'BannerBar does not say where it is.' },
+    });
+
+    const text = runCommand(0, '--config', 'on.mjs');
+
+    expect(text).toContain('No tests for AppPage, BannerBar: nothing says where to find them.');
+    expect(text).not.toContain('could not be opened');
+    expect(await readdir(join(folder, 'tests/generated/ui'))).toEqual([]);
+    // So that there is a place for `open`.
+    const data = await readFile(join(folder, 'tests/pages/page-data.ts'), 'utf8');
+    expect(data).not.toContain('AppPage');
+});
+
 test('refuses to write the page data through a symbolic link', async () => {
     const data = join(folder, 'tests/pages/page-data.ts');
     // A link to nothing, which would otherwise count as a missing file.

@@ -4,6 +4,20 @@ import type { TFreeNames, TInferableConfig, TPartFactory, TPartInstances, TParts
 import type { IBasePageOptions, TPageApi } from '../utilities/index.ts';
 import type { BasePage, TBasePageArgs } from './BasePage.ts';
 
+/** Marks the type of a page that {@link definePage} made. It holds nothing, and is not there at run time. */
+declare const DEFINED_PAGE: unique symbol;
+
+/**
+ * Tells a page that {@link definePage} made from one that is written by hand, whose private fields no
+ * type can name. Only TypeScript sees it.
+ *
+ * @public
+ */
+export interface IDefinedPageMark {
+    /** Never set. */
+    readonly [DEFINED_PAGE]?: never;
+}
+
 /**
  * What a function that builds a whole section returns: a component. A single locator is not one; put
  * it in a group.
@@ -203,12 +217,21 @@ export type TDefinedPageOptions<
 export interface IConfiguredPage<
     TConfig extends IPageConfig,
     TOptions extends IBasePageOptions,
-> extends BasePage<TDefinedPageOptions<TConfig, TOptions>> {
+>
+    extends BasePage<TDefinedPageOptions<TConfig, TOptions>>, IDefinedPageMark {
     /** The configured path; a subclass may still override it. */
     readonly path: string;
     /** The typed API client, available only when the configuration or the options name an API. */
     readonly api: TPageApi<TDefinedPageOptions<TConfig, TOptions>>;
 }
+
+/**
+ * Whether {@link definePage} made a page object, or the class that it extends.
+ *
+ * @typeParam TPage - The page object.
+ * @public
+ */
+export type TIsDefinedPage<TPage> = keyof IDefinedPageMark extends keyof TPage ? true : false;
 
 /**
  * A page object built by {@link definePage}: a {@link BasePage} with each configured section as a

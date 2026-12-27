@@ -2,7 +2,7 @@
 // server answered and which errors the page threw.
 
 import type { Locator, Page, Response } from '@playwright/test';
-import type { BasePage } from '../templates/BasePage.ts';
+import { addressOf, type TPageClass } from './page-class.ts';
 import { partsOf } from './page-parts.ts';
 import type { IAnyPageSettings, IPageTestFixtures } from './types.ts';
 
@@ -24,9 +24,11 @@ interface IOpeningProblem {
  *
  * @internal
  */
-export interface IOpenedPage<TPage extends BasePage> {
+export interface IOpenedPage<TPage extends object> {
     /** The page object. */
     readonly page: TPage;
+    /** The browser page that it drives. */
+    readonly browser: Page;
     /**
      * Looks whether this is the page that was asked for. A script may still send the visitor away.
      *
@@ -125,16 +127,21 @@ class PageWatch {
     /**
      * Compares where the visitor is with where they wanted to go.
      *
-     * @param path - The path of the page object.
+     * @param path - The path of the page object, or `undefined` when only its `goto()` knows it.
      * @returns Both places for a message, or `undefined` when they are the same.
      */
-    public moved(path: string): { readonly from: string; readonly to: string } | undefined {
+    public moved(
+        path: string | undefined,
+    ): { readonly from: string; readonly to: string } | undefined {
         if (this.#first === undefined) {
             return undefined;
         }
         // The first request already has the `baseURL`, but lacks the fragment.
-        const wanted = new URL(path, this.#first);
+        const wanted = new URL(path ?? '', this.#first);
         const current = new URL(this.#page.url());
+        if (path === undefined) {
+            current.hash = '';
+        }
         return placeOf(wanted) === placeOf(current)
             ? undefined
             : { from: shown(wanted, wanted), to: shown(current, wanted) };
@@ -152,6 +159,32 @@ class PageWatch {
 }
 
 /**
+ * Creates a page object and goes to its address.
+ *
+ * @typeParam TPage - The page object.
+ * @param pageClass - Its class.
+ * @param browser - The browser page.
+ * @param name - Its name, for the message.
+ * @returns The page object, and its path when that is where it goes.
+ * @throws An `Error` when it does not say where it is.
+ */
+async function openByAddress<TPage extends object>(
+    pageClass: TPageClass<TPage>,
+    browser: Page,
+    name: string,
+): Promise<{ readonly page: TPage; readonly path: string | undefined }> {
+    const page = new pageClass(browser);
+    const address = addressOf(page, browser);
+    if (address === undefined) {
+        throw new Error(
+            `${name} does not say where it is. Give it a \`path\`, or set \`open\` for it in page-data.ts.`,
+        );
+    }
+    await address.open();
+    return { page, path: address.path };
+}
+
+/**
  * Opens a page and waits until it shows its parts.
  *
  * @typeParam TPage - The page object.
@@ -163,23 +196,27 @@ class PageWatch {
  *
  * @internal
  */
-export async function openPage<TPage extends BasePage>(
-    pageClass: new (page: Page) => TPage,
+export async function openPage<TPage extends object>(
+    pageClass: TPageClass<TPage>,
     fixtures: IPageTestFixtures,
     options: IOpenOptions,
 ): Promise<IOpenedPage<TPage>> {
     const { name, settings, waitFor } = options;
-    const watch = new PageWatch(fixtures.web.page);
-    const page =
+    const browser = fixtures.web.page;
+    const watch = new PageWatch(browser);
+    const { page, path } =
         settings.open === undefined
-            ? await fixtures.web.open(pageClass)
+            ? await openByAddress(pageClass, browser, name)
             : // `TPageSettings` checks that it gives this page.
-              ((await Reflect.apply(settings.open, undefined, [fixtures])) as TPage);
+              {
+                  page: (await Reflect.apply(settings.open, undefined, [fixtures])) as TPage,
+                  path: undefined,
+              };
     const parts = partsOf(page);
     await settle(parts, waitFor([...parts.keys()]));
     const problem = (): IOpeningProblem | undefined => {
         // A page that is opened in its own way may have an address of its own too.
-        const moved = settings.open === undefined ? watch.moved(page.path) : undefined;
+        const moved = settings.open === undefined ? watch.moved(path) : undefined;
         if (moved !== undefined) {
             const message = `${name} sent the visitor from ${moved.from} to ${moved.to}. If it is for somebody else, set \`identity\` for it in page-data.ts. If its address alone is not enough, set \`open\`.`;
             return { message, sentTo: moved.to };
@@ -191,5 +228,5 @@ export async function openPage<TPage extends BasePage>(
                   message: `${name} answered ${String(status)}. If its address alone is not enough, set \`open\` for it in page-data.ts.`,
               };
     };
-    return { page, problem, errors: watch.errors };
+    return { page, browser, problem, errors: watch.errors };
 }

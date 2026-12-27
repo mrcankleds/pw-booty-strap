@@ -7,12 +7,16 @@
 
 export { PageReader } from './PageReader.ts';
 export { PageTests, type TPageUse } from './PageTests.ts';
+export type { TPageClass } from './page-class.ts';
 export type {
     IAnyPageSettings,
     IPageApiData,
     IPageTestFixtures,
+    TElementName,
+    TFieldPartName,
     TFixturesOf,
     TPageData,
+    TPageElement,
     TPageFixtures,
     TPageModule,
     TPageNameOf,
@@ -20,4 +24,5 @@ export type {
     TPagePartName,
     TPageRecord,
     TPageSettings,
+    TSectionPartName,
 } from './types.ts';

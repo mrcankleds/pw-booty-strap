@@ -30,6 +30,21 @@ const PAGE_DATA = `const pages = { ShopPage: class extends definePage({
 }) {}, helper: 1 };
 const data: TPageData<typeof pages, typeof test> = `;
 
+/** A page that is written by hand, with the elements that the guide of Playwright would give it. */
+const PLAIN_PAGE = `import type { Locator, Page } from '@playwright/test';
+class PlainPage {
+    public readonly heading: Locator;
+    public readonly menu: { readonly home: Locator; readonly size: number };
+    private readonly secret: Locator;
+    public constructor(public readonly page: Page, name: string) {
+        this.heading = page.getByText(name);
+        this.menu = { home: this.heading, size: 1 };
+        this.secret = this.heading;
+    }
+    public async goto(): Promise<void> {}
+}
+const plain: TPageData<{ PlainPage: typeof PlainPage }, typeof test> = `;
+
 /** Values for the users API, in a project with two identities. */
 const TEST_DATA = `import { createApiTest, type TApiTestData } from 'pw-booty-strap/api';
 import { defineIdentities } from 'pw-booty-strap/auth';
@@ -152,6 +167,11 @@ test.each([
         'the parts of a page in page-data.ts',
         `${PAGE_DATA}{ ShopPage: { hiddenAtFirst: ['|'] } };`,
         ['error', 'form.email'],
+    ],
+    [
+        'the parts of a page that is written by hand',
+        `${PLAIN_PAGE}{ PlainPage: { hiddenAtFirst: ['|'] } };`,
+        ['heading', 'menu.home'],
     ],
     [
         'the fields of the record that a page shows',

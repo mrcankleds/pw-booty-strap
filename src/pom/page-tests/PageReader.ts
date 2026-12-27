@@ -11,11 +11,11 @@ import {
     type IPageDescription,
     type IPageVisit,
 } from '../../lib/ui-files.ts';
-import type { BasePage } from '../templates/BasePage.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
 import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
+import { addressOf, isPageClass, type TPageClass } from './page-class.ts';
 import { listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPageModule } from './types.ts';
@@ -23,27 +23,17 @@ import type { IAnyPageSettings, IPageTestFixtures, TPageModule } from './types.t
 /** How long to wait for a page to stop loading. Some never do. */
 const LOADING_TIME = 5000;
 
-/** The class of a page object. */
-type TPageClass = new (page: Page) => BasePage;
-
-/**
- * Whether a module's export is a page object that `definePage` made.
- *
- * @param value - The export.
- * @returns `true` for such a class.
- */
-function isPageClass(value: unknown): value is TPageClass {
-    return typeof value === 'function' && pageConfigOf(value) !== undefined;
-}
-
 /**
  * Lists the parts that a visitor can see now.
  *
- * @param page - The page object.
+ * @param opened - The page object, and the browser page that it drives.
  * @returns Their names.
  */
-async function visibleParts(page: BasePage): Promise<readonly string[]> {
-    await page.page.waitForLoadState('networkidle', { timeout: LOADING_TIME }).catch(() => {
+async function visibleParts(
+    opened: Pick<IOpenedPage<object>, 'browser' | 'page'>,
+): Promise<readonly string[]> {
+    const { browser, page } = opened;
+    await browser.waitForLoadState('networkidle', { timeout: LOADING_TIME }).catch(() => {
         // A page that keeps loading is looked at as it is.
     });
     const parts = [...partsOf(page)];
@@ -57,12 +47,12 @@ async function visibleParts(page: BasePage): Promise<readonly string[]> {
  * @param page - The page object.
  * @returns The endpoint and its methods, or `undefined` when it names none.
  */
-function apiOf(page: BasePage): IPageApi | undefined {
+function apiOf(page: object): IPageApi | undefined {
     const { api, endpoint } = pageConfigOf(page.constructor) ?? {};
     if (api === undefined || endpoint === undefined) {
         return undefined;
     }
-    const client: unknown = page.api;
+    const client: unknown = Reflect.get(page, 'api');
     return {
         slug: typeof api === 'string' ? api : api.slug,
         endpoint,
@@ -84,6 +74,8 @@ export class PageReader {
     readonly #settings: IAnyPageSettings;
     /** The folder for the results. */
     readonly #results: string;
+    /** Whether another page object extends it. */
+    readonly #isBase: boolean;
 
     /**
      * Creates a reader.
@@ -92,21 +84,24 @@ export class PageReader {
      * @param pageClass - Its class.
      * @param settings - What `page-data.ts` says about it.
      * @param results - The folder for the results.
+     * @param isBase - Whether another page object extends it.
      */
     private constructor(
         name: string,
         pageClass: TPageClass,
         settings: IAnyPageSettings,
         results: string,
+        isBase: boolean,
     ) {
         this.name = name;
         this.#pageClass = pageClass;
         this.#settings = settings;
         this.#results = results;
+        this.#isBase = isBase;
     }
 
     /**
-     * Creates a reader for every page object that a module exports.
+     * Creates a reader for every class that a module exports and that may be a page object.
      *
      * @param pages - The module.
      * @param data - `PAGE_DATA` of `page-data.ts`, when there is one.
@@ -118,12 +113,16 @@ export class PageReader {
         data: Readonly<Record<string, unknown>>,
         results: string,
     ): readonly PageReader[] {
-        const readers = Object.entries(pages).flatMap(([name, value]) => {
-            const settings = data[name];
+        const classes = Object.entries(pages).flatMap(([name, value]) =>
             // A generated file imports the class by its name, which a default export lacks.
-            return isPageClass(value) && name !== 'default'
-                ? [new PageReader(name, value, isRecord(settings) ? settings : {}, results)]
-                : [];
+            isPageClass(value) && name !== 'default' ? [{ name, value }] : [],
+        );
+        const readers = classes.map(({ name, value }) => {
+            const settings = data[name];
+            const isBase = classes.some((other) =>
+                Object.prototype.isPrototypeOf.call(value, other.value),
+            );
+            return new PageReader(name, value, isRecord(settings) ? settings : {}, results, isBase);
         });
         mkdirSync(results, { recursive: true });
         const names = readers.map(({ name }) => name);
@@ -150,7 +149,11 @@ export class PageReader {
         let description: IPageDescription;
         try {
             const pageObject = new this.#pageClass(page);
-            description = { parts: [...partsOf(pageObject).keys()], api: apiOf(pageObject) };
+            description = {
+                parts: [...partsOf(pageObject).keys()],
+                api: apiOf(pageObject),
+                hasNoAddress: this.#hasNoAddress(pageObject, page),
+            };
         } catch (error: unknown) {
             description = {
                 parts: [],
@@ -176,6 +179,22 @@ export class PageReader {
     }
 
     /**
+     * Whether nothing says where the page is, as for a component or a base class.
+     *
+     * @param pageObject - The page object.
+     * @param page - Any browser page.
+     * @returns `true` when neither the class nor `page-data.ts` does.
+     */
+    #hasNoAddress(pageObject: object, page: Page): boolean {
+        if (this.#settings.open !== undefined) {
+            return false;
+        }
+        const address = addressOf(pageObject, page);
+        // The `goto()` of a base class goes where the others say.
+        return address === undefined || (this.#isBase && address.path === undefined);
+    }
+
+    /**
      * Opens the page as it is, and then with an empty list and with a failing API.
      *
      * @param fixtures - The fixtures of the test.
@@ -184,7 +203,7 @@ export class PageReader {
     async #visit(fixtures: IPageTestFixtures): Promise<IPageVisit> {
         const opened = await this.#open(fixtures);
         const { page } = opened;
-        const seen = await visibleParts(page);
+        const seen = await visibleParts(opened);
         const problem = opened.problem();
         const all = [...partsOf(page).keys()];
         const found = { parts: all, api: apiOf(page) };
@@ -213,7 +232,7 @@ export class PageReader {
      * @param fixtures - The fixtures of the test.
      * @returns The page object, and what happened.
      */
-    async #open(fixtures: IPageTestFixtures): Promise<IOpenedPage<BasePage>> {
+    async #open(fixtures: IPageTestFixtures): Promise<IOpenedPage<object>> {
         const options = { name: this.name, settings: this.#settings, waitFor: () => [] };
         return openPage(this.#pageClass, fixtures, options);
     }
@@ -234,7 +253,7 @@ export class PageReader {
             return {};
         }
         const outcome = await emptyListsOf(fixtures.web.page, found.endpoint, found.list);
-        const shown = await visibleParts((await this.#open(fixtures)).page);
+        const shown = await visibleParts(await this.#open(fixtures));
         const { wasEmptied, wasEmptyBefore } = await outcome();
         if (wasEmptyBefore) {
             return { hadNothing: true };
@@ -259,7 +278,7 @@ export class PageReader {
             return undefined;
         }
         const wasCalled = await failRequestsTo(fixtures.web.page, endpoint);
-        const shown = await visibleParts((await this.#open(fixtures)).page);
+        const shown = await visibleParts(await this.#open(fixtures));
         return wasCalled() ? shown.find((name) => unseen.includes(name)) : undefined;
     }
 
