@@ -47,4 +47,14 @@ describe('the fields that a test compares', () => {
             sentIn: undefined,
         });
     });
+
+    test('compares inside a wrapper that may be left out only when it is sent', () => {
+        const item = nested({ name: text });
+        const compared = (required: readonly string[]) =>
+            comparableFields({}, { ...nested({ meta: text, data: item }), required }, item);
+        expect(compared(['data'])).toMatchObject({ sentIn: 'data', isWhole: true });
+        // Its type allows `undefined`, so a test cannot use it as it is.
+        expect(compared([])).toMatchObject({ sentIn: 'data', isWhole: false, fields: ['name'] });
+        expect(compared(['meta'])).toMatchObject({ sentIn: undefined, fields: [] });
+    });
 });

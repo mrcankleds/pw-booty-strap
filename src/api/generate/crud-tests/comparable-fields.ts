@@ -104,6 +104,31 @@ export function identifierKind(
 }
 
 /**
+ * Finds the item in a request body, when a test sends the property that wraps it.
+ *
+ * @param document - The whole document.
+ * @param sent - The schema of the request body.
+ * @param received - The properties of the item in the response. It can have one with the name of a
+ *   wrapper itself, such as an order line's `item`.
+ * @returns The schema of the item, the property that wraps it, and whether the body always has it. The
+ *   type of one that may be left out allows `undefined`, so a test cannot compare it as it is.
+ */
+function sentItem(
+    document: TJsonObject,
+    sent: unknown,
+    received: ReadonlyMap<string, unknown>,
+): { readonly item: unknown; readonly sentIn: string | undefined; readonly isCertain: boolean } {
+    const { item, wrapper } = itemIn(document, sent);
+    const required = mergedSchema(document, sent)?.required ?? new Set<string>();
+    const isCertain = wrapper !== undefined && required.has(wrapper);
+    // A body is sent with what it requires, or with everything when it requires nothing.
+    const isSent = isCertain || required.size === 0;
+    return wrapper === undefined || received.has(wrapper) || !isSent
+        ? { item: sent, sentIn: undefined, isCertain: true }
+        : { item, sentIn: wrapper, isCertain };
+}
+
+/**
  * Compares the schemas of a request body and a response.
  *
  * @param document - The whole document.
@@ -121,10 +146,7 @@ export function comparableFields(
 ): IComparison {
     const { item, wrapper } = itemIn(document, received);
     const to = mergedSchema(document, item)?.properties ?? new Map<string, unknown>();
-    const inside = itemIn(document, sent);
-    // An item can have a property with the name of a wrapper itself, such as an order line's `item`.
-    const isWrapped = inside.wrapper !== undefined && !to.has(inside.wrapper);
-    const { item: body, wrapper: sentIn } = isWrapped ? inside : { item: sent, wrapper: undefined };
+    const { item: body, sentIn, isCertain } = sentItem(document, sent, to);
     const from = mergedSchema(document, body)?.properties ?? new Map<string, unknown>();
     const writable = [...from].filter(
         ([, property]) => annotationOf(document, property, 'readOnly') !== true,
@@ -132,7 +154,7 @@ export function comparableFields(
     const fields = writable
         .filter(([name, property]) => to.has(name) && comesBack(document, property, to.get(name)))
         .map(([name]) => name);
-    return { fields, isWhole: fields.length === writable.length, wrapper, sentIn };
+    return { fields, isWhole: isCertain && fields.length === writable.length, wrapper, sentIn };
 }
 
 /**

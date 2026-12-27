@@ -22,6 +22,13 @@ test.each([
     ['yarn', undefined, {}, []],
     // Yarn 2 and later do not know the flag.
     ['yarn', '.yarnrc.yml', WORKSPACE, []],
+    ['yarn', undefined, { ...WORKSPACE, packageManager: 'yarn@4.12.0' }, []],
+    [
+        'yarn',
+        undefined,
+        { ...WORKSPACE, packageManager: 'yarn@1.22.22' },
+        ['--ignore-workspace-root-check'],
+    ],
     ['npm', undefined, WORKSPACE, []],
     ['bun', undefined, WORKSPACE, []],
 ] as const)('%s with the file %s and %j needs %j', async (manager, file, manifest, flags) => {

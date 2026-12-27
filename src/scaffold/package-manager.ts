@@ -57,13 +57,14 @@ export function workspaceRootFlags(
     if (manager === 'pnpm') {
         return existsSync(join(folder, 'pnpm-workspace.yaml')) ? ['--workspace-root'] : [];
     }
-    // Only Yarn 1 asks for it. Later versions, which have this config file, do not know the flag.
-    return manager === 'yarn' &&
-        isRecord(manifest) &&
-        manifest['workspaces'] !== undefined &&
-        !existsSync(join(folder, '.yarnrc.yml'))
-        ? ['--ignore-workspace-root-check']
-        : [];
+    if (manager !== 'yarn' || !isRecord(manifest) || manifest['workspaces'] === undefined) {
+        return [];
+    }
+    // Only Yarn 1 asks for it. Later versions, which have one of these, do not know the flag.
+    const isLater =
+        existsSync(join(folder, '.yarnrc.yml')) ||
+        /^yarn@(?!1\.)/u.test(String(manifest['packageManager']));
+    return isLater ? [] : ['--ignore-workspace-root-check'];
 }
 
 /**

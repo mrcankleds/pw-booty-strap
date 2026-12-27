@@ -105,7 +105,7 @@ test('writes tests, says what it could not see, and then only suggests additions
         'HomePage.visit.json': { parts: ['menu'], hidden: ['menu'] },
         'DownPage.description.json': { parts: ['form.save'] },
         'DownPage.visit.json': { problem: '\u001B[31mpage.goto: net::ERR_REFUSED\u001B[0m\nmore' },
-        'OptionsPage.description.json': { parts: [], problem: 'options is undefined.' },
+        'OptionsPage.description.json': { parts: [], problem: 'options is undefined' },
         'OptionsPage.visit.json': { problem: 'options is undefined.' },
     };
     await answer(pages);
@@ -115,7 +115,9 @@ test('writes tests, says what it could not see, and then only suggests additions
     expect(first).toContain(
         'DownPage could not be opened, so its tests may need settings: page.goto: net::ERR_REFUSED\n',
     );
-    expect(first).toContain('OptionsPage has no tests, because it could not be created');
+    expect(first).toContain(
+        'OptionsPage has no tests, because it could not be created: options is undefined. If it',
+    );
     expect(first).not.toContain('add it to');
     const data = await readFile(join(folder, 'tests/pages/page-data.ts'), 'utf8');
     expect(data).toContain("hiddenAtFirst: ['menu'],");

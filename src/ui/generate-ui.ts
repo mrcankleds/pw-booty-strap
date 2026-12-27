@@ -46,8 +46,9 @@ function warningsOf(page: IReadPage): readonly string[] {
     const { name, description, visit } = page;
     const problem = visit.problem === undefined ? undefined : firstLine(visit.problem);
     if (visit.parts === undefined && description?.problem !== undefined) {
+        const reason = firstLine(description.problem).replace(/[^.!?]$/u, '$&.');
         return [
-            `${name} has no tests, because it could not be created: ${firstLine(description.problem)} If it needs options, set \`open\` for it in page-data.ts.`,
+            `${name} has no tests, because it could not be created: ${reason} If it needs options, set \`open\` for it in page-data.ts.`,
         ];
     }
     if (problem === undefined) {
