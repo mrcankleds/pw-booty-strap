@@ -4,6 +4,7 @@
 import { safeUrl } from '../../../../log/format.ts';
 import type { ISchemaCredential, LoadBudget } from './budget.ts';
 import { isRecord, type TJsonObject } from '../json.ts';
+import { explainNetworkError } from './network-error.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
 import { SchemaAccessError } from './SchemaAccessError.ts';
 
@@ -60,14 +61,24 @@ function headersWith(name: string, value: string): Headers {
  * @param budget - The load's limits and deadline.
  * @param credential - Who downloads the schema, if not nobody.
  * @returns The response, which may be a redirect.
+ * @throws What {@link explainNetworkError} makes of the error, when there is no response.
  */
 async function request(
     url: URL,
     budget: LoadBudget,
     credential: ISchemaCredential | undefined,
 ): Promise<Response> {
-    const send = async (headers: Headers): Promise<Response> =>
-        fetch(url.href, { headers, redirect: 'manual', signal: budget.request() });
+    const send = async (headers: Headers): Promise<Response> => {
+        try {
+            return await fetch(url.href, {
+                headers,
+                redirect: 'manual',
+                signal: budget.request(),
+            });
+        } catch (error: unknown) {
+            throw explainNetworkError(error);
+        }
+    };
     if (credential === undefined) {
         return send(new Headers({ accept: 'application/json' }));
     }

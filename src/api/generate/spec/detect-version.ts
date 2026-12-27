@@ -76,5 +76,9 @@ function versionOf(document: TJsonObject): TSpecVersion {
     if (/^3\.1\.\d+/u.test(openapi)) {
         return '3.1';
     }
-    throw new Error(`Unsupported OpenAPI version ${openapi}. Supported: 2.0, 3.0.x and 3.1.x.`);
+    // Newer frameworks write 3.2 unless they are told otherwise.
+    const advice = /^3\.\d/u.test(openapi) ? ' Set your framework to write 3.1 or 3.0.' : '';
+    throw new Error(
+        `Unsupported OpenAPI version ${openapi}. Supported: 2.0, 3.0.x and 3.1.x.${advice}`,
+    );
 }

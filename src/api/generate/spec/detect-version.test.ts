@@ -21,7 +21,10 @@ describe('detectSpecVersion', () => {
             /Unsupported Swagger version "1.2"/u,
         );
         expect(() => detectSpecVersion({ openapi: '3.2.0', info: INFO, paths: {} })).toThrow(
-            /Unsupported OpenAPI version 3.2.0/u,
+            /Unsupported OpenAPI version 3.2.0.*Set your framework to write 3.1 or 3.0/u,
+        );
+        expect(() => detectSpecVersion({ openapi: '4.0.0', info: INFO, paths: {} })).toThrow(
+            /Unsupported OpenAPI version 4.0.0\. Supported: 2.0, 3.0.x and 3.1.x\.$/u,
         );
     });
 
