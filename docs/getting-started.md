@@ -66,7 +66,7 @@ Yarn 1 has no `dlx`, so use `npx pw-booty-strap my-tests --package-manager yarn`
 ## Write a Test of Your Own Site
 
 Your new project has a test that passes without a network, `tests/example.spec.ts`. Now point the
-project at your site.
+project at your site. If you created it with `--url https://your-site.example`, step 1 is done.
 
 1. In `playwright.config.ts`, find the commented `baseURL` line under `use`. Remove the `//` and put
    in your site's address. Keep your other settings.
@@ -101,6 +101,19 @@ Playwright reports the test as passed: your site opened and has a title. Now mak
 Replace `/.+/` with words from your title, such as `/Acme/`, and add a step that your users take,
 with `page.getByRole` to find what they click. With another package manager, use its command in place
 of `npx`, such as `pnpm exec`, `yarn` or `bunx`.
+
+### The Address of Your Site
+
+`--url` only writes the address to your config. It does not open the site, and it does not change where
+your API tests send requests: that is each API's own [`baseUrl`](api-testing.md).
+
+- Give the whole address, with `https://` or `http://`.
+- Leave out user names, passwords and anything from a `?` or `#` on. The config is a file that you
+  share. For a site behind a browser login prompt, use Playwright's
+  [`httpCredentials`](https://playwright.dev/docs/api/class-testoptions#test-options-http-credentials)
+  and read the password from an environment variable.
+- If the address has a path, such as `https://example.com/shop/`, open pages with `./login`. Playwright
+  takes `/login` as `https://example.com/login`.
 
 ## Next Steps
 
@@ -157,41 +170,43 @@ and overwrites nothing: see [Existing Projects](existing-projects.md).
 Run each command with `npx`, or your package manager's equivalent. The `[directory]` defaults to the
 current one, and every command takes `--help`.
 
-| Command or flag                                    | Meaning                                                                                                              |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **`pw-booty-strap [directory]`**                   | Create a project.                                                                                                    |
-| `--browsers`, `-b <chromium,firefox,webkit>`       | Browsers to configure. Default `chromium`.                                                                           |
-| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Default: the package manager that ran the command, otherwise `npm`.                                                  |
-| `--pom`                                            | Add page objects, generated UI tests, accessibility and Lighthouse checks. See [Page Objects](page-objects.md).      |
-| `--api`                                            | Add typed OpenAPI support. See [API Testing](api-testing.md).                                                        |
-| `--auth`                                           | Add token handling. See [Authentication](authentication.md).                                                         |
-| `--dry-run`, `-n`                                  | Check for conflicts and list the files that would be created. Writes nothing.                                        |
-| `--verbose`                                        | Diagnostic output. See [Troubleshooting](troubleshooting.md#debugging).                                              |
-| `--help`, `-h`                                     | Show usage.                                                                                                          |
-| `--version`                                        | Print the version.                                                                                                   |
-| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth` or several of them to a project you have. See [Existing Projects](existing-projects.md).    |
-| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                            |
-| `--dry-run`, `-n`                                  | Check for conflicts and list the files. Writes nothing.                                                              |
-| `--verbose`                                        | Diagnostic output.                                                                                                   |
-| `--help`, `-h`                                     | Show usage.                                                                                                          |
-| **`pw-booty-strap generate`**                      | Run `generate-api`, then `generate-ui`, for what your config lists. See [Generate Everything](#generate-everything). |
-| `--offline`, `--project <name>`, `--config <path>` | As for the two commands below.                                                                                       |
-| `--verbose`                                        | Diagnostic output.                                                                                                   |
-| `--help`, `-h`                                     | Show usage.                                                                                                          |
-| **`pw-booty-strap generate-api`**                  | Write the typed API clients, and tests when `generateTests` is set.                                                  |
-| `--offline`                                        | Use the saved schema snapshots instead of downloading.                                                               |
-| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                    |
-| `--verbose`                                        | Diagnostic output.                                                                                                   |
-| `--help`, `-h`                                     | Show usage.                                                                                                          |
-| **`pw-booty-strap generate-ui`**                   | Write tests for your page objects. See [Generated UI Tests](generated-ui-tests.md).                                  |
-| `--config <path>`                                  | The Playwright config. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                   |
-| `--project <name>`                                 | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                                   |
-| `--verbose`                                        | Diagnostic output.                                                                                                   |
-| `--help`, `-h`                                     | Show usage.                                                                                                          |
-| **`pw-booty-strap clean-up`**                      | Delete what stopped test runs left behind. See [Cleaning Up](cleaning-up.md).                                        |
-| `--dry-run`, `-n`                                  | List what is left, deleting nothing.                                                                                 |
-| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                    |
-| `--help`, `-h`                                     | Show usage.                                                                                                          |
+| Command or flag                                    | Meaning                                                                                                                             |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **`pw-booty-strap [directory]`**                   | Create a project.                                                                                                                   |
+| `--browsers`, `-b <chromium,firefox,webkit>`       | Browsers to configure. Default `chromium`.                                                                                          |
+| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Default: the package manager that ran the command, otherwise `npm`.                                                                 |
+| `--url <address>`                                  | The site to test, such as `https://staging.example.com`. Sets `baseURL`. See [The Address of Your Site](#the-address-of-your-site). |
+| `--pom`                                            | Add page objects, generated UI tests, accessibility and Lighthouse checks. See [Page Objects](page-objects.md).                     |
+| `--api`                                            | Add typed OpenAPI support. See [API Testing](api-testing.md).                                                                       |
+| `--auth`                                           | Add token handling. See [Authentication](authentication.md).                                                                        |
+| `--dry-run`, `-n`                                  | Check for conflicts and list the files that would be created. Writes nothing.                                                       |
+| `--verbose`                                        | Diagnostic output. See [Troubleshooting](troubleshooting.md#debugging).                                                             |
+| `--help`, `-h`                                     | Show usage.                                                                                                                         |
+| `--version`                                        | Print the version.                                                                                                                  |
+| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth` or several of them to a project you have. See [Existing Projects](existing-projects.md).                   |
+| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                                           |
+| `--url <address>`                                  | The site to test. Goes in the config if `add` creates one, and is otherwise printed as a setting to add.                            |
+| `--dry-run`, `-n`                                  | Check for conflicts and list the files. Writes nothing.                                                                             |
+| `--verbose`                                        | Diagnostic output.                                                                                                                  |
+| `--help`, `-h`                                     | Show usage.                                                                                                                         |
+| **`pw-booty-strap generate`**                      | Run `generate-api`, then `generate-ui`, for what your config lists. See [Generate Everything](#generate-everything).                |
+| `--offline`, `--project <name>`, `--config <path>` | As for the two commands below.                                                                                                      |
+| `--verbose`                                        | Diagnostic output.                                                                                                                  |
+| `--help`, `-h`                                     | Show usage.                                                                                                                         |
+| **`pw-booty-strap generate-api`**                  | Write the typed API clients, and tests when `generateTests` is set.                                                                 |
+| `--offline`                                        | Use the saved schema snapshots instead of downloading.                                                                              |
+| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                   |
+| `--verbose`                                        | Diagnostic output.                                                                                                                  |
+| `--help`, `-h`                                     | Show usage.                                                                                                                         |
+| **`pw-booty-strap generate-ui`**                   | Write tests for your page objects. See [Generated UI Tests](generated-ui-tests.md).                                                 |
+| `--config <path>`                                  | The Playwright config. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                                  |
+| `--project <name>`                                 | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                                                  |
+| `--verbose`                                        | Diagnostic output.                                                                                                                  |
+| `--help`, `-h`                                     | Show usage.                                                                                                                         |
+| **`pw-booty-strap clean-up`**                      | Delete what stopped test runs left behind. See [Cleaning Up](cleaning-up.md).                                                       |
+| `--dry-run`, `-n`                                  | List what is left, deleting nothing.                                                                                                |
+| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                   |
+| `--help`, `-h`                                     | Show usage.                                                                                                                         |
 
 ## Generate Everything
 

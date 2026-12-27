@@ -159,6 +159,53 @@ for (const address of ['/users/', '/users?page=1', '/users#top']) {
     });
 }
 
+test.describe('a site whose address has a path', () => {
+    test.use({ baseURL: `${SITE}/app/` });
+
+    /** A page below the address of the site, two folders deep. */
+    class AdminUsersPage extends definePage({ path: './admin/users' }) {}
+
+    test('opens the pages below it', async ({ page, web }) => {
+        await serve(page);
+        await new PageTests('AdminUsersPage', AdminUsersPage).open({ web });
+        expect(page.url()).toBe(`${SITE}/app/admin/users`);
+    });
+
+    test('may have a page whose goto() visits another one first', async ({ page, web }) => {
+        class SignedInPage extends AdminUsersPage {
+            public override async goto(): Promise<this> {
+                await this.page.goto('./admin/login');
+                await this.page.goto('./admin/users');
+                return this;
+            }
+        }
+        class ShallowPage extends definePage({ path: './users' }) {
+            public override async goto(): Promise<this> {
+                await this.page.goto('./login');
+                return super.goto();
+            }
+        }
+        await serve(page);
+        await new PageTests('ShallowPage', ShallowPage).open({ web });
+        expect(page.url()).toBe(`${SITE}/app/users`);
+        // How deep the first page is does not matter.
+        await new PageTests('SignedInPage', SignedInPage).open({ web });
+        expect(page.url()).toBe(`${SITE}/app/admin/users`);
+    });
+
+    test('still notices a redirect', async ({ page, web }) => {
+        await serve(page, { script: "history.replaceState({}, '', '/app/login');" });
+        class HomePage extends definePage({ path: './' }) {}
+        for (const [pageClass, from] of [
+            [AdminUsersPage, './admin/users'],
+            [HomePage, '/app/'],
+        ] as const) {
+            const opened = new PageTests('SomePage', pageClass).open({ web });
+            expect(await messageOf(opened)).toContain(`from ${from} to /app/login`);
+        }
+    });
+});
+
 test('a route in the fragment counts as part of the address', async ({ page, web }) => {
     class HashPage extends definePage({ path: `${SITE}/users#/list` }) {}
     await serve(page, { script: "if (location.hash === '#/list') location.hash = '#/login';" });

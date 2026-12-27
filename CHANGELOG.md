@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **`generate`** writes the API client and then the UI tests, for what your config lists. New projects
   with `--api` and `--pom` have it as a script. See
   [Generate Everything](docs/getting-started.md#generate-everything).
+- **`--url`** sets the address of the site you test, for a new project and with `add`. See
+  [The Address of Your Site](docs/getting-started.md#the-address-of-your-site).
 
 ### Changed
 
@@ -25,6 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   for other streams. The client would read the lines as one JSON value and fail.
 - `generate-api` refuses YAML that is small but becomes huge when its aliases are written out, or that
   has an alias inside itself. Before, such a file ended in a crash.
+
+### Fixed
+
+- Generated UI tests no longer report a redirect for a page two or more folders below a `baseURL` that
+  has a path, such as `./admin/users`.
 
 ## 0.3.0 - 2026-12-27
 

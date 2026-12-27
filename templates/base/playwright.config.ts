@@ -8,7 +8,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 2 : 0,
 {{reporter}}
   use: {
-    // baseURL: 'http://localhost:3000',
+{{siteAddress}}
 {{trace}}
   },
   projects: [

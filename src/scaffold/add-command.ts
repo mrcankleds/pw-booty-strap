@@ -12,6 +12,7 @@ import {
     identitiesLines,
     lighthouseLines,
     projectLines,
+    siteAddressLines,
     uiConfigLines,
 } from './config-settings.ts';
 import { localInstall } from './local-install.ts';
@@ -23,6 +24,7 @@ import { OPTIONAL_LAYERS, OWN_PACKAGE_NAME, type TOptionalLayer } from './templa
 /** The flags of `add`. */
 const ADD_OPTIONS = {
     'package-manager': { type: 'string', short: 'p' },
+    url: { type: 'string' },
     'dry-run': { type: 'boolean', short: 'n' },
     verbose: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
@@ -165,20 +167,29 @@ function folderNote(plan: IAdditionPlan): readonly (readonly string[])[] {
 const TRACE_OFF = "trace: 'off'";
 
 /**
- * Lists everything that belongs under `use`, for layers with Lighthouse checks.
+ * Lists everything that belongs under `use`, for layers with Lighthouse checks or a site's address.
  *
  * @param options - The options the files were rendered with.
- * @returns One section, or none without Lighthouse checks.
+ * @returns One section, or none without either of them.
  */
 function useEdits(options: IScaffoldOptions): readonly (readonly string[])[] {
+    const { api, auth, pom, url } = options;
     const lighthouse = lighthouseLines(options);
-    if (lighthouse.length === 0) {
+    if (lighthouse.length === 0 && url === undefined) {
         return [];
     }
+    // These layers have a section before this one, which names the config.
+    const place = api || pom ? 'And to its `use`' : 'In your Playwright config, add to its `use`';
     // In the same block, because a second `use` in the config would replace the first.
-    const trace =
-        options.api || options.auth ? [`    ${TRACE_OFF}, // a trace can store tokens`] : [];
-    return [['And to its `use`:', ...trace, ...lighthouse]];
+    const trace = api || auth ? [`    ${TRACE_OFF}, // a trace can store tokens`] : [];
+    return [
+        [
+            url === undefined ? `${place}:` : `${place}, in place of any baseURL there:`,
+            ...(url === undefined ? [] : siteAddressLines(url)),
+            ...trace,
+            ...lighthouse,
+        ],
+    ];
 }
 
 /**
@@ -222,7 +233,11 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
                       ...(options.api ? apiConfigLines(options.testsDir, hasIdentities) : []),
                       ...uiConfigLines(options),
                   ],
-                  ...useEdits(options),
+              ]
+            : []),
+        ...useEdits(options),
+        ...(options.api || options.pom
+            ? [
                   [
                       'To run some tests once instead of in every browser, change its projects to these. Keep your own settings and browsers.',
                       'If your projects choose tests by tag already, add these tags to theirs, as in withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance):',
@@ -359,6 +374,7 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
         layers,
         targetDir: path.resolve(directory ?? '.'),
         packageManager: values['package-manager'],
+        url: values.url,
     });
     if (values['dry-run'] === true) {
         LOGGER.info(plan.files.map((file) => file.path).join('\n'));

@@ -34,6 +34,8 @@ export interface IAdditionRequest {
      * @defaultValue The one whose lockfile the project has
      */
     readonly packageManager?: string | undefined;
+    /** The address of the site to test. */
+    readonly url?: string | undefined;
 }
 
 /**
@@ -310,6 +312,7 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         targetDir,
         testsDir: tests.folder,
         packageManager: request.packageManager ?? packageManagerOf(targetDir),
+        url: request.url,
         ...Object.fromEntries(layers.map((layer) => [layer, true])),
     });
     const createsConfig = config === undefined;

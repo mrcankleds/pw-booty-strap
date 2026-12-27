@@ -91,6 +91,8 @@ export interface IScaffoldOptions {
     readonly auth: boolean;
     /** The folder for specs and their helpers, relative to `targetDir` and with forward slashes. */
     readonly testsDir: string;
+    /** The site's address for `baseURL`, or `undefined` to leave that setting commented out. */
+    readonly url?: string | undefined;
 }
 
 /**
@@ -138,6 +140,8 @@ export interface IRawOptions {
      * @defaultValue `DEFAULT_TESTS_DIR`, which is `"tests"`
      */
     readonly testsDir?: string | undefined;
+    /** The address of the site to test, such as `"https://staging.example.com"`. */
+    readonly url?: string | undefined;
 }
 
 /**
@@ -174,6 +178,39 @@ function parseBrowsers(list: string | undefined): readonly TBrowser[] {
         }
     }
     return browsers;
+}
+
+/**
+ * Checks the address of a site and writes it the way `baseURL` needs it.
+ *
+ * @remarks
+ * The messages do not repeat the address, because it can hold a password or a token.
+ *
+ * @param address - The address as typed.
+ * @returns The address without a final slash or, if it has a path, with one. Without that slash the
+ * browser would replace the last part of the path instead of adding to it.
+ * @throws {@link OptionsError} If it is not a complete web address, or holds more than a config
+ * should.
+ */
+function parseSiteAddress(address: string): string {
+    // Checked as text too, because `URL` also accepts forms such as "https:example.com".
+    if (!/^https?:\/\//iu.test(address) || !URL.canParse(address)) {
+        throw new OptionsError(
+            '--url needs a complete address, such as https://staging.example.com or http://localhost:3000.',
+        );
+    }
+    const { origin, pathname, username, password, search, hash } = new URL(address);
+    if (username !== '' || password !== '') {
+        throw new OptionsError(
+            'Leave the user name and password out of --url, because it is saved in your Playwright config. Playwright has a setting for them, httpCredentials, which can read environment variables.',
+        );
+    }
+    if (search !== '' || hash !== '') {
+        throw new OptionsError(
+            'Leave out the part of --url that starts with ? or #. Tests add their own path to the address.',
+        );
+    }
+    return pathname === '/' ? origin : `${origin}${pathname}${pathname.endsWith('/') ? '' : '/'}`;
 }
 
 /**
@@ -240,8 +277,8 @@ export class OptionsError extends Error {
  *
  * @param raw - The options to validate.
  * @returns Options that are safe to pass to {@link scaffoldProject}.
- * @throws {@link OptionsError} If the package manager or any browser is unknown, or if the
- * browser list is empty.
+ * @throws {@link OptionsError} If the package manager or any browser is unknown, the browser list is
+ * empty, or the site's address cannot be used.
  *
  * @internal
  */
@@ -262,5 +299,6 @@ export function resolveOptions(raw: IRawOptions): IScaffoldOptions {
         api: raw.api ?? false,
         auth: raw.auth ?? false,
         testsDir: raw.testsDir ?? DEFAULT_TESTS_DIR,
+        url: raw.url === undefined ? undefined : parseSiteAddress(raw.url),
     };
 }

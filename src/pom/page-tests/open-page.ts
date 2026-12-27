@@ -78,6 +78,23 @@ function shown(url: URL, from: URL): string {
 }
 
 /**
+ * Reads the end of an address from a path such as `./users`, which starts at the path of the
+ * `baseURL`. A page object does not know that one.
+ *
+ * @param path - The path of a page object.
+ * @returns The end, such as `/users`, or `undefined` for a path that starts elsewhere or adds
+ * nothing.
+ */
+function endBelowBase(path: string | undefined): string | undefined {
+    if (path === undefined || /^(?:\/|[a-z][a-z\d+.-]*:)/iu.test(path)) {
+        return undefined;
+    }
+    const root = new URL('http://localhost');
+    const end = placeOf(new URL(path, root)).slice(root.origin.length);
+    return end === '' ? undefined : end;
+}
+
+/**
  * Waits until parts are visible, but not forever: a test says better what is missing.
  *
  * @param parts - The parts of the page.
@@ -142,9 +159,17 @@ class PageWatch {
         if (path === undefined) {
             current.hash = '';
         }
-        return placeOf(wanted) === placeOf(current)
+        const end = endBelowBase(path);
+        const isThere =
+            end === undefined
+                ? placeOf(wanted) === placeOf(current)
+                : current.origin === wanted.origin && placeOf(current).endsWith(end);
+        return isThere
             ? undefined
-            : { from: shown(wanted, wanted), to: shown(current, wanted) };
+            : {
+                  from: end === undefined ? shown(wanted, wanted) : `.${end}`,
+                  to: shown(current, wanted),
+              };
     }
 
     /**

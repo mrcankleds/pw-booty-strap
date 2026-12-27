@@ -30,6 +30,10 @@ Without a `package.json`, `add` stops, unless the folder is part of a
 [monorepo](#projects-without-a-packagejson). To start a new project, see
 [Get Started](getting-started.md).
 
+To set the address of the site you test too, add `--url https://staging.example.com`. It goes in the
+config if `add` creates one. Otherwise `add` prints it with the other settings for `use`. See
+[The Address of Your Site](getting-started.md#the-address-of-your-site).
+
 ## What It Writes
 
 `add` only creates new files. It never edits an existing one.

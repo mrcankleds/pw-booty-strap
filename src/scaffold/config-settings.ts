@@ -56,6 +56,29 @@ export const NO_TRACE = [
 ].join('\n');
 
 /**
+ * Writes the `baseURL` setting, which belongs under `use`.
+ *
+ * @param url - The site's address, from {@link IScaffoldOptions.url}.
+ * @returns The lines, which are an example in a comment without an address.
+ *
+ * @internal
+ */
+export function siteAddressLines(url: string | undefined): readonly string[] {
+    if (url === undefined) {
+        return ["    // baseURL: 'http://localhost:3000',"];
+    }
+    return [
+        // Only an address with a path ends with a slash.
+        ...(url.endsWith('/')
+            ? [
+                  "    // Open pages below this address with './login'. '/login' starts at the domain.",
+              ]
+            : []),
+        `    baseURL: ${quote(url)},`,
+    ];
+}
+
+/**
  * The imports that a config with typed APIs or page objects needs, for `add` to print. A new project
  * has its own `TAGS` instead.
  *

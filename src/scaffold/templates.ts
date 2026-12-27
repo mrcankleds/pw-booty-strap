@@ -20,6 +20,7 @@ import {
     OWN_CONFIG_IMPORTS,
     projectLines,
     RETRY_TRACE,
+    siteAddressLines,
     uiConfigLines,
     usesLighthouse,
 } from './config-settings.ts';
@@ -395,6 +396,7 @@ async function placeholderValues(
             ? "import type { TPageData } from 'pw-booty-strap/pom';\nimport type { test } from '../api/index.js';"
             : "import type { TPageData, test } from 'pw-booty-strap/pom';",
         reporter: sendsCredentials ? LIST_REPORTER : HTML_REPORTER,
+        siteAddress: siteAddressLines(options.url).join('\n'),
         trace: [sendsCredentials ? NO_TRACE : RETRY_TRACE, ...lighthouseLines(options)].join('\n'),
         browsers: options.browsers.join(' '),
         // Rendered straight after the comma of the previous entry, so each one ends with a comma.

@@ -157,7 +157,8 @@ These are ordinary Playwright locators, so use them with `expect`:
 
 ### Several Sites
 
-A page's `path` is relative to `use.baseURL` in your config. For a page of another site, give its
+A page's `path` is relative to `use.baseURL` in your config. If that address has a path of its own, such
+as `https://example.com/shop/`, start yours with a dot: `./login`. For a page of another site, give its
 full address:
 
 ```ts

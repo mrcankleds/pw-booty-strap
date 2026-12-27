@@ -28,7 +28,7 @@ import { generateScripts, ownManifest } from './scaffold/templates.ts';
 const HELP = `Create a Playwright Test (@playwright/test) starter project.
 
 Usage: pw-booty-strap [directory] [options]
-       pw-booty-strap add <layers> [directory] [-p <pm>] [--dry-run]
+       pw-booty-strap add <layers> [directory] [-p <pm>] [--url <address>] [--dry-run]
        pw-booty-strap generate [--offline] [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
@@ -49,6 +49,8 @@ Options:
   -b, --browsers <list>     Comma-separated: ${BROWSERS.join(', ')} (default: ${DEFAULT_BROWSERS.join(', ')})
   -p, --package-manager <pm>  One of: ${PACKAGE_MANAGERS.join(', ')} (default: the one running this, else ${DEFAULT_PACKAGE_MANAGER})
                             With add: the one whose lockfile the project has
+  --url <address>           The site to test, such as https://staging.example.com: sets baseURL
+                            With add: prints the setting if you have a config already
   --pom                     Add a page-object starter, with accessibility and Lighthouse checks and a ui:generate script
   --api                     Add typed OpenAPI support: an api setting, a schema folder and an api:generate script
   --auth                    Add token handling: identities and an example spec using pw-booty-strap/auth
@@ -64,6 +66,7 @@ Existing files are never overwritten.
 const OPTIONS = {
     browsers: { type: 'string', short: 'b' },
     'package-manager': { type: 'string', short: 'p' },
+    url: { type: 'string' },
     pom: { type: 'boolean' },
     api: { type: 'boolean' },
     auth: { type: 'boolean' },
@@ -282,6 +285,7 @@ async function main(argv: readonly string[]): Promise<number> {
         targetDir: directory ?? '.',
         browsers: values.browsers,
         packageManager: values['package-manager'],
+        url: values.url,
         pom: values.pom,
         api: values.api,
         auth: values.auth,
