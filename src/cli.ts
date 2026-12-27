@@ -100,6 +100,7 @@ const RESERVED_WORDS: ReadonlyMap<string, string> = new Map([
     ['version', 'Did you mean --version?'],
     ['clean', 'Did you mean clean-up?'],
     ['cleanup', 'Did you mean clean-up?'],
+    ['install', 'Did you mean --install?'],
     ['init', FOLDER_NAME_HINT],
     ['create', FOLDER_NAME_HINT],
     ['new', FOLDER_NAME_HINT],

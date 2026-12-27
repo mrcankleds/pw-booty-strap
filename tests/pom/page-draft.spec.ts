@@ -136,8 +136,9 @@ for (const [address, baseURL, path] of [
     [`${SITE}/shop/login`, `${SITE}/shop/`, './login'],
     [`${SITE}/login`, `${SITE}/shop/`, `${SITE}/login`],
     [`${SITE}/login`, 'https://other.test', `${SITE}/login`],
+    [`${SITE}/login`, '', `${SITE}/login`],
 ] as const) {
-    test(`with ${baseURL} as baseURL, ${address} has the path ${path}`, async ({ page, web }) => {
+    test(`with "${baseURL}" as baseURL, ${address} has the path ${path}`, async ({ page, web }) => {
         await serve(page, '<button>Go</button>');
 
         expect(await look(web, address, baseURL)).toMatchObject({ path });

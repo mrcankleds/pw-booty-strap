@@ -48,7 +48,8 @@ export interface IPageAddressRequest {
  */
 function pathBelowBase(request: IPageAddressRequest): string {
     const { address, baseURL } = request;
-    if (baseURL === undefined || !/^https?:/iu.test(address)) {
+    // A config can set an empty one, as with a variable that is missing.
+    if (baseURL === undefined || !URL.canParse(baseURL) || !/^https?:/iu.test(address)) {
         return address;
     }
     const base = new URL(baseURL);

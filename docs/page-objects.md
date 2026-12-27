@@ -112,6 +112,7 @@ After that, `npx pw-booty-strap generate-ui` can [write tests for it](generated-
 
 **What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
 login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.
+The address goes in the file as you typed it, so leave out anything secret, such as a token after a `?`.
 It writes one new file, and stops if the file or the name is there already. The file is named like your
 others: `login.page.ts` beside an `example.page.ts`, and otherwise `LoginPage.ts`.
 

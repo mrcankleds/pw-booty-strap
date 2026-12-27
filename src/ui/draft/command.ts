@@ -99,7 +99,7 @@ function report(draft: IDraft): string {
         'Next steps:',
         `  1. ${hasPages ? `Add this line to ${pages}` : `Create ${pages} with this line`}:`,
         `       ${exportLine}`,
-        `  2. Edit ${file}: rename parts, delete what no test needs, and check that no name is private.`,
+        `  2. Edit ${file}: rename parts, delete what no test needs, and check that nothing in it is private.`,
         '  3. Add what appears later, such as dialogs and messages. A draft cannot see them.',
     ].join('\n');
 }

@@ -276,6 +276,7 @@ describe('cli words and flags', () => {
         ['genrate', 'generate?'],
         ['generat-api', 'generate-api'],
         ['init', 'just a folder name'],
+        ['install', 'Did you mean --install?'],
         ['create', 'just a folder name'],
         ['new', 'just a folder name'],
     ] as const) {
