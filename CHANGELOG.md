@@ -10,11 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **OpenAPI 3.2.** `generate-api` reads it. What the client cannot send, such as the `QUERY` method, is
   left out with a warning. See [OpenAPI 3.2](docs/backends.md#openapi-32).
+- **YAML from a URL.** `schema` can be the address of a YAML document, whatever the address ends in.
 
 ### Changed
 
 - Generated tests skip operations that answer with JSON Lines, such as `application/jsonl`, as they do
   for other streams. The client would read the lines as one JSON value and fail.
+- `generate-api` refuses YAML that is small but becomes huge when its aliases are written out, or that
+  has an alias inside itself. Before, such a file ended in a crash.
 
 ## 0.3.0 - 2026-12-27
 

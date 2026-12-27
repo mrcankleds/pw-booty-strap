@@ -14,6 +14,7 @@ import { fetchDocument, vetUrlRef } from './download.ts';
 import { detectSpecVersion } from '../detect-version.ts';
 import { brokenRefs, collectRefs, isRecord, type TJsonObject } from '../json.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
+import { chargeUnfolded } from './yaml.ts';
 
 /**
  * Matches a reference that starts with a URL scheme such as `https:` or `file:`. Two or more
@@ -114,8 +115,8 @@ function isAllowed(allowed: readonly string[], path: string): boolean {
  * @param path - The absolute path.
  * @param budget - The load's limits, charged with the file's size.
  * @returns The parsed document.
- * @throws An `Error` when the file, or the schema so far, is too large, or the file is unreadable
- *   or not an object.
+ * @throws An `Error` when the file, or the schema so far, is too large, also with its YAML aliases
+ *   written out, or the file is unreadable or not an object.
  */
 async function readFileDocument(path: string, budget: LoadBudget): Promise<TJsonObject> {
     const { size } = await stat(path);
@@ -129,6 +130,7 @@ async function readFileDocument(path: string, budget: LoadBudget): Promise<TJson
     if (!isRecord(schema)) {
         throw new Error(`${path} is not an OpenAPI or Swagger document.`);
     }
+    chargeUnfolded(schema, size, path, budget);
     return schema;
 }
 

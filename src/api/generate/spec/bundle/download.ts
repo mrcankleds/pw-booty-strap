@@ -7,6 +7,7 @@ import { isRecord, type TJsonObject } from '../json.ts';
 import { explainNetworkError } from './network-error.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
 import { SchemaAccessError } from './SchemaAccessError.ts';
+import { chargeUnfolded, parseYaml } from './yaml.ts';
 
 /**
  * The most redirects that are followed for one document.
@@ -14,6 +15,14 @@ import { SchemaAccessError } from './SchemaAccessError.ts';
  * @internal
  */
 const MAX_REDIRECTS = 5;
+
+/**
+ * Asks for JSON, which servers that offer both should send, and accepts what else there is, because
+ * some servers refuse a request that does not accept their YAML.
+ *
+ * @internal
+ */
+const ACCEPT = 'application/json, */*;q=0.1';
 
 /**
  * Refuses a URL that holds a user name or password.
@@ -42,7 +51,7 @@ function assertNoCredentials(url: URL): void {
  *   but quotes it in its error.
  */
 function headersWith(name: string, value: string): Headers {
-    const headers = new Headers({ accept: 'application/json' });
+    const headers = new Headers({ accept: ACCEPT });
     try {
         headers.set(name, value);
     } catch {
@@ -80,7 +89,7 @@ async function request(
         }
     };
     if (credential === undefined) {
-        return send(new Headers({ accept: 'application/json' }));
+        return send(new Headers({ accept: ACCEPT }));
     }
     const value = await credential.read();
     const response = await send(headersWith(credential.header, value));
@@ -209,14 +218,42 @@ async function readCapped(response: Response, label: string, budget: LoadBudget)
 }
 
 /**
- * Downloads and parses one JSON document.
+ * Parses the text of a document: JSON, or else YAML.
+ *
+ * @param text - The text.
+ * @param label - The URL to show in the message.
+ * @param budget - The load's limits, charged with what YAML aliases add.
+ * @returns The parsed value, the same as a snapshot of it would give.
+ * @throws An `Error` when the text is neither, or is too large with its aliases written out.
+ */
+async function parseDocument(text: string, label: string, budget: LoadBudget): Promise<unknown> {
+    try {
+        return JSON.parse(text);
+    } catch {
+        // YAML then, or not a schema at all.
+    }
+    let document: unknown;
+    try {
+        document = await parseYaml(text);
+    } catch (error: unknown) {
+        throw new Error(
+            `${label} did not return JSON or YAML. If it is a page that displays the schema, such as Swagger UI, use the address of the schema itself.`,
+            { cause: error },
+        );
+    }
+    chargeUnfolded(document, text.length, label, budget);
+    return JSON.parse(JSON.stringify(document));
+}
+
+/**
+ * Downloads and parses one JSON or YAML document.
  *
  * @param url - The document URL.
  * @param origin - The only origin that may be contacted.
  * @param budget - The load's limits and deadline.
  * @param credential - Who downloads the schema, if not nobody.
  * @returns The parsed object.
- * @throws A {@link SchemaAccessError} when access is refused, or an `Error` when the response is not a JSON object, or the load was cancelled or ran
+ * @throws A {@link SchemaAccessError} when access is refused, or an `Error` when the response is not an object in JSON or YAML, or the load was cancelled or ran
  *   out of time.
  *
  * @internal
@@ -235,14 +272,7 @@ export async function fetchDocument(
         budget.check(safeUrl(url));
         throw error;
     }
-    let document: unknown;
-    try {
-        document = JSON.parse(text);
-    } catch (error: unknown) {
-        throw new Error(`${safeUrl(url)} did not return JSON. Save the schema to a file instead.`, {
-            cause: error,
-        });
-    }
+    const document = await parseDocument(text, safeUrl(url), budget);
     if (!isRecord(document)) {
         throw new Error(`${safeUrl(url)} is not an OpenAPI or Swagger document.`);
     }

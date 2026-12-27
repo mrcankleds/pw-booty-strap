@@ -447,7 +447,7 @@ the APIs belong to different owners, give your identities
 
 ## Schema URLs and Offline Runs
 
-A URL is downloaded, its `$ref`s are resolved against that URL, and the bundled, self-contained
+A URL is downloaded as JSON or YAML, its `$ref`s are resolved against that URL, and the bundled, self-contained
 result is saved to `docs/api-schema/snapshots/<slug>.json`. Commit it so the generator can run without the
 network. Keep your own schemas out of that folder: the generator stops rather than replace a file there
 that it did not write. The snapshot is replaced only after a download bundles successfully, so a failed refresh
@@ -501,8 +501,8 @@ A schema is untrusted input, so generation stops with a `RefPolicyError` when a 
 - pulls in more than 200 documents.
 
 A document over 32 MiB is refused and a request times out after 30 seconds. All the documents of
-one schema together may total 64 MiB, and loading them all may take two minutes. Documents that a
-URL schema references must be JSON. To use a schema that needs another origin, download it and the
+one schema together may total 64 MiB, and loading them all may take two minutes. A YAML
+document counts with its aliases written out. To use a schema that needs another origin, download it and the
 files it references into the project. A policy error never falls back to the snapshot.
 
 ## Credentials

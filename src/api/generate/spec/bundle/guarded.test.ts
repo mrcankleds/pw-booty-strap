@@ -439,7 +439,7 @@ describe('URL schemas', () => {
         expect(String(error)).toContain('without a usable location');
     });
 
-    test('refuse a response that is not a JSON object', async () => {
+    test('refuse a response that is neither JSON nor YAML, or not an object', async () => {
         const remote = await serve(
             either(json('/list.json', []), (url, response) => {
                 if (url !== '/page.html') {
@@ -450,11 +450,47 @@ describe('URL schemas', () => {
             }),
         );
         expect(String(await failure(bundleUrl(`${remote.origin}/page.html`)))).toContain(
-            'did not return JSON',
+            'did not return JSON or YAML',
         );
         expect(String(await failure(bundleUrl(`${remote.origin}/list.json`)))).toContain(
             'not an OpenAPI',
         );
+    });
+
+    test('read YAML, whatever the address ends in, with refs from JSON to YAML and back', async () => {
+        const header = `openapi: 3.1.0\ninfo: { title: T, version: '1' }\npaths: {}\n`;
+        const schemas = `components: { schemas: { A: { $ref: '/part.json' } } }`;
+        const remote = await serve(
+            either(
+                json('/part.json', { type: 'array', items: { $ref: '/more.yml' } }),
+                (url, response) => {
+                    response.end(url === '/more.yml' ? 'type: integer' : `${header}${schemas}`);
+                    return true;
+                },
+            ),
+        );
+        for (const path of ['q/openapi', 'openapi.yaml', 'openapi.json', 'api-docs.yaml?group=1']) {
+            const text = JSON.stringify(await bundleUrl(`${remote.origin}/${path}`));
+            expect(text).toContain('"type":"array"');
+            expect(text).toContain('"type":"integer"');
+            expect(text).not.toMatch(/part\.json|more\.yml/u);
+        }
+    });
+
+    test('ask for JSON first, and accept what else there is', async () => {
+        const accepted: unknown[] = [];
+        const server = createServer((request, response) => {
+            accepted.push(request.headers.accept);
+            response.end(JSON.stringify(specWithMany([])));
+        });
+        SERVERS.push(server);
+        await new Promise<void>((done) => {
+            server.listen(0, '127.0.0.1', done);
+        });
+        const address = server.address();
+        const port = typeof address === 'object' && address !== null ? address.port : 0;
+        await bundleUrl(`http://127.0.0.1:${String(port)}/v3/api-docs`);
+        expect(accepted).toEqual(['application/json, */*;q=0.1']);
     });
 
     test('refuse a ref that is not a valid URL', async () => {
@@ -525,6 +561,55 @@ describe('whole-load limits', () => {
         expect(String(error)).toContain('for all of its documents together');
         const bundled = await bundleFile(root, project, { limits: { totalBytes: 10_000 } });
         expect(bundled['openapi']).toBe('3.0.3');
+    });
+
+    /** Lines of aliases to aliases: each level stands for ten of the one before. */
+    function bomb(levels: number): string {
+        const lines = Array.from({ length: levels }, (_, level) => {
+            const items = Array.from({ length: 10 }, () =>
+                level === 0 ? 'x' : `*a${String(level - 1)}`,
+            );
+            return `  a${String(level)}: &a${String(level)} [${items.join(', ')}]\n`;
+        });
+        return `openapi: 3.1.0\ninfo: { title: T, version: '1' }\npaths: {}\nx-more:\n${lines.join('')}`;
+    }
+
+    /** Loads the same YAML from a URL and from a file, and returns both errors. */
+    async function failures(text: string, limits = {}): Promise<string[]> {
+        const remote = await serve((_url, response) => {
+            response.end(text);
+            return true;
+        });
+        const file = join(project, 'openapi.yaml');
+        await writeFile(file, text);
+        return [
+            String(await failure(bundleUrl(`${remote.origin}/openapi.yaml`, { limits }))),
+            String(await failure(bundleFile(file, project, { limits }))),
+        ];
+    }
+
+    test('refuse YAML that is small until its aliases are written out', async () => {
+        const text = bomb(20);
+        expect(text.length).toBeLessThan(2000);
+        for (const error of await failures(text)) {
+            expect(error).toContain('when its YAML aliases are written out');
+        }
+    });
+
+    test('count YAML aliases towards the limit for all documents', async () => {
+        for (const error of await failures(bomb(3), { totalBytes: 1500 })) {
+            expect(error).toContain('for all of its documents together');
+        }
+    });
+
+    test('refuse a YAML alias inside itself', async () => {
+        for (const error of await failures(`${bomb(1)}  loop: &loop { next: *loop }\n`)) {
+            expect(error).toContain('Use a $ref there instead');
+        }
+    });
+
+    test('write out the YAML aliases of an ordinary schema', async () => {
+        expect(await failures(bomb(3))).toEqual(['undefined', 'undefined']);
     });
 
     test('stop when the whole load takes too long, though each request is quick enough', async () => {

@@ -23,9 +23,8 @@ Node.js of its own. Keep the tests in a folder beside it, such as `e2e/`:
 
 ## Connect Your API
 
-1. Find your framework below, and open its address in a browser. You should see JSON, not a page
-   with a menu: that page, such as Swagger UI, only displays the document. From an address, the
-   document has to be JSON. [A file](#use-a-file-instead) can also be YAML.
+1. Find your framework below, and open its address in a browser. You should see JSON or
+   YAML, not a page with a menu: that page, such as Swagger UI, only displays the document.
 2. Put that address in `schema`, and the address of the API itself in `baseUrl`. Many frameworks do
    not write `baseUrl` into the document.
 
@@ -55,11 +54,11 @@ addresses with something, such as `/shop`, put that first.
 
 ## Java
 
-| Framework                                                                                 | Address                  | To know                                                                                                        |
-| ----------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Spring Boot with [springdoc-openapi](https://springdoc.org/)                              | `/v3/api-docs`           | Spring Boot 4 needs springdoc 3. Spring Boot 3 needs springdoc 2.                                              |
-| Quarkus with [`quarkus-smallrye-openapi`](https://quarkus.io/guides/openapi-swaggerui)    | `/q/openapi?format=json` | Without the ending, it answers in YAML.                                                                        |
-| [Micronaut OpenAPI](https://micronaut-projects.github.io/micronaut-openapi/latest/guide/) | None                     | Compiling writes a YAML file to `META-INF/swagger` in the build folder. [Name that file](#use-a-file-instead). |
+| Framework                                                                                 | Address        | To know                                                                                                        |
+| ----------------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------- |
+| Spring Boot with [springdoc-openapi](https://springdoc.org/)                              | `/v3/api-docs` | Spring Boot 4 needs springdoc 3. Spring Boot 3 needs springdoc 2.                                              |
+| Quarkus with [`quarkus-smallrye-openapi`](https://quarkus.io/guides/openapi-swaggerui)    | `/q/openapi`   | It answers in YAML, which works too.                                                                           |
+| [Micronaut OpenAPI](https://micronaut-projects.github.io/micronaut-openapi/latest/guide/) | None           | Compiling writes a YAML file to `META-INF/swagger` in the build folder. [Name that file](#use-a-file-instead). |
 
 ## .NET
 
@@ -73,14 +72,14 @@ An `https://localhost` address uses a [development certificate](#development-cer
 
 ## Python
 
-| Framework                                                                                                  | Address                | To know                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [FastAPI](https://fastapi.tiangolo.com/tutorial/metadata/)                                                 | `/openapi.json`        |                                                                                                                  |
-| Django REST framework with [drf-spectacular](https://drf-spectacular.readthedocs.io/en/latest/readme.html) | `/api/schema/`         | Add the route from its guide to `urls.py`. Your browser shows YAML, but the generator asks for JSON and gets it. |
-| [Django Ninja](https://django-ninja.dev/guide/openapi/)                                                    | `/api/openapi.json`    | For an API at `api/`. The document is always under the API's own path.                                           |
-| Flask with [flask-smorest](https://flask-smorest.readthedocs.io/en/latest/openapi.html)                    | `/openapi.json`        | It is served only if you set `OPENAPI_URL_PREFIX`, which comes first. This is for `/`.                           |
-| [APIFlask](https://apiflask.com/openapi/)                                                                  | `/openapi.json`        |                                                                                                                  |
-| [Litestar](https://docs.litestar.dev/latest/usage/openapi/ui_plugins.html)                                 | `/schema/openapi.json` |                                                                                                                  |
+| Framework                                                                                                  | Address                | To know                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [FastAPI](https://fastapi.tiangolo.com/tutorial/metadata/)                                                 | `/openapi.json`        |                                                                                                              |
+| Django REST framework with [drf-spectacular](https://drf-spectacular.readthedocs.io/en/latest/readme.html) | `/api/schema/`         | Add the route from its guide to `urls.py`. Your browser shows YAML. The generator prefers JSON, and gets it. |
+| [Django Ninja](https://django-ninja.dev/guide/openapi/)                                                    | `/api/openapi.json`    | For an API at `api/`. The document is always under the API's own path.                                       |
+| Flask with [flask-smorest](https://flask-smorest.readthedocs.io/en/latest/openapi.html)                    | `/openapi.json`        | It is served only if you set `OPENAPI_URL_PREFIX`, which comes first. This is for `/`.                       |
+| [APIFlask](https://apiflask.com/openapi/)                                                                  | `/openapi.json`        |                                                                                                              |
+| [Litestar](https://docs.litestar.dev/latest/usage/openapi/ui_plugins.html)                                 | `/schema/openapi.json` |                                                                                                              |
 
 ## PHP
 
@@ -94,10 +93,10 @@ An `https://localhost` address uses a [development certificate](#development-cer
 
 ## Ruby
 
-| Framework                                                               | Address                     | To know                                                                                                                                                                     |
-| ----------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rails with [rswag](https://github.com/rswag/rswag)                      | `/api-docs/v1/openapi.json` | The part after `/api-docs/` is the name in `spec/openapi_helper.rb`. Run `rake rswag:specs:swaggerize` to write it. If yours is YAML, [name the file](#use-a-file-instead). |
-| Grape with [grape-swagger](https://github.com/ruby-grape/grape-swagger) | `/swagger_doc`              | Put the path of your API first, such as `/api`.                                                                                                                             |
+| Framework                                                               | Address                     | To know                                                                                                             |
+| ----------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Rails with [rswag](https://github.com/rswag/rswag)                      | `/api-docs/v1/openapi.json` | The part after `/api-docs/` is the name in `spec/openapi_helper.rb`. Run `rake rswag:specs:swaggerize` to write it. |
+| Grape with [grape-swagger](https://github.com/ruby-grape/grape-swagger) | `/swagger_doc`              | Put the path of your API first, such as `/api`.                                                                     |
 
 ## Node.js
 

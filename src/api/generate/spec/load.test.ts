@@ -237,11 +237,21 @@ describe('loadSpec from a URL', () => {
         expect(remote.hits()).toBe(0);
     });
 
-    test('explains a response that is not JSON', async () => {
-        const remote = await serve('openapi: 3.0.0');
+    test('explains a page that only displays the schema', async () => {
+        const remote = await serve('<!DOCTYPE html>\n<html><title>API: docs</title></html>');
         expect(
             await failure(loadSpec('users', remote.url, { cwd: project, offline: false })),
-        ).toMatch(/did not return JSON/u);
+        ).toContain('use the address of the schema itself');
+    });
+
+    test('saves YAML as a JSON snapshot, which gives the same document', async () => {
+        const remote = await serve(
+            `openapi: 3.0.3\ninfo: { title: T, version: '1' }\npaths:\n  /a: &a { x-day: 2026-01-01, x-most: .inf }\n  /b: *a\n`,
+        );
+        const online = await loadSpec('users', remote.url, { cwd: project, offline: false });
+        const offline = await loadSpec('users', remote.url, { cwd: project, offline: true });
+        expect(resolvePointer(online.document, '#/paths/~1b/x-day')).toBe('2026-01-01');
+        expect(offline.document).toEqual(online.document);
     });
 });
 
