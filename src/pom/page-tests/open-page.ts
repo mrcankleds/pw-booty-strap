@@ -15,6 +15,8 @@ interface IOpeningProblem {
     readonly message: string;
     /** The address that the visitor was sent to, when it is not the page's own. */
     readonly sentTo?: string;
+    /** The status that the server answered with, when it means failure. */
+    readonly status?: number;
 }
 
 /**
@@ -251,6 +253,7 @@ export async function openPage<TPage extends object>(
             ? undefined
             : {
                   message: `${name} answered ${String(status)}. If its address alone is not enough, set \`open\` for it in page-data.ts.`,
+                  status,
               };
     };
     return { page, browser, problem, errors: watch.errors };

@@ -137,7 +137,7 @@ your API tests send requests: that is each API's own [`baseUrl`](api-testing.md)
 
 ## Next Steps
 
-- Organise UI tests: [Page Objects](page-objects.md).
+- Organise UI tests: [Page Objects](page-objects.md), which `draft` can start for you from a running page.
 - Add a layer to this project: [Existing Projects](existing-projects.md).
 - Test your backend: [API Testing](api-testing.md).
 - Run only some tests: [Tags](tags.md).
@@ -223,6 +223,12 @@ current one, and every command takes `--help`.
 | **`pw-booty-strap generate-ui`**                   | Write tests for your page objects. See [Generated UI Tests](generated-ui-tests.md).                                                 |
 | `--config <path>`                                  | The Playwright config. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                                  |
 | `--project <name>`                                 | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                                                  |
+| `--verbose`                                        | Diagnostic output.                                                                                                                  |
+| `--help`, `-h`                                     | Show usage.                                                                                                                         |
+| **`pw-booty-strap draft <address>`**               | Write a first page object from a running page. See [Draft a Page](page-objects.md#draft-a-page-from-your-site).                     |
+| `--name <name>`                                    | The name of the page object. Default: from the address.                                                                             |
+| `--identity <name>`                                | Who opens the page: one of your identities.                                                                                         |
+| `--project <name>`, `--config <path>`              | As for `generate-ui`.                                                                                                               |
 | `--verbose`                                        | Diagnostic output.                                                                                                                  |
 | `--help`, `-h`                                     | Show usage.                                                                                                                         |
 | **`pw-booty-strap clean-up`**                      | Delete what stopped test runs left behind. See [Cleaning Up](cleaning-up.md).                                                       |

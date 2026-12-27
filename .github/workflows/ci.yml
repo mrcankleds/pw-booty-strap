@@ -186,6 +186,9 @@ jobs:
             - name: Examples
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
               run: bun run test:examples --max-failures=20
+            - name: Drafts of the example pages
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
+              run: bun run test:drafts
             # They are written again before the suite runs.
             - name: Generated example tests are up to date
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' && runner.os == 'Linux' }}

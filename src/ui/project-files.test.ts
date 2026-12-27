@@ -33,6 +33,7 @@ function find(change: Partial<ILoadedUiSettings> = {}) {
 test('a project without settings has the default files and every kind of test', () => {
     expect(find()).toEqual({
         cwd: root,
+        testDir: join(root, 'tests'),
         pages: join(root, 'tests/pages/index.ts'),
         pageData: join(root, 'tests/pages/page-data.ts'),
         fixtures: undefined,

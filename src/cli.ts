@@ -39,6 +39,7 @@ Usage: pw-booty-strap [directory] [options]
        pw-booty-strap generate [--offline] [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
+       pw-booty-strap draft <address> [--name <name>] [--identity <name>] [--config <path>]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
 
 add puts one or more layers (pom, api, auth) into an existing project (with a package.json there or
@@ -47,6 +48,7 @@ and says what to install and what to change.
 generate writes everything that your Playwright config lists: first the API part, then the UI part.
 generate-api is the first alone: a typed client for each API, and tests for its endpoints when the
 config sets generateTests. generate-ui is the second: tests for your page objects.
+draft writes a first page object from a running page, for you to edit, as in "draft /login".
 clean-up deletes what stopped test runs left behind.
 
 Arguments:
@@ -87,7 +89,7 @@ const OPTIONS = {
 } as const satisfies ParseArgsOptionsConfig;
 
 /** The subcommands, each dispatched on the first argument. Typos of them are rejected. */
-const COMMANDS = ['generate', 'generate-api', 'generate-ui', 'clean-up', 'add'] as const;
+const COMMANDS = ['generate', 'generate-api', 'generate-ui', 'draft', 'clean-up', 'add'] as const;
 
 /** How to create a project, for words that other tools use to do so. */
 const FOLDER_NAME_HINT = 'To create a project, run pw-booty-strap with just a folder name.';
@@ -286,6 +288,8 @@ async function runCommand(
             return GENERATORS.api(argv);
         case 'generate-ui':
             return GENERATORS.ui(argv);
+        case 'draft':
+            return (await import('./ui/draft/command.ts')).runDraft(argv);
         case 'clean-up': {
             const { runCleanUp } = await import('./api/clean-up-command.ts');
             return runCleanUp(argv);

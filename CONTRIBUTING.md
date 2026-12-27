@@ -213,6 +213,7 @@ Check it with `bun test src/auth`, `bun run test:auth`, `bun run docs:check` and
 | `bun run test:api`          | Typed API Playwright specs against a local server                              |
 | `bun run test:auth`         | Auth specs against local servers, in Chromium, Firefox and WebKit              |
 | `bun run test:examples`     | Runs the example suites in `examples/`                                         |
+| `bun run test:drafts`       | Drafts page objects from the example sites, then tests the drafts              |
 | `bun run test:targets`      | Specs against pinned sites and component libraries; downloads once, then local |
 | `bun run build`             | Emit ESM and `.d.ts` to `dist/`                                                |
 | `bun run dts:check`         | Build, then type-check the `pom`, `api` and `auth` type tests against `dist/`  |
@@ -342,6 +343,7 @@ tests/                   end-to-end checks (unit tests live next to their module
   prune-coverage.ts      keeps only the newest reports in coverage/ (`bun run test:coverage`)
   consumer-import.ts     packs this package and imports it like a user would (`bun run e2e`)
   javascript-project.ts  adds the layers to a JavaScript project and tests it (`bun run e2e`)
+  draft-examples.ts      drafts page objects from the example sites (`bun run test:drafts`)
   readme-links.ts        checks the links and contents of the packed package (`bun run e2e`)
   smoke.ts               helpers shared by the four scripts that run real projects
   child-environment.ts   the environment that those scripts give the commands they run

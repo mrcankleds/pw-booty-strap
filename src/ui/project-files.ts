@@ -13,6 +13,8 @@ export const PACKAGE_FIXTURES = 'pw-booty-strap/pom';
 export interface IUiProject {
     /** The project root. */
     readonly cwd: string;
+    /** The folder of the project's tests. */
+    readonly testDir: string;
     /** The file that exports the page objects. */
     readonly pages: string;
     /** The user's file beside it. */
@@ -54,7 +56,51 @@ function writesLighthouse(wanted: boolean | undefined, cwd: string): boolean {
 }
 
 /**
- * Finds the files of a project.
+ * Finds the files of a project, which may not have any page objects yet.
+ *
+ * @param loaded - What the config says.
+ * @param configFile - The config, for messages.
+ * @param cwd - The project root.
+ * @returns The files.
+ * @throws An `Error` when a setting is wrong, or the file with the `test` is missing.
+ *
+ * @internal
+ */
+export function findUiFiles(
+    loaded: ILoadedUiSettings,
+    configFile: string,
+    cwd: string,
+): IUiProject {
+    const { apis, apiOutput, testDir } = loaded;
+    const ui = parseUiSettings(loaded.ui, configFile);
+    const pages = resolve(cwd, ui.pages ?? DEFAULT_PAGES);
+    const registry = resolve(cwd, apiOutput, 'index.ts');
+    const generated = apis.length > 0 ? registry : undefined;
+    const fixtures = ui.fixtures === undefined ? generated : resolve(cwd, ui.fixtures);
+    if (fixtures !== undefined && !existsSync(fixtures)) {
+        throw new Error(
+            fixtures === generated
+                ? `${shownPath(cwd, fixtures)} is missing. Run \`pw-booty-strap generate-api\` first.`
+                : `${shownPath(cwd, fixtures)}, which \`ui.fixtures\` in ${configFile} names, is missing.`,
+        );
+    }
+    return {
+        cwd,
+        testDir,
+        pages,
+        pageData: join(dirname(pages), PAGE_DATA_FILE),
+        fixtures,
+        output: join(testDir, GENERATED_UI_TESTS),
+        apiTests: join(testDir, GENERATED_TESTS),
+        hasApi: apis.length > 0,
+        accessibility: ui.accessibility ?? true,
+        lighthouse: writesLighthouse(ui.lighthouse, cwd),
+        apiData: ui.apiData ?? true,
+    };
+}
+
+/**
+ * Finds the files of a project that has page objects.
  *
  * @param loaded - What the config says.
  * @param configFile - The config, for messages.
@@ -69,36 +115,13 @@ export function findUiProject(
     configFile: string,
     cwd: string,
 ): IUiProject {
-    const { apis, apiOutput, testDir } = loaded;
-    const ui = parseUiSettings(loaded.ui, configFile);
-    const pages = resolve(cwd, ui.pages ?? DEFAULT_PAGES);
+    const pages = resolve(cwd, parseUiSettings(loaded.ui, configFile).pages ?? DEFAULT_PAGES);
     if (!existsSync(pages)) {
         throw new Error(
             `${shownPath(cwd, pages)} is missing. It should export your page objects, such as \`export { LoginPage } from './LoginPage.js';\`. If they are elsewhere, set \`ui: { pages: '…' }\` in ${configFile}.`,
         );
     }
-    const registry = resolve(cwd, apiOutput, 'index.ts');
-    const generated = apis.length > 0 ? registry : undefined;
-    const fixtures = ui.fixtures === undefined ? generated : resolve(cwd, ui.fixtures);
-    if (fixtures !== undefined && !existsSync(fixtures)) {
-        throw new Error(
-            fixtures === generated
-                ? `${shownPath(cwd, fixtures)} is missing. Run \`pw-booty-strap generate-api\` first.`
-                : `${shownPath(cwd, fixtures)}, which \`ui.fixtures\` in ${configFile} names, is missing.`,
-        );
-    }
-    return {
-        cwd,
-        pages,
-        pageData: join(dirname(pages), PAGE_DATA_FILE),
-        fixtures,
-        output: join(testDir, GENERATED_UI_TESTS),
-        apiTests: join(testDir, GENERATED_TESTS),
-        hasApi: apis.length > 0,
-        accessibility: ui.accessibility ?? true,
-        lighthouse: writesLighthouse(ui.lighthouse, cwd),
-        apiData: ui.apiData ?? true,
-    };
+    return findUiFiles(loaded, configFile, cwd);
 }
 
 /**

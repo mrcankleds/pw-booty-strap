@@ -96,8 +96,8 @@ change in any release.
 | `pw-booty-strap/auth`         | Identities, tokens and saved logins.                                                |
 | `pw-booty-strap/package.json` | The package's manifest.                                                             |
 
-The `pw-booty-strap` command and its `generate`, `generate-api`, `generate-ui`, `clean-up` and `add`
-subcommands are public too. The package is ES modules only.
+The `pw-booty-strap` command and its `generate`, `generate-api`, `generate-ui`, `draft`,
+`clean-up` and `add` subcommands are public too. The package is ES modules only.
 
 ## Limits
 

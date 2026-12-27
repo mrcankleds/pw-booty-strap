@@ -12,7 +12,7 @@ npx pw-booty-strap my-tests --pom
 
 In an existing project, install it with `npm install --save-dev pw-booty-strap`.
 
-**On this page:** [Page Object Levels](#page-object-levels) · [The Basics](#the-basics) · [definePage](#pages-with-definepage) ·
+**On this page:** [Page Object Levels](#page-object-levels) · [The Basics](#the-basics) · [Draft a Page](#draft-a-page-from-your-site) · [definePage](#pages-with-definepage) ·
 [Several Sites](#several-sites) · [Parts of a Page](#parts-of-a-page) · [defineComponent](#components-with-definecomponent) ·
 [`util` Toolkit](#the-util-toolkit) · [BaseLocator](#baselocator) · [Fixtures](#fixtures) ·
 [Starter](#starter-with---pom)
@@ -71,6 +71,74 @@ test('searches from the home page', async ({ page }) => {
 
 Use Playwright's `getByRole`, `getByLabel`, `getByText` and `getByTestId` directly on `page` or a
 component's `root`. `BasePage` also provides `goto()` and an overridable `waitUntilReady()`.
+
+## Draft a Page from Your Site
+
+`draft` opens a page of your running site and writes a first page object for it, for you to edit:
+
+```sh
+npx pw-booty-strap draft /login
+```
+
+It writes `tests/pages/LoginPage.ts`:
+
+```ts
+import { button, definePage, textInput } from 'pw-booty-strap/pom';
+
+export class LoginPage extends definePage({
+    path: '/login',
+    sections: {
+        main: {
+            title: (root) => root.getByRole('heading', { level: 1 }),
+        },
+        form: {
+            email: textInput('Email'),
+            password: textInput('Password'),
+            signIn: button('Sign in'),
+        },
+    },
+}) {}
+```
+
+Then finish it by hand:
+
+1. Add the line that the command prints, such as `export { LoginPage } from './LoginPage.js';`, to
+   `tests/pages/index.ts`. The command does not change that file.
+2. Rename the parts to what your team calls them, and delete those that no test needs.
+3. **Read the names before you commit the file.** They come from the page, so check that none is private.
+4. Add what appears later, such as dialogs and messages. A draft cannot see them.
+
+After that, `npx pw-booty-strap generate-ui` can [write tests for it](generated-ui-tests.md).
+
+**What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
+login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.
+It writes one new file, and stops if the file or the name is there already.
+
+**What it names.** Buttons, links, fields, headings, dropdowns, and tables with column headers. They are
+grouped by the area of the page that they are in, and each name was found only once when it looked.
+
+**What it leaves out,** and counts for you:
+
+- What is inside lists and table rows, because that is data. Links in the header, footer and navigation
+  are kept.
+- Names that look personal or may change, such as emails, prices, dates and "Hello, Sam". For a button
+  such as "Basket (2)" it keeps the start: `button(/^Basket/)`. It cannot recognise every private name.
+- Controls without an accessible name. People who use a screen reader miss that name too.
+- Names that several things share, and anything after the first 20 in one area.
+
+What is typed in a field is never written down. Content in an `<iframe>` is not seen.
+
+| Option              | Meaning                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `--name <name>`     | The name of the page object. Default: from the address, so `/login` is `LoginPage`         |
+| `--identity <name>` | Who opens the page: one of your [identities](authentication.md). Default: as in your tests |
+| `--project <name>`  | The Playwright project to open the page in. Default: the first that runs `@ui` tests       |
+| `--config <path>`   | The Playwright config. Default: `playwright.config.ts`, or `.js`, `.mts` and so on         |
+
+If the page needs a sign-in and sends the visitor elsewhere, the command says where to and writes
+nothing. In Git Bash on Windows, leave out the first slash: `draft login`.
+
+Your config must use `defineConfig` from `pw-booty-strap`, as it does after `--pom` or `add pom`.
 
 ## Pages with `definePage`
 

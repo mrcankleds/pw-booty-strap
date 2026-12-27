@@ -21,9 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **`--install`** runs the printed steps for you: it installs the packages and browsers, then generates.
   With `add` it installs the packages only. Without the flag nothing is installed, as before. See
   [Install Everything at Once](docs/getting-started.md#install-everything-at-once).
+- **`draft`** writes a first page object from a page of your running site, for you to edit. It only looks,
+  leaves out what looks private, and never replaces a file. See
+  [Draft a Page](docs/page-objects.md#draft-a-page-from-your-site).
 
 ### Changed
 
+- `draft` is now a command. To create a project in a folder with that name, write `./draft`.
 - After `add`, the words `pom`, `api` and `auth` are always layers. For a folder with such a name, write a
   path: `add pom ./api`.
 - Generated tests skip operations that answer with JSON Lines, such as `application/jsonl`, as they do

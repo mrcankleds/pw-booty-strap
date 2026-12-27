@@ -2,7 +2,6 @@
 
 import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
 import { FileWriter, loadUiSettings } from '../generate/index.ts';
 import { assertWritablePath } from '../lib/write-path.ts';
 import { LOGGER } from '../log/index.ts';
@@ -10,6 +9,7 @@ import { renderPageData } from './emit-page-data.ts';
 import { pageSettings, renderPageTests } from './emit-page-tests.ts';
 import { findUiProject, shownPath, type IUiProject } from './project-files.ts';
 import { readPages, type IReadPage } from './read-pages.ts';
+import { firstLine } from './temporary-test.ts';
 
 /** What `generate-ui` did. */
 export interface IGenerateUiResult {
@@ -23,17 +23,6 @@ export interface IGenerateUiResult {
     readonly additions: readonly string[];
     /** Where that file is, relative to the project root. */
     readonly pageData: string;
-}
-
-/**
- * Takes the first line of an error message, without the colours of a terminal.
- *
- * @param message - The message.
- * @returns The line.
- */
-function firstLine(message: string): string {
-    const plain = stripVTControlCharacters(message);
-    return plain.split('\n').find((line) => line.trim() !== '') ?? plain;
 }
 
 /**

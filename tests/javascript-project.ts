@@ -200,6 +200,16 @@ test('a page class opens', async ({ web }) => {
     },
 };
 
+/** A test that uses the page object that `draft` wrote. */
+const DRAFT_SPEC: IModule = {
+    imports: { 'pw-booty-strap/pom': ['test'], './pages/StartPage.js': ['StartPage'] },
+    body: `test('a drafted page object works', async ({ web }) => {
+    const start = await web.open(StartPage);
+    await start.main.title.expectText('Shop');
+    await start.main.buy.click();
+});`,
+};
+
 /** The generated files that show that every kind of page and the API got tests. */
 const GENERATED = [
     'tests/generated/ui/ProductsPage.spec.ts',
@@ -336,6 +346,9 @@ async function checkStyle(
     if (!(await toolkit(place, 'generate-ui')).includes('Everything is up to date.')) {
         throw new Error('Generating UI tests again changed something.');
     }
+    await toolkit(place, 'draft', '/start');
+    await writeAll(project, { 'tests/start.spec.js': sourceOf(DRAFT_SPEC, syntax) });
+    await run(place, 'npx', 'playwright', 'test', 'start.spec.js');
 
     // Run through Node, because the project does not need TypeScript itself.
     const tsc = path.join(REPO_DIR, 'node_modules', 'typescript', 'bin', 'tsc');

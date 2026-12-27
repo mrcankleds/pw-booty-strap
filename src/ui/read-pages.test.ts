@@ -44,6 +44,7 @@ const outputFiles = async (): Promise<string[]> =>
 async function read(playwrightProject?: string) {
     const project: IUiProject = {
         cwd: root,
+        testDir: join(root, 'tests'),
         pages: join(root, 'tests/pages/index.ts'),
         pageData: join(root, 'tests/pages/page-data.ts'),
         fixtures: undefined,

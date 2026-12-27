@@ -208,6 +208,7 @@ No command merges into a file, adds to one or replaces one that you wrote:
 | `add`            | The same, and prints what to change yourself                          |
 | `generate-api`   | Replaces and deletes only files that start with a "generated" comment |
 | `generate-ui`    | The same, in `generated/ui/` in your `testDir`                        |
+| `draft`          | Creates one new file. If it exists, it writes nothing                 |
 
 - Do not edit a generated file: the next run replaces it. Your own values go in `test-data.ts` and
   `page-data.ts`, which are written once and then left alone.

@@ -86,6 +86,8 @@
         "examples:generate": "bun run build && cd examples && node ../dist/cli.js generate-api --offline",
         "pretest:examples": "bun run examples:generate && cd examples && node ../dist/cli.js generate-ui",
         "test:examples": "cd examples && playwright test",
+        "pretest:drafts": "bun run examples:generate",
+        "test:drafts": "bun tests/draft-examples.ts",
         "targets:fetch": "node tests/targets/harness/fetch.ts",
         "test:targets": "bun run targets:fetch && playwright test -c tests/targets/playwright.config.ts",
         "preknip": "bun run api:fixture",
@@ -97,7 +99,7 @@
         "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p config/tsconfig.build.json",
         "verify": "bun run check && bun run dts:check && bun run e2e",
         "check:static": "bun run typecheck && bun run lint && bun run knip && bun run docs:check && bun run format:check",
-        "check": "bun run check:static && bun run test:coverage && bun run test:pom && bun run test:api && bun run test:auth && bun run test:examples",
+        "check": "bun run check:static && bun run test:coverage && bun run test:pom && bun run test:api && bun run test:auth && bun run test:examples && bun run test:drafts",
         "predts:check": "bun run api:fixture",
         "dts:check": "bun run build && tsc -p config/tsconfig.dts.json"
     },

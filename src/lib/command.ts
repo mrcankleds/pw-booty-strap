@@ -16,8 +16,10 @@ interface ICommand<TOptions extends ParseArgsOptionsConfig> {
     readonly options: TOptions;
     /** The text printed for `--help`. */
     readonly help: string;
+    /** Whether it takes anything besides flags. Defaults to `false`. */
+    readonly allowPositionals?: boolean;
     /** Does the work, and gives the exit code. */
-    readonly run: (flags: TFlags<TOptions>) => Promise<number>;
+    readonly run: (flags: TFlags<TOptions>, positionals: readonly string[]) => Promise<number>;
 }
 
 /**
@@ -35,10 +37,15 @@ export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
     argv: readonly string[],
     command: ICommand<TOptions>,
 ): Promise<number> {
-    const { options, help, run } = command;
+    const { options, help, allowPositionals, run } = command;
     let flags: TFlags<TOptions>;
+    let positionals: readonly string[];
     try {
-        ({ values: flags } = parseArgs({ args: [...argv], options }));
+        ({ values: flags, positionals } = parseArgs({
+            args: [...argv],
+            options,
+            allowPositionals,
+        }));
     } catch (error: unknown) {
         const problem =
             flagSuggestion(argv, Object.keys(options)) ??
@@ -54,7 +61,7 @@ export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
         return 0;
     }
     try {
-        return await run(flags);
+        return await run(flags, positionals);
     } catch (error: unknown) {
         LOGGER.error(error instanceof Error ? error.message : String(error));
         // Never the cause: it can quote private data, such as a downloaded schema.

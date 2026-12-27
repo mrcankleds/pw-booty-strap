@@ -60,6 +60,8 @@ test('a new user is listed', async ({ web, page }) => {
 - **API tests that check the contract.** Generate a typed client from your OpenAPI document, with
   every response validated.
 - **API tests written for you.** Get tests for every endpoint from the same document.
+- **Page objects drafted for you.** `draft /login` writes a first one from your running site, for you to
+  edit.
 - **UI tests written for you.** Get tests for your page objects, with checks of accessibility, speed
   and SEO.
 - **Tests that tidy up.** What a test creates through your API is deleted afterwards, even when it fails.

@@ -16,6 +16,7 @@ const TESTS = join(ROOT, 'tests');
 
 const PROJECT: IUiProject = {
     cwd: ROOT,
+    testDir: TESTS,
     pages: join(TESTS, 'pages', 'index.ts'),
     pageData: join(TESTS, 'pages', 'page-data.ts'),
     fixtures: join(TESTS, 'fixtures.ts'),

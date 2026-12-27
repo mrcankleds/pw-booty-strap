@@ -12,7 +12,9 @@ tests. [Back to the index](README.md).
 ## Turn Them On
 
 The tests come from your [page objects](page-objects.md): the classes that one file exports by name.
-They can be made with `definePage`, extend `BasePage`, or be [your own](#which-classes-count). Nothing is guessed from your site. Tell the command where they are:
+They can be made with `definePage`, extend `BasePage`, or be [your own](#which-classes-count). If you
+have none yet, [`draft`](page-objects.md#draft-a-page-from-your-site) writes a first one from a running
+page. Tell the command where they are:
 
 ```ts
 // playwright.config.ts

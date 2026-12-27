@@ -11,7 +11,9 @@ import {
     type IPageDescription,
     type IPageVisit,
 } from '../../lib/ui-files.ts';
+import { PAGE_LOOK_FILE, type IPageLook, type IPageLookProblem } from '../../lib/page-draft.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
+import { lookAtPage, type IPageAddressRequest } from './draft/index.ts';
 import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
@@ -128,6 +130,28 @@ export class PageReader {
         const names = readers.map(({ name }) => name);
         writeFileSync(join(results, PAGE_NAMES_FILE), JSON.stringify(names), 'utf8');
         return readers;
+    }
+
+    /**
+     * Looks at a page that has no page object yet, for `draft`.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @param request - Which page.
+     * @param results - The folder for the result.
+     */
+    public static async look(
+        fixtures: IPageTestFixtures,
+        request: IPageAddressRequest,
+        results: string,
+    ): Promise<void> {
+        let look: IPageLook | IPageLookProblem;
+        try {
+            look = await lookAtPage(fixtures, request);
+        } catch (error: unknown) {
+            look = { problem: error instanceof Error ? error.message : String(error) };
+        }
+        mkdirSync(results, { recursive: true });
+        writeFileSync(join(results, PAGE_LOOK_FILE), JSON.stringify(look), 'utf8');
     }
 
     /**
