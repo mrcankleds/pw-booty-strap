@@ -1,5 +1,6 @@
 // Renders the generated tests of a small API from its paths, the way that the generator does.
 
+import type { IRefusalStatuses } from '../../../../define-config.ts';
 import { groupEndpoints } from '../../analyse/endpoints.ts';
 import { normaliseSpec } from '../../analyse/normalise.ts';
 import { operationShapes } from '../../analyse/operation-shapes.ts';
@@ -16,9 +17,14 @@ export type TPaths = Readonly<Record<string, Readonly<Record<string, unknown>>>>
  *
  * @param paths - Its paths.
  * @param identities - The import path of its identities, when the project has any.
+ * @param refusals - The statuses that the config counts as a refusal.
  * @returns What its generated tests are rendered from.
  */
-export function inputOf(paths: TPaths, identities?: string): ITestInput {
+export function inputOf(
+    paths: TPaths,
+    identities?: string,
+    refusals: IRefusalStatuses = {},
+): ITestInput {
     const options = { requireBodies: true, requireResponseFields: false, resources: {} };
     const { document } = normaliseSpec(
         { openapi: '3.1.0', info: { title: 'Shop', version: '1' }, paths },
@@ -34,6 +40,7 @@ export function inputOf(paths: TPaths, identities?: string): ITestInput {
             shapes: operationShapes(document, '3.1'),
             requestTypeOf: (id) => `T${id}Request`,
         }),
+        refusals,
         testDataPath: 'tests/api/shop/test-data.ts',
         imports: {
             registry: '../../../../api/index.js',

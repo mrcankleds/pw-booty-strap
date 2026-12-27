@@ -9,7 +9,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
 import { CLEAN_UP_ENV, CLEAN_UP_FILE, DEFAULT_API_OUTPUT } from './lib/api-files.ts';
-import { keepPermanentSettings } from './lib/permanent-changes.ts';
+import { keepRunningSettings } from './lib/running-settings.ts';
 import { PAGE_READING_ENV, UI_SETTINGS_KEY, type IPageReading } from './lib/ui-files.ts';
 import { TAGS } from './tags.ts';
 import type { IBaseFixtureOptions } from './pom/index.ts';
@@ -57,6 +57,21 @@ export interface ISchemaSource {
 export type TSchemaSetting = string | readonly string[] | ISchemaSource;
 
 /**
+ * The statuses that count as a refusal, from 400 to 499. A list replaces the usual statuses, and those
+ * that the schema declares.
+ *
+ * @public
+ */
+export interface IRefusalStatuses {
+    /** For a body that breaks a rule of the schema. Usually `400` or `422`. */
+    readonly brokenValues?: readonly number[] | undefined;
+    /** For a request without a sign-in. Usually `401` or `403`. */
+    readonly noSignIn?: readonly number[] | undefined;
+    /** For an identifier that does not exist. Usually `404`, or also `410` for a deleted record. */
+    readonly unknownId?: readonly number[] | undefined;
+}
+
+/**
  * The settings for one API, as written by the user: defaults may be left out.
  *
  * @public
@@ -95,6 +110,11 @@ export interface IApiEntryConfig {
      * `apiOptions.allowPermanent`.
      */
     readonly allowPermanent?: boolean | undefined;
+    /**
+     * The statuses that count as a refusal in the generated tests of this API. A kind that you leave
+     * out follows `apiOptions.refusals`.
+     */
+    readonly refusals?: IRefusalStatuses | undefined;
     /** Corrections to the CRUD guess, keyed by route, such as `"POST /users"`. */
     readonly resources?: Readonly<Record<string, IResourceOverride>> | undefined;
 }
@@ -155,6 +175,11 @@ export interface IApiOptions {
      * next test run, without generating again.
      */
     readonly allowPermanent?: boolean | undefined;
+    /**
+     * The statuses that count as a refusal in generated tests, for APIs that answer with others than
+     * the usual ones, such as `{ brokenValues: [400, 409] }`. Run `generate-api` after changing this.
+     */
+    readonly refusals?: IRefusalStatuses | undefined;
 }
 
 /**
@@ -466,7 +491,7 @@ export function defineConfig<TTest = object, TWorker = object>(
         api: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.api)),
         apiOptions: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.apiOptions)),
     };
-    keepPermanentSettings(settings);
+    keepRunningSettings(settings);
     if (process.env[CLEAN_UP_ENV] !== undefined) {
         return cleanUpConfig(merged, settings.apiOptions?.output ?? DEFAULT_API_OUTPUT);
     }

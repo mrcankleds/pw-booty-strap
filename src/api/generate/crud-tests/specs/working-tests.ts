@@ -5,7 +5,7 @@ import { itemIn, ownKeyIn } from '../comparable-fields.ts';
 import { changedFields, itemSent, type TBodyMethod } from '../emit-data.ts';
 import { identifierField, type ITestedOperation } from '../endpoint-models.ts';
 import { keyOf, quote } from '../../../../generate/index.ts';
-import { expectStatus, picked, refusals, wrapped, type EndpointWriter } from './EndpointWriter.ts';
+import { expectStatus, picked, wrapped, type EndpointWriter } from './EndpointWriter.ts';
 import type { IGeneratedTest } from './generated-test.ts';
 
 /**
@@ -371,7 +371,7 @@ export function removeTest(writer: EndpointWriter): readonly IGeneratedTest[] {
                         ? []
                         : [
                               `const { status } = await ${writer.call(get, '.raw', { id })};`,
-                              expectStatus('status', refusals(get, [404, 410])),
+                              expectStatus('status', writer.refusals(get, 'unknownId', [404, 410])),
                           ]),
                 ],
             },

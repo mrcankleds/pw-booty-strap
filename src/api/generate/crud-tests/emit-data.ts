@@ -1,6 +1,7 @@
 // Renders the values of the generated tests: a `data.ts` for the API and for each endpoint, and the
 // `test-data.ts` that users edit.
 
+import type { IRefusalStatuses } from '../../../define-config.ts';
 import { parameterNames } from '../../path-pattern.ts';
 import type { IBodyShape } from '../analyse/operation-shapes.ts';
 import {
@@ -54,6 +55,8 @@ export interface ITestInput {
     readonly document: TJsonObject;
     /** The endpoints, each after the one that it belongs to. */
     readonly models: readonly IEndpointModel[];
+    /** The statuses that the config counts as a refusal. */
+    readonly refusals: IRefusalStatuses;
     /** Where the other files are. */
     readonly imports: ITestImports;
     /** Where users find the file with their values, relative to the project. */

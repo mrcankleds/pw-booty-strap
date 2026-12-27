@@ -16,6 +16,7 @@ export {
     type IApiEntryConfig,
     type IApiOptions,
     type IApiSettings,
+    type IRefusalStatuses,
     type IResourceOverride,
     type ISchemaSource,
     type IUiOptions,

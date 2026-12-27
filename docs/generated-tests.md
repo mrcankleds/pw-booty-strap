@@ -110,6 +110,8 @@ test.describe('/products CRUD tests', () => {
 
 `PUT`, `PATCH` and `DELETE` on a whole collection are not generated.
 
+Does your API refuse with another status, such as `409`? [Say so in the config](#refusal-statuses).
+
 An identifier can be text in a body and a number in the path, as in many JSON:API services, or the
 other way round. The tests convert it.
 
@@ -232,6 +234,43 @@ You can set `allowPermanent` to `true` or `false` in three places. The most spec
 
 What can be deleted is still deleted.
 
+## Refusal Statuses
+
+The tests expect the usual statuses when a request must be refused. If your API answers with others,
+list them in `refusals`:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    api: {
+        shop: { schema: 'docs/api-schema/shop.yaml' },
+    },
+    apiOptions: {
+        cleanUp: true,
+        generateTests: true,
+        refusals: { brokenValues: [400, 409] },
+    },
+});
+```
+
+| Kind           | The request                               | Without a setting                             |
+| -------------- | ----------------------------------------- | --------------------------------------------- |
+| `brokenValues` | Its body breaks a rule of the schema      | `400` or `422`                                |
+| `noSignIn`     | Nobody is signed in                       | `401` or `403`                                |
+| `unknownId`    | The record does not exist, or was deleted | `404`, or for a deleted record `404` or `410` |
+
+- Generate again after changing it.
+- To set it for one API, put `refusals` in its entry under `api`. A kind that you leave out there
+  follows `apiOptions`.
+- Your list replaces the usual statuses, and those that the schema declares. So list every status that
+  is right.
+- Only `400` to `499` are allowed. An API that answers `200` to a refused request, as GraphQL does,
+  cannot be checked by its status. List those tests under `skip` in
+  [`test-data.ts`](#giving-your-own-values).
+
 ## Who May Do What
 
 In a project with [identities](authentication.md), say in `permissions` who may do what. Generate
@@ -268,6 +307,8 @@ Your editor completes the names and actions, and the type checker checks them. T
 has `typeof test`. Changes to `permissions` apply on the next test run, without generating again.
 
 To be refused means `403`, or also `404` for one record, because many APIs do not tell that it exists.
+Your [`refusals`](#refusal-statuses) for `unknownId` replace that `404`, and those for `noSignIn` the
+`401` below.
 After a refused change, the test reads the record again and checks that it did not change.
 
 `401` means that the API does not know who they are. If your `permissions` for this API name them
@@ -323,7 +364,7 @@ postcode:
 - Names, emails and other texts get a unique ending, so parallel tests do not collide.
 - Only required fields are sent, or all of them when none is required.
 - Declare your error responses. When the schema declares only one of `400` and `422`, or of `401`
-  and `403`, only that status passes.
+  and `403`, only that status passes, unless your config has [`refusals`](#refusal-statuses).
 
 ## Using the Values in Your Own Tests
 

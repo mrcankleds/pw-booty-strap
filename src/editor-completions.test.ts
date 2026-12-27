@@ -194,6 +194,7 @@ test("an editor completes Playwright's settings and this package's in one config
         'filter',
         'generateTests',
         'includeErrorBody',
+        'refusals',
         'requireBodies',
         'requireResponseFields',
         'resources',

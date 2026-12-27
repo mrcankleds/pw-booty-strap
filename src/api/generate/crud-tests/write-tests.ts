@@ -2,6 +2,7 @@
 
 import { join, posix, relative, resolve, sep } from 'node:path';
 import { TEST_DATA_FILE } from '../../../lib/api-files.ts';
+import { refusalStatuses } from '../../../lib/running-settings.ts';
 import { assertWritablePath } from '../../../lib/write-path.ts';
 import { importPath, type FileWriter } from '../../../generate/index.ts';
 import type { IResolvedApiConfig } from '../../config.ts';
@@ -133,6 +134,7 @@ export async function writeTests(
             shapes: operationShapes(document, version),
             requestTypeOf: (id) => operationTypeNames(id, generatedExports).request,
         }),
+        refusals: refusalStatuses(slug, { api: resolved.api, apiOptions: resolved }),
         testDataPath: relative(cwd, testData).split(sep).join(posix.sep),
         imports: {
             registry: importPath(endpointFolder, join(output, 'index.ts')),

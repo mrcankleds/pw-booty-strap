@@ -1,5 +1,6 @@
 // Writes the statements that the generated tests of one endpoint are made of.
 
+import type { IRefusalStatuses } from '../../../../define-config.ts';
 import { lastParameter, parameterNames } from '../../../path-pattern.ts';
 import {
     comparableFields,
@@ -48,21 +49,6 @@ export function expectStatus(status: string, accepted: readonly number[]): strin
 }
 
 /**
- * Lists the statuses that a refused request may have: those that the operation declares, or all of
- * them when it declares none.
- *
- * @param operation - The operation.
- * @param usual - The statuses that APIs use for the refusal.
- * @returns The statuses.
- *
- * @internal
- */
-export function refusals(operation: ITestedOperation, usual: readonly number[]): readonly number[] {
-    const declared = usual.filter((status) => operation.shape.statuses.includes(String(status)));
-    return declared.length > 0 ? declared : usual;
-}
-
-/**
  * Puts an expected item in the property that holds it in the response.
  *
  * @param item - The item, as source text.
@@ -96,6 +82,19 @@ export function picked(source: string, fields: readonly string[]): string {
  */
 function member(name: string): string {
     return keyOf(name) === name ? `.${name}` : `[${literal(name)}]`;
+}
+
+/**
+ * Whether the schema says that an operation can answer with a status.
+ *
+ * @param operation - The operation.
+ * @param status - The status.
+ * @returns `true` when it does.
+ *
+ * @internal
+ */
+export function isDeclared(operation: ITestedOperation, status: number): boolean {
+    return operation.shape.statuses.includes(String(status));
 }
 
 /**
@@ -190,6 +189,24 @@ export class EndpointWriter {
         return declared.length > 0
             ? expectStatus(status, declared)
             : `expect(${status}).toBeLessThan(300);`;
+    }
+
+    /**
+     * Lists the statuses that a refused request may have: those of the config, or else those that the
+     * operation declares, or all the usual ones when it declares none.
+     *
+     * @param operation - The operation.
+     * @param kind - What is refused.
+     * @param usual - The statuses that APIs use for the refusal.
+     * @returns The statuses.
+     */
+    public refusals(
+        operation: ITestedOperation,
+        kind: keyof IRefusalStatuses,
+        usual: readonly number[],
+    ): readonly number[] {
+        const declared = usual.filter((status) => isDeclared(operation, status));
+        return this.input.refusals[kind] ?? (declared.length > 0 ? declared : usual);
     }
 
     /**

@@ -2,9 +2,23 @@
 
 import type { IIdentity } from '../../../auth/types.ts';
 import { isRecord, isUnknownArray } from '../../../lib/is-record.ts';
+import { refusalStatuses } from '../../../lib/running-settings.ts';
 
 /** The ending of a name that limits somebody to the records that they created. */
 const OWN = ':own';
+
+/**
+ * Lists the statuses that refuse somebody.
+ *
+ * @param slug - The API's slug.
+ * @param isKnown - Whether the API knows who they are.
+ * @param isHidden - Whether the API may say that what they ask for does not exist.
+ * @returns The statuses, each once.
+ */
+function refusalsOf(slug: string, isKnown: boolean, isHidden: boolean): readonly number[] {
+    const { noSignIn = [401], unknownId = [404] } = refusalStatuses(slug);
+    return [...new Set([...(isKnown ? [] : noSignIn), 403, ...(isHidden ? unknownId : [])])];
+}
 
 /**
  * What the generated tests know about the identities of a project.
@@ -274,7 +288,7 @@ export class Permissions<TName extends string> {
         const isKnown = canSignIn && this.#known.has(name);
         // Many APIs do not tell that something exists to those who may not see it.
         const isHidden = endpoint.includes('{') || (action !== 'list' && action !== 'post');
-        const refusals = [...(isKnown ? [] : [401]), 403, ...(isHidden ? [404] : [])];
+        const refusals = refusalsOf(this.#slug, isKnown, isHidden);
         const meaning = isKnown
             ? ' A 401 means that the API does not know who they are, so their sign-in did not work.'
             : '';

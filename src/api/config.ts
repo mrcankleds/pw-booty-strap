@@ -4,7 +4,7 @@
 
 import { isAbsolute } from 'node:path';
 import * as z from 'zod';
-import type { IApiSettings } from '../define-config.ts';
+import type { IApiSettings, IRefusalStatuses } from '../define-config.ts';
 import { DEFAULT_API_OUTPUT } from '../lib/api-files.ts';
 import {
     CRUD_OPERATIONS,
@@ -102,6 +102,25 @@ const SCHEMA_SOURCE_SCHEMA = z.strictObject({
     header: z.string().regex(HEADER_PATTERN).optional(),
 });
 
+/** The statuses of one kind of refusal. A 2xx would let a test pass that nothing was refused in. */
+const STATUSES_SCHEMA = z
+    .array(z.int().min(400).max(499), { error: 'Use a list of statuses, such as [400, 409].' })
+    .min(1, 'Give at least one status, or leave the setting out.')
+    .optional();
+
+/**
+ * The statuses that count as a refusal.
+ *
+ * @internal
+ */
+const REFUSALS_SCHEMA = z
+    .strictObject({
+        brokenValues: STATUSES_SCHEMA,
+        noSignIn: STATUSES_SCHEMA,
+        unknownId: STATUSES_SCHEMA,
+    })
+    .optional();
+
 /**
  * The settings for one API.
  *
@@ -121,6 +140,7 @@ const API_ENTRY_SCHEMA = z.strictObject({
     cleanUp: z.literal(false).optional(),
     generateTests: z.literal(false).optional(),
     allowPermanent: z.boolean().optional(),
+    refusals: REFUSALS_SCHEMA,
     resources: keyedRecord(
         ROUTE_PATTERN,
         'Use "METHOD /path", such as "POST /users".',
@@ -151,6 +171,8 @@ export interface IResolvedApiConfig {
     readonly generateTests: boolean;
     /** Whether tests may leave data behind. The running tests read it from the config themselves. */
     readonly allowPermanent: boolean;
+    /** The statuses that count as a refusal, unless an API says otherwise. */
+    readonly refusals?: IRefusalStatuses | undefined;
     /** The settings of each API, by slug. */
     readonly api: Readonly<Record<string, z.output<typeof API_ENTRY_SCHEMA>>>;
 }
@@ -186,6 +208,7 @@ const API_SETTINGS_SCHEMA = z
                     .default(false),
                 generateTests: z.boolean().default(false),
                 allowPermanent: z.boolean().default(false),
+                refusals: REFUSALS_SCHEMA,
             })
             .refine(({ cleanUp, generateTests }) => !generateTests || cleanUp !== false, {
                 path: ['generateTests'],

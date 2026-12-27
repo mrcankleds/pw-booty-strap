@@ -1,5 +1,49 @@
 import { describe, expect, test } from 'bun:test';
-import { answers, filesOf, json, NAMED, specOf, TOY, TOYS } from '../testing/index.ts';
+import type { IRefusalStatuses } from '../../../../define-config.ts';
+import { answers, filesOf, inputOf, json, NAMED, specOf, TOY, TOYS } from '../testing/index.ts';
+import { emitSpecs } from './index.ts';
+
+describe('the statuses that count as a refusal', () => {
+    const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer' } };
+    const post = {
+        security: [{ token: [] }],
+        operationId: 'addToy',
+        requestBody: json(NAMED),
+        responses: { ...answers(201, TOY), ...answers(400) },
+    };
+    const get = { operationId: 'getToy', responses: answers(200, TOY) };
+    const remove = { operationId: 'deleteToy', responses: { ...answers(204), ...answers(410) } };
+    const paths = { '/toys': { post }, '/toys/{id}': { parameters: [id], get, delete: remove } };
+    const written = (refusals?: IRefusalStatuses): string => {
+        const input = inputOf(paths, undefined, refusals);
+        return input.models.flatMap((model) => [...emitSpecs(input, model).values()]).join('');
+    };
+
+    test('are the usual ones that the schema declares', () => {
+        const specs = written();
+        expect(specs).toContain('expect(status).toBe(400);');
+        expect(specs).toContain('expect([401, 403], ');
+        expect(specs).toContain('expect(status).toBe(404);');
+        expect(specs).toContain('expect([404, 410], ');
+        expect(specs).not.toContain('toys.delete.raw(2147483647)');
+    });
+
+    test('are those of the config, whatever the schema declares', () => {
+        const specs = written({ brokenValues: [400, 409], noSignIn: [404], unknownId: [410] });
+        expect(specs).toContain('expect([400, 409], ');
+        expect(specs).not.toContain('401');
+        expect(specs).not.toContain('[404, 410]');
+        expect(specs).toContain('expect(status).toBe(410);');
+        expect(specs).toContain('toys.delete.raw(2147483647)');
+    });
+
+    test('stay the usual ones for a kind without a setting', () => {
+        const specs = written({ brokenValues: [409] });
+        expect(specs).toContain('expect(status).toBe(409);');
+        expect(specs).toContain('expect([401, 403], ');
+        expect(specs).toContain('expect(status).toBe(404);');
+    });
+});
 
 describe('requests that must be refused', () => {
     const secured = {

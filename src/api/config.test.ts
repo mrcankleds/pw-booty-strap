@@ -77,6 +77,17 @@ describe('parseApiSettings', () => {
         expect(config.api['billing']?.allowPermanent).toBe(false);
     });
 
+    test('keeps the statuses that count as a refusal, for every API and for one', () => {
+        const refusals = { brokenValues: [400, 409], noSignIn: [401], unknownId: [404, 410] };
+        const config = parseApiSettings({
+            apiOptions: { refusals },
+            api: { users: {}, billing: { refusals: { brokenValues: [409] } } },
+        });
+        expect(config.refusals).toEqual(refusals);
+        expect(config.api['users']?.refusals).toBeUndefined();
+        expect(config.api['billing']?.refusals).toEqual({ brokenValues: [409] });
+    });
+
     test('writes tests only for the APIs that do not opt out', () => {
         const config = parseApiSettings({
             apiOptions: { cleanUp: true, generateTests: true },
@@ -116,6 +127,26 @@ describe('parseApiSettings', () => {
             'a non-boolean includeErrorBody',
             { apiOptions: { includeErrorBody: 'yes' }, api: { users: {} } },
             /includeErrorBody/u,
+        ],
+        [
+            'a refusal that is a success',
+            { apiOptions: { refusals: { brokenValues: [200] } }, api: { users: {} } },
+            /brokenValues/u,
+        ],
+        [
+            'a refusal that is not in a list',
+            { api: { users: { refusals: { noSignIn: 401 } } } },
+            /list of statuses, such as \[400, 409\]/u,
+        ],
+        [
+            'an empty list of refusals',
+            { api: { users: { refusals: { unknownId: [] } } } },
+            /at least one status/u,
+        ],
+        [
+            'an unknown kind of refusal',
+            { api: { users: { refusals: { broken: [409] } } } },
+            /broken/u,
         ],
         ['an empty schema list', { api: { users: { schema: [] } } }, /schema/u],
         ['an empty schema path', { api: { users: { schema: '' } } }, /schema/u],

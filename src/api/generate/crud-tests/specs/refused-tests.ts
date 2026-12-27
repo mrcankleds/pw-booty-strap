@@ -8,7 +8,7 @@ import { itemIn } from '../comparable-fields.ts';
 import { fieldsSchema, optionsName, type TBodyMethod } from '../emit-data.ts';
 import { identifierField, identifierSchema, type ITestedOperation } from '../endpoint-models.ts';
 import { keyOf } from '../../../../generate/index.ts';
-import { expectStatus, refusals, type EndpointWriter } from './EndpointWriter.ts';
+import { expectStatus, type EndpointWriter } from './EndpointWriter.ts';
 import type { IGeneratedTest } from './generated-test.ts';
 import { requestBody } from './working-tests.ts';
 
@@ -78,7 +78,9 @@ export function anonymousTest(
             steps: {
                 arrange: maker === undefined ? [] : [`const body = await ${maker}({ api });`],
                 act: [`const { status } = await ${call};`],
-                assert: [expectStatus('status', refusals(operation, [401, 403]))],
+                assert: [
+                    expectStatus('status', writer.refusals(operation, 'noSignIn', [401, 403])),
+                ],
             },
         },
     ];
@@ -123,7 +125,9 @@ export function brokenTest(
             steps: {
                 arrange: [`const body = ${requestBody(writer, operation, method, 'change')};`],
                 act: [`const { status } = await ${call};`],
-                assert: [expectStatus('status', refusals(operation, [400, 422]))],
+                assert: [
+                    expectStatus('status', writer.refusals(operation, 'brokenValues', [400, 422])),
+                ],
             },
         },
     ];
@@ -197,7 +201,7 @@ export function unknownTest(
             steps: {
                 arrange: maker === undefined ? [] : [`const body = await ${maker}({ api });`],
                 act: [`const { status } = await ${call};`],
-                assert: [expectStatus('status', [404])],
+                assert: [expectStatus('status', writer.refusals(operation, 'unknownId', [404]))],
             },
         },
     ];

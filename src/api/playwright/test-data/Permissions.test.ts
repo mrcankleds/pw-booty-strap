@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { defineIdentities } from '../../../auth/define.ts';
 import { staticToken } from '../../../auth/providers/simple/static-token.ts';
+import { keepRunningSettings } from '../../../lib/running-settings.ts';
 import { Permissions } from './Permissions.ts';
 
 const IDENTITIES = defineIdentities(
@@ -12,6 +13,10 @@ const IDENTITIES = defineIdentities(
     },
     { defaultApiIdentity: 'admin' },
 );
+
+afterEach(() => {
+    keepRunningSettings({});
+});
 
 /** Reads the permissions of the shop API for `/orders`. */
 const permissionsOf = (permissions: unknown, path = '/orders'): Permissions<string> =>
@@ -86,6 +91,20 @@ describe('who may not', () => {
         });
         const [shopper] = known.refused('/orders', 'delete');
         expect(shopper?.hint).toContain('their sign-in did not work');
+    });
+
+    test('is refused with the statuses of the config, first those of the API itself', () => {
+        keepRunningSettings({
+            apiOptions: { refusals: { noSignIn: [400], unknownId: [410] } },
+            api: { shop: { refusals: { noSignIn: [403, 407] } } },
+        });
+        const permissions = permissionsOf({ post: ['shopper'], delete: ['admin'] });
+        const refused = permissions.refused('/orders', 'delete');
+        expect(refused.map(({ name, refusals }) => [name, refusals])).toEqual([
+            ['shopper', [403, 410]],
+            ['courier', [403, 407, 410]],
+            ['guest', [403, 407, 410]],
+        ]);
     });
 
     test('is not told 404 for a list or a POST, whose path always exists', () => {

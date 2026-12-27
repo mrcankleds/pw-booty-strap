@@ -5,7 +5,7 @@ import { routeOf, type IEndpointModel } from '../endpoint-models.ts';
 import { quote } from '../../../../generate/index.ts';
 import type { TTagPath } from '../../../../tags.ts';
 import { changesNothing, changesWhatExists, guard, putBack } from './changes.ts';
-import { EndpointWriter } from './EndpointWriter.ts';
+import { EndpointWriter, isDeclared } from './EndpointWriter.ts';
 import {
     METHOD_TAGS,
     type IGeneratedTest,
@@ -107,7 +107,12 @@ function testsOf(writer: EndpointWriter): readonly IGeneratedTest[] {
             ? []
             : [
                   ...anonymousTest(writer, { operation: remove, needs: 'item' }),
-                  ...(remove.shape.statuses.includes('404') ? unknownTest(writer, remove) : []),
+                  // Many APIs answer that the item is gone, which it is.
+                  ...([404, ...(writer.input.refusals.unknownId ?? [])].some((status) =>
+                      isDeclared(remove, status),
+                  )
+                      ? unknownTest(writer, remove)
+                      : []),
               ]),
         ...permissionTests(writer),
         ...removeTest(writer),
