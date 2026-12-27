@@ -88,6 +88,11 @@ const CONFIG: Config = {
                     label: 'GitHub',
                     position: 'right',
                 },
+                {
+                    href: 'https://www.npmjs.com/package/pw-booty-strap',
+                    label: 'npm',
+                    position: 'right',
+                },
             ],
         },
         footer: {
