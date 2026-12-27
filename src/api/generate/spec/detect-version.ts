@@ -4,7 +4,8 @@ import * as z from 'zod';
 import { isRecord, type TJsonObject } from './json.ts';
 
 /**
- * The supported specification families: Swagger 2.0 and OpenAPI 3.0.x / 3.1.x.
+ * The supported specification families: Swagger 2.0, OpenAPI 3.0.x, and OpenAPI 3.1.x with 3.2.x,
+ * which only adds to it.
  *
  * @public
  */
@@ -37,7 +38,7 @@ export function detectSpecVersion(document: unknown): TSpecVersion {
     const shape = DOCUMENT_SHAPE_SCHEMA.safeParse(document);
     if (!shape.success) {
         throw new Error(
-            `The ${version} document is malformed (it needs "info" and "paths"):\n${z.prettifyError(shape.error)}`,
+            `The document is malformed (it needs "info" and "paths"):\n${z.prettifyError(shape.error)}`,
             { cause: shape.error },
         );
     }
@@ -54,7 +55,7 @@ export function detectSpecVersion(document: unknown): TSpecVersion {
 function versionOf(document: TJsonObject): TSpecVersion {
     if ('asyncapi' in document) {
         throw new Error(
-            'AsyncAPI is not supported: it describes events, not HTTP. Use an OpenAPI 2.0, 3.0 or 3.1 document.',
+            'AsyncAPI is not supported: it describes events, not HTTP. Use an OpenAPI 2.0, 3.0, 3.1 or 3.2 document.',
         );
     }
     const swagger = document['swagger'];
@@ -73,12 +74,11 @@ function versionOf(document: TJsonObject): TSpecVersion {
     if (/^3\.0\.\d+/u.test(openapi)) {
         return '3.0';
     }
-    if (/^3\.1\.\d+/u.test(openapi)) {
+    if (/^3\.[12]\.\d+/u.test(openapi)) {
         return '3.1';
     }
-    // Newer frameworks write 3.2 unless they are told otherwise.
-    const advice = /^3\.\d/u.test(openapi) ? ' Set your framework to write 3.1 or 3.0.' : '';
+    const advice = /^3\.\d/u.test(openapi) ? ' Set your framework to write one of these.' : '';
     throw new Error(
-        `Unsupported OpenAPI version ${openapi}. Supported: 2.0, 3.0.x and 3.1.x.${advice}`,
+        `Unsupported OpenAPI version ${openapi}. Supported: 2.0, 3.0.x, 3.1.x and 3.2.x.${advice}`,
     );
 }

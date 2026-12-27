@@ -316,7 +316,7 @@ function untestedReason(operation: ITestedOperation): string | undefined {
     if (part === 'request') {
         return `Tests cannot send XML. ${route} takes ${type}.`;
     }
-    const kind = type.includes('xml') ? 'XML' : 'a stream of events';
+    const kind = type.includes('xml') ? 'XML' : 'a stream';
     return `Tests cannot read ${kind}. ${route} answers with ${type}.`;
 }
 

@@ -15,11 +15,11 @@ Your tests run on Node.js and talk to your site and API over HTTP. Your backend 
 Node.js of its own. Keep the tests in a folder beside it, such as `e2e/`:
 `npx pw-booty-strap e2e --pom --api`.
 
-| Layer                                                  | What your backend needs              |
-| ------------------------------------------------------ | ------------------------------------ |
-| [Page objects and UI tests](page-objects.md)           | Nothing                              |
-| [Sign-in](authentication.md)                           | Nothing                              |
-| [Typed API client and generated tests](api-testing.md) | An OpenAPI document, 2.0, 3.0 or 3.1 |
+| Layer                                                  | What your backend needs         |
+| ------------------------------------------------------ | ------------------------------- |
+| [Page objects and UI tests](page-objects.md)           | Nothing                         |
+| [Sign-in](authentication.md)                           | Nothing                         |
+| [Typed API client and generated tests](api-testing.md) | An OpenAPI document, 2.0 to 3.2 |
 
 ## Connect Your API
 
@@ -63,11 +63,11 @@ addresses with something, such as `/shop`, put that first.
 
 ## .NET
 
-| Framework                                                                                                                        | Address                    | To know                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [ASP.NET Core's own](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi), with `MapOpenApi()` | `/openapi/v1.json`         | .NET 11 writes OpenAPI 3.2: [choose 3.1](#openapi-32). Microsoft's sample serves it in the Development environment only. |
-| [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle.AspNetCore), with `UseSwagger()`                                    | `/swagger/v1/swagger.json` |                                                                                                                          |
-| [NSwag](https://learn.microsoft.com/en-us/aspnet/core/tutorials/getting-started-with-nswag), with `UseOpenApi()`                 | `/swagger/v1/swagger.json` |                                                                                                                          |
+| Framework                                                                                                                        | Address                    | To know                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
+| [ASP.NET Core's own](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi), with `MapOpenApi()` | `/openapi/v1.json`         | Microsoft's sample serves it in the Development environment only. |
+| [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle.AspNetCore), with `UseSwagger()`                                    | `/swagger/v1/swagger.json` |                                                                   |
+| [NSwag](https://learn.microsoft.com/en-us/aspnet/core/tutorials/getting-started-with-nswag), with `UseOpenApi()`                 | `/swagger/v1/swagger.json` |                                                                   |
 
 An `https://localhost` address uses a [development certificate](#development-certificates).
 
@@ -84,13 +84,13 @@ An `https://localhost` address uses a [development certificate](#development-cer
 
 ## PHP
 
-| Framework                                                                                            | Address                                | To know                                                                                 |
-| ---------------------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| Laravel with [Scramble](https://scramble.dedoc.co/installation)                                      | `/docs/api.json`                       | It is served only in the `local` environment, unless you change its `viewApiDocs` gate. |
-| Laravel with [L5-Swagger](https://github.com/DarkaOnLine/L5-Swagger/wiki)                            | `/docs`                                | Run `php artisan l5-swagger:generate` first, and after each change.                     |
-| Laravel with [API Platform](https://api-platform.com/docs/laravel/)                                  | `/api/docs.json?spec_version=3.0.0`    | It writes [OpenAPI 3.2](#openapi-32) without the ending.                                |
-| Symfony with [API Platform](https://api-platform.com/docs/core/openapi/)                             | `/docs.jsonopenapi?spec_version=3.0.0` | The same. Put the path of your API first, such as `/api`.                               |
-| Symfony with [NelmioApiDocBundle](https://symfony.com/bundles/NelmioApiDocBundle/current/index.html) | `/api/doc.json`                        | Symfony Flex adds this route. Without Flex, add it from the guide.                      |
+| Framework                                                                                            | Address             | To know                                                                                 |
+| ---------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| Laravel with [Scramble](https://scramble.dedoc.co/installation)                                      | `/docs/api.json`    | It is served only in the `local` environment, unless you change its `viewApiDocs` gate. |
+| Laravel with [L5-Swagger](https://github.com/DarkaOnLine/L5-Swagger/wiki)                            | `/docs`             | Run `php artisan l5-swagger:generate` first, and after each change.                     |
+| Laravel with [API Platform](https://api-platform.com/docs/laravel/)                                  | `/api/docs.json`    | It writes [OpenAPI 3.2](#openapi-32).                                                   |
+| Symfony with [API Platform](https://api-platform.com/docs/core/openapi/)                             | `/docs.jsonopenapi` | The same. Put the path of your API first, such as `/api`.                               |
+| Symfony with [NelmioApiDocBundle](https://symfony.com/bundles/NelmioApiDocBundle/current/index.html) | `/api/doc.json`     | Symfony Flex adds this route. Without Flex, add it from the guide.                      |
 
 ## Ruby
 
@@ -121,17 +121,17 @@ An `https://localhost` address uses a [development certificate](#development-cer
 `schema` also takes a file. That suits a build server, where your backend may not be running. Many
 frameworks can write one:
 
-| Framework                 | Command                                                                     |
-| ------------------------- | --------------------------------------------------------------------------- |
-| drf-spectacular           | `./manage.py spectacular --file schema.yml`                                 |
-| Django Ninja              | `python manage.py export_openapi_schema --output schema.json`               |
-| flask-smorest             | `flask openapi write openapi.json`                                          |
-| APIFlask                  | `flask spec --output openapi.json`                                          |
-| Litestar                  | `litestar schema openapi --output openapi.json`                             |
-| Scramble                  | `php artisan scramble:export`, which writes `api.json`                      |
-| API Platform with Symfony | `bin/console api:openapi:export --spec-version=3.0.0 --output=openapi.json` |
-| NelmioApiDocBundle        | `php bin/console nelmio:apidoc:dump --format=json > openapi.json`           |
-| swag                      | `swag init`, which writes `docs/swagger.json`                               |
+| Framework                 | Command                                                           |
+| ------------------------- | ----------------------------------------------------------------- |
+| drf-spectacular           | `./manage.py spectacular --file schema.yml`                       |
+| Django Ninja              | `python manage.py export_openapi_schema --output schema.json`     |
+| flask-smorest             | `flask openapi write openapi.json`                                |
+| APIFlask                  | `flask spec --output openapi.json`                                |
+| Litestar                  | `litestar schema openapi --output openapi.json`                   |
+| Scramble                  | `php artisan scramble:export`, which writes `api.json`            |
+| API Platform with Symfony | `bin/console api:openapi:export --output=openapi.json`            |
+| NelmioApiDocBundle        | `php bin/console nelmio:apidoc:dump --format=json > openapi.json` |
+| swag                      | `swag init`, which writes `docs/swagger.json`                     |
 
 Quarkus writes one on each build if you set `quarkus.smallrye-openapi.store-schema-directory`. ASP.NET Core
 does with the `Microsoft.Extensions.ApiDescription.Server` package.
@@ -141,19 +141,14 @@ Name the file from the folder that holds your `playwright.config.ts`, as in
 
 ## OpenAPI 3.2
 
-`generate-api` reads OpenAPI 2.0, 3.0 and 3.1. If it says `Unsupported OpenAPI version 3.2.0`, tell your
-framework to write an older version.
+Some frameworks, such as ASP.NET Core on .NET 11, already write OpenAPI 3.2. `generate-api` reads it from
+version 0.4.0. It leaves out what the client cannot send, and warns about each one:
 
-ASP.NET Core on .NET 11, in `Program.cs`:
+- operations with the `QUERY` method, or with a method under `additionalOperations`
+- a parameter with `in: querystring`, which is the whole query string. If the operation needs it, the
+  operation is left out too.
 
-```csharp
-builder.Services.AddOpenApi(options =>
-{
-    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
-});
-```
-
-API Platform: add `?spec_version=3.0.0` to the address, exactly so. It has no 3.1.
+If you have an older version of this package, update it, or tell your framework to write 3.1 or 3.0.
 
 ## Development Certificates
 

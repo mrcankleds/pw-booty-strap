@@ -68,8 +68,12 @@ export interface IOperationShape {
 /** Matches XML media types, such as `application/xml` and `application/atom+xml`. */
 const XML_TYPE = /[/+]xml\b/iu;
 
-/** Matches an answer that is a stream of events, which does not end. */
-const STREAM_TYPE = /^text\/event-stream\b/iu;
+/** Matches an answer that is a stream: events, which do not end, or one JSON value after another. */
+const STREAM_TYPE =
+    /^(?:text\/event-stream|application\/(?:[\w.-]+\+)?(?:jsonl|json-seq|(?:x-)?ndjson))\b/iu;
+
+/** Matches a media type whose whole body is one JSON value. */
+const JSON_TYPE = /[/+]json(?![\w-])/iu;
 
 /**
  * Finds the example beside a schema, whichever of the two ways it is written in.
@@ -84,7 +88,8 @@ function exampleOf(document: TJsonObject, holder: TJsonObject): unknown {
     }
     const named = Object.values(childRecord(holder, 'examples') ?? {})[0];
     const example = followRef(document, named);
-    return isRecord(example) ? example['value'] : undefined;
+    // OpenAPI 3.2 has `dataValue` as well.
+    return isRecord(example) ? (example['value'] ?? example['dataValue']) : undefined;
 }
 
 /**
@@ -100,7 +105,7 @@ function bodyOf(document: TJsonObject, holder: unknown): IBodyShape | undefined 
         return undefined;
     }
     const content = Object.entries(childRecord(resolved, 'content') ?? {});
-    const [type, media] = content.find(([name]) => /[/+]json\b/iu.test(name)) ?? content[0] ?? [];
+    const [type, media] = content.find(([name]) => JSON_TYPE.test(name)) ?? content[0] ?? [];
     if (isRecord(media)) {
         return { type, schema: media['schema'], example: exampleOf(document, media) };
     }
@@ -133,7 +138,8 @@ function listedType(
  * Whether the generated client returns an answer the way that its schema describes it.
  *
  * @remarks
- * It returns XML as text or as a file, never as an object, and a stream of events does not end.
+ * It returns XML as text or as a file, never as an object. It waits for the end of a stream, which may
+ * not come, and reads several JSON values as one.
  *
  * @param document - The whole document.
  * @param type - The media type of the answer.

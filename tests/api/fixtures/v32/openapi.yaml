@@ -1,0 +1,91 @@
+openapi: 3.2.0
+$self: https://books.test/openapi.yaml
+info: { title: Books, summary: What OpenAPI 3.2 adds, version: '1' }
+servers: [{ url: 'http://localhost:4000', name: local }]
+tags:
+    - { name: books, summary: Books, kind: nav }
+    - { name: old-books, parent: books }
+security: [{ Device: [read] }]
+paths:
+    /books:
+        get:
+            operationId: listBooks
+            tags: [books]
+            parameters:
+                - { name: seen, in: cookie, style: cookie, schema: { type: string } }
+            responses:
+                '200':
+                    summary: Every book
+                    content:
+                        application/json:
+                            schema: { type: array, items: { $ref: '#/components/schemas/Book' } }
+        post:
+            operationId: addBook
+            requestBody:
+                content:
+                    application/json: { $ref: '#/components/mediaTypes/Book' }
+            responses:
+                '201':
+                    description: Added
+                    content:
+                        application/json: { $ref: 'media-types.yaml#/Book' }
+        query:
+            operationId: queryBooks
+            responses: { '200': { description: Found } }
+        additionalOperations:
+            COPY:
+                operationId: copyBooks
+                responses: { '204': { description: Copied } }
+    /books/search:
+        get:
+            operationId: searchBooks
+            parameters: [{ $ref: '#/components/parameters/Search' }]
+            responses: { '200': { description: Found } }
+    /books/find:
+        get:
+            operationId: findBooks
+            parameters:
+                - name: filter
+                  in: querystring
+                  required: true
+                  content: { application/json: { schema: { type: object } } }
+            responses: { '200': { description: Found } }
+    /books/lines:
+        get:
+            operationId: streamBooks
+            responses:
+                '200':
+                    description: One book on each line
+                    content:
+                        application/jsonl: { itemSchema: { $ref: '#/components/schemas/Book' } }
+components:
+    parameters:
+        Search:
+            name: search
+            in: querystring
+            content:
+                application/x-www-form-urlencoded:
+                    schema: { type: object, properties: { title: { type: string } } }
+    mediaTypes:
+        Book: { $ref: '#/components/mediaTypes/JsonBook' }
+        JsonBook:
+            schema: { $ref: '#/components/schemas/Book' }
+            examples:
+                one: { dataValue: { title: Emma, pages: 474 } }
+    schemas:
+        Book:
+            type: object
+            required: [title, pages]
+            properties:
+                id: { type: integer, readOnly: true }
+                title: { type: string }
+                pages: { type: integer }
+    securitySchemes:
+        Device:
+            type: oauth2
+            oauth2MetadataUrl: https://books.test/.well-known/oauth-authorization-server
+            flows:
+                deviceAuthorization:
+                    deviceAuthorizationUrl: https://books.test/device
+                    tokenUrl: https://books.test/token
+                    scopes: { read: Read books }

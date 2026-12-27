@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- **OpenAPI 3.2.** `generate-api` reads it. What the client cannot send, such as the `QUERY` method, is
+  left out with a warning. See [OpenAPI 3.2](docs/backends.md#openapi-32).
+
+### Changed
+
+- Generated tests skip operations that answer with JSON Lines, such as `application/jsonl`, as they do
+  for other streams. The client would read the lines as one JSON value and fail.
+
 ## 0.3.0 - 2026-12-27
 
 Works with more of what you already have: your page classes, your folders, your language and your

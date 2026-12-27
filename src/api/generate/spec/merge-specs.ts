@@ -32,6 +32,7 @@ const MERGED_COMPONENTS = [
     'links',
     'callbacks',
     'pathItems',
+    'mediaTypes',
 ] as const;
 
 /**

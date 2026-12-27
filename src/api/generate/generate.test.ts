@@ -99,6 +99,7 @@ describe('generateApis', () => {
             swagger2: { schema: join(FIXTURES, 'swagger2.json') },
             oas30: { schema: join(FIXTURES, 'openapi30.yaml'), baseUrl: 'http://localhost:4000' },
             oas31: { schema: [join(FIXTURES, 'v31/openapi.yaml')], requireResponseFields: true },
+            oas32: { schema: join(FIXTURES, 'v32/openapi.yaml') },
         },
     };
 
@@ -110,7 +111,8 @@ describe('generateApis', () => {
     test('generates every spec family and the result type-checks under the strict settings', async () => {
         const result = generate(config);
         expect(result.written).toContain(join('tests', 'api', 'index.ts'));
-        for (const slug of ['swagger2', 'oas30', 'oas31']) {
+        const slugs = ['swagger2', 'oas30', 'oas31', 'oas32'];
+        for (const slug of slugs) {
             for (const file of ['index.ts', 'auth.ts', 'generated/']) {
                 expect(result.written).toContain(join('tests', 'api', slug, file));
             }
@@ -120,10 +122,15 @@ describe('generateApis', () => {
         expect(oas30).toContain('export type TUserResponse<');
         const swagger2 = await readFile(join(project, 'tests/api/swagger2/index.ts'), 'utf8');
         expect(swagger2).toContain("baseUrl: 'http://127.0.0.1'");
+        const oas32 = await readFile(
+            join(project, 'tests/api/oas32/generated/types.gen.ts'),
+            'utf8',
+        );
+        expect(oas32).toMatch(/export type TAddBookRequest = \{\s+body: TBookWritable;/u);
 
         await expectTypeChecks([
             'tests/api/index.ts',
-            ...['swagger2', 'oas30', 'oas31'].flatMap((slug) =>
+            ...slugs.flatMap((slug) =>
                 ['index', 'auth'].map((file) => `tests/api/${slug}/${file}.ts`),
             ),
         ]);

@@ -1,0 +1,7 @@
+Book:
+    schema:
+        type: object
+        required: [title]
+        properties:
+            title: { type: string }
+            shelf: { type: string }

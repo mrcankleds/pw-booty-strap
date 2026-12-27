@@ -90,14 +90,30 @@ describe('operationShapes', () => {
         },
     );
 
-    test('finds an answer that is a stream of events, with or without a schema', () => {
-        const type = 'text/event-stream';
+    test.each([
+        'text/event-stream',
+        'application/jsonl',
+        'application/x-ndjson',
+        'application/json-seq',
+        'application/geo+json-seq',
+    ])('finds an answer that is a stream of %s, with or without a schema', (type) => {
         expect(unsupportedIn(JSON_BODY, { [type]: DRINK })).toEqual({ part: 'response', type });
         expect(unsupportedIn(JSON_BODY, { [type]: {} })).toEqual({ part: 'response', type });
     });
 
+    test('reads the example of OpenAPI 3.2, which is called dataValue', () => {
+        const media = { ...DRINK, examples: { tea: { dataValue: { name: 'tea' } } } };
+        const post = {
+            operationId: 'addDrink',
+            requestBody: { content: { 'application/json': media } },
+        };
+        const shape = operationShapes({ paths: { '/drinks': { post } } }, '3.1').get('addDrink');
+        expect(shape?.body?.example).toEqual({ name: 'tea' });
+    });
+
     test.each([
         ['JSON beside XML', { 'application/xml': DRINK, ...JSON_BODY }],
+        ['JSON beside a stream', { 'application/json-seq': {}, ...JSON_BODY }],
         ['any type', { '*/*': DRINK }],
         ['XML as text', { 'text/xml': { schema: TEXT } }],
         ['XML as a file', { 'application/xml': { schema: { ...TEXT, format: 'binary' } } }],

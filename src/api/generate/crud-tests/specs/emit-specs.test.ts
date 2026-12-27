@@ -425,7 +425,7 @@ describe('what generated tests leave alone', () => {
         const spec = everySpecOf(paths);
         expect([...spec.matchAll(/test\.skip\(true, '(.+)'\)/gu)].map(([, why]) => why)).toEqual([
             'Tests cannot send XML. POST /toys takes text/xml.',
-            'Tests cannot read a stream of events. GET /toys answers with text/event-stream.',
+            'Tests cannot read a stream. GET /toys answers with text/event-stream.',
             'Tests cannot read XML. GET /toys/{id} answers with application/xml.',
         ]);
         expect(titlesOf(spec)).toContain('PUT /toys/{id} replaces a toy');

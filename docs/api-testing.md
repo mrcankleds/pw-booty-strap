@@ -2,7 +2,7 @@
 
 Typed API tests from an OpenAPI document. [Back to the index](README.md).
 
-`generate-api` reads an OpenAPI 2.0 (Swagger), 3.0 or 3.1 document for each API in
+`generate-api` reads an OpenAPI 2.0 (Swagger), 3.0, 3.1 or 3.2 document for each API in
 your `playwright.config.ts` and writes:
 
 - types and an SDK for every operation, built with `@hey-api/openapi-ts` when you generate (it is
@@ -655,7 +655,8 @@ Playwright test or setup project.
 - A path parameter that the schema does not describe is typed as text, with a warning.
 - XML is not supported: the client sends an XML body as JSON, and does not turn an XML answer into an
   object. When an operation offers JSON as well, the client uses JSON.
-- `TRACE` operations are left out with a warning, because `fetch` cannot send them.
+- `TRACE` operations are left out with a warning, because `fetch` cannot send them. So are
+  [some parts of OpenAPI 3.2](backends.md#openapi-32).
 - A schema with no operations still generates, with a warning, but its client has no methods. The
   `schema` setting usually points at the wrong file.
 - An operation called `endpoint` is renamed `endpoint2`, because clients have a method of that name.

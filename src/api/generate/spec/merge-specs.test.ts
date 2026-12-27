@@ -59,7 +59,7 @@ describe('mergeSpecs with shared definitions in a later file', () => {
         expect(resolvePointer(merged, `#/${section}/shared/description`)).toBe('kept');
     });
 
-    test.each(['pathItems', 'examples', 'links', 'callbacks'])(
+    test.each(['pathItems', 'examples', 'links', 'callbacks', 'mediaTypes'])(
         'keeps the OpenAPI components.%s',
         (section) => {
             const later = {
