@@ -2,6 +2,7 @@
 
 import { GENERATED_MARKER, importPath, keyOf, literal, quote } from '../generate/index.ts';
 import type { IPageApi, IPageVisit } from '../lib/ui-files.ts';
+import type { TLighthouseDevice } from '../pom/lighthouse/index.ts';
 import type { TTagPath } from '../tags.ts';
 import { PACKAGE_FIXTURES, shownPath, type IUiProject } from './project-files.ts';
 
@@ -134,17 +135,25 @@ function accessibilityTest(name: string, names: readonly string[]): readonly str
     );
 }
 
+/** The devices that a page is checked on, with a test for each. */
+const LIGHTHOUSE_DEVICES: readonly TLighthouseDevice[] = ['desktop', 'mobile'];
+
 /**
- * Renders the test that checks the page with Lighthouse. It opens the page first, because Lighthouse
- * needs its address, and would score an error page as well.
+ * Renders the test that checks the page with Lighthouse on a device. It opens the page first, because
+ * Lighthouse needs its address, and would score an error page as well.
  *
  * @param name - The name of the page object.
  * @param names - The names of the fixtures.
+ * @param device - The device.
  * @returns The lines.
  */
-function lighthouseTest(name: string, names: readonly string[]): readonly string[] {
+function lighthouseTest(
+    name: string,
+    names: readonly string[],
+    device: TLighthouseDevice,
+): readonly string[] {
     return testLines(
-        `${name} has good Lighthouse scores`,
+        `${name} has good Lighthouse scores on ${device}`,
         ['check.performance', 'run.noChanges'],
         [...names, 'lighthouse'],
         [
@@ -152,7 +161,7 @@ function lighthouseTest(name: string, names: readonly string[]): readonly string
             `const page = await PAGE.open({ ${names.join(', ')} });`,
             'await PAGE.expectShown(page, PARTS);',
             '',
-            'await lighthouse.check(options);',
+            `await lighthouse.check(options, ${quote(device)});`,
         ],
     );
 }
@@ -232,7 +241,9 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         '});',
         ...openingTest(input, names),
         ...(project.accessibility ? accessibilityTest(name, names) : []),
-        ...(project.lighthouse ? lighthouseTest(name, names) : []),
+        ...(project.lighthouse
+            ? LIGHTHOUSE_DEVICES.flatMap((device) => lighthouseTest(name, names, device))
+            : []),
         ...record,
         ...(project.apiData ? emptyApiTest(input, names) : []),
         ...(project.apiData ? failingApiTest(input, names) : []),

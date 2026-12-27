@@ -147,6 +147,8 @@ export function lighthouseLines(options: TProjectOptions): readonly string[] {
         ? [
               '    // What Lighthouse checks: `true`, `false`, or the lowest score that passes, such as 80.',
               '    lighthouseOptions: {',
+              '      desktop: true,',
+              '      mobile: true,',
               '      performance: true,',
               '      accessibility: true, // only reports its score: the accessibility tests check it',
               '      bestPractices: true,',

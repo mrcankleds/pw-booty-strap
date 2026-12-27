@@ -248,6 +248,7 @@ export {
     LighthouseFixture,
     type ILighthouseOptions,
     type TLighthouseCheck,
+    type TLighthouseDevice,
 } from './lighthouse/index.ts';
 export {
     ApiClient,

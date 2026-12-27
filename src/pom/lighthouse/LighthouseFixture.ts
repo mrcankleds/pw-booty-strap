@@ -3,7 +3,7 @@ import { skipTest } from '../../lib/skip-test.ts';
 import { safePageUrl } from '../accessibility/problems.ts';
 import { runLighthouse } from './run-lighthouse.ts';
 import { isTooLow, minimumScores, readScores, scoreMessage } from './scores.ts';
-import type { ILighthouseOptions } from './types.ts';
+import type { ILighthouseOptions, TLighthouseDevice } from './types.ts';
 
 /** How much longer a test may take for each check, in milliseconds. */
 const EXTRA_TIME = 60_000;
@@ -33,6 +33,26 @@ export interface ILighthouseSetup {
 function placeOf(url: string): string {
     const { origin, pathname } = new URL(url);
     return origin + pathname;
+}
+
+/**
+ * Finds the lowest scores that pass on a device. Skips the test when there is nothing to check.
+ *
+ * @param settings - The settings of the check.
+ * @param device - How to look at the page.
+ * @returns Lighthouse's name for each score to check, and its lowest value.
+ */
+function minimumsFor(
+    settings: ILighthouseOptions,
+    device: TLighthouseDevice,
+): ReadonlyMap<string, number> {
+    if (settings[device] === false) {
+        skipTest(`The Lighthouse settings turn \`${device}\` off.`);
+    }
+    const minimums = minimumScores(settings);
+    return minimums.size === 0
+        ? skipTest('The Lighthouse settings turn every check off.')
+        : minimums;
 }
 
 /**
@@ -87,17 +107,19 @@ export class LighthouseFixture {
      * minute more for each check.
      *
      * @param options - Settings for this check, over those of the config.
+     * @param device - `'desktop'` or `'mobile'`. Defaults to what the project tests: `'mobile'` when it
+     *   has `isMobile: true`. The check is skipped when the settings turn the device off.
      * @returns Nothing. It passes when no score is lower than the settings say.
      * @throws An `Error` that lists the scores that are too low, or that says how to install Lighthouse
      * or why it could not check the page.
      */
-    public async check(options: ILighthouseOptions = {}): Promise<void> {
-        const { testInfo, isMobile, launchOptions, options: configured } = this.#setup;
+    public async check(
+        options: ILighthouseOptions = {},
+        device: TLighthouseDevice = this.#setup.isMobile ? 'mobile' : 'desktop',
+    ): Promise<void> {
+        const { testInfo, launchOptions, options: configured } = this.#setup;
         const settings = { ...configured, ...options };
-        const minimums = minimumScores(settings);
-        if (minimums.size === 0) {
-            skipTest('The Lighthouse settings turn every check off.');
-        }
+        const minimums = minimumsFor(settings, device);
         const url = this.#page.url();
         const shownUrl = safePageUrl(url);
         if (shownUrl === undefined) {
@@ -111,7 +133,7 @@ export class LighthouseFixture {
         const { result, finalUrl, report } = await runLighthouse({
             url,
             categories: [...minimums.keys()],
-            isMobile,
+            isMobile: device === 'mobile',
             storageState: await this.#page.context().storageState(),
             launchOptions,
         });
@@ -122,7 +144,7 @@ export class LighthouseFixture {
         }
         const scores = readScores(result, minimums);
         await testInfo.attach('lighthouse.json', {
-            body: JSON.stringify({ url: shownUrl, scores }, null, 2),
+            body: JSON.stringify({ url: shownUrl, device, scores }, null, 2),
             contentType: 'application/json',
         });
         if (settings.fullReport === true) {
@@ -130,7 +152,7 @@ export class LighthouseFixture {
         }
         const failing = scores.filter(isTooLow);
         if (failing.length > 0) {
-            throw new Error(scoreMessage(failing, shownUrl));
+            throw new Error(scoreMessage(failing, shownUrl, device));
         }
     }
 }

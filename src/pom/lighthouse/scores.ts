@@ -1,9 +1,9 @@
 // Reads the scores in a Lighthouse result, and words the message of a check that fails.
 
-import type { ILighthouseOptions } from './types.ts';
+import type { ILighthouseOptions, TLighthouseDevice } from './types.ts';
 
 /** The scores that can be checked. */
-type TScoreName = Exclude<keyof ILighthouseOptions, 'fullReport'>;
+type TScoreName = Exclude<keyof ILighthouseOptions, TLighthouseDevice | 'fullReport'>;
 
 /** Each score: its option, Lighthouse's name for it, and the lowest value that passes by default. */
 const SCORES: readonly (readonly [option: TScoreName, id: string, minimum: number])[] = [
@@ -189,11 +189,16 @@ export function isTooLow(score: IScore): boolean {
  *
  * @param scores - The scores that are too low.
  * @param url - The address of the page, without anything private.
+ * @param device - How the page was looked at.
  * @returns The message: for each score its value, the lowest that passes, and what lowers it.
  *
  * @internal
  */
-export function scoreMessage(scores: readonly IScore[], url: string): string {
+export function scoreMessage(
+    scores: readonly IScore[],
+    url: string,
+    device: TLighthouseDevice,
+): string {
     const count =
         scores.length === 1
             ? '1 Lighthouse score is too low'
@@ -210,5 +215,5 @@ export function scoreMessage(scores: readonly IScore[], url: string): string {
             ...(rest > 0 ? [`   and ${String(rest)} more`] : []),
         ].join('\n');
     });
-    return [`${count} on ${url}`, ...described].join('\n\n');
+    return [`${count} on ${url} (${device})`, ...described].join('\n\n');
 }

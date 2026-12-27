@@ -122,9 +122,9 @@ describe('scoreMessage', () => {
     const speed: IScore = { title: 'Performance', score: 42, minimum: 50, findings };
 
     test('names the score, its limit and the worst findings', () => {
-        expect(scoreMessage([speed], 'https://shop.test/')).toBe(
+        expect(scoreMessage([speed], 'https://shop.test/', 'mobile')).toBe(
             [
-                '1 Lighthouse score is too low on https://shop.test/',
+                '1 Lighthouse score is too low on https://shop.test/ (mobile)',
                 '',
                 'Performance: 42, and at least 50 is needed',
                 '   Finding 1 (audit-1, 9.1 s)',
@@ -140,7 +140,7 @@ describe('scoreMessage', () => {
     test('lists several scores, also one that is missing', () => {
         const seo: IScore = { title: 'SEO', score: null, minimum: 80, findings: [] };
 
-        const message = scoreMessage([speed, seo], 'https://shop.test/');
+        const message = scoreMessage([speed, seo], 'https://shop.test/', 'desktop');
 
         expect(message).toStartWith('2 Lighthouse scores are too low on');
         expect(message).toEndWith('\n\nSEO: no score, and at least 80 is needed');

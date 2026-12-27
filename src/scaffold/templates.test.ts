@@ -103,6 +103,8 @@ describe('renderProject with pom', () => {
         expect(config).toMatch(/^ {4}lighthouse: true,$/mu);
         expect(config).toMatch(/^ {4}lighthouseOptions: \{$/mu);
         for (const name of [
+            'desktop',
+            'mobile',
             'performance',
             'accessibility',
             'bestPractices',

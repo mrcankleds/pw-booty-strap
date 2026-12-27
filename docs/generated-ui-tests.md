@@ -73,14 +73,14 @@ test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negati
 
 ## What Is Tested
 
-| Test                                 | What passes                                                                      | When it is written                             |
-| ------------------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `opens and shows its parts`          | No redirect or error status, the parts are visible, and no error is thrown       | For every page object                          |
-| `is accessible`                      | The parts are visible and the [accessibility check](accessibility.md) passes     | For every page object                          |
-| `has good Lighthouse scores`         | The parts are visible and the [Lighthouse scores](lighthouse.md) are high enough | For every page object, with `lighthouse`       |
-| `shows a new record of /products`    | A record that the test creates is visible on the page                            | The endpoint can `GET` and `POST` its list     |
-| `says when there is nothing to show` | With an empty list, the page says so and throws no error                         | The endpoint's `GET` answers a list of objects |
-| `says when its API fails`            | With every `GET` of the endpoint answering `500`, the page shows the message     | The endpoint has a `GET`                       |
+| Test                                                     | What passes                                                                      | When it is written                             |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `opens and shows its parts`                              | No redirect or error status, the parts are visible, and no error is thrown       | For every page object                          |
+| `is accessible`                                          | The parts are visible and the [accessibility check](accessibility.md) passes     | For every page object                          |
+| `has good Lighthouse scores on desktop`, and `on mobile` | The parts are visible and the [Lighthouse scores](lighthouse.md) are high enough | For every page object, with `lighthouse`       |
+| `shows a new record of /products`                        | A record that the test creates is visible on the page                            | The endpoint can `GET` and `POST` its list     |
+| `says when there is nothing to show`                     | With an empty list, the page says so and throws no error                         | The endpoint's `GET` answers a list of objects |
+| `says when its API fails`                                | With every `GET` of the endpoint answering `500`, the page shows the message     | The endpoint has a `GET`                       |
 
 The last three are only for a page object that names an `api` and an `endpoint`.
 

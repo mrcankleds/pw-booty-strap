@@ -36,6 +36,15 @@ export default defineConfig({
 });
 ```
 
+Two settings choose the device, and each is `true` or `false`:
+
+| Setting   | Where pages are checked                                   | Default |
+| --------- | --------------------------------------------------------- | ------- |
+| `desktop` | On a computer                                             | `true`  |
+| `mobile`  | On a small screen, with a slower connection and processor | `true`  |
+
+The others choose what is checked, on both devices:
+
 | Setting           | What it checks                                                 | Lowest score that passes |
 | ----------------- | -------------------------------------------------------------- | ------------------------ |
 | `performance`     | How fast the page loads                                        | 50                       |
@@ -87,11 +96,21 @@ test(
 
 A check fails with each score that is too low, and what lowers it the most.
 
+Your own checks use one device: a phone in a project with `isMobile: true`, and otherwise a computer. To
+choose, name it after the settings:
+
+```ts
+await lighthouse.check({ performance: 60 }, 'mobile');
+```
+
+If your settings turn that device off, the test is skipped.
+
 ## Generated Checks
 
-[Generated UI tests](generated-ui-tests.md) include one Lighthouse check for each page object, once
-`lighthouse` is installed. To leave them out, set `ui: { lighthouse: false }` in your config and run
-`npx pw-booty-strap generate-ui` again.
+[Generated UI tests](generated-ui-tests.md) include two Lighthouse checks for each page object, one on
+desktop and one on mobile, once `lighthouse` is installed. To run only one, set `mobile: false` or
+`desktop: false` in [`lighthouseOptions`](#choose-your-checks). To leave both out, set
+`ui: { lighthouse: false }` in your config and run `npx pw-booty-strap generate-ui` again.
 
 For one page, use `page-data.ts`. It takes the same settings, or `false` to skip the test:
 
@@ -102,15 +121,15 @@ import type * as pages from './index.js';
 // Also import the type of `test` from your fixtures.
 
 export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
-    // Search engines never see this page.
-    AccountPage: { lighthouse: { seo: false } },
+    // Search engines never see this page, and it is only used on a computer.
+    AccountPage: { lighthouse: { seo: false, mobile: false } },
 };
 ```
 
 ## In the Report
 
-Each check attaches `lighthouse.json` to the test. It holds the scores, and what lowers them. The query of
-the page's address is left out, because it can be private.
+Each check attaches `lighthouse.json` to the test. It holds the device, the scores, and what lowers them.
+The query of the page's address is left out, because it can be private.
 
 With `fullReport: true`, Lighthouse's own report is attached too, as `lighthouse.html`. It shows a picture
 of the page and every address that it loads. Do not share it if those are private.
@@ -120,7 +139,10 @@ of the page and every address that it loads. Do not share it if those are privat
 - **Lighthouse opens the address again, in a browser of its own.** It has the cookies and local storage of
   your test, so pages behind a sign-in work. It does not see what your test clicked, typed or mocked.
 - **Only Chromium.** In Firefox and WebKit, a test that uses `lighthouse` is skipped.
-- **Phones.** In a project with `isMobile: true`, the page is checked as a phone shows it.
+- **Run them in one project.** The generated tests check both devices themselves, whatever the project
+  tests. A second project for phones would check everything twice.
+- **Phones score lower on speed.** Lighthouse slows the connection and the processor down, as on an average
+  phone. A `performance` that suits a computer can be too high for a phone.
 - **Speed changes from run to run.** It depends on the computer and on what else is running. Set
   `performance` a little below what you usually get.
 - **Time.** A check takes a few seconds or more, so run these tests once and not in every browser. New

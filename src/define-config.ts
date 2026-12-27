@@ -221,7 +221,8 @@ export interface IUiOptions {
     readonly accessibility?: boolean | undefined;
     /**
      * Whether to write Lighthouse tests, which need `lighthouse` and Chromium. They check speed, good
-     * practice, SEO and AI agents, and each can be turned off with `lighthouseOptions` under `use`.
+     * practice, SEO and AI agents, on a computer and on a phone. Each can be turned off with
+     * `lighthouseOptions` under `use`.
      * Defaults to `true` when `lighthouse` is installed.
      */
     readonly lighthouse?: boolean | undefined;

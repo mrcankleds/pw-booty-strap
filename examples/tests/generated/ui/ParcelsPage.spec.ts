@@ -36,12 +36,20 @@ test('ParcelsPage is accessible', { tag: PAGE.tags(TAGS.check.accessibility, TAG
     await accessibility.check(undefined, options);
 });
 
-test('ParcelsPage has good Lighthouse scores', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
+test('ParcelsPage has good Lighthouse scores on desktop', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
     const options = PAGE.lighthouseOptions();
     const page = await PAGE.open({ web, api });
     await PAGE.expectShown(page, PARTS);
 
-    await lighthouse.check(options);
+    await lighthouse.check(options, 'desktop');
+});
+
+test('ParcelsPage has good Lighthouse scores on mobile', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
+    const options = PAGE.lighthouseOptions();
+    const page = await PAGE.open({ web, api });
+    await PAGE.expectShown(page, PARTS);
+
+    await lighthouse.check(options, 'mobile');
 });
 
 test('ParcelsPage shows a new record of /parcels', { tag: PAGE.tags() }, async ({ web, api }) => {

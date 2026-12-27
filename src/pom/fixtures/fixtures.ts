@@ -42,7 +42,7 @@ export interface IBaseFixtureOptions {
      */
     readonly accessibilityOptions: IAccessibilityOptions;
     /**
-     * What the `lighthouse` fixture checks, and which scores fail a test.
+     * What the `lighthouse` fixture checks, on which devices, and which scores fail a test.
      *
      * @remarks
      * Playwright replaces the whole value, so `test.use({ lighthouseOptions })` does not keep the

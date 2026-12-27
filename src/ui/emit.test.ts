@@ -49,7 +49,8 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
-            'ShopPage has good Lighthouse scores',
+            'ShopPage has good Lighthouse scores on desktop',
+            'ShopPage has good Lighthouse scores on mobile',
             'ShopPage shows a new record of /products',
             'ShopPage says when there is nothing to show',
             'ShopPage says when its API fails',
@@ -58,13 +59,15 @@ describe('renderPageTests', () => {
             'PAGE.tags(TAGS.run.smoke, TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.performance, TAGS.run.noChanges)',
+            'PAGE.tags(TAGS.check.performance, TAGS.run.noChanges)',
             'PAGE.tags()',
             'PAGE.tags(TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.negative, TAGS.run.noChanges)',
         ]);
         expect(content).toContain(String.raw`    'it\'s',`);
         // A test that runs alone must not pass on a page that is still loading.
-        expect(content.match(/await PAGE\.expectShown\(page, PARTS\);/gu)).toHaveLength(3);
+        expect(content.match(/await PAGE\.expectShown\(page, PARTS\);/gu)).toHaveLength(4);
+        expect(content).toContain("await lighthouse.check(options, 'mobile');");
         expect(content).toContain("import { test } from '../../fixtures.js';");
         expect(content).toContain("import { DATA } from '../api/shop/index.js';");
     });
@@ -88,7 +91,8 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
-            'ShopPage has good Lighthouse scores',
+            'ShopPage has good Lighthouse scores on desktop',
+            'ShopPage has good Lighthouse scores on mobile',
             'ShopPage says when there is nothing to show',
             'ShopPage says when its API fails',
         ]);
@@ -101,7 +105,8 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
-            'ShopPage has good Lighthouse scores',
+            'ShopPage has good Lighthouse scores on desktop',
+            'ShopPage has good Lighthouse scores on mobile',
             'ShopPage says when its API fails',
         ]);
     });
@@ -119,7 +124,8 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'AboutPage opens',
             'AboutPage is accessible',
-            'AboutPage has good Lighthouse scores',
+            'AboutPage has good Lighthouse scores on desktop',
+            'AboutPage has good Lighthouse scores on mobile',
         ]);
         expect(content).toContain("import { PageTests, test } from 'pw-booty-strap/pom';");
         expect(content).toContain('async ({ web }) => {');

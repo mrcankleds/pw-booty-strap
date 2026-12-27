@@ -9,6 +9,14 @@
 export type TLighthouseCheck = boolean | number;
 
 /**
+ * How a Lighthouse check looks at a page: on a computer, or on a phone with a slower connection and
+ * processor.
+ *
+ * @public
+ */
+export type TLighthouseDevice = 'desktop' | 'mobile';
+
+/**
  * The settings of Lighthouse checks: `lighthouseOptions` under `use` in `playwright.config.ts`, in
  * `test.use()`, or for one call of `lighthouse.check()`. Every check is on unless you turn it off.
  *
@@ -21,6 +29,18 @@ export type TLighthouseCheck = boolean | number;
  * @public
  */
 export interface ILighthouseOptions {
+    /**
+     * Whether to check pages on a computer. With `false`, those checks are skipped.
+     *
+     * @defaultValue `true`
+     */
+    readonly desktop?: boolean;
+    /**
+     * Whether to check pages on a phone. With `false`, those checks are skipped.
+     *
+     * @defaultValue `true`
+     */
+    readonly mobile?: boolean;
     /**
      * How fast the page loads. It depends on the computer and on what else runs, so leave some room.
      *

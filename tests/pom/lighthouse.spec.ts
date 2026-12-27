@@ -105,7 +105,7 @@ test('says what lowers a score, and leaves out what is turned off', async ({
     await expect(
         lighthouse.check({ performance: false, bestPractices: 100, seo: false }),
     ).rejects.toThrow(
-        /^1 Lighthouse score is too low on http:\/\/127\.0\.0\.1:\d+\/poor\n\nBest Practices: \d+, and at least 100 is needed\n {3}.+ \([\w-]+/u,
+        /^1 Lighthouse score is too low on http:\/\/127\.0\.0\.1:\d+\/poor \(desktop\)\n\nBest Practices: \d+, and at least 100 is needed\n {3}.+ \([\w-]+/u,
     );
 });
 
@@ -147,6 +147,32 @@ test.describe('on a phone', () => {
         expect(Object.keys(attachedScores(testInfo))).toEqual(['Performance', 'Best Practices']);
         expect(REQUESTS[0]?.headers['user-agent']).toContain('Mobile');
         expect(REQUESTS[0]?.headers).toHaveProperty('x-shop', 'demo');
+    });
+});
+
+test('checks on the other device when the test asks for it', async ({
+    page,
+    lighthouse,
+}, testInfo) => {
+    await page.goto(site);
+    REQUESTS.length = 0;
+
+    await lighthouse.check({ performance: 0, seo: false }, 'mobile');
+
+    expect(REQUESTS[0]?.headers['user-agent']).toContain('Mobile');
+    expect(String(testInfo.attachments[0]?.body)).toContain('"device": "mobile"');
+});
+
+test.describe('with one device', () => {
+    test.use({ lighthouseOptions: { mobile: false } });
+
+    test('is skipped on the other', async ({ page, lighthouse }) => {
+        await page.goto(site);
+
+        await expect(lighthouse.check({}, 'mobile')).rejects.toThrow('turn `mobile` off');
+
+        // Skipping marked this test as skipped too.
+        test.info().expectedStatus = 'passed';
     });
 });
 
