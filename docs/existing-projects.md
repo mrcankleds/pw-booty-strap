@@ -3,24 +3,27 @@
 Add page objects, typed API calls or sign-in to a Playwright Test project you already have.
 [Back to the index](README.md).
 
-**On this page:** [Add a Layer](#add-a-layer) · [What It Writes](#what-it-writes) ·
+**On this page:** [Add Layers](#add-layers) · [What It Writes](#what-it-writes) ·
 [What You Change](#what-you-change-yourself) · [Test Folder](#test-folder) ·
 [Conflicts](#conflicts) · [Your Files Are Safe](#your-files-are-safe) · [Monorepos](#monorepos) ·
 [JavaScript Projects](#javascript-projects) · [CommonJS Projects](#commonjs-projects) ·
 [Adopting Page Objects](#adopting-page-objects)
 
-## Add a Layer
+## Add Layers
 
 Run these in the folder that holds your project's `package.json`. Commit your work first, so that
 the changes are easy to review.
 
 ```sh
-npx pw-booty-strap add pom --dry-run   # list the files, write nothing
-npx pw-booty-strap add pom
+npx pw-booty-strap add pom api auth --dry-run   # list the files, write nothing
+npx pw-booty-strap add pom api auth
 ```
 
-The layers are `pom`, `api` and `auth`. Add one at a time, as often as you need. Name a directory
-after the layer to work on a project elsewhere. The flags are in the
+The layers are `pom`, `api` and `auth`. Name the ones you want, in any order. You get one list of
+changes and one install command for all of them. You can add another layer later.
+
+To work on a project elsewhere, name its folder last: `add pom api packages/e2e`. If the folder is
+itself called `pom`, `api` or `auth`, write it as a path, such as `./api`. The flags are in the
 [command reference](getting-started.md#options).
 
 Without a `package.json`, `add` stops, unless the folder is part of a
@@ -77,7 +80,7 @@ saved logins.
 
 **Playwright config.** Skip this if `add` created the config. Otherwise, after `add pom` or `add api`, import `defineConfig` from this package
 instead of `@playwright/test`. The command prints the import, the settings to add and the
-`projects` to use, and it does not edit your config. If you add a second layer, keep your projects and
+`projects` to use, and it does not edit your config. If you add another layer later, keep your projects and
 put the tags of both layers in them, as in `withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance)`. This `defineConfig` takes all the settings you
 already have. After `add api`, list your APIs:
 
@@ -174,8 +177,8 @@ If your config has a `testMatch`, rename the new specs to fit it.
 
 ## Conflicts
 
-If any file of the layer already exists, `add` lists the files, writes nothing and exits with
-code 2. `--dry-run` reports the same. Move or rename your file, run `add` again, then merge the two
+If any file of any layer already exists, `add` lists the files, writes nothing and exits with
+code 2. If you have one of the layers already, leave it out. `--dry-run` reports the same. Move or rename your file, run `add` again, then merge the two
 by hand. A symbolic link or a file where a folder is needed counts as a conflict too.
 
 ## Your Files Are Safe
@@ -252,7 +255,7 @@ Your config, page objects and specs can all be JavaScript, with `import` or `req
 this package writes are TypeScript. Playwright runs them as they are, so you need no `tsconfig.json`
 and no build step.
 
-No project yet? Run `npm init playwright@latest`, choose JavaScript, then [add a layer](#add-a-layer).
+No project yet? Run `npm init playwright@latest`, choose JavaScript, then [add a layer](#add-layers).
 
 ```js
 // playwright.config.js

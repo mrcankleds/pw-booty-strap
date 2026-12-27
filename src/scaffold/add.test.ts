@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { OPTIONAL_LAYERS, renderConfig, renderLayers, type TOptionalLayer } from './templates.ts';
+import {
+    OPTIONAL_LAYERS,
+    renderConfig,
+    renderProject,
+    renderLayers,
+    type TOptionalLayer,
+} from './templates.ts';
 import { resolveOptions } from './options.ts';
 import { API_SETTINGS_KEY } from '../lib/api-settings-key.ts';
 import { shellQuote } from '../lib/shell-quote.ts';
@@ -133,8 +139,9 @@ describe('add', () => {
     test.each([
         ['api', ['api', 'chromium']],
         ['pom', ['accessibility', 'lighthouse', 'chromium']],
-    ] as const)('%s prints a config that loads as it is', async (layer, projects) => {
-        const { stdout } = await run('add', layer);
+        ['pom api auth', ['api', 'accessibility', 'lighthouse', 'chromium']],
+    ] as const)('%s prints a config that loads as it is', async (layers, projects) => {
+        const { stdout } = await run('add', ...layers.split(' '));
         const lines = stdout.split('\n');
         const between = (start: string, end: string): readonly string[] => {
             const from = lines.findIndex((line) => line.startsWith(start));
@@ -160,9 +167,87 @@ describe('add', () => {
             default: { projects: readonly { name: string }[] };
         };
         expect(loaded.default.projects.map(({ name }) => name)).toEqual([...projects]);
-        const key = layer === 'api' ? API_SETTINGS_KEY : UI_SETTINGS_KEY;
-        expect(Reflect.get(loaded.default, key)).toBeDefined();
+        if (layers.includes('api')) {
+            expect(Reflect.get(loaded.default, API_SETTINGS_KEY)).toBeDefined();
+        }
+        if (layers.includes('pom')) {
+            expect(Reflect.get(loaded.default, UI_SETTINGS_KEY)).toBeDefined();
+        }
         expect(stdout).toContain('If your projects choose tests by tag already');
+    });
+
+    describe('several layers at once', () => {
+        test('write what a new project gets, in any order', async () => {
+            const { stdout, code } = await run('add', 'auth', 'pom', 'api', '-p', 'npm');
+            expect(code).toBe(0);
+            const layers = await Promise.all(OPTIONAL_LAYERS.map(layerFiles));
+            const added = layers.flat().map((file) => file.path);
+            const starter = await renderProject(
+                resolveOptions({ targetDir: dir, pom: true, api: true, auth: true }),
+            );
+            const expected = starter.filter((file) => added.includes(file.path));
+            expect(expected).toHaveLength(added.length);
+            expect(await snapshot()).toEqual({
+                ...EXISTING,
+                ...Object.fromEntries(
+                    expected.map((file) => [path.normalize(file.path), file.content]),
+                ),
+            });
+            expect(stdout).toContain(`Added ${String(added.length)} files`);
+        });
+
+        test('need one install command, one edit of each file and both scripts', async () => {
+            const { stdout } = await run('add', 'pom', 'api', 'auth', '-p', 'npm');
+            for (const once of [
+                'npm install --save-dev',
+                'In your Playwright config, use these imports',
+                'projects: [',
+                'Add to .gitignore',
+                'Add to "scripts"',
+                // A second `use` in a config would replace the first.
+                "trace: 'off'",
+                "reporter: 'list'",
+            ]) {
+                expect(stdout.split(once)).toHaveLength(2);
+            }
+            expect(stdout).not.toContain('use: { trace');
+            expect(stdout).toMatch(/npm install .*@axe-core\/playwright@.*zod@/u);
+            expect(stdout).toContain('  npm run api:generate\n  npm run ui:generate');
+        });
+
+        test('name the identities inside the settings of the APIs', async () => {
+            await writeFile(
+                path.join(dir, 'playwright.config.js'),
+                "module.exports = { testDir: './e2e' };\n",
+            );
+            const line = "    identities: 'e2e/auth/identities.ts',";
+            const { stdout } = await run('add', 'api', 'auth');
+            expect(stdout.split(line)).toHaveLength(2);
+            expect(stdout).not.toContain('If your Playwright config lists APIs');
+        });
+
+        test('are all left out when one is there already', async () => {
+            await run('add', 'api');
+            const before = await snapshot();
+            const { stderr, code } = await run('add', 'pom', 'api');
+            expect(code).toBe(2);
+            expect(stderr).toContain('docs/api-schema/example.yaml');
+            expect(stderr).toContain('leave it out');
+            expect(await snapshot()).toEqual(before);
+        });
+
+        test.each([
+            [['pom', './api'], 'api', false],
+            [['pom', 'e2e', 'api'], 'e2e', true],
+        ])('can be followed by a folder: %p', async (words, folder, hasApi) => {
+            await mkdir(path.join(dir, folder));
+            await writeFile(path.join(dir, folder, 'package.json'), '{}');
+            expect((await run('add', ...words)).code).toBe(0);
+            const added = Object.keys(await snapshot());
+            expect(added).toContain(path.join(folder, 'tests', 'pages', 'index.ts'));
+            expect(added.includes(path.join(folder, 'docs/api-schema/README.md'))).toBe(hasApi);
+            expect(await readdir(dir)).not.toContain('tests');
+        });
     });
 
     test('auth asks for no change of defineConfig', async () => {
@@ -174,17 +259,21 @@ describe('add', () => {
             await rm(path.join(dir, 'playwright.config.js'));
         });
 
-        test.each([...OPTIONAL_LAYERS])(
+        test.each([...OPTIONAL_LAYERS, 'pom api auth'])(
             '%s creates one, the same as a new project',
-            async (layer) => {
-                const { stdout, code } = await run('add', layer, '-p', 'npm');
+            async (layers) => {
+                const names = layers.split(' ');
+                const { stdout, code } = await run('add', ...names, '-p', 'npm');
                 expect(code).toBe(0);
                 const config = await renderConfig(
-                    resolveOptions({ targetDir: dir, [layer]: true }),
+                    resolveOptions({
+                        targetDir: dir,
+                        ...Object.fromEntries(names.map((layer) => [layer, true])),
+                    }),
                 );
                 const files = await snapshot();
                 expect(config.map((file) => file.path)).toEqual(
-                    layer === 'auth'
+                    layers === 'auth'
                         ? ['playwright.config.ts']
                         : ['playwright.config.ts', 'tests/tags.ts'],
                 );
@@ -489,7 +578,9 @@ describe('add', () => {
     test.each([
         [[], 'add needs to know what to add'],
         [['pon'], 'Did you mean pom?'],
-        [['pom', 'a', 'b'], 'at most one directory'],
+        [['pom', 'a', 'b'], 'at most one directory, got 2: a, b'],
+        [['pom', 'api', 'pom'], 'pom is named twice'],
+        [['pom', 'apo'], 'There is no folder "apo". Did you mean api?'],
         [['pom', '--dry-rn'], 'Did you mean --dry-run?'],
         [['pom', '-p', 'pip'], 'Unknown package manager'],
     ])('add %p exits 2', async (args, message) => {

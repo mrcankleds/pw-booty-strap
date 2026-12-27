@@ -1,4 +1,4 @@
-// Adds one optional layer to a project that already exists. It only writes new files, among them a
+// Adds optional layers to a project that already exists. It only writes new files, among them a
 // Playwright config if there is none: whatever has to change in an existing file is reported, for
 // the user to do.
 
@@ -18,8 +18,8 @@ import { findTestsFolder } from './tests-folder.ts';
  * @internal
  */
 export interface IAdditionRequest {
-    /** The layer to add. */
-    readonly layer: TOptionalLayer;
+    /** The layers to add, at least one. */
+    readonly layers: readonly TOptionalLayer[];
     /** The existing project's directory. */
     readonly targetDir: string;
     /**
@@ -38,12 +38,12 @@ interface IOutdatedPackage {
     readonly name: string;
     /** The version or range in the project's `package.json`. */
     readonly listed: string;
-    /** The version or range that the layer needs. */
+    /** The version or range that the layers need. */
     readonly needed: string;
 }
 
 /**
- * The files of a layer, and what the project still needs that only its owner should change.
+ * The files of the layers, and what the project still needs that only its owner should change.
  *
  * @internal
  */
@@ -58,13 +58,13 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly createsConfig: boolean;
     /** Why the files are not in the `testDir` of the project's config, if they are not. */
     readonly folderProblem?: string | undefined;
-    /** Whether the project has the identities that the `auth` layer writes. */
+    /** Whether the project has, or now gets, the identities that the `auth` layer writes. */
     readonly hasIdentities: boolean;
     /** Packages to install: those `package.json` does not list, and the {@link outdated} ones. */
     readonly dependencies: readonly (readonly [name: string, range: string])[];
     /** Packages that `package.json` lists at a version this package does not support. */
     readonly outdated: readonly IOutdatedPackage[];
-    /** Scripts the layer needs and `package.json` does not have. */
+    /** Scripts the layers need and `package.json` does not have. */
     readonly scripts: readonly (readonly [name: string, command: string])[];
     /** The names of the scripts to run once everything is installed. */
     readonly scriptsToRun: readonly string[];
@@ -141,9 +141,9 @@ async function playwrightConfigOf(
 const slashed = (file: string): string => file.split(path.sep).join('/');
 
 /**
- * Works out the scripts that a layer needs.
+ * Works out the scripts that the layers need.
  *
- * @param starter - The `package.json` of a new project with the layer.
+ * @param starter - The `package.json` of a new project with the layers.
  * @param targetDir - Absolute path of the project directory.
  * @param project - The project's `package.json`.
  * @param config - The project's config, or `undefined` for a new one.
@@ -223,7 +223,7 @@ function lowestVersion(range: string): readonly number[] | undefined {
  * Tells whether a listed version is one that this package does not support.
  *
  * @param listed - The version or range in the project's `package.json`.
- * @param needed - The version or range that the layer needs.
+ * @param needed - The version or range that the layers need.
  * @returns `true` when it starts below the needed range, or when an exact prerelease is needed
  * and another version is listed. `false` when the listed text cannot be judged.
  */
@@ -244,9 +244,9 @@ function isUnsupported(listed: string, needed: string): boolean {
 }
 
 /**
- * Compares the packages that a layer needs with those that a project lists.
+ * Compares the packages that the layers need with those that a project lists.
  *
- * @param starter - The `package.json` of a new project with the layer.
+ * @param starter - The `package.json` of a new project with the layers.
  * @param manifest - The project's parsed `package.json`.
  * @returns The packages to install, and those of them that are listed at an unsupported version.
  */
@@ -274,22 +274,23 @@ function packagesFor(
 }
 
 /**
- * Works out what adding a layer would write and what is left to the user, writing nothing.
+ * Works out what adding layers would write and what is left to the user, writing nothing.
  *
  * @remarks
  * The dependencies and scripts are read from the base `package.json` template, rendered for the
- * layer, so that they match what a new project gets. TypeScript is left out, because Playwright
+ * layers, so that they match what a new project gets. TypeScript is left out, because Playwright
  * runs `.ts` files without it.
  *
  * @param request - What to add, and where.
  * @returns The plan, whose files can be passed to `writeFiles`.
  * @throws {@link OptionsError} If the directory has no readable `package.json` to use, or the package
  * manager is unknown.
- * @throws {@link ConflictError} If any file of the layer already exists.
+ * @throws {@link ConflictError} If any file of any layer already exists.
  *
  * @internal
  */
 export async function planAddition(request: IAdditionRequest): Promise<IAdditionPlan> {
+    const { layers } = request;
     const targetDir = path.resolve(request.targetDir);
     const project = await findExistingProject(targetDir);
     const { manifest, manifestDir } = project;
@@ -299,17 +300,20 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         targetDir,
         testsDir: tests.folder,
         packageManager: request.packageManager ?? packageManagerOf(targetDir),
-        [request.layer]: true,
+        ...Object.fromEntries(layers.map((layer) => [layer, true])),
     });
     const createsConfig = config === undefined;
     const files = [
         ...(createsConfig ? await renderConfig(options) : []),
-        ...(await renderLayers(options, [request.layer])),
+        ...(await renderLayers(options, layers)),
     ];
     await assertNoConflicts(
         targetDir,
         files.map((file) => file.path),
-        'Move or rename these files first, then run the command again.',
+        [
+            'Move or rename these files first, then run the command again.',
+            ...(layers.length > 1 ? ['If you have one of the layers already, leave it out.'] : []),
+        ].join(' '),
     );
 
     const starterText = (await renderLayers(options, ['base'])).find(
@@ -324,9 +328,13 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         installFlags: workspaceRootFlags(options.packageManager, manifestDir, manifest),
         createsConfig,
         folderProblem: tests.problem,
-        hasIdentities: await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts')),
+        hasIdentities:
+            options.auth ||
+            (await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts'))),
         ...packagesFor(starter, manifest),
         ...scriptsFor(starter, targetDir, project, config),
-        ignored: request.layer === 'pom' ? [] : await missingIgnoreLines(targetDir, manifestDir),
+        ignored: layers.every((layer) => layer === 'pom')
+            ? []
+            : await missingIgnoreLines(targetDir, manifestDir),
     };
 }

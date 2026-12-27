@@ -462,7 +462,7 @@ Work through these in order, using `--api` as the fullest existing example.
    `src/scaffold/templates.test.ts`, and the flag list in `src/cli.test.ts`. In
    `tests/generated-project.ts`, add a project with the flag alone and add the flag to the combined
    project. Add it to the combined flags in `tests/compatibility.ts` too.
-9. A listed layer also works with `add <flag>`. In `planAddition` (`src/scaffold/add.ts`), check
+9. A listed layer also works with `add <flag>`, alone or with others. In `planAddition` (`src/scaffold/add.ts`), check
    what it reports: only scripts that end in `:generate` are passed on, and every layer except `pom` asks
    for the auth folder to be ignored. Cover it in `src/scaffold/add.test.ts`.
 10. Add the flag to the command reference in `docs/getting-started.md` and, for a feature guide, the table

@@ -81,10 +81,10 @@ export function identitiesLines(testsDir: string): readonly string[] {
 }
 
 /**
- * Writes the `api` setting that a config starts with, for new projects and for `add api` to print.
+ * Writes the `api` setting that a config starts with, for new projects and for `add` to print.
  *
  * @param testsDir - The folder of the tests.
- * @param hasIdentities - Whether the project has the identities of the `auth` layer already.
+ * @param hasIdentities - Whether the project has the identities of the `auth` layer.
  * @returns The lines.
  *
  * @internal
@@ -136,7 +136,7 @@ export function usesLighthouse(options: TProjectOptions): boolean {
 }
 
 /**
- * Writes the `ui` setting that a config starts with, for new projects and for `add pom` to print.
+ * Writes the `ui` setting that a config starts with, for new projects and for `add` to print.
  *
  * @param options - The browsers, layers and folder of the tests.
  * @returns The lines, or none without page objects.

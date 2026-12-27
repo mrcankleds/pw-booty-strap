@@ -1,4 +1,4 @@
-// The `add` subcommand: parses its arguments, adds the layer and says what is left to do.
+// The `add` subcommand: parses its arguments, adds the layers and says what is left to do.
 
 import path from 'node:path';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
@@ -15,9 +15,9 @@ import {
     uiConfigLines,
 } from './config-settings.ts';
 import { localInstall } from './local-install.ts';
-import { OptionsError, PACKAGE_MANAGER_COMMANDS } from './options.ts';
+import { OptionsError, PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from './options.ts';
 import { addExactCommand } from './package-manager.ts';
-import { writeFiles } from './scaffold.ts';
+import { exists, writeFiles } from './scaffold.ts';
 import { OPTIONAL_LAYERS, OWN_PACKAGE_NAME, type TOptionalLayer } from './templates.ts';
 
 /** The flags of `add`. */
@@ -48,26 +48,85 @@ function parseAddArgs(argv: readonly string[]) {
     }
 }
 
+/** What the words after `add` ask for. */
+interface IAddWords {
+    /** The layers, each once, in the order of {@link OPTIONAL_LAYERS}. */
+    readonly layers: readonly TOptionalLayer[];
+    /** The directory as typed, or `undefined` for the current one. */
+    readonly directory: string | undefined;
+}
+
 /**
- * Checks the layer argument.
+ * Tells whether a word names a layer.
  *
- * @param word - The first positional argument, if any.
- * @returns The layer it names.
+ * @param word - The word as typed.
+ * @returns `true` for one of {@link OPTIONAL_LAYERS}.
+ */
+const isLayer = (word: string): word is TOptionalLayer =>
+    OPTIONAL_LAYERS.some((layer) => layer === word);
+
+/**
+ * Checks the first word after `add`, which has to be a layer.
+ *
+ * @param word - The word, if any.
  * @throws {@link OptionsError} If it is missing or names no layer.
  */
-function toLayer(word: string | undefined): TOptionalLayer {
-    const layer = OPTIONAL_LAYERS.find((name) => name === word);
-    if (layer !== undefined) {
-        return layer;
+function assertLayer(word: string | undefined): void {
+    if (word !== undefined && isLayer(word)) {
+        return;
     }
     const meant = word === undefined ? undefined : nearestMatch(word, OPTIONAL_LAYERS, 1);
     throw new OptionsError(
         [
             word === undefined ? 'add needs to know what to add.' : `Cannot add "${word}".`,
             ...(meant === undefined ? [] : [`Did you mean ${meant}?`]),
-            `Use: pw-booty-strap add ${OPTIONAL_LAYERS.join('|')} [directory]`,
+            `Name one or more of ${OPTIONAL_LAYERS.join(', ')}, then the folder if it is not this one.`,
         ].join(' '),
     );
+}
+
+/**
+ * Tells the layers apart from the directory.
+ *
+ * @param words - The positional arguments. A layer's name is always the layer, so a folder of that
+ * name has to be written as a path, such as `./api`.
+ * @returns The layers and the directory.
+ * @throws {@link OptionsError} If the first word is no layer, a layer is named twice, or more than
+ * one other word is left.
+ */
+function readWords(words: readonly string[]): IAddWords {
+    assertLayer(words[0]);
+    const named = words.filter(isLayer);
+    const twice = named.find((layer, index) => named.indexOf(layer) !== index);
+    if (twice !== undefined) {
+        throw new OptionsError(
+            `${twice} is named twice. If one of them is a folder, write ./${twice}`,
+        );
+    }
+    const others = words.filter((word) => !isLayer(word));
+    if (others.length > 1) {
+        throw new OptionsError(
+            `Expected at most one directory, got ${others.length}: ${others.join(', ')}. The layers are ${OPTIONAL_LAYERS.join(', ')}.`,
+        );
+    }
+    return {
+        layers: OPTIONAL_LAYERS.filter((layer) => named.includes(layer)),
+        directory: others[0],
+    };
+}
+
+/**
+ * Rejects a directory that is not there and looks like a mistyped layer.
+ *
+ * @param directory - The directory argument as typed.
+ * @returns A promise that settles once the directory is accepted.
+ * @throws {@link OptionsError} If it was probably meant as a layer.
+ */
+async function assertNotMistypedLayer(directory: string): Promise<void> {
+    const meant = nearestMatch(directory, OPTIONAL_LAYERS, 1);
+    if (meant !== undefined && !(await exists(path.resolve(directory)))) {
+        throw new OptionsError(`There is no folder "${directory}". Did you mean ${meant}?`);
+    }
 }
 
 /** What to know about a config that `add` created. */
@@ -102,6 +161,47 @@ function folderNote(plan: IAdditionPlan): readonly (readonly string[])[] {
         : [];
 }
 
+/** The setting under `use` that keeps tokens out of traces. */
+const TRACE_OFF = "trace: 'off'";
+
+/**
+ * Lists everything that belongs under `use`, for layers with Lighthouse checks.
+ *
+ * @param options - The options the files were rendered with.
+ * @returns One section, or none without Lighthouse checks.
+ */
+function useEdits(options: IScaffoldOptions): readonly (readonly string[])[] {
+    const lighthouse = lighthouseLines(options);
+    if (lighthouse.length === 0) {
+        return [];
+    }
+    // In the same block, because a second `use` in the config would replace the first.
+    const trace =
+        options.api || options.auth ? [`    ${TRACE_OFF}, // a trace can store tokens`] : [];
+    return [['And to its `use`:', ...trace, ...lighthouse]];
+}
+
+/**
+ * Lists the settings that keep tokens out of reports and traces. Both store request headers.
+ *
+ * @param options - The options the files were rendered with.
+ * @returns One section, or none for a project that sends no tokens.
+ */
+function tokenEdits(options: IScaffoldOptions): readonly (readonly string[])[] {
+    if (!options.api && !options.auth) {
+        return [];
+    }
+    return useEdits(options).length > 0
+        ? [['Reports can store tokens too. In your Playwright config, set:', "  reporter: 'list',"]]
+        : [
+              [
+                  'Reports and traces can store tokens. In your Playwright config, set:',
+                  "  reporter: 'list',",
+                  `  use: { ${TRACE_OFF} },`,
+              ],
+          ];
+}
+
 /**
  * Lists the edits to make to a Playwright config that the project already has.
  *
@@ -110,7 +210,8 @@ function folderNote(plan: IAdditionPlan): readonly (readonly string[])[] {
  */
 function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
     const { options, hasIdentities } = plan;
-    const identities = options.auth ? identitiesLines(options.testsDir) : [];
+    // With the `api` layer, its own settings name the identities.
+    const identities = options.auth && !options.api ? identitiesLines(options.testsDir) : [];
     return [
         ...(options.api || options.pom
             ? [
@@ -118,13 +219,10 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
                       "In your Playwright config, use these imports. Remove defineConfig from your own import of '@playwright/test', and do not import devices twice:",
                       ...CONFIG_IMPORTS.map((line) => `  ${line}`),
                       'Then add to its settings:',
-                      ...(options.api
-                          ? apiConfigLines(options.testsDir, hasIdentities)
-                          : uiConfigLines(options)),
+                      ...(options.api ? apiConfigLines(options.testsDir, hasIdentities) : []),
+                      ...uiConfigLines(options),
                   ],
-                  ...(lighthouseLines(options).length === 0
-                      ? []
-                      : [['And to its `use`:', ...lighthouseLines(options)]]),
+                  ...useEdits(options),
                   [
                       'To run some tests once instead of in every browser, change its projects to these. Keep your own settings and browsers.',
                       'If your projects choose tests by tag already, add these tags to theirs, as in withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance):',
@@ -134,17 +232,7 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
                   ],
               ]
             : []),
-        // Traces and HTML reports store request headers, so a project that sends tokens turns
-        // them off.
-        ...(options.api || options.auth
-            ? [
-                  [
-                      'Reports and traces can store tokens. In your Playwright config, set:',
-                      "  reporter: 'list',",
-                      "  use: { trace: 'off' },",
-                  ],
-              ]
-            : []),
+        ...tokenEdits(options),
         ...(identities.length === 0
             ? []
             : [['If your Playwright config lists APIs, add to its `apiOptions`:', ...identities]]),
@@ -250,7 +338,7 @@ async function printAdded(plan: IAdditionPlan, directory: string | undefined): P
  * @param help - The text printed for `--help`.
  * @returns The process exit code, `0` on success.
  * @throws {@link OptionsError} For wrong arguments, or a directory that is not a project.
- * @throws {@link ConflictError} If a file of the layer already exists. Nothing is written.
+ * @throws {@link ConflictError} If a file of any layer already exists. Nothing is written.
  *
  * @internal
  */
@@ -263,13 +351,12 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
         LOGGER.info(help);
         return 0;
     }
-    const [word, directory, ...rest] = positionals;
-    const layer = toLayer(word);
-    if (rest.length > 0) {
-        throw new OptionsError(`Expected at most one directory, got ${rest.length + 1}.`);
+    const { layers, directory } = readWords(positionals);
+    if (directory !== undefined) {
+        await assertNotMistypedLayer(directory);
     }
     const plan = await planAddition({
-        layer,
+        layers,
         targetDir: path.resolve(directory ?? '.'),
         packageManager: values['package-manager'],
     });

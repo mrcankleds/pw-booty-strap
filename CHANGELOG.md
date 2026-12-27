@@ -11,9 +11,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **OpenAPI 3.2.** `generate-api` reads it. What the client cannot send, such as the `QUERY` method, is
   left out with a warning. See [OpenAPI 3.2](docs/backends.md#openapi-32).
 - **YAML from a URL.** `schema` can be the address of a YAML document, whatever the address ends in.
+- **Several layers at once.** `add pom api auth` writes them together, with one list of changes and one
+  install command. See [Add Layers](docs/existing-projects.md#add-layers).
 
 ### Changed
 
+- After `add`, the words `pom`, `api` and `auth` are always layers. For a folder with such a name, write a
+  path: `add pom ./api`.
 - Generated tests skip operations that answer with JSON Lines, such as `application/jsonl`, as they do
   for other streams. The client would read the lines as one JSON value and fail.
 - `generate-api` refuses YAML that is small but becomes huge when its aliases are written out, or that

@@ -53,7 +53,7 @@ export class ConflictError extends Error {
 const EXISTING_PROJECT_ADVICE = [
     'This folder already has a project. Keep it as it is, and either:',
     '  - give the tests a folder of their own:   pw-booty-strap e2e',
-    '  - or, if it already uses Playwright Test: pw-booty-strap add pom (or api, or auth)',
+    '  - or, if it already uses Playwright Test: pw-booty-strap add pom (or api, auth, or several)',
 ].join('\n');
 
 /**

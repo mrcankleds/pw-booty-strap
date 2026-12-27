@@ -134,8 +134,8 @@ Use one, or all three:
 npx pw-booty-strap my-tests --pom --api --auth
 ```
 
-In a project that already has a `package.json`, add one layer at a time with
-`pw-booty-strap add`: see [Existing Projects](docs/existing-projects.md).
+In a project that already has a `package.json`, add the ones you want with
+`pw-booty-strap add pom api auth`: see [Existing Projects](docs/existing-projects.md).
 
 ### Page Objects: `--pom`
 
