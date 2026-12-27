@@ -16,6 +16,8 @@ export interface IComparison {
     readonly isWhole: boolean;
     /** The property of the response that holds the item, such as `data`. */
     readonly wrapper: string | undefined;
+    /** The property of the request body that holds the item, when the fields are those inside it. */
+    readonly sentIn: string | undefined;
 }
 
 /** Formats that servers write in more than one way, or never send back. */
@@ -118,15 +120,19 @@ export function comparableFields(
     received: unknown,
 ): IComparison {
     const { item, wrapper } = itemIn(document, received);
-    const from = mergedSchema(document, sent)?.properties ?? new Map<string, unknown>();
     const to = mergedSchema(document, item)?.properties ?? new Map<string, unknown>();
+    const inside = itemIn(document, sent);
+    // An item can have a property with the name of a wrapper itself, such as an order line's `item`.
+    const isWrapped = inside.wrapper !== undefined && !to.has(inside.wrapper);
+    const { item: body, wrapper: sentIn } = isWrapped ? inside : { item: sent, wrapper: undefined };
+    const from = mergedSchema(document, body)?.properties ?? new Map<string, unknown>();
     const writable = [...from].filter(
         ([, property]) => annotationOf(document, property, 'readOnly') !== true,
     );
     const fields = writable
         .filter(([name, property]) => to.has(name) && comesBack(document, property, to.get(name)))
         .map(([name]) => name);
-    return { fields, isWhole: fields.length === writable.length, wrapper };
+    return { fields, isWhole: fields.length === writable.length, wrapper, sentIn };
 }
 
 /**

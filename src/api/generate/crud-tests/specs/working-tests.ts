@@ -2,7 +2,7 @@
 
 import { mergedSchema } from '../../analyse/schemas.ts';
 import { itemIn, ownKeyIn } from '../comparable-fields.ts';
-import { changedFields, type TBodyMethod } from '../emit-data.ts';
+import { changedFields, itemSent, type TBodyMethod } from '../emit-data.ts';
 import { identifierField, type ITestedOperation } from '../endpoint-models.ts';
 import { keyOf, quote } from '../../../../generate/index.ts';
 import { expectStatus, picked, refusals, wrapped, type EndpointWriter } from './EndpointWriter.ts';
@@ -100,11 +100,12 @@ export function readTest(writer: EndpointWriter): readonly IGeneratedTest[] {
     }
     const { wrapper } = itemIn(writer.input.document, get.shape.response);
     const identifier = expectedIdentifier(writer, get);
-    const { fields } = writer.comparison('post', get.shape.response);
+    const { fields, sentIn } = writer.comparison('post', get.shape.response);
+    const created = `${shared.item}.body(${sentIn === undefined ? '' : quote(sentIn)})`;
     const isCreated = model.own.post?.hasBody === true && fields.length > 0;
     const found = [
         ...(identifier === undefined ? [] : [identifier]),
-        ...(isCreated ? [`...${picked(`${shared.item}.body()`, fields)}`] : []),
+        ...(isCreated ? [`...${picked(created, fields)}`] : []),
     ];
     const call = writer.call(get, '.withResponse', { id: writer.idName(get) });
     return [
@@ -171,7 +172,7 @@ function idProperty(
 }
 
 /**
- * Whether every field that a change test would compare gets the value that it has already.
+ * Whether a change test would send only values that the item has already.
  *
  * @param writer - Writes for the endpoint.
  * @param method - The method.
@@ -185,9 +186,16 @@ function provesNothing(
     operation: ITestedOperation,
     get: ITestedOperation | undefined,
 ): boolean {
-    const { fields } = writer.comparison(method, (get ?? operation).shape.response);
+    const compared = writer.comparison(method, (get ?? operation).shape.response);
     const { document } = writer.input;
-    return fields.length > 0 && changedFields(document, writer.model, method, fields).length === 0;
+    const { sentIn } = compared;
+    // A field that cannot be compared, such as a time, is still a change that the API has to accept.
+    const { schema } = itemSent(document, operation, sentIn);
+    const fields = [...(mergedSchema(document, schema)?.properties.keys() ?? [])];
+    return (
+        compared.fields.length > 0 &&
+        changedFields(document, writer.model, method, { fields, sentIn }).length === 0
+    );
 }
 
 /**
@@ -247,11 +255,13 @@ function repeatedId(
     method: TBodyMethod,
 ): string | undefined {
     const { document } = writer.input;
-    const { item } = itemIn(document, operation.shape.body?.schema);
+    const { item, wrapper } = itemIn(document, operation.shape.body?.schema);
     const key = identifierField(document, writer.model, item);
-    const isRequired =
-        key !== undefined && mergedSchema(document, item)?.required.has(key) === true;
-    return isRequired && method !== 'post' && !writer.model.isSingle
+    const required = mergedSchema(document, item)?.required ?? new Set<string>();
+    // Of an item in a wrapper that requires nothing, every field is sent.
+    const isSent =
+        key !== undefined && (required.has(key) || (wrapper !== undefined && required.size === 0));
+    return isSent && method !== 'post' && !writer.model.isSingle
         ? idProperty(writer, operation, item, key)
         : undefined;
 }

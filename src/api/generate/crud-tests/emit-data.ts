@@ -9,11 +9,18 @@ import {
     sampleOf,
     type ISampleContext,
     type ISampleFields,
+    givenExample,
 } from '../analyse/values/index.ts';
 import { mergedSchema, type IMergedSchema } from '../analyse/schemas.ts';
 import { apiConstantOf } from '../output/emit-text.ts';
-import type { TJsonObject } from '../spec/json.ts';
-import { comparableFields, identifierKind, itemIn, ownKeyIn } from './comparable-fields.ts';
+import { isRecord, type TJsonObject } from '../spec/json.ts';
+import {
+    comparableFields,
+    identifierKind,
+    itemIn,
+    ownKeyIn,
+    type IComparison,
+} from './comparable-fields.ts';
 import {
     anyOperation,
     identifierField,
@@ -174,13 +181,38 @@ export function valueNames(model: IEndpointModel): readonly string[] {
 const ALWAYS_NEW = /unique(?:Text|Number)\(|crypto\.randomUUID\(\)/u;
 
 /**
+ * Finds the item in a request body.
+ *
+ * @param document - The whole document.
+ * @param operation - The operation that sends it.
+ * @param sentIn - The property that holds it, or `undefined` when the body is the item.
+ * @returns The schema of the item, and its example. The `POST` of an endpoint may wrap its item in
+ *   another way than the `PATCH`, or not at all.
+ *
+ * @internal
+ */
+export function itemSent(
+    document: TJsonObject,
+    operation: ITestedOperation,
+    sentIn: string | undefined,
+): { readonly schema: unknown; readonly example: unknown } {
+    const { schema, example } = operation.shape.body ?? {};
+    const { item, wrapper } = itemIn(document, schema);
+    if (sentIn === undefined || wrapper === undefined) {
+        return { schema, example };
+    }
+    const given = example ?? givenExample(document, schema);
+    return { schema: item, example: isRecord(given) ? given[wrapper] : undefined };
+}
+
+/**
  * Lists the fields of a `PUT` or `PATCH` whose values differ from those that the `POST` creates the
  * record with.
  *
  * @param document - The whole document.
  * @param model - The endpoint.
  * @param method - The method that changes it.
- * @param fields - The fields to look at.
+ * @param compared - The fields to look at, and what holds them in the body.
  * @returns Those that a test can see a change in: all of them when no `POST` creates the record, and
  *   never the record's own identifier.
  *
@@ -190,19 +222,20 @@ export function changedFields(
     document: TJsonObject,
     model: IEndpointModel,
     method: 'patch' | 'put',
-    fields: readonly string[],
+    compared: Pick<IComparison, 'fields' | 'sentIn'>,
 ): readonly string[] {
+    const { fields, sentIn } = compared;
     const post = bodyOperation(model, 'post');
     const change = bodyOperation(model, method);
     if (model.isSingle || post === undefined || change === undefined) {
         return fields;
     }
     const [created, changed] = [post, change].map((operation, variant) => {
-        const { schema, example } = operation.shape.body ?? {};
+        const { schema, example } = itemSent(document, operation, sentIn);
         const own = identifierField(document, model, schema);
         return sampleFields({ document, variant, own }, schema, example).fields;
     });
-    const own = identifierField(document, model, change.shape.body?.schema);
+    const own = identifierField(document, model, itemSent(document, change, sentIn).schema);
     return fields.filter((name) => {
         const after = changed?.get(name);
         const isNew = after !== created?.get(name) || ALWAYS_NEW.test(after ?? '');
@@ -456,10 +489,11 @@ export class TestDataEmitter {
     #oneField(model: IEndpointModel, schema: unknown, all: ISampleFields): ISampleFields {
         const read = (model.item.get ?? model.own.get)?.shape.response;
         const { document } = this.#input;
-        const comparable = new Set(comparableFields(document, schema, read).fields);
+        const compared = comparableFields(document, schema, read);
+        const comparable = new Set(compared.fields);
         const fields = [...all.fields];
         const visible = fields.filter(([name]) => comparable.has(name));
-        const differing = new Set(changedFields(document, model, 'patch', [...comparable]));
+        const differing = new Set(changedFields(document, model, 'patch', compared));
         const chosen =
             visible.find(([, code]) => code.startsWith('uniqueText(')) ??
             visible.find(([name]) => differing.has(name)) ??

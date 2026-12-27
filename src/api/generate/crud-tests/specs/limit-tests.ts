@@ -88,8 +88,10 @@ function comesBack(
     const { operation } = request;
     const { isSingle, own, item } = writer.model;
     const get = method === 'post' ? undefined : (isSingle ? own : item).get;
-    const { fields, wrapper } = writer.comparison(method, (get ?? operation).shape.response);
-    const names = fields.filter((field) => changed.has(field));
+    const comparison = writer.comparison(method, (get ?? operation).shape.response);
+    const { fields, wrapper, sentIn } = comparison;
+    // A change to an item in a wrapper replaces all of it.
+    const names = sentIn === undefined ? fields.filter((field) => changed.has(field)) : fields;
     if (names.length === 0) {
         return [];
     }
@@ -97,5 +99,9 @@ function comesBack(
         get === undefined
             ? 'answer.body'
             : `await ${writer.call(get, '', { id: identifierOf(writer, request) })}`;
-    return [`expect(${found}).toMatchObject(${wrapped(picked('change', names), wrapper)});`];
+    const sent =
+        sentIn === undefined
+            ? wrapped(picked('change', names), wrapper)
+            : writer.expected(comparison, 'body');
+    return [`expect(${found}).toMatchObject(${sent});`];
 }

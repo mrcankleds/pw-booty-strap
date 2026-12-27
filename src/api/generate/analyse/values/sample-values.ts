@@ -349,8 +349,10 @@ function sentProperties(
  * @param document - The whole document.
  * @param node - The schema.
  * @returns The value, or `undefined`.
+ *
+ * @internal
  */
-function givenExample(document: TJsonObject, node: unknown): unknown {
+export function givenExample(document: TJsonObject, node: unknown): unknown {
     const examples = annotationOf(document, node, 'examples');
     return (
         annotationOf(document, node, 'example') ??

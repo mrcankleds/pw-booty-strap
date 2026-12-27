@@ -1,7 +1,12 @@
 // Writes the statements that the generated tests of one endpoint are made of.
 
 import { lastParameter, parameterNames } from '../../../path-pattern.ts';
-import { comparableFields, identifierKind, type IComparison } from '../comparable-fields.ts';
+import {
+    comparableFields,
+    identifierKind,
+    itemIn,
+    type IComparison,
+} from '../comparable-fields.ts';
 import { bodyOperation, optionsName, type ITestInput, type TBodyMethod } from '../emit-data.ts';
 import {
     identifierField,
@@ -198,7 +203,8 @@ export class EndpointWriter {
         const { document } = this.input;
         const schema = bodyOperation(this.model, method)?.shape.body?.schema;
         const comparison = comparableFields(document, schema, response);
-        const own = identifierField(document, this.model, schema);
+        const item = comparison.sentIn === undefined ? schema : itemIn(document, schema).item;
+        const own = identifierField(document, this.model, item);
         // Servers often choose the identifier themselves, whatever a POST says.
         return method === 'post' && own !== undefined && comparison.fields.includes(own)
             ? {
@@ -217,8 +223,9 @@ export class EndpointWriter {
      * @returns The expected object.
      */
     public expected(comparison: IComparison, body: string): string {
-        const { fields, isWhole, wrapper } = comparison;
-        return wrapped(isWhole ? body : picked(body, fields), wrapper);
+        const { fields, isWhole, wrapper, sentIn } = comparison;
+        const item = sentIn === undefined ? body : `${body}.${sentIn}`;
+        return wrapped(isWhole ? item : picked(item, fields), wrapper);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 import { deferOutcome } from '../../../lib/skip-test.ts';
 import type { ITestDataFixtures } from '../../types/index.ts';
+import { fieldsOf } from '../pick.ts';
 
 /**
  * A record that was created for tests.
@@ -78,11 +79,13 @@ export class SharedRecord<TIdentifier> {
     /**
      * Gives the body that the record was created from.
      *
-     * @returns The body.
+     * @param wrapper - The property that holds the item, for a body such as `{ data: { … } }`.
+     * @returns The body, or only what is in that property.
      * @throws The error that creating the record ended with.
      */
-    public body(): unknown {
-        return this.#created().body;
+    public body(wrapper?: string): unknown {
+        const { body } = this.#created();
+        return wrapper === undefined ? body : fieldsOf(body)[wrapper];
     }
 
     /**

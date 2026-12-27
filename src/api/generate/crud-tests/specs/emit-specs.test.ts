@@ -254,6 +254,66 @@ describe('the test files of an endpoint', () => {
         expect(specOf(pathsWith(wrapper), '/toys')).toContain('toMatchObject({ data: body });');
     });
 
+    test('compares the fields of an item that the request body wraps', () => {
+        const toy = (required: readonly string[], values?: readonly string[]) => ({
+            type: 'object',
+            required,
+            properties: {
+                id: { type: 'integer' },
+                name: { type: 'string', ...(values && { enum: values }) },
+            },
+        });
+        const inData = (data: object) => ({
+            type: 'object',
+            required: ['data'],
+            properties: { data },
+        });
+        const pathsWith = (sent: object, answer: object): TPaths => ({
+            '/toys': { post: { requestBody: json(inData(sent)), responses: answers(201, answer) } },
+            '/toys/{id}': {
+                ...idIn('id'),
+                get: { responses: answers(200, answer) },
+                patch: { requestBody: json(inData(sent)), responses: answers(200, answer) },
+                delete: { responses: answers(204) },
+            },
+        });
+        const both = pathsWith(toy(['name']), inData(toy(['id', 'name'])));
+        const spec = specOf(both, '/toys');
+        expect(spec).toContain("expect(data).toMatchObject({ data: pick(body.data, 'name') });");
+        expect(spec).toContain(
+            "toMatchObject({ data: { id, ...pick(toy.body('data'), 'name') } });",
+        );
+        expect(spec).toContain('expect(await toys.get(id)).toMatchObject({ data: body.data });');
+        const name = { type: 'string', maxLength: 40 };
+        const nameOnly = { type: 'object', required: ['name'], properties: { name } };
+        const limited = pathsWith(nameOnly, inData(toy(['id', 'name'])));
+        const limits = specOf(limited, '/toys', 'validation');
+        expect(limits).toContain('expect(answer.body).toMatchObject({ data: body.data });');
+
+        const plainAnswer = specOf(pathsWith(toy(['name']), toy(['id', 'name'])), '/toys');
+        expect(plainAnswer).toContain("expect(data).toMatchObject(pick(body.data, 'name'));");
+
+        // Every field is sent then, so the identifier has to be the right one.
+        const optional = specOf(pathsWith(toy([]), inData(toy(['id', 'name']))), '/toys');
+        expect(optional).toContain("DATA.withOwnId(await toyChanges({ api }), 'data', { id });");
+
+        const same = specOf(pathsWith(toy(['name'], ['one']), inData(toy([], ['one']))), '/toys');
+        expect(same).not.toContain('changes a toy');
+    });
+
+    test('does not put back one thing that the request body wraps', () => {
+        const theme = { type: 'object', properties: { theme: { type: 'string' } } };
+        const wrapper = { type: 'object', properties: { data: theme } };
+        const spec = everySpecOf({
+            '/settings': {
+                get: { responses: answers(200, theme) },
+                put: { requestBody: json(wrapper), responses: answers(200, theme) },
+            },
+        });
+        expect(spec).not.toContain('DATA.original(');
+        expect(spec).toContain("DATA.skipUnlessAllowed('/settings');");
+    });
+
     test.each([
         ['integer', 'string', 'String(id)'],
         ['string', 'integer', 'Number(id)'],
@@ -278,6 +338,7 @@ describe('the test files of an endpoint', () => {
         const wrapper = { type: 'object', required: ['data'], properties: { data: item } };
         const wrapped = specOf(pathsWith(wrapper), '/toys');
         expect(wrapped).toContain(`toMatchObject({ data: { id: ${code}, `);
+        expect(wrapped).toContain('toMatchObject({ data: body.data });');
         const own = `, 'data', { id: ${code} });`;
         expect(wrapped).toContain(`DATA.withOwnId(await toyChanges({ api })${own}`);
         const refused = specOf(pathsWith(wrapper), '/toys', 'validation');
@@ -423,6 +484,13 @@ describe('what generated tests leave alone', () => {
         };
         expect(everySpecOf(changed(same))).not.toContain('replaces a toy');
         expect(everySpecOf(changed(NAMED))).toContain('replaces a toy');
+        const at = { type: 'string', format: 'date-time' };
+        const withTime = {
+            ...same,
+            required: ['name', 'at'],
+            properties: { ...same.properties, at },
+        };
+        expect(everySpecOf(changed(withTime))).toContain('replaces a toy');
     });
 
     test('change a field of a PATCH whose value differs', () => {

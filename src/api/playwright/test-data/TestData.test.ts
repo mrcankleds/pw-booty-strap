@@ -152,6 +152,8 @@ describe('a shared record', () => {
         await book.create(FIXTURES);
         expect(book.id()).toBe(5);
         expect(book.body()).toEqual({ title: 'Tea' });
+        expect(book.body('title')).toBe('Tea');
+        expect(book.body('data')).toBeUndefined();
         expect(withResponse).toHaveBeenCalledTimes(1);
     });
 

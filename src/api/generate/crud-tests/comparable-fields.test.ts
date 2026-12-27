@@ -29,6 +29,22 @@ describe('the fields that a test compares', () => {
             fields: ['name'],
             isWhole: true,
             wrapper: 'data',
+            sentIn: undefined,
+        });
+    });
+
+    test('looks inside a wrapper of the request body too', () => {
+        const item = nested({ name: text, at: { ...text, format: 'date-time' } });
+        const inside = { fields: ['name'], isWhole: false, sentIn: 'data' };
+        const sent = nested({ data: item });
+        expect(comparableFields({}, sent, sent)).toEqual({ ...inside, wrapper: 'data' });
+        expect(comparableFields({}, sent, item)).toEqual({ ...inside, wrapper: undefined });
+        const line = nested({ quantity: text, item: nested({ name: text }) });
+        expect(comparableFields({}, nested({ item: nested({ name: text }) }), line)).toEqual({
+            fields: ['item'],
+            isWhole: true,
+            wrapper: undefined,
+            sentIn: undefined,
         });
     });
 });

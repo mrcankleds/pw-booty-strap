@@ -90,10 +90,10 @@ function restoring(writer: EndpointWriter):
     if (!isSingle || get === undefined || change === undefined || parameterNames(path).length > 0) {
         return undefined;
     }
-    const { fields, isWhole, wrapper } = writer.comparison(method, get.shape.response);
-    return isWhole && wrapper === undefined && fields.length > 0
-        ? { get, change, fields }
-        : undefined;
+    const comparison = writer.comparison(method, get.shape.response);
+    const { fields, isWhole, wrapper, sentIn } = comparison;
+    const isPlain = isWhole && wrapper === undefined && sentIn === undefined;
+    return isPlain && fields.length > 0 ? { get, change, fields } : undefined;
 }
 
 /**

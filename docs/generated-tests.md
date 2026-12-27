@@ -111,8 +111,11 @@ test.describe('/products CRUD tests', () => {
 `PUT`, `PATCH` and `DELETE` on a whole collection are not generated.
 
 An identifier can be text in a body and a number in the path, as in many JSON:API services, or the
-other way round. The tests convert it. When the request body wraps the item, as in
-`{ "data": { … } }`, they check the status and the identifier, but do not compare the other fields.
+other way round. The tests convert it.
+
+The fields that come back are compared inside a wrapper too, as in `{ "data": { … } }`. Passwords and
+times are not compared, because servers hide them or write them in another way. The same goes for an
+object that holds one, such as the `attributes` of JSON:API.
 
 Some tests are left out, because they would prove nothing or could harm real data:
 
