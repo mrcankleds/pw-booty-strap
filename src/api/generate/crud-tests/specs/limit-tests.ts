@@ -7,7 +7,7 @@ import { keyOf } from '../../../../generate/index.ts';
 import { picked, wrapped, type EndpointWriter } from './EndpointWriter.ts';
 import type { IGeneratedTest } from './generated-test.ts';
 import { identifierOf, type IRequest } from './refused-tests.ts';
-import { changedBody } from './working-tests.ts';
+import { requestBody } from './working-tests.ts';
 
 /**
  * Describes the test that sends each value at a limit, and looks for it in what comes back.
@@ -35,8 +35,6 @@ export function limitTest(
         return [];
     }
     const id = identifierOf(writer, request);
-    const made =
-        method === 'post' ? `await ${maker}({ api })` : changedBody(writer, operation, method);
     return [
         {
             kind: 'validation',
@@ -52,7 +50,7 @@ export function limitTest(
             tags: ['check.validation'],
             needs,
             steps: {
-                arrange: [`const body = { ...(${made}), ...change };`],
+                arrange: [`const body = ${requestBody(writer, operation, method, 'change')};`],
                 act: [
                     `const answer = await ${writer.call(operation, '.raw', { id, body: 'body' })};`,
                 ],

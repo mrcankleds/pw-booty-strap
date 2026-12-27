@@ -1,10 +1,11 @@
 // Writes the statements that the generated tests of one endpoint are made of.
 
 import { lastParameter, parameterNames } from '../../../path-pattern.ts';
-import { comparableFields, type IComparison } from '../comparable-fields.ts';
+import { comparableFields, identifierKind, type IComparison } from '../comparable-fields.ts';
 import { bodyOperation, optionsName, type ITestInput, type TBodyMethod } from '../emit-data.ts';
 import {
     identifierField,
+    identifierSchema,
     sharedNames,
     type IEndpointModel,
     type ISharedNames,
@@ -231,14 +232,22 @@ export class EndpointWriter {
     }
 
     /**
-     * Writes the value of an item's own identifier.
+     * Writes the value of an item's own identifier for a body.
      *
      * @param operation - An operation on the item.
-     * @returns The value, such as `id` or `ids.orderId`.
+     * @param schema - The schema of the identifier in the body, which can have another type than the
+     *   one in the path.
+     * @returns The value, such as `id`, `ids.orderId` or `String(id)`.
      */
-    public idValue(operation: ITestedOperation): string {
-        return this.idName(operation) === 'id'
-            ? 'id'
-            : `ids${member(lastParameter(operation.path))}`;
+    public idValue(operation: ITestedOperation, schema: unknown): string {
+        const { document } = this.input;
+        const value =
+            this.idName(operation) === 'id' ? 'id' : `ids${member(lastParameter(operation.path))}`;
+        const given = identifierKind(document, identifierSchema(operation));
+        const needed = identifierKind(document, schema);
+        if (given === undefined || needed === undefined || given === needed) {
+            return value;
+        }
+        return `${needed === 'text' ? 'String' : 'Number'}(${value})`;
     }
 }

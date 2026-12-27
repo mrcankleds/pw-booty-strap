@@ -9,7 +9,7 @@ import type { ITestedOperation } from '../endpoint-models.ts';
 import { quote } from '../../../../generate/index.ts';
 import { picked, wrapped, type EndpointWriter } from './EndpointWriter.ts';
 import type { IGeneratedTest, ITestPeople } from './generated-test.ts';
-import { changedBody } from './working-tests.ts';
+import { requestBody } from './working-tests.ts';
 
 /** The variable with the client of whoever a test runs as. */
 const THEIRS = 'theirs';
@@ -118,10 +118,7 @@ function bodyLines(writer: EndpointWriter, action: IAction): readonly string[] {
     if (method === undefined) {
         return [];
     }
-    const { names } = writer.model;
-    const made =
-        method === 'post' ? `await ${names.post}({ api })` : changedBody(writer, operation, method);
-    return [`const body = ${made};`];
+    return [`const body = ${requestBody(writer, operation, method)};`];
 }
 
 /**

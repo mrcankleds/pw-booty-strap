@@ -48,6 +48,25 @@ describe('data.ts', () => {
         expect(dataOf(pathsWith('integer', TOY))).toContain('{ body: newToy }');
     });
 
+    test.each([
+        ['integer', 'string', '{ body: newToy, isNumbered: true }'],
+        ['string', 'integer', '{ body: newToy, isNumbered: false }'],
+        ['string', 'string', '{ body: newToy }'],
+        ['integer', 'number', '{ body: newToy }'],
+        [['integer', 'string'], 'string', '{ body: newToy }'],
+    ])('converts an identifier that is %j in the path and %j in a body', (path, body, parts) => {
+        const item = { type: 'object', properties: { id: { type: body } } };
+        const answer = { type: 'object', properties: { data: item } };
+        const paths = {
+            '/toys': { post: { requestBody: json(NAMED), responses: answers(201, answer) } },
+            '/toys/{id}': {
+                parameters: [{ name: 'id', in: 'path', required: true, schema: { type: path } }],
+                get: { responses: answers(200, answer) },
+            },
+        };
+        expect(dataOf(paths)).toContain(parts);
+    });
+
     test('names the fields that the schema gives no value for', () => {
         const coded = {
             type: 'object',

@@ -51,7 +51,10 @@ export interface IRecordParts {
     readonly options?: TMakeTestData<unknown>;
     /** Finds what the endpoint belongs to. */
     readonly parent?: TMakeTestData<unknown>;
-    /** Whether the identifier is a number, also when only a header tells it, as text. */
+    /**
+     * Whether the item's path needs the identifier as a number, or with `false` as text. Leave it out
+     * when the API's answer already gives it that way.
+     */
     readonly isNumbered?: boolean;
 }
 
@@ -126,15 +129,21 @@ function locatedIdentifier(response: Response, item: string): string | undefined
 }
 
 /**
- * Gives an identifier from a header the type that the API's paths need.
+ * Gives an identifier the type that the API's paths need.
  *
- * @param text - The identifier.
- * @param isNumbered - Whether it has to be a number.
- * @returns The number, or the text when that is what is needed or no number is exactly the same.
+ * @param identifier - The identifier, as the API's answer has it.
+ * @param isNumbered - Whether it has to be a number, or with `false` text.
+ * @returns The identifier in that type, or as it was when no number is exactly the same.
  */
-function asIdentifier(text: string, isNumbered = false): string | number {
-    const value = Number(text);
-    return isNumbered && String(value) === text && Number.isSafeInteger(value) ? value : text;
+function asIdentifier(
+    identifier: string | number,
+    isNumbered: boolean | undefined,
+): string | number {
+    if (isNumbered !== true) {
+        return isNumbered === false ? String(identifier) : identifier;
+    }
+    const value = Number(identifier);
+    return String(value) === identifier && Number.isSafeInteger(value) ? value : identifier;
 }
 
 /**
@@ -185,9 +194,8 @@ function identifierFrom(
     const described = createdIdentifier({ status: response.status, body: data }, item, known);
     const located = locatedIdentifier(response, item);
     // The header is the more certain one, but it is always text.
-    return located === undefined || String(described) === located
-        ? described
-        : asIdentifier(located, parts.isNumbered);
+    const own = located === undefined || String(described) === located ? described : located;
+    return own === undefined ? undefined : asIdentifier(own, parts.isNumbered);
 }
 
 /**

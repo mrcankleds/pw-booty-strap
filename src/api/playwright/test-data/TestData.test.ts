@@ -329,6 +329,34 @@ describe('record', () => {
         }
     });
 
+    test.each([
+        ['a number', true, '5', 5],
+        ['text', false, 5, '5'],
+        ['a number, but it would be another one', true, '005', '005'],
+        ['a number, which it is already', true, 5, 5],
+        ['whatever the API gives', undefined, '5', '5'],
+    ])('gives an identifier as %s', async (_name, isNumbered, given, expected) => {
+        withResponse.mockResolvedValueOnce({
+            data: { data: { type: 'books', id: given } },
+            response: new Response(null, { headers: { location: `/books/${String(given)}` } }),
+        });
+        const parts = isNumbered === undefined ? { body } : { body, isNumbered };
+        const id = await dataWith({}).record('/books', '/books/{bookId}', parts)(FIXTURES);
+        expect(id).toBe(expected);
+    });
+
+    test('gives a wrapped item its own identifier, unless there is no item', () => {
+        const sent = { data: { type: 'books', id: 'any' }, meta: 1 };
+        const own = { id: '5' };
+        expect(dataWith({}).withOwnId(sent, 'data', own)).toEqual({
+            data: { type: 'books', id: '5' },
+            meta: 1,
+        });
+        expect(sent.data.id).toBe('any');
+        const broken = { data: 'text' };
+        expect(dataWith({}).withOwnId(broken, 'data', own)).toBe(broken);
+    });
+
     test('never works with a record that the new one only refers to', async () => {
         const data = { id: 6, quantity: 2, item: { id: 5 } };
         withResponse.mockResolvedValueOnce({ data, response: new Response() });

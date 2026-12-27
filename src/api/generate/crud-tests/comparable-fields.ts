@@ -75,6 +75,32 @@ export function ownKeyIn(
     return key;
 }
 
+/** The ways to write an identifier, by the JSON type of its schema. */
+const IDENTIFIER_KINDS: ReadonlyMap<unknown, 'number' | 'text'> = new Map([
+    ['integer', 'number'],
+    ['number', 'number'],
+    ['string', 'text'],
+]);
+
+/**
+ * Reads whether an identifier is a number or text. An API can use both: JSON:API has text in every
+ * body, also where the path takes a number.
+ *
+ * @param document - The whole document.
+ * @param schema - The schema of the identifier.
+ * @returns The kind, or `undefined` when the schema does not say, or allows both.
+ *
+ * @internal
+ */
+export function identifierKind(
+    document: TJsonObject,
+    schema: unknown,
+): 'number' | 'text' | undefined {
+    const types = mergedSchema(document, schema)?.types ?? [];
+    const [kind, ...others] = new Set(types.map((type) => IDENTIFIER_KINDS.get(type)));
+    return others.length === 0 ? kind : undefined;
+}
+
 /**
  * Compares the schemas of a request body and a response.
  *

@@ -194,6 +194,25 @@ export class TestData<TName extends string = never> {
     }
 
     /**
+     * Gives the item in a request body its own identifier, when the body wraps the item, as JSON:API
+     * does. Many servers refuse another one, whatever else is in the body.
+     *
+     * @typeParam TBody - The type of the body.
+     * @param body - The body, such as `{ data: { type: 'books', id: 'any' } }`.
+     * @param wrapper - The property that holds the item.
+     * @param own - The property with the identifier.
+     * @returns A new body, or the same one when the property holds no object.
+     */
+    public withOwnId<TBody extends object>(
+        body: TBody,
+        wrapper: string,
+        own: Readonly<Record<string, string | number>>,
+    ): TBody {
+        const item = fieldsOf(body)[wrapper];
+        return isRecord(item) ? { ...body, [wrapper]: { ...item, ...own } } : body;
+    }
+
+    /**
      * Describes one record for all tests of a file, which use it in turn.
      *
      * @typeParam TIdentifier - The type of its identifier.

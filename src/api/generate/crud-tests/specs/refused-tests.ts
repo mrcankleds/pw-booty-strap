@@ -4,11 +4,13 @@ import { lastParameter, parameterNames } from '../../../path-pattern.ts';
 import { allowedValues, mergedSchema } from '../../analyse/schemas.ts';
 import { brokenFields, limitOf, rangeOf } from '../../analyse/values/index.ts';
 import type { TJsonObject } from '../../spec/json.ts';
+import { itemIn } from '../comparable-fields.ts';
 import { fieldsSchema, optionsName, type TBodyMethod } from '../emit-data.ts';
-import { identifierField, type ITestedOperation } from '../endpoint-models.ts';
+import { identifierField, identifierSchema, type ITestedOperation } from '../endpoint-models.ts';
 import { keyOf } from '../../../../generate/index.ts';
 import { expectStatus, refusals, type EndpointWriter } from './EndpointWriter.ts';
 import type { IGeneratedTest } from './generated-test.ts';
+import { requestBody } from './working-tests.ts';
 
 /** The largest identifier that every database accepts, and that few have reached. */
 const LARGEST_ID = 2_147_483_647;
@@ -119,7 +121,7 @@ export function brokenTest(
             tags: ['check.negative', 'check.validation'],
             needs,
             steps: {
-                arrange: [`const body = { ...(await ${maker}({ api })), ...change };`],
+                arrange: [`const body = ${requestBody(writer, operation, method, 'change')};`],
                 act: [`const { status } = await ${call};`],
                 assert: [expectStatus('status', refusals(operation, [400, 422]))],
             },
@@ -143,10 +145,15 @@ function brokenRules(
 ): ReadonlyMap<string, string> {
     const { document } = writer.input;
     const schema = fieldsSchema(operation);
-    const own = identifierField(document, writer.model, schema);
+    const { item, wrapper } = itemIn(document, schema);
+    const key = identifierField(document, writer.model, item) ?? '';
+    const own = wrapper === undefined ? key : `${wrapper}.${key}`;
     return new Map(
         brokenFields({ document, variant: 0 }, schema)
-            .filter(({ field }) => field !== own)
+            .filter(({ problem }) => {
+                const [, path = ''] = problem.split(' ');
+                return path !== own && !path.startsWith(`${own}.`);
+            })
             // Every field of a PATCH may be left out.
             .filter(({ problem }) => method !== 'patch' || !problem.startsWith('without '))
             .map(({ problem, field, code }) => [problem, `{ ${keyOf(field)}: ${code} }`]),
@@ -169,7 +176,7 @@ export function unknownTest(
     maker?: string,
 ): readonly IGeneratedTest[] {
     const parameter = lastParameter(operation.path);
-    const unknown = unknownId(writer, operation, parameter);
+    const unknown = unknownId(writer, operation);
     // A PUT that can answer 201 creates the item instead.
     const mayCreate = operation.shape.statuses.includes('201');
     if (unknown === undefined || mayCreate || writer.model.isSingle) {
@@ -201,19 +208,10 @@ export function unknownTest(
  *
  * @param writer - Writes for the endpoint.
  * @param operation - An operation on an item.
- * @param parameter - The name of the path parameter.
  * @returns The identifier as source text, or `undefined` when the schema limits it too much.
  */
-function unknownId(
-    writer: EndpointWriter,
-    operation: ITestedOperation,
-    parameter: string,
-): string | undefined {
-    const { schema } =
-        operation.shape.parameters.find(
-            ({ name, place }) => name === parameter && place === 'path',
-        ) ?? {};
-    const merged = mergedSchema(writer.input.document, schema);
+function unknownId(writer: EndpointWriter, operation: ITestedOperation): string | undefined {
+    const merged = mergedSchema(writer.input.document, identifierSchema(operation));
     if (merged === undefined) {
         return undefined;
     }

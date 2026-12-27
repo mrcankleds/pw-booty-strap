@@ -404,6 +404,20 @@ export function identifierField(
 }
 
 /**
+ * Finds the schema of the last parameter in the path of an operation on an item.
+ *
+ * @param operation - The operation.
+ * @returns The schema, or `undefined` when the document does not describe the parameter.
+ *
+ * @internal
+ */
+export function identifierSchema(operation: ITestedOperation): unknown {
+    const last = lastParameter(operation.path);
+    return operation.shape.parameters.find(({ name, place }) => name === last && place === 'path')
+        ?.schema;
+}
+
+/**
  * Writes the type of the identifier argument that an operation takes.
  *
  * @param operation - An operation whose path has parameters.

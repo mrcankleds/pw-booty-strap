@@ -2,9 +2,9 @@
 
 import { mergedSchema } from '../../analyse/schemas.ts';
 import { itemIn, ownKeyIn } from '../comparable-fields.ts';
-import { changedFields } from '../emit-data.ts';
+import { changedFields, type TBodyMethod } from '../emit-data.ts';
 import { identifierField, type ITestedOperation } from '../endpoint-models.ts';
-import { keyOf } from '../../../../generate/index.ts';
+import { keyOf, quote } from '../../../../generate/index.ts';
 import { expectStatus, picked, refusals, wrapped, type EndpointWriter } from './EndpointWriter.ts';
 import type { IGeneratedTest } from './generated-test.ts';
 
@@ -144,10 +144,29 @@ function expectedIdentifier(writer: EndpointWriter, get: ITestedOperation): stri
     // An identifier from a `Location` header is text, whatever the item says.
     const isTyped = post === undefined || keyIn(post.shape.response) !== undefined;
     const key = isTyped ? keyIn(get.shape.response) : undefined;
-    const value = writer.idValue(get);
     if (key === undefined) {
         return undefined;
     }
+    return idProperty(writer, get, itemIn(document, get.shape.response).item, key);
+}
+
+/**
+ * Writes the property of a body that holds an item's own identifier.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param operation - The operation on the item.
+ * @param item - The schema of the item in the body.
+ * @param key - The name of the property.
+ * @returns The property as source text, such as `id` or `id: String(id)`.
+ */
+function idProperty(
+    writer: EndpointWriter,
+    operation: ITestedOperation,
+    item: unknown,
+    key: string,
+): string {
+    const schema = mergedSchema(writer.input.document, item)?.properties.get(key);
+    const value = writer.idValue(operation, schema);
     return key === value ? key : `${keyOf(key)}: ${value}`;
 }
 
@@ -206,7 +225,7 @@ export function changeTest(
             tags: [],
             needs,
             steps: {
-                arrange: [...before, `const body = ${changedBody(writer, operation, method)};`],
+                arrange: [...before, `const body = ${requestBody(writer, operation, method)};`],
                 act: [`const { ${readsData ? 'data, ' : ''}response } = await ${call};`],
                 assert: [writer.expectSuccess(operation), ...check],
             },
@@ -215,30 +234,58 @@ export function changeTest(
 }
 
 /**
- * Writes the body of a `PUT` or `PATCH`. An item's own identifier in it has to be the right one.
+ * Finds the identifier that the body of a `PUT` or `PATCH` has to repeat.
  *
  * @param writer - Writes for the endpoint.
  * @param operation - The operation.
  * @param method - The method.
+ * @returns The property as source text, or `undefined` when the body does not need one.
+ */
+function repeatedId(
+    writer: EndpointWriter,
+    operation: ITestedOperation,
+    method: TBodyMethod,
+): string | undefined {
+    const { document } = writer.input;
+    const { item } = itemIn(document, operation.shape.body?.schema);
+    const key = identifierField(document, writer.model, item);
+    const isRequired =
+        key !== undefined && mergedSchema(document, item)?.required.has(key) === true;
+    return isRequired && method !== 'post' && !writer.model.isSingle
+        ? idProperty(writer, operation, item, key)
+        : undefined;
+}
+
+/**
+ * Writes the body of a request. An item's own identifier in a `PUT` or `PATCH` has to be the right one,
+ * also when the body wraps the item, as JSON:API does.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param operation - The operation.
+ * @param method - The method.
+ * @param change - The variable with fields to change in the body, if there is one.
  * @returns The body, as source text.
  *
  * @internal
  */
-export function changedBody(
+export function requestBody(
     writer: EndpointWriter,
     operation: ITestedOperation,
-    method: 'patch' | 'put',
+    method: TBodyMethod,
+    change?: string,
 ): string {
-    const { document } = writer.input;
     const made = `await ${writer.model.names[method]}({ api })`;
-    const schema = operation.shape.body?.schema;
-    const field = identifierField(document, writer.model, schema);
-    const isSent = field !== undefined && mergedSchema(document, schema)?.required.has(field);
-    if (isSent !== true || writer.model.isSingle) {
-        return made;
-    }
-    const value = writer.idValue(operation);
-    return `{ ...(${made}), ${field === value ? field : `${keyOf(field)}: ${value}`} }`;
+    const { wrapper } = itemIn(writer.input.document, operation.shape.body?.schema);
+    const own = repeatedId(writer, operation, method);
+    const parts = [
+        `...(${made})`,
+        ...(own === undefined || wrapper !== undefined ? [] : [own]),
+        ...(change === undefined ? [] : [`...${change}`]),
+    ];
+    const body = parts.length === 1 ? made : `{ ${parts.join(', ')} }`;
+    return own === undefined || wrapper === undefined
+        ? body
+        : `DATA.withOwnId(${body}, ${quote(wrapper)}, { ${own} })`;
 }
 
 /**

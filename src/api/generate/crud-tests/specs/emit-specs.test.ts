@@ -254,6 +254,40 @@ describe('the test files of an endpoint', () => {
         expect(specOf(pathsWith(wrapper), '/toys')).toContain('toMatchObject({ data: body });');
     });
 
+    test.each([
+        ['integer', 'string', 'String(id)'],
+        ['string', 'integer', 'Number(id)'],
+    ])('sends and expects an identifier of type %s in the path as %s', (path, body, code) => {
+        const item = {
+            type: 'object',
+            required: ['id', 'name'],
+            properties: { id: { type: body }, name: { type: 'string' } },
+        };
+        const pathsWith = (schema: object): TPaths => ({
+            '/toys': { post: { requestBody: json(NAMED), responses: answers(201, schema) } },
+            '/toys/{id}': {
+                ...idIn('id', path),
+                get: { responses: answers(200, schema) },
+                patch: { requestBody: json(schema), responses: answers(200, schema) },
+            },
+        });
+        const plain = specOf(pathsWith(item), '/toys');
+        expect(plain).toContain(`toMatchObject({ id: ${code}, `);
+        expect(plain).toContain(`const body = { ...(await toyChanges({ api })), id: ${code} };`);
+
+        const wrapper = { type: 'object', required: ['data'], properties: { data: item } };
+        const wrapped = specOf(pathsWith(wrapper), '/toys');
+        expect(wrapped).toContain(`toMatchObject({ data: { id: ${code}, `);
+        const own = `, 'data', { id: ${code} });`;
+        expect(wrapped).toContain(`DATA.withOwnId(await toyChanges({ api })${own}`);
+        const refused = specOf(pathsWith(wrapper), '/toys', 'validation');
+        expect(refused).toContain(
+            `DATA.withOwnId({ ...(await toyChanges({ api })), ...change }${own}`,
+        );
+        expect(refused).toContain("'with data.name as an object'");
+        expect(refused).not.toContain('with data.id');
+    });
+
     test('is not written when there is nothing to test', () => {
         const input = inputOf({ '/toys': { delete: { responses: answers(204) } } });
         const [model] = input.models;

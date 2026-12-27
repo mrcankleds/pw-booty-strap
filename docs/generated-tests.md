@@ -110,6 +110,10 @@ test.describe('/products CRUD tests', () => {
 
 `PUT`, `PATCH` and `DELETE` on a whole collection are not generated.
 
+An identifier can be text in a body and a number in the path, as in many JSON:API services, or the
+other way round. The tests convert it. When the request body wraps the item, as in
+`{ "data": { … } }`, they check the status and the identifier, but do not compare the other fields.
+
 Some tests are left out, because they would prove nothing or could harm real data:
 
 - The test of an unknown identifier, when the schema's `maximum` for it is below `2147483647` or its

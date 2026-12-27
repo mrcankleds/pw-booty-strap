@@ -1,7 +1,7 @@
 // Renders the values of the generated tests: a `data.ts` for the API and for each endpoint, and the
 // `test-data.ts` that users edit.
 
-import { lastParameter, parameterNames } from '../../path-pattern.ts';
+import { parameterNames } from '../../path-pattern.ts';
 import type { IBodyShape } from '../analyse/operation-shapes.ts';
 import {
     objectCode,
@@ -13,10 +13,11 @@ import {
 import { mergedSchema, type IMergedSchema } from '../analyse/schemas.ts';
 import { apiConstantOf } from '../output/emit-text.ts';
 import type { TJsonObject } from '../spec/json.ts';
-import { comparableFields, itemIn, ownKeyIn } from './comparable-fields.ts';
+import { comparableFields, identifierKind, itemIn, ownKeyIn } from './comparable-fields.ts';
 import {
     anyOperation,
     identifierField,
+    identifierSchema,
     identifierType,
     routeOf,
     type IEndpointModel,
@@ -539,7 +540,7 @@ export class TestDataEmitter {
             ...(post.hasBody ? [`body: ${names.post}`] : []),
             ...(options === undefined ? [] : [`options: ${options}`]),
             ...(parameterNames(path).length === 0 ? [] : [`parent: ${names.parent}`]),
-            ...(this.#hasNumberInHeader(itemPath, post, typed) ? ['isNumbered: true'] : []),
+            ...this.#identifierPart(itemPath, post, typed),
         ];
         return [
             comment(`Creates ${names.one} for a test to use, and gives its identifier.`),
@@ -549,28 +550,31 @@ export class TestDataEmitter {
     }
 
     /**
-     * Whether only the `Location` header, which is text, tells an identifier that has to be a number.
+     * Says which type the path of an item needs, when the answer to the `POST` gives the identifier in
+     * another one. Without one in its body, only the `Location` header tells it, which is text.
      *
      * @param itemPath - The path of an item.
      * @param post - The operation that creates an item.
      * @param item - An operation on an item.
-     * @returns `true` when the text must be converted.
+     * @returns The setting, or none when nothing has to be converted.
      */
-    #hasNumberInHeader(
+    #identifierPart(
         itemPath: string,
         post: ITestedOperation,
         item: ITestedOperation | undefined,
-    ): boolean {
+    ): readonly string[] {
         const { document } = this.#input;
-        const name = lastParameter(itemPath);
-        const parameter = item?.shape.parameters.find(
-            (one) => one.place === 'path' && one.name === name,
-        );
-        const type = mergedSchema(document, parameter?.schema)?.types[0];
-        return (
-            (type === 'integer' || type === 'number') &&
-            ownKeyIn(document, itemIn(document, post.shape.response).item, itemPath) === undefined
-        );
+        const needed =
+            item === undefined ? undefined : identifierKind(document, identifierSchema(item));
+        const created = itemIn(document, post.shape.response).item;
+        const key = ownKeyIn(document, created, itemPath);
+        const given =
+            key === undefined
+                ? 'text'
+                : identifierKind(document, mergedSchema(document, created)?.properties.get(key));
+        return needed === undefined || given === undefined || needed === given
+            ? []
+            : [`isNumbered: ${String(needed === 'number')}`];
     }
 }
 
