@@ -2,13 +2,12 @@
 // Playwright config if there is none: whatever has to change in an existing file is reported, for
 // the user to do.
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isRecord } from '../lib/is-record.ts';
-import { isMissingPathError } from '../lib/missing-path.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/playwright-config-names.ts';
-import { OptionsError, resolveOptions, type IScaffoldOptions } from './options.ts';
-import { packageManagerOf } from './package-manager.ts';
+import { findExistingProject, readIfPresent, type IExistingProject } from './existing-project.ts';
+import { resolveOptions, type IScaffoldOptions } from './options.ts';
+import { packageManagerOf, workspaceRootFlags } from './package-manager.ts';
 import { assertNoConflicts, exists, type IScaffoldPlan } from './scaffold.ts';
 import { renderConfig, renderLayers, type TOptionalLayer } from './templates.ts';
 import { findTestsFolder } from './tests-folder.ts';
@@ -51,6 +50,10 @@ interface IOutdatedPackage {
 export interface IAdditionPlan extends IScaffoldPlan {
     /** The options the files were rendered with. */
     readonly options: IScaffoldOptions;
+    /** The absolute folder of the `package.json` to change. It can be above `targetDir`. */
+    readonly manifestDir: string;
+    /** Flags for installing in {@link manifestDir}. */
+    readonly installFlags: readonly string[];
     /** Whether {@link files} holds a Playwright config, because the project has none. */
     readonly createsConfig: boolean;
     /** Why the files are not in the `testDir` of the project's config, if they are not. */
@@ -63,6 +66,8 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly outdated: readonly IOutdatedPackage[];
     /** Scripts the layer needs and `package.json` does not have. */
     readonly scripts: readonly (readonly [name: string, command: string])[];
+    /** The names of the scripts to run once everything is installed. */
+    readonly scriptsToRun: readonly string[];
     /** Lines that `.gitignore` lacks. */
     readonly ignored: readonly string[];
 }
@@ -71,25 +76,10 @@ export interface IAdditionPlan extends IScaffoldPlan {
 const AUTH_IGNORE_LINE = 'playwright/.auth/';
 
 /** Lines of a `.gitignore` that cover {@link AUTH_IGNORE_LINE}. Playwright's own starter writes the second. */
-const AUTH_IGNORE_PATTERN = /^\/?playwright\/(?:\.auth\/?)?$/u;
+const AUTH_IGNORE_PATTERN = /^(?:\*\*\/|\/)?playwright\/(?:\.auth\/?)?$/u;
 
-/**
- * Reads a file of the existing project, if it is there.
- *
- * @param file - The file's path.
- * @returns Its contents, or `undefined` if it does not exist.
- * @throws Any other file system error.
- */
-async function readIfPresent(file: string): Promise<string | undefined> {
-    try {
-        return await readFile(file, 'utf8');
-    } catch (error: unknown) {
-        if (isMissingPathError(error)) {
-            return undefined;
-        }
-        throw error;
-    }
-}
+/** Lines of a `.gitignore` that cover {@link AUTH_IGNORE_LINE} in every folder below, too. */
+const NESTED_AUTH_IGNORE_PATTERN = /^(?:\*\*\/playwright\/(?:\.auth\/?)?|playwright\/|\.auth\/?)$/u;
 
 /**
  * Reads the string entries of one object field of a `package.json`.
@@ -114,15 +104,17 @@ const OWN_CONFIG_SCRIPT = /\bplaywright\b.*\s(?:-c|--config)\b[\s=]*["']?([^\s"'
  * Finds a project's Playwright config, in its folder or named by one of its scripts.
  *
  * @param targetDir - Absolute path of the project directory.
- * @param manifest - The project's parsed `package.json`.
- * @returns Its path as a script or Playwright names it, or `undefined` if there is none, so that one
+ * @param project - The project's `package.json`. Of one above `targetDir`, which has scripts for other
+ * projects too, only those with a config in `targetDir` count.
+ * @returns Its path from `targetDir`, or `undefined` if there is none, so that one
  * has to be created.
  * @throws Any file system error other than "not found".
  */
 async function playwrightConfigOf(
     targetDir: string,
-    manifest: unknown,
+    project: IExistingProject,
 ): Promise<string | undefined> {
+    const { manifest, manifestDir } = project;
     const found = await Promise.all(
         PLAYWRIGHT_CONFIG_NAMES.map(async (name) => await exists(path.join(targetDir, name))),
     );
@@ -130,44 +122,89 @@ async function playwrightConfigOf(
         PLAYWRIGHT_CONFIG_NAMES.find((_name, index) => found[index] === true) ??
         entriesOf(manifest, 'scripts')
             .map(([, command]) => OWN_CONFIG_SCRIPT.exec(command)?.[1])
-            .find((name) => name !== undefined)
+            .filter((name) => name !== undefined)
+            .map((name) =>
+                manifestDir === targetDir
+                    ? name
+                    : slashed(path.relative(targetDir, path.resolve(manifestDir, name))),
+            )
+            .find((name) => manifestDir === targetDir || !/^(?:\.\.(?:\/|$)|$)/u.test(name))
     );
 }
 
 /**
- * Makes a script of a layer use the project's config, when the commands would not find it.
+ * Writes a path with forward slashes.
  *
- * @param command - The script, such as `pw-booty-strap generate-ui`.
- * @param config - The project's config, or `undefined` for a new one.
- * @returns The script, with `--config` if it is needed.
+ * @param file - The path.
+ * @returns The same path, as a script or config has it on every system.
  */
-function withConfig(command: string, config: string | undefined): string {
-    const names: readonly string[] = PLAYWRIGHT_CONFIG_NAMES;
-    return config === undefined || config === '' || names.includes(config)
-        ? command
-        : `${command} --config ${config}`;
+const slashed = (file: string): string => file.split(path.sep).join('/');
+
+/**
+ * Works out the scripts that a layer needs.
+ *
+ * @param starter - The `package.json` of a new project with the layer.
+ * @param targetDir - Absolute path of the project directory.
+ * @param project - The project's `package.json`.
+ * @param config - The project's config, or `undefined` for a new one.
+ * @returns The scripts to add, and the names of all to run. In a `package.json` above the project, a
+ * script goes to the project's folder first, and one whose name is taken gets the folder's name too.
+ */
+function scriptsFor(
+    starter: unknown,
+    targetDir: string,
+    project: IExistingProject,
+    config: string | undefined,
+): Pick<IAdditionPlan, 'scripts' | 'scriptsToRun'> {
+    const { manifest, manifestDir } = project;
+    const configNames: readonly string[] = PLAYWRIGHT_CONFIG_NAMES;
+    const flag =
+        config === undefined || config === '' || configNames.includes(config)
+            ? ''
+            : ` --config ${config}`;
+    const listed = new Map(entriesOf(manifest, 'scripts'));
+    const folder = slashed(path.relative(manifestDir, targetDir));
+    // Double quotes, because a script also has to run in the Windows shell.
+    const enter =
+        folder === '' ? '' : `cd ${/^[\w@./-]+$/u.test(folder) ? folder : `"${folder}"`} && `;
+    const wanted = entriesOf(starter, 'scripts')
+        .filter(([name]) => name.endsWith(':generate'))
+        .map(([name, starterCommand]) => {
+            const command = `${enter}${starterCommand}${flag}`;
+            const isTaken = enter !== '' && listed.has(name) && listed.get(name) !== command;
+            return [isTaken ? `${name}:${path.basename(targetDir)}` : name, command] as const;
+        });
+    return {
+        scripts: wanted.filter(([name]) => !listed.has(name)),
+        scriptsToRun: wanted.map(([name]) => name),
+    };
 }
 
 /**
- * Reads the `package.json` of the project being added to.
+ * Finds what `.gitignore` lacks for a project that saves logins.
  *
  * @param targetDir - Absolute path of the project directory.
- * @returns The parsed manifest.
- * @throws {@link OptionsError} If there is none, or it is not valid JSON.
+ * @param manifestDir - The folder of its `package.json`, whose `.gitignore` counts too.
+ * @returns The lines to add to the `.gitignore` in `manifestDir`.
+ * @throws Any file system error other than "not found".
  */
-async function existingManifest(targetDir: string): Promise<unknown> {
-    const text = await readIfPresent(path.join(targetDir, 'package.json'));
-    if (text === undefined) {
-        throw new OptionsError(
-            `There is no package.json in ${targetDir}, and add only extends an existing project.\nTo create a new one, run: pw-booty-strap <directory>`,
-        );
+async function missingIgnoreLines(
+    targetDir: string,
+    manifestDir: string,
+): Promise<readonly string[]> {
+    const covers = async (folder: string, pattern: RegExp): Promise<boolean> => {
+        const text = (await readIfPresent(path.join(folder, '.gitignore'))) ?? '';
+        return text.split(/\r?\n/u).some((line) => pattern.test(line.trim()));
+    };
+    if (await covers(targetDir, AUTH_IGNORE_PATTERN)) {
+        return [];
     }
-    try {
-        const manifest: unknown = JSON.parse(text);
-        return manifest;
-    } catch {
-        throw new OptionsError(`The package.json in ${targetDir} is not valid JSON. Fix it first.`);
+    if (manifestDir === targetDir) {
+        return [AUTH_IGNORE_LINE];
     }
+    return (await covers(manifestDir, NESTED_AUTH_IGNORE_PATTERN))
+        ? []
+        : [`**/${AUTH_IGNORE_LINE}`];
 }
 
 /**
@@ -204,20 +241,6 @@ function isUnsupported(listed: string, needed: string): boolean {
     }
     const index = need.findIndex((part, at) => part !== have[at]);
     return index !== -1 && (have[index] ?? 0) < (need[index] ?? 0);
-}
-
-/**
- * Finds what `.gitignore` lacks for a project that saves logins.
- *
- * @param targetDir - Absolute path of the project directory.
- * @returns The lines to add.
- * @throws Any file system error other than "not found".
- */
-async function missingIgnoreLines(targetDir: string): Promise<readonly string[]> {
-    const text = (await readIfPresent(path.join(targetDir, '.gitignore'))) ?? '';
-    return text.split(/\r?\n/u).some((line) => AUTH_IGNORE_PATTERN.test(line.trim()))
-        ? []
-        : [AUTH_IGNORE_LINE];
 }
 
 /**
@@ -260,7 +283,7 @@ function packagesFor(
  *
  * @param request - What to add, and where.
  * @returns The plan, whose files can be passed to `writeFiles`.
- * @throws {@link OptionsError} If the directory has no readable `package.json`, or the package
+ * @throws {@link OptionsError} If the directory has no readable `package.json` to use, or the package
  * manager is unknown.
  * @throws {@link ConflictError} If any file of the layer already exists.
  *
@@ -268,8 +291,9 @@ function packagesFor(
  */
 export async function planAddition(request: IAdditionRequest): Promise<IAdditionPlan> {
     const targetDir = path.resolve(request.targetDir);
-    const manifest = await existingManifest(targetDir);
-    const config = await playwrightConfigOf(targetDir, manifest);
+    const project = await findExistingProject(targetDir);
+    const { manifest, manifestDir } = project;
+    const config = await playwrightConfigOf(targetDir, project);
     const tests = await findTestsFolder(targetDir, config);
     const options = resolveOptions({
         targetDir,
@@ -292,18 +316,17 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         (file) => file.path === 'package.json',
     )?.content;
     const starter: unknown = JSON.parse(starterText ?? '{}');
-    const scripts = new Set(entriesOf(manifest, 'scripts').map(([name]) => name));
     return {
         targetDir,
         files,
         options,
+        manifestDir,
+        installFlags: workspaceRootFlags(options.packageManager, manifestDir, manifest),
         createsConfig,
         folderProblem: tests.problem,
         hasIdentities: await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts')),
         ...packagesFor(starter, manifest),
-        scripts: entriesOf(starter, 'scripts')
-            .filter(([name]) => name.endsWith(':generate') && !scripts.has(name))
-            .map(([name, command]) => [name, withConfig(command, config)] as const),
-        ignored: request.layer === 'pom' ? [] : await missingIgnoreLines(targetDir),
+        ...scriptsFor(starter, targetDir, project, config),
+        ignored: request.layer === 'pom' ? [] : await missingIgnoreLines(targetDir, manifestDir),
     };
 }

@@ -160,6 +160,15 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
  */
 function manualEdits(plan: IAdditionPlan): string {
     const sections = [
+        ...(plan.manifestDir === plan.targetDir
+            ? []
+            : [
+                  [
+                      'This project has no package.json of its own, so it uses the one above it.',
+                      'Make the changes to package.json and .gitignore below in this folder:',
+                      `  ${plan.manifestDir}`,
+                  ],
+              ]),
         ...(plan.outdated.length === 0
             ? []
             : [
@@ -176,7 +185,9 @@ function manualEdits(plan: IAdditionPlan): string {
             : [
                   [
                       'Add to "scripts" in package.json:',
-                      ...plan.scripts.map(([name, command]) => `  "${name}": "${command}",`),
+                      ...plan.scripts.map(
+                          ([name, command]) => `  "${name}": ${JSON.stringify(command)},`,
+                      ),
                   ],
               ]),
         ...(plan.createsConfig ? [NEW_CONFIG_NOTE] : configEdits(plan)),
@@ -206,16 +217,20 @@ async function printAdded(plan: IAdditionPlan, directory: string | undefined): P
     const packages = plan.dependencies.filter(
         ([name]) => name !== OWN_PACKAGE_NAME || fromCheckout.length === 0,
     );
+    // Packages and scripts belong to the `package.json`, wherever it is.
+    const folder =
+        plan.manifestDir === plan.targetDir
+            ? directory
+            : path.relative(process.cwd(), plan.manifestDir);
     const steps = [
-        ...(directory === undefined ? [] : [`cd ${shellQuote(directory)}`]),
+        ...(folder === undefined || folder === '' ? [] : [`cd ${shellQuote(folder)}`]),
         ...fromCheckout,
         ...(packages.length > 0
-            ? [addExactCommand(packageManager, packages)]
+            ? [addExactCommand(packageManager, packages, plan.installFlags)]
             : fromCheckout.length > 0
               ? [`${packageManager} install`]
               : []),
-        ...(plan.options.api ? [`${packageManager} run api:generate`] : []),
-        ...(plan.options.pom ? [`${packageManager} run ui:generate`] : []),
+        ...plan.scriptsToRun.map((name) => `${packageManager} run ${name}`),
     ];
     LOGGER.info(
         [

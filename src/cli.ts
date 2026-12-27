@@ -32,7 +32,7 @@ Usage: pw-booty-strap [directory] [options]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
 
-add puts one layer into an existing project (it needs a package.json), writing only new files
+add puts one layer into an existing project (with a package.json there or above), writing only new files
 (with a Playwright config if there is none) and saying what to install and what to change. generate-api writes a typed client for each API,
 and tests for its endpoints when the config sets generateTests. generate-ui writes tests for your
 page objects. clean-up deletes what stopped test runs left behind.

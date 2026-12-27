@@ -22,7 +22,8 @@ The layers are `pom`, `api` and `auth`. Add one at a time, as often as you need.
 after the layer to work on a project elsewhere. The flags are in the
 [command reference](getting-started.md#options).
 
-Without a `package.json`, `add` stops. To start a new project, see
+Without a `package.json`, `add` stops, unless the folder is part of a
+[monorepo](#projects-without-a-packagejson). To start a new project, see
 [Get Started](getting-started.md).
 
 ## What It Writes
@@ -217,6 +218,31 @@ npx pw-booty-strap add pom packages/e2e
 - Run the printed commands, `api:generate`, `ui:generate` and your tests from that package's folder.
   Paths such as the generated files and the sign-in cache are relative to it.
 - Yarn Plug'n'Play is not supported. Set `nodeLinker: node-modules` in `.yarnrc.yml`.
+
+### Projects Without a package.json
+
+Some monorepos, such as many Nx workspaces, have one `package.json` for all projects. Name the
+project's folder in the same way:
+
+```sh
+npx pw-booty-strap add pom apps/shop-e2e
+```
+
+`add` uses the nearest `package.json` above, and prints which one to change. The folder needs a
+`project.json` or a Playwright config, so that a mistyped name does not create a project.
+
+- The new files go in the project's folder. Packages, scripts and the `.gitignore` line go beside that
+  `package.json`.
+- The scripts enter the project's folder first, because the paths in your settings start there:
+
+    ```json
+    "ui:generate": "cd apps/shop-e2e && pw-booty-strap generate-ui"
+    ```
+
+- If another project has that script already, yours gets a longer name, such as
+  `ui:generate:shop-e2e`.
+- Always start your tests from the same folder. Saved logins, and the list of data to
+  [clean up](cleaning-up.md), are kept in `playwright/` in the folder where they start.
 
 ## CommonJS Projects
 

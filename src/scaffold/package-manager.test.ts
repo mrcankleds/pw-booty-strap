@@ -1,0 +1,38 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { addExactCommand, workspaceRootFlags } from './package-manager.ts';
+
+let dir = '';
+beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), 'pb-manager-'));
+});
+afterEach(async () => {
+    await removeFolder(dir);
+});
+
+const WORKSPACE = { workspaces: ['apps/*'] };
+
+test.each([
+    ['pnpm', 'pnpm-workspace.yaml', {}, ['--workspace-root']],
+    ['pnpm', undefined, WORKSPACE, []],
+    ['yarn', undefined, WORKSPACE, ['--ignore-workspace-root-check']],
+    ['yarn', undefined, {}, []],
+    // Yarn 2 and later do not know the flag.
+    ['yarn', '.yarnrc.yml', WORKSPACE, []],
+    ['npm', undefined, WORKSPACE, []],
+    ['bun', undefined, WORKSPACE, []],
+] as const)('%s with the file %s and %j needs %j', async (manager, file, manifest, flags) => {
+    if (file !== undefined) {
+        await writeFile(path.join(dir, file), '');
+    }
+    expect(workspaceRootFlags(manager, dir, manifest)).toEqual([...flags]);
+});
+
+test('the flags come before the packages', () => {
+    expect(addExactCommand('pnpm', [['zod', '^4.0.0']], ['--workspace-root'])).toBe(
+        'pnpm add --save-dev --save-exact --workspace-root "zod@^4.0.0"',
+    );
+});

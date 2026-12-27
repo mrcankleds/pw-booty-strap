@@ -2,6 +2,7 @@
 
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { isRecord } from '../lib/is-record.ts';
 import { PACKAGE_MANAGER_COMMANDS, resolveOptions, type TPackageManager } from './options.ts';
 
 /** The lockfile names that show which package manager a project uses. */
@@ -39,10 +40,38 @@ export function packageManagerOf(cwd: string): TPackageManager {
 }
 
 /**
+ * Finds the flags without which a package manager refuses to add packages to a workspace's root.
+ *
+ * @param manager - The project's package manager.
+ * @param folder - The absolute folder of the `package.json` to change.
+ * @param manifest - That `package.json`, parsed.
+ * @returns The flags, or none when the folder is not such a root.
+ *
+ * @internal
+ */
+export function workspaceRootFlags(
+    manager: TPackageManager,
+    folder: string,
+    manifest: unknown,
+): readonly string[] {
+    if (manager === 'pnpm') {
+        return existsSync(join(folder, 'pnpm-workspace.yaml')) ? ['--workspace-root'] : [];
+    }
+    // Only Yarn 1 asks for it. Later versions, which have this config file, do not know the flag.
+    return manager === 'yarn' &&
+        isRecord(manifest) &&
+        manifest['workspaces'] !== undefined &&
+        !existsSync(join(folder, '.yarnrc.yml'))
+        ? ['--ignore-workspace-root-check']
+        : [];
+}
+
+/**
  * Writes the command that adds development dependencies at exactly the versions given.
  *
  * @param manager - The project's package manager.
  * @param packages - Each package's name and version or range.
+ * @param flags - More flags, such as those of {@link workspaceRootFlags}.
  * @returns The command. A package whose range holds characters that a shell reads, such as `^`,
  * is put in double quotes, which every shell accepts.
  *
@@ -51,10 +80,11 @@ export function packageManagerOf(cwd: string): TPackageManager {
 export function addExactCommand(
     manager: TPackageManager,
     packages: readonly (readonly [name: string, range: string])[],
+    flags: readonly string[] = [],
 ): string {
     const words = packages.map(([name, range]) => {
         const word = `${name}@${range}`;
         return /^[\w@./-]+$/u.test(word) ? word : `"${word}"`;
     });
-    return [PACKAGE_MANAGER_COMMANDS[manager].addExact, ...words].join(' ');
+    return [PACKAGE_MANAGER_COMMANDS[manager].addExact, ...flags, ...words].join(' ');
 }

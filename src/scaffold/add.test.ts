@@ -381,6 +381,101 @@ describe('add', () => {
         expect(await readdir(path.join(project, 'tests'))).toContain('pages');
     });
 
+    describe('a project without its own package.json', () => {
+        const app = 'apps/shop-e2e';
+        const useApp = async (files: Readonly<Record<string, string>>): Promise<void> => {
+            for (const [file, content] of Object.entries(files)) {
+                await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+                await writeFile(path.join(dir, file), content);
+            }
+        };
+
+        test('uses the one above, and says so', async () => {
+            await useApp({
+                [`${app}/project.json`]: '{}',
+                [`${app}/playwright.config.ts`]: "export default { testDir: './e2e' };",
+            });
+            const { stdout, code } = await run('add', 'pom', app, '-p', 'npm');
+            expect(code).toBe(0);
+            const files = await snapshot();
+            expect(Object.keys(files)).toContain(path.normalize(`${app}/e2e/pages/index.ts`));
+            expect(files['package.json']).toBe(EXISTING['package.json'] ?? '');
+            expect(stdout).toContain('no package.json of its own');
+            // The system can write the temporary folder in two ways, so only its name is compared.
+            const named = /below in this folder:\n {2}(.+)/u.exec(stdout)?.[1] ?? '';
+            expect(path.basename(named)).toBe(path.basename(dir));
+            expect(stdout).toContain(`"ui:generate": "cd ${app} && pw-booty-strap generate-ui",`);
+            expect(stdout).toContain("    pages: 'e2e/pages/index.ts',");
+            expect(stdout).not.toContain('@playwright/test@');
+            // The commands are for the root, where this ran.
+            expect(stdout).not.toContain(`  cd ${app}\n`);
+            expect(stdout).toContain('  npm run ui:generate');
+        });
+
+        test('a config is created when it has none, whatever other projects use', async () => {
+            await useApp({
+                [`${app}/project.json`]: '{}',
+                'package.json': JSON.stringify({
+                    scripts: { other: 'playwright test -c apps/other/ci.config.ts' },
+                }),
+            });
+            await run('add', 'pom', app);
+            expect(Object.keys(await snapshot())).toContain(
+                path.normalize(`${app}/playwright.config.ts`),
+            );
+        });
+
+        test('a config of its own that a script above names is found', async () => {
+            await useApp({
+                [`${app}/project.json`]: '{}',
+                [`${app}/ci.config.ts`]: "export default { testDir: './specs' };",
+                'package.json': JSON.stringify({
+                    scripts: { shop: `playwright test -c ${app}/ci.config.ts` },
+                }),
+            });
+            const { stdout } = await run('add', 'pom', app);
+            expect(stdout).toContain('  specs/pages/index.ts');
+            expect(stdout).toContain(
+                `cd ${app} && pw-booty-strap generate-ui --config ci.config.ts`,
+            );
+        });
+
+        test('a second project gets a script name of its own', async () => {
+            await useApp({
+                'apps/my e2e/project.json': '{}',
+                'package.json': JSON.stringify({ scripts: { 'ui:generate': 'for another' } }),
+            });
+            const { stdout } = await run('add', 'pom', 'apps/my e2e', '-p', 'npm');
+            expect(stdout).toContain(
+                String.raw`"ui:generate:my e2e": "cd \"apps/my e2e\" && pw-booty-strap generate-ui",`,
+            );
+        });
+
+        test.each([
+            ['', true],
+            ['playwright/.auth/', true],
+            ['**/playwright/.auth/', false],
+        ])('.gitignore above with "%s"', async (line, isAsked) => {
+            await useApp({ [`${app}/project.json`]: '{}', '.gitignore': `${line}\n` });
+            const { stdout } = await run('add', 'auth', app);
+            expect(stdout.includes('  **/playwright/.auth/')).toBe(isAsked);
+        });
+
+        test('a folder that is no project is refused, and nothing is written', async () => {
+            const before = await snapshot();
+            const { stderr, code } = await run('add', 'pom', 'apps/mistyped');
+            expect(code).toBe(2);
+            expect(stderr).toContain('playwright.config.ts or a project.json');
+            expect(await snapshot()).toEqual(before);
+        });
+    });
+
+    test('prints the flag that a workspace root needs', async () => {
+        await writeFile(path.join(dir, 'pnpm-workspace.yaml'), '');
+        const { stdout } = await run('add', 'pom', '-p', 'pnpm');
+        expect(stdout).toContain('pnpm add --save-dev --save-exact --workspace-root ');
+    });
+
     test('refuses a folder without a package.json', async () => {
         await rm(path.join(dir, 'package.json'));
         const before = await snapshot();
