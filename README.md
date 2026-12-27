@@ -104,7 +104,8 @@ objects with ready-made components, a typed API client generated from your OpenA
 token handling.
 
 You can write your tests in TypeScript or [JavaScript](docs/existing-projects.md#javascript-projects).
-The files that this package writes are TypeScript, which Playwright runs as they are.
+The files that this package writes are TypeScript, which Playwright runs as they are. Your backend can
+be in [any language](docs/backends.md).
 
 Choose something else if:
 
@@ -247,8 +248,8 @@ the API reference for every exported class, function and type. The same guides a
   [Examples](docs/examples.md), [Identities and API Tests](docs/examples-api.md).
 - **Page objects:** [Page Objects](docs/page-objects.md), [Component Library](docs/components.md),
   [Accessibility](docs/accessibility.md), [Lighthouse](docs/lighthouse.md), [Generated UI Tests](docs/generated-ui-tests.md).
-- **API:** [API Testing](docs/api-testing.md), [Generated Tests](docs/generated-tests.md),
-  [Cleaning Up](docs/cleaning-up.md).
+- **API:** [API Testing](docs/api-testing.md), [Backends](docs/backends.md),
+  [Generated Tests](docs/generated-tests.md), [Cleaning Up](docs/cleaning-up.md).
 - **Sign-in:** [Authentication](docs/authentication.md).
 - **Running:** [Tags](docs/tags.md), [CI and Debugging](docs/ci-and-debugging.md),
   [Troubleshooting](docs/troubleshooting.md).

@@ -11,6 +11,8 @@ export const GUIDE_DESCRIPTIONS: Readonly<Record<string, string>> = {
         'Generate a typed client from an OpenAPI document and write Playwright API tests that validate every response.',
     'authentication.md':
         'Fetch, cache, refresh and share tokens between Playwright workers, and choose which identity each test runs as.',
+    'backends.md':
+        'Find the OpenAPI address of Spring Boot, ASP.NET Core, FastAPI, Django, Laravel, Rails, NestJS and more for API tests.',
     'ci-and-debugging.md':
         'Run your Playwright tests on a build server, keep traces and reports, and find out why a test failed.',
     'cleaning-up.md':
