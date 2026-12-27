@@ -152,6 +152,19 @@ async function loadConfig(path: string): Promise<Readonly<Record<string, unknown
 }
 
 /**
+ * Loads a Playwright config and returns the folder of its tests.
+ *
+ * @param path - The config's absolute path.
+ * @returns The absolute folder. Like Playwright, it uses the config's own when none is set.
+ * @throws An `Error` when the config cannot be loaded.
+ *
+ * @internal
+ */
+export async function loadTestDir(path: string): Promise<string> {
+    return testDirOf(await loadConfig(path), dirname(path)) ?? dirname(path);
+}
+
+/**
  * Loads a Playwright config and returns its API settings.
  *
  * @param file - The config path, relative to `cwd` unless absolute.

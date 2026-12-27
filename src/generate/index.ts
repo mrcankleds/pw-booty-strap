@@ -8,6 +8,7 @@ export {
     findConfigFile,
     importProjectFile,
     loadApiSettings,
+    loadTestDir,
     loadUiSettings,
     type ILoadedUiSettings,
 } from './config-file.ts';

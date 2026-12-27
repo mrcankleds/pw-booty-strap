@@ -1,7 +1,8 @@
 // The parts of a generated Playwright config that depend on the chosen options. `add` prints the
 // same lines for a project that already has a config.
 
-import type { IScaffoldOptions, TBrowser } from './options.ts';
+import { quote } from '../generate/index.ts';
+import { DEFAULT_TESTS_DIR, type IScaffoldOptions, type TBrowser } from './options.ts';
 
 /** Playwright device descriptor used for each browser project in the generated config. */
 const DEVICE_BY_BROWSER = {
@@ -66,11 +67,29 @@ export const CONFIG_IMPORTS = [
 ] as const;
 
 /**
- * The `api` setting that a config starts with, for new projects and for `add api` to print.
+ * Writes the `apiOptions` line that names the identities, for tests outside `tests/`.
+ *
+ * @param testsDir - The folder of the tests.
+ * @returns The line, or none where the generator finds the file by itself.
  *
  * @internal
  */
-export const API_CONFIG_LINES = [
+export function identitiesLines(testsDir: string): readonly string[] {
+    return testsDir === DEFAULT_TESTS_DIR
+        ? []
+        : [`    identities: ${quote(`${testsDir}/auth/identities.ts`)},`];
+}
+
+/**
+ * Writes the `api` setting that a config starts with, for new projects and for `add api` to print.
+ *
+ * @param testsDir - The folder of the tests.
+ * @param hasIdentities - Whether the project has the identities of the `auth` layer already.
+ * @returns The lines.
+ *
+ * @internal
+ */
+export const apiConfigLines = (testsDir: string, hasIdentities = false): readonly string[] => [
     '  // Run `api:generate` after changing this or the schema.',
     '  api: {',
     '    example: {',
@@ -83,19 +102,26 @@ export const API_CONFIG_LINES = [
     '    },',
     '  },',
     '  apiOptions: {',
+    ...(testsDir === DEFAULT_TESTS_DIR
+        ? []
+        : [`    output: ${quote(`${testsDir}/api`)}, // the typed clients`]),
+    ...(hasIdentities ? identitiesLines(testsDir) : []),
     '    // Deletes what tests create through your APIs, also after a run that was stopped.',
     '    cleanUp: true,',
-    '    // Also writes tests for every endpoint, to tests/generated/api/.',
+    '    // Also writes tests for every endpoint, to generated/api/ in your testDir.',
     '    // Those tests create, change and delete records at `baseUrl` (without one, the',
     "    // schema's first server), so point it at a test environment.",
     '    // generateTests: true,',
     '    // For an environment that is thrown away: also run tests whose data cannot be deleted.',
     '    // allowPermanent: true,',
     '  },',
-] as const;
+];
 
 /** The options that decide which projects a config has. */
 type TProjectOptions = Pick<IScaffoldOptions, 'api' | 'browsers' | 'pom'>;
+
+/** The options that decide the `ui` setting. */
+type TUiOptions = Pick<IScaffoldOptions, 'testsDir'> & TProjectOptions;
 
 /**
  * Whether a project gets Lighthouse tests. They need page objects to check, and Chromium.
@@ -112,20 +138,20 @@ export function usesLighthouse(options: TProjectOptions): boolean {
 /**
  * Writes the `ui` setting that a config starts with, for new projects and for `add pom` to print.
  *
- * @param options - The browsers and layers.
+ * @param options - The browsers, layers and folder of the tests.
  * @returns The lines, or none without page objects.
  *
  * @internal
  */
-export function uiConfigLines(options: TProjectOptions): readonly string[] {
+export function uiConfigLines(options: TUiOptions): readonly string[] {
     if (!options.pom) {
         return [];
     }
     return [
-        '  // The page objects that `ui:generate` writes tests for, to tests/generated/ui/.',
+        '  // The page objects that `ui:generate` writes tests for, to generated/ui/ in your testDir.',
         '  ui: {',
-        "    pages: 'tests/pages/index.ts',",
-        "    // fixtures: 'tests/fixtures.ts', // your own `test`, once you have one",
+        `    pages: ${quote(`${options.testsDir}/pages/index.ts`)},`,
+        `    // fixtures: ${quote(`${options.testsDir}/fixtures.ts`)}, // your own \`test\`, once you have one`,
         '    accessibility: true,',
         usesLighthouse(options)
             ? '    lighthouse: true,'

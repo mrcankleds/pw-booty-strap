@@ -44,6 +44,13 @@ export const DEFAULT_BROWSERS: readonly TBrowser[] = ['chromium'];
 export const DEFAULT_PACKAGE_MANAGER: TPackageManager = 'npm';
 
 /**
+ * The folder of a new project's tests.
+ *
+ * @internal
+ */
+export const DEFAULT_TESTS_DIR = 'tests';
+
+/**
  * The commands each package manager uses to install dependencies, to add development
  * dependencies at exactly the version given, and to run a locally installed binary, such as
  * `playwright`.
@@ -82,6 +89,8 @@ export interface IScaffoldOptions {
     readonly api: boolean;
     /** Whether to add an identities starter that uses `pw-booty-strap/auth`. */
     readonly auth: boolean;
+    /** The folder for specs and their helpers, relative to `targetDir` and with forward slashes. */
+    readonly testsDir: string;
 }
 
 /**
@@ -123,6 +132,12 @@ export interface IRawOptions {
      * @defaultValue `false`
      */
     readonly auth?: boolean | undefined;
+    /**
+     * The folder for specs and their helpers, relative to `targetDir` and with forward slashes.
+     *
+     * @defaultValue `DEFAULT_TESTS_DIR`, which is `"tests"`
+     */
+    readonly testsDir?: string | undefined;
 }
 
 /**
@@ -246,5 +261,6 @@ export function resolveOptions(raw: IRawOptions): IScaffoldOptions {
         pom: raw.pom ?? false,
         api: raw.api ?? false,
         auth: raw.auth ?? false,
+        testsDir: raw.testsDir ?? DEFAULT_TESTS_DIR,
     };
 }

@@ -4,7 +4,7 @@ import { withIdentities } from 'pw-booty-strap/auth';
 import { IDENTITIES } from './identities.js';
 
 // `test` is Playwright's test plus an `auth` fixture for the API identity. Pick another with
-// `test.use({ identity: { api: 'service' } })`. With --api, the generated tests/api/index.ts does
+// `test.use({ identity: { api: 'service' } })`. With --api, the generated ../api/index.ts does
 // the same.
 const test = withIdentities(base, IDENTITIES);
 

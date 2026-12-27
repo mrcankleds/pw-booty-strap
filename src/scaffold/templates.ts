@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/playwright-config-names.ts';
 import { LOGGER } from '../log/index.ts';
 import {
-    API_CONFIG_LINES,
+    apiConfigLines,
     HTML_REPORTER,
     lighthouseLines,
     LIST_REPORTER,
@@ -24,6 +24,7 @@ import {
     usesLighthouse,
 } from './config-settings.ts';
 import {
+    DEFAULT_TESTS_DIR,
     PACKAGE_MANAGER_COMMANDS,
     type IScaffoldOptions,
     type TPackageManager,
@@ -357,12 +358,13 @@ async function placeholderValues(
         nodeEngine,
         playwrightRange,
         exec,
+        testsDir: options.testsDir,
         configImports: usesOwnConfig(options)
             ? OWN_CONFIG_IMPORTS
             : "import { defineConfig, devices } from '@playwright/test';",
         // Rendered straight after the last setting, so each one starts with a new line.
         settings: [
-            ...(options.api ? [API_CONFIG_LINES] : []),
+            ...(options.api ? [apiConfigLines(options.testsDir)] : []),
             ...(options.pom ? [uiConfigLines(options)] : []),
         ]
             .map((lines) => `\n\n${lines.join('\n')}`)
@@ -433,6 +435,18 @@ async function listTemplates(dir: string): Promise<string[]> {
 }
 
 /**
+ * Finds the project folder that a template folder becomes.
+ *
+ * @param folder - The folder in a layer, such as `tests/pages`.
+ * @param testsDir - The project's folder for tests.
+ * @returns The folder, with `testsDir` in place of the templates' own `tests`.
+ */
+function outputFolder(folder: string, testsDir: string): string {
+    const [first, ...rest] = folder.split('/');
+    return first === DEFAULT_TESTS_DIR ? [testsDir, ...rest].join('/') : folder;
+}
+
+/**
  * Renders every file of the starter project without writing anything.
  *
  * @remarks
@@ -495,7 +509,7 @@ export async function renderLayers(
             const content = await readFile(path.join(dir, template), 'utf8');
             const name = path.posix.basename(template);
             const output = path.posix.join(
-                path.posix.dirname(template),
+                outputFolder(path.posix.dirname(template), options.testsDir),
                 RENAMED_FILES[name] ?? name,
             );
             if (files.has(output)) {

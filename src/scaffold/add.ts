@@ -11,6 +11,7 @@ import { OptionsError, resolveOptions, type IScaffoldOptions } from './options.t
 import { packageManagerOf } from './package-manager.ts';
 import { assertNoConflicts, exists, type IScaffoldPlan } from './scaffold.ts';
 import { renderConfig, renderLayers, type TOptionalLayer } from './templates.ts';
+import { findTestsFolder } from './tests-folder.ts';
 
 /**
  * What to add, and where.
@@ -52,6 +53,10 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly options: IScaffoldOptions;
     /** Whether {@link files} holds a Playwright config, because the project has none. */
     readonly createsConfig: boolean;
+    /** Why the files are not in the `testDir` of the project's config, if they are not. */
+    readonly folderProblem?: string | undefined;
+    /** Whether the project has the identities that the `auth` layer writes. */
+    readonly hasIdentities: boolean;
     /** Packages to install: those `package.json` does not list, and the {@link outdated} ones. */
     readonly dependencies: readonly (readonly [name: string, range: string])[];
     /** Packages that `package.json` lists at a version this package does not support. */
@@ -103,24 +108,44 @@ function entriesOf(manifest: unknown, field: string): [string, string][] {
 }
 
 /** A script that runs Playwright with a config of its own, such as `playwright test -c e2e/ci.config.ts`. */
-const OWN_CONFIG_SCRIPT = /\bplaywright\b.*\s(?:-c|--config)\b/u;
+const OWN_CONFIG_SCRIPT = /\bplaywright\b.*\s(?:-c|--config)\b[\s=]*["']?([^\s"']*)/u;
 
 /**
- * Tells whether a project has a Playwright config, in its folder or named by one of its scripts.
+ * Finds a project's Playwright config, in its folder or named by one of its scripts.
  *
  * @param targetDir - Absolute path of the project directory.
  * @param manifest - The project's parsed `package.json`.
- * @returns `true` if there is one, so that no second one must be created.
+ * @returns Its path as a script or Playwright names it, or `undefined` if there is none, so that one
+ * has to be created.
  * @throws Any file system error other than "not found".
  */
-async function hasPlaywrightConfig(targetDir: string, manifest: unknown): Promise<boolean> {
-    if (entriesOf(manifest, 'scripts').some(([, command]) => OWN_CONFIG_SCRIPT.test(command))) {
-        return true;
-    }
+async function playwrightConfigOf(
+    targetDir: string,
+    manifest: unknown,
+): Promise<string | undefined> {
     const found = await Promise.all(
         PLAYWRIGHT_CONFIG_NAMES.map(async (name) => await exists(path.join(targetDir, name))),
     );
-    return found.includes(true);
+    return (
+        PLAYWRIGHT_CONFIG_NAMES.find((_name, index) => found[index] === true) ??
+        entriesOf(manifest, 'scripts')
+            .map(([, command]) => OWN_CONFIG_SCRIPT.exec(command)?.[1])
+            .find((name) => name !== undefined)
+    );
+}
+
+/**
+ * Makes a script of a layer use the project's config, when the commands would not find it.
+ *
+ * @param command - The script, such as `pw-booty-strap generate-ui`.
+ * @param config - The project's config, or `undefined` for a new one.
+ * @returns The script, with `--config` if it is needed.
+ */
+function withConfig(command: string, config: string | undefined): string {
+    const names: readonly string[] = PLAYWRIGHT_CONFIG_NAMES;
+    return config === undefined || config === '' || names.includes(config)
+        ? command
+        : `${command} --config ${config}`;
 }
 
 /**
@@ -182,6 +207,50 @@ function isUnsupported(listed: string, needed: string): boolean {
 }
 
 /**
+ * Finds what `.gitignore` lacks for a project that saves logins.
+ *
+ * @param targetDir - Absolute path of the project directory.
+ * @returns The lines to add.
+ * @throws Any file system error other than "not found".
+ */
+async function missingIgnoreLines(targetDir: string): Promise<readonly string[]> {
+    const text = (await readIfPresent(path.join(targetDir, '.gitignore'))) ?? '';
+    return text.split(/\r?\n/u).some((line) => AUTH_IGNORE_PATTERN.test(line.trim()))
+        ? []
+        : [AUTH_IGNORE_LINE];
+}
+
+/**
+ * Compares the packages that a layer needs with those that a project lists.
+ *
+ * @param starter - The `package.json` of a new project with the layer.
+ * @param manifest - The project's parsed `package.json`.
+ * @returns The packages to install, and those of them that are listed at an unsupported version.
+ */
+function packagesFor(
+    starter: unknown,
+    manifest: unknown,
+): Pick<IAdditionPlan, 'dependencies' | 'outdated'> {
+    const listed = new Map(
+        ['dependencies', 'devDependencies'].flatMap((field) => entriesOf(manifest, field)),
+    );
+    // Playwright runs `.ts` files without TypeScript, and any release of the Node types will do.
+    const needed = entriesOf(starter, 'devDependencies').filter(([name]) => name !== 'typescript');
+    const outdated = needed.flatMap(([name, range]): IOutdatedPackage[] => {
+        const current = listed.get(name);
+        return current !== undefined && name !== '@types/node' && isUnsupported(current, range)
+            ? [{ name, listed: current, needed: range }]
+            : [];
+    });
+    return {
+        dependencies: needed.filter(
+            ([name]) => !listed.has(name) || outdated.some((entry) => entry.name === name),
+        ),
+        outdated,
+    };
+}
+
+/**
  * Works out what adding a layer would write and what is left to the user, writing nothing.
  *
  * @remarks
@@ -200,12 +269,15 @@ function isUnsupported(listed: string, needed: string): boolean {
 export async function planAddition(request: IAdditionRequest): Promise<IAdditionPlan> {
     const targetDir = path.resolve(request.targetDir);
     const manifest = await existingManifest(targetDir);
+    const config = await playwrightConfigOf(targetDir, manifest);
+    const tests = await findTestsFolder(targetDir, config);
     const options = resolveOptions({
         targetDir,
+        testsDir: tests.folder,
         packageManager: request.packageManager ?? packageManagerOf(targetDir),
         [request.layer]: true,
     });
-    const createsConfig = !(await hasPlaywrightConfig(targetDir, manifest));
+    const createsConfig = config === undefined;
     const files = [
         ...(createsConfig ? await renderConfig(options) : []),
         ...(await renderLayers(options, [request.layer])),
@@ -220,35 +292,18 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         (file) => file.path === 'package.json',
     )?.content;
     const starter: unknown = JSON.parse(starterText ?? '{}');
-    const listed = new Map(
-        ['dependencies', 'devDependencies'].flatMap((field) => entriesOf(manifest, field)),
-    );
-    // Playwright runs `.ts` files without TypeScript, and any release of the Node types will do.
-    const needed = entriesOf(starter, 'devDependencies').filter(([name]) => name !== 'typescript');
-    const outdated = needed.flatMap(([name, range]): IOutdatedPackage[] => {
-        const current = listed.get(name);
-        return current !== undefined && name !== '@types/node' && isUnsupported(current, range)
-            ? [{ name, listed: current, needed: range }]
-            : [];
-    });
     const scripts = new Set(entriesOf(manifest, 'scripts').map(([name]) => name));
-    const ignoreLines = (await readIfPresent(path.join(targetDir, '.gitignore')))?.split(/\r?\n/u);
     return {
         targetDir,
         files,
         options,
         createsConfig,
-        dependencies: needed.filter(
-            ([name]) => !listed.has(name) || outdated.some((entry) => entry.name === name),
-        ),
-        outdated,
-        scripts: entriesOf(starter, 'scripts').filter(
-            ([name]) => name.endsWith(':generate') && !scripts.has(name),
-        ),
-        ignored:
-            request.layer === 'pom' ||
-            ignoreLines?.some((line) => AUTH_IGNORE_PATTERN.test(line.trim())) === true
-                ? []
-                : [AUTH_IGNORE_LINE],
+        folderProblem: tests.problem,
+        hasIdentities: await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts')),
+        ...packagesFor(starter, manifest),
+        scripts: entriesOf(starter, 'scripts')
+            .filter(([name]) => name.endsWith(':generate') && !scripts.has(name))
+            .map(([name, command]) => [name, withConfig(command, config)] as const),
+        ignored: request.layer === 'pom' ? [] : await missingIgnoreLines(targetDir),
     };
 }

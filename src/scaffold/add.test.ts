@@ -231,6 +231,90 @@ describe('add', () => {
         });
     });
 
+    describe('with tests in another folder', () => {
+        const useConfig = async (content: string, file = 'playwright.config.ts'): Promise<void> => {
+            await rm(path.join(dir, 'playwright.config.js'));
+            await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+            await writeFile(path.join(dir, file), content);
+        };
+        const addedTo = async (layer: TOptionalLayer): Promise<readonly string[]> =>
+            (await run('add', layer, '--dry-run')).stdout.trim().split('\n');
+
+        test('pom goes to the testDir, and the settings name it', async () => {
+            await useConfig("export default { testDir: './e2e' };");
+            const { stdout, code } = await run('add', 'pom');
+            expect(code).toBe(0);
+            const files = await snapshot();
+            expect(Object.keys(files)).toContain(path.normalize('e2e/pages/index.ts'));
+            expect(files[path.normalize('e2e/example-pom.spec.ts')]).toContain('from e2e/pages.');
+            expect(await readdir(dir)).not.toContain('tests');
+            expect(stdout).toContain("    pages: 'e2e/pages/index.ts',");
+            expect(stdout).toContain('The new specs are in e2e/');
+            expect(stdout).not.toContain('tests/');
+        });
+
+        test('api names the folder of the clients', async () => {
+            await useConfig("export default { testDir: './e2e' };");
+            const { stdout } = await run('add', 'api');
+            expect(stdout).toContain("    output: 'e2e/api',");
+            expect(stdout).not.toContain('identities:');
+            const guide = (await snapshot())[path.normalize('docs/api-schema/README.md')];
+            expect(guide).toContain('wrappers to `e2e/api/`');
+        });
+
+        test.each([
+            ['auth', 'api'],
+            ['api', 'auth'],
+        ] as const)('%s and then %s names the identities', async (first, second) => {
+            await useConfig("export default { testDir: './e2e' };");
+            await run('add', first);
+            expect((await run('add', second)).stdout).toContain(
+                "    identities: 'e2e/auth/identities.ts',",
+            );
+        });
+
+        test.each([
+            ['the folder of a project', "{ projects: [{ testDir: './e2e/ui' }] }", 'e2e/ui'],
+            ['its own location', '{ testDir: import.meta.dirname + "/e2e" }', 'e2e'],
+            ['no folder', '{}', 'tests'],
+            ['the whole project', "{ testDir: '.' }", 'tests'],
+            ['the source of the app', "{ testDir: './src' }", 'src/tests'],
+        ])('a config with %s', async (_name, config, folder) => {
+            await useConfig(`export default ${config};`);
+            expect(await addedTo('pom')).toContain(`${folder}/pages/index.ts`);
+        });
+
+        test('a config whose packages are not installed is read as text', async () => {
+            await useConfig(
+                "import 'not-installed';\nexport default {\n  // testDir: './old',\n  testDir: './e2e',\n};",
+            );
+            expect(await addedTo('pom')).toContain('e2e/pages/index.ts');
+        });
+
+        test.each([
+            ["import 'not-installed';\nexport default { testDir: folder };", 'could not be read'],
+            ["export default { testDir: '../other' };", 'is outside this project'],
+        ])('says why it uses tests/: %s', async (config, reason) => {
+            await useConfig(config);
+            const { stdout, code } = await run('add', 'pom');
+            expect(code).toBe(0);
+            expect(await readdir(dir)).toContain('tests');
+            expect(stdout).toContain(reason);
+            expect(stdout).toContain('only runs the new specs if your testDir includes tests/');
+        });
+
+        test('a config that a script names decides, and the new script uses it', async () => {
+            await useConfig("export default { testDir: './specs' };", 'e2e/ci.config.ts');
+            await writeFile(
+                path.join(dir, 'package.json'),
+                JSON.stringify({ scripts: { e2e: 'playwright test --config=e2e/ci.config.ts' } }),
+            );
+            const { stdout } = await run('add', 'pom');
+            expect(stdout).toContain('  e2e/specs/pages/index.ts');
+            expect(stdout).toContain('generate-ui --config e2e/ci.config.ts",');
+        });
+    });
+
     test('leaves out what the project already has', async () => {
         await writeFile(
             path.join(dir, 'package.json'),

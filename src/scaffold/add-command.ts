@@ -7,14 +7,15 @@ import { shellQuote } from '../lib/shell-quote.ts';
 import { enableVerbose, LOGGER } from '../log/index.ts';
 import { planAddition, type IAdditionPlan } from './add.ts';
 import {
-    API_CONFIG_LINES,
+    apiConfigLines,
     CONFIG_IMPORTS,
+    identitiesLines,
     lighthouseLines,
     projectLines,
     uiConfigLines,
 } from './config-settings.ts';
 import { localInstall } from './local-install.ts';
-import { OptionsError, PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from './options.ts';
+import { OptionsError, PACKAGE_MANAGER_COMMANDS } from './options.ts';
 import { addExactCommand } from './package-manager.ts';
 import { writeFiles } from './scaffold.ts';
 import { OPTIONAL_LAYERS, OWN_PACKAGE_NAME, type TOptionalLayer } from './templates.ts';
@@ -76,12 +77,40 @@ const NEW_CONFIG_NOTE = [
 ] as const;
 
 /**
+ * Says whether Playwright finds the new specs.
+ *
+ * @param plan - What was added.
+ * @returns One section, or none for a layer without specs.
+ */
+function folderNote(plan: IAdditionPlan): readonly (readonly string[])[] {
+    const { files, folderProblem, options } = plan;
+    if (folderProblem !== undefined) {
+        return [
+            [
+                folderProblem,
+                `Playwright only runs the new specs if your testDir includes ${options.testsDir}/.`,
+            ],
+        ];
+    }
+    return files.some((file) => file.path.endsWith('.spec.ts'))
+        ? [
+              [
+                  `The new specs are in ${options.testsDir}/, where your Playwright config looks for tests.`,
+                  'If it has a testMatch, rename them to fit it.',
+              ],
+          ]
+        : [];
+}
+
+/**
  * Lists the edits to make to a Playwright config that the project already has.
  *
- * @param options - The options that the layer was rendered with.
+ * @param plan - What was added.
  * @returns The lines of each section.
  */
-function configEdits(options: IScaffoldOptions): readonly (readonly string[])[] {
+function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
+    const { options, hasIdentities } = plan;
+    const identities = options.auth ? identitiesLines(options.testsDir) : [];
     return [
         ...(options.api || options.pom
             ? [
@@ -89,7 +118,9 @@ function configEdits(options: IScaffoldOptions): readonly (readonly string[])[] 
                       "In your Playwright config, use these imports. Remove defineConfig from your own import of '@playwright/test', and do not import devices twice:",
                       ...CONFIG_IMPORTS.map((line) => `  ${line}`),
                       'Then add to its settings:',
-                      ...(options.api ? API_CONFIG_LINES : uiConfigLines(options)),
+                      ...(options.api
+                          ? apiConfigLines(options.testsDir, hasIdentities)
+                          : uiConfigLines(options)),
                   ],
                   ...(lighthouseLines(options).length === 0
                       ? []
@@ -114,7 +145,10 @@ function configEdits(options: IScaffoldOptions): readonly (readonly string[])[] 
                   ],
               ]
             : []),
-        ['Playwright only runs the new specs if the testDir of your config includes tests/.'],
+        ...(identities.length === 0
+            ? []
+            : [['If your Playwright config lists APIs, add to its `apiOptions`:', ...identities]]),
+        ...folderNote(plan),
     ];
 }
 
@@ -145,7 +179,7 @@ function manualEdits(plan: IAdditionPlan): string {
                       ...plan.scripts.map(([name, command]) => `  "${name}": "${command}",`),
                   ],
               ]),
-        ...(plan.createsConfig ? [NEW_CONFIG_NOTE] : configEdits(plan.options)),
+        ...(plan.createsConfig ? [NEW_CONFIG_NOTE] : configEdits(plan)),
         ...(plan.ignored.length === 0
             ? []
             : [['Add to .gitignore:', ...plan.ignored.map((line) => `  ${line}`)]]),

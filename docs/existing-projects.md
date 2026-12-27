@@ -4,8 +4,8 @@ Add page objects, typed API calls or sign-in to a Playwright Test project you al
 [Back to the index](README.md).
 
 **On this page:** [Add a Layer](#add-a-layer) · [What It Writes](#what-it-writes) ·
-[What You Change](#what-you-change-yourself) · [Conflicts](#conflicts) ·
-[Your Files Are Safe](#your-files-are-safe) · [Monorepos](#monorepos) ·
+[What You Change](#what-you-change-yourself) · [Test Folder](#test-folder) ·
+[Conflicts](#conflicts) · [Your Files Are Safe](#your-files-are-safe) · [Monorepos](#monorepos) ·
 [CommonJS Projects](#commonjs-projects) · [Adopting Page Objects](#adopting-page-objects)
 
 ## Add a Layer
@@ -34,6 +34,9 @@ Without a `package.json`, `add` stops. To start a new project, see
 | `pom`  | `tests/example-pom.spec.ts`, `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts` |
 | `api`  | `docs/api-schema/example.yaml`, `docs/api-schema/README.md`                                                    |
 | `auth` | `tests/auth/identities.ts`, `tests/auth/example-auth.spec.ts`                                                  |
+
+If your Playwright config has a `testDir`, the files go there instead of `tests/`: see
+[Test Folder](#test-folder).
 
 If your project has no Playwright config, `add` also creates `playwright.config.ts`, with the
 settings of a new project. For `pom` and `api` it adds the `tests/tags.ts` that this config uses. The new
@@ -128,17 +131,43 @@ export default defineConfig({
 After `add api` or `add auth`, also turn off what can store tokens, as `reporter` and `trace` do in
 the first config above. [CI and Debugging](ci-and-debugging.md#traces-and-reports) explains why.
 
-**Test folder.** Playwright runs the new specs only if your `testDir` includes `tests/`. If your
-tests live elsewhere, move the new files there and keep their places relative to each other. For
-the API layer, `apiOptions.output` and `apiOptions.identities` in the Playwright config move the
-generated files and point at the identities; see [API Testing](api-testing.md#configuration).
-
 **TypeScript.** Playwright runs `.ts` files without any setup. If you also type-check with `tsc`,
 use `"module": "NodeNext"` (or `"moduleResolution": "Bundler"` with `"module": "ESNext"`), and
 include the new files. The new files import each other with `.js` extensions.
 
 **Browsers.** If none are installed yet, or `@playwright/test` was updated, run
 `npx playwright install chromium`.
+
+## Test Folder
+
+`add` loads your Playwright config to find its `testDir`, and puts the new files there, so Playwright
+runs the new specs at once. With `testDir: './e2e'`, you get `e2e/pages/` and `e2e/auth/`. The
+settings that `add` prints name the same folder:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './e2e',
+    ui: { pages: 'e2e/pages/index.ts' },
+    api: { shop: { schema: 'docs/api-schema/shop.yaml' } },
+    apiOptions: { output: 'e2e/api', identities: 'e2e/auth/identities.ts' },
+});
+```
+
+These paths start at the project's folder, not at `testDir`.
+
+| Your config                                                                   | Where the files go                                        |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Has a `testDir`                                                               | In that folder                                            |
+| Has one only in its `projects`                                                | In the first of those folders                             |
+| Has none, or one that is the whole project                                    | In `tests/`                                               |
+| Has one that is the source of your app, `src` or `app`                        | In a `tests/` folder inside it                            |
+| Has one outside the project, or one that cannot be read                       | In `tests/`, and `add` says why. Move them if you need to |
+| Is elsewhere, and a script in `package.json` names it with `-c` or `--config` | In the `testDir` of that config                           |
+
+If your config has a `testMatch`, rename the new specs to fit it.
 
 ## Conflicts
 
@@ -155,7 +184,7 @@ No command merges into a file, adds to one or replaces one that you wrote:
 | `pw-booty-strap` | Creates new files. If any exists, it writes nothing                   |
 | `add`            | The same, and prints what to change yourself                          |
 | `generate-api`   | Replaces and deletes only files that start with a "generated" comment |
-| `generate-ui`    | The same, in `tests/generated/ui/`                                    |
+| `generate-ui`    | The same, in `generated/ui/` in your `testDir`                        |
 
 - Do not edit a generated file: the next run replaces it. Your own values go in `test-data.ts` and
   `page-data.ts`, which are written once and then left alone.

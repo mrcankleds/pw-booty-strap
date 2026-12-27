@@ -1,7 +1,7 @@
 # API schemas
 
 `npm run api:generate` reads the `api` setting of `playwright.config.ts` and writes typed API
-wrappers to `tests/api/`.
+wrappers to `{{testsDir}}/api/`.
 
 - Point `schema` at the URL that serves your OpenAPI or Swagger document (recommended). Each run saves a snapshot as `snapshots/<slug>.json`, so the generator also works offline (`--offline`). Keep your own files out of `snapshots/`.
 - A local file, such as `example.yaml`, is read as it is and never changed.
