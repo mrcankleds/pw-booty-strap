@@ -115,8 +115,9 @@ test.describe('pagination component', () => {
             next: (root) => root.getByTestId('none'),
         });
 
-        await expect(pager.expectFirstPage({ timeout: 200 })).rejects.toThrow(/current page is 3/);
-        await expect(pager.expectLastPage({ timeout: 200 })).rejects.toThrow(/current page is 3/);
+        // The usual timeout: the message is what the page showed, so one look must have ended.
+        await expect(pager.expectFirstPage()).rejects.toThrow(/current page is 3/);
+        await expect(pager.expectLastPage()).rejects.toThrow(/current page is 3/);
     });
 
     test('absent controls pass at the end that the current page shows, after it arrives', async ({
@@ -135,9 +136,9 @@ test.describe('pagination component', () => {
     test('asks for the control locator when nothing shows the page', async ({ page }) => {
         await page.setContent('<nav><button>&raquo;</button></nav>');
 
-        await expect(
-            new Pagination(page.getByRole('navigation')).expectLastPage({ timeout: 200 }),
-        ).rejects.toThrow(/Configure the `next` locator/);
+        await expect(new Pagination(page.getByRole('navigation')).expectLastPage()).rejects.toThrow(
+            /Configure the `next` locator/,
+        );
     });
 
     for (const [shape, markup] of [
