@@ -4,6 +4,7 @@
  * and a config that are all JavaScript, with `import` and with `require`.
  * Needs network access (npm install) and Chromium. Run: bun tests/javascript-project.ts
  */
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -299,7 +300,7 @@ async function toolkit(place: TPlace, ...args: string[]): Promise<string> {
 async function addLayers(project: string, place: TPlace): Promise<void> {
     await writeAll(project, STARTER);
     for (const layer of LAYERS) {
-        const printed = await toolkit(place, 'add', layer);
+        const printed = await toolkit(place, 'add', layer, '-p', 'npm');
         const install = printed.split('\n').find((line) => line.startsWith('  npm install '));
         // Nothing is left to install once an earlier layer has brought it.
         if (install !== undefined) {
@@ -325,8 +326,9 @@ async function checkStyle(
     );
     await run(place, 'npm', 'pkg', 'set', `type=${type}`);
 
-    const written = [await toolkit(place, 'generate-api'), await toolkit(place, 'generate-ui')];
-    const missing = GENERATED.filter((file) => !written.join('\n').includes(file));
+    await toolkit(place, 'generate-api');
+    await toolkit(place, 'generate-ui');
+    const missing = GENERATED.filter((file) => !existsSync(path.join(project, file)));
     if (missing.length > 0) {
         throw new Error(`Not generated: ${missing.join(', ')}`);
     }
