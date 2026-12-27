@@ -274,8 +274,8 @@ The unit tests also check the documentation:
   script.
 
 CI runs these checks on Ubuntu and Windows, with Firefox and WebKit on Ubuntu only. It also runs `bun run compat`: every case on Ubuntu, the
-pnpm, Yarn and Bun cases on Windows, where `bun run e2e` covers npm. The npm case on macOS runs only
-when you start CI by hand, because GitHub is often short of Macs. The
+pnpm, Yarn and Bun cases on Windows, where `bun run e2e` covers npm. The npm case on macOS has a
+[workflow of its own](.github/workflows/macos.yml), because GitHub is often short of Macs. The
 browser suites and `compat` start once the static checks pass, and none of them stops another, so one run shows every
 failure on every system. Lint rejects what is known to differ between systems in a test, such as the
 order of a folder or the `/` in a printed path: build expected paths with `join()`. On Windows, turn on Developer Mode before running the unit tests, because some of them
@@ -283,7 +283,7 @@ create symbolic links to files.
 
 A pull request runs only the jobs that its files can affect, so a guide does not start the browser
 suites. The rules are in [`tests/ci-rules.ts`](tests/ci-rules.ts). A file that no rule matches runs
-everything except macOS, and so does every push to `main`.
+everything, and so does every push to `main`.
 
 `bun run test:targets` is separate because its first run needs the network. CI runs it with
 the API suites, on Ubuntu and Windows. See `tests/targets/NOTICE.md` for what it downloads and under
@@ -348,6 +348,7 @@ tests/                   end-to-end checks (unit tests live next to their module
   ci-plan.ts             applies them to the files that it changes
   page-object-library.ts a sample published library, type-checked against this package
   browser-projects.ts    the three browsers that the `pom` and `auth` suites run in
+  suite-reporter.ts      how the Playwright suites report, here and on GitHub
   pom/                   Playwright specs for the page-object classes (`bun run test:pom`)
   api/                   typed API specs against a local server, and the fixture generator
     generated-tests.spec.ts  runs generated tests against a demo API, then with faults added on
@@ -571,14 +572,15 @@ The documentation site shows the version in `package.json`.
 
 1. In a pull request, run `npm version minor --no-git-tag-version` (or `patch` or `major`), and give
    the version a section with its date in `CHANGELOG.md`. A unit test fails without the section.
-2. Merge it, update your `main` and wait until CI has passed there. Then test it on macOS too: on
-   GitHub, choose Actions, CI and "Run workflow". If GitHub has no free Mac, the job is cancelled:
-   run it again later. When it has passed, tag that commit, for example with
-   `git tag v0.2.0 && git push origin v0.2.0`.
+2. Merge it, update your `main` and wait until CI has passed there. Then tag that commit, for
+   example with `git tag v0.2.0 && git push origin v0.2.0`.
 3. Wait for the [Release workflow](.github/workflows/release.yml). It checks that the tag matches
    `package.json` and that CI passed on `main` for that commit. It then packs the package, runs
    `bun run verify`, tests the packed file and stages that same file on npm.
-4. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
+4. Look at the [macOS workflow](.github/workflows/macos.yml), which the tag started too. If GitHub had
+   no free Mac, the job is cancelled without having run anything: run it again. If a test failed, do
+   not approve the version.
+5. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
 
 The workflow publishes through npm's trusted publishing, so no npm token is stored in GitHub. After
 approving, install the new version from npm in an empty folder and run the

@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { BROWSER_PROJECTS } from '../browser-projects.ts';
+import { SUITE_REPORTER } from '../suite-reporter.ts';
 
 /** Real-browser specs for the page-object base classes. Offline: pages come from `setContent`. */
 export default defineConfig({
@@ -13,6 +14,6 @@ export default defineConfig({
     // Pages are static `setContent` markup, so a short expect timeout only shortens the tests
     // that assert a failure; timing-dependent tests pass their own timeout. CI machines are slower.
     expect: { timeout: process.env['CI'] === undefined ? 1_000 : 3_000 },
-    reporter: 'list',
+    reporter: SUITE_REPORTER,
     projects: BROWSER_PROJECTS,
 });

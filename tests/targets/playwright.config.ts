@@ -1,6 +1,7 @@
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { SUITE_REPORTER } from '../suite-reporter.ts';
 
 /**
  * Real-world target suite: drives pinned, third-party pages (W3C APG examples, TodoMVC, and the
@@ -14,7 +15,7 @@ export default defineConfig({
     outputDir: path.join(tmpdir(), 'pw-booty-strap-targets-results'),
     timeout: 20_000,
     expect: { timeout: 3_000 },
-    reporter: 'list',
+    reporter: SUITE_REPORTER,
     use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' },
     projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

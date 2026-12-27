@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { BROWSER_PROJECTS } from '../browser-projects.ts';
+import { SUITE_REPORTER } from '../suite-reporter.ts';
 
 /**
  * Specs for identities (`withIdentities`, `apiAs`, `uiLogin`). They talk to a local server and
@@ -16,6 +17,6 @@ export default defineConfig({
     outputDir: path.join(tmpdir(), 'pw-booty-strap-auth-results'),
     timeout: 20_000,
     expect: { timeout: 3_000 },
-    reporter: 'list',
+    reporter: SUITE_REPORTER,
     projects: BROWSER_PROJECTS,
 });
