@@ -6,7 +6,8 @@ Add page objects, typed API calls or sign-in to a Playwright Test project you al
 **On this page:** [Add a Layer](#add-a-layer) · [What It Writes](#what-it-writes) ·
 [What You Change](#what-you-change-yourself) · [Test Folder](#test-folder) ·
 [Conflicts](#conflicts) · [Your Files Are Safe](#your-files-are-safe) · [Monorepos](#monorepos) ·
-[CommonJS Projects](#commonjs-projects) · [Adopting Page Objects](#adopting-page-objects)
+[JavaScript Projects](#javascript-projects) · [CommonJS Projects](#commonjs-projects) ·
+[Adopting Page Objects](#adopting-page-objects)
 
 ## Add a Layer
 
@@ -132,7 +133,8 @@ export default defineConfig({
 After `add api` or `add auth`, also turn off what can store tokens, as `reporter` and `trace` do in
 the first config above. [CI and Debugging](ci-and-debugging.md#traces-and-reports) explains why.
 
-**TypeScript.** Playwright runs `.ts` files without any setup. If you also type-check with `tsc`,
+**TypeScript.** Playwright runs `.ts` files without any setup, also in a
+[JavaScript project](#javascript-projects). If you also type-check with `tsc`,
 use `"module": "NodeNext"` (or `"moduleResolution": "Bundler"` with `"module": "ESNext"`), and
 include the new files. The new files import each other with `.js` extensions.
 
@@ -243,6 +245,80 @@ npx pw-booty-strap add pom apps/shop-e2e
   `ui:generate:shop-e2e`.
 - Always start your tests from the same folder. Saved logins, and the list of data to
   [clean up](cleaning-up.md), are kept in `playwright/` in the folder where they start.
+
+## JavaScript Projects
+
+Your config, page objects and specs can all be JavaScript, with `import` or `require`. The files that
+this package writes are TypeScript. Playwright runs them as they are, so you need no `tsconfig.json`
+and no build step.
+
+No project yet? Run `npm init playwright@latest`, choose JavaScript, then [add a layer](#add-a-layer).
+
+```js
+// playwright.config.js
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    use: { baseURL: 'http://localhost:3000' },
+    ui: { pages: 'tests/pages/index.js' },
+});
+```
+
+```js
+// tests/pages/index.js
+import { BasePage, button, definePage } from 'pw-booty-strap/pom';
+
+export class ShopPage extends definePage({
+    path: '/',
+    sections: { list: { buy: button('Buy') } },
+}) {}
+
+export class OfferPage extends BasePage {
+    path = '/offer';
+    heading = this.page.getByRole('heading', { name: 'Offer' });
+}
+```
+
+```js
+// tests/shop.spec.js
+import { expect, test } from 'pw-booty-strap/pom';
+import { OfferPage, ShopPage } from './pages/index.js';
+
+test('buys the offer', async ({ web }) => {
+    const offer = await web.open(OfferPage);
+    await expect(offer.heading).toBeVisible();
+
+    const shop = await web.open(ShopPage);
+    await shop.list.buy.click();
+});
+```
+
+- **The files from `add`.** They work as they are. To replace the example with pages of your own,
+  delete `tests/example-pom.spec.ts` and the example's three files in `tests/pages/`. `generate-ui`
+  writes a new `page-data.ts`.
+- **Settings that name a file.** The defaults end in `.ts`, so name yours if it is JavaScript:
+  `pages: 'tests/pages/index.js'` in `ui`, and `identities: 'tests/auth/identities.js'` in
+  `apiOptions`.
+- **Samples in these guides.** They are TypeScript. Leave out `public`, `private`, `readonly`,
+  `import type` lines and the types after a colon, and the rest is JavaScript.
+- **Mistakes in your editor.** Names are completed in JavaScript too. To also have wrong names marked
+  as you type, install `@types/node`, which `add` lists, and create this file:
+
+```json
+// jsconfig.json
+{
+    "compilerOptions": {
+        "checkJs": true,
+        "strict": true,
+        "target": "ES2023",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "types": ["node"]
+    },
+    "include": ["playwright.config.js", "tests"]
+}
+```
 
 ## CommonJS Projects
 

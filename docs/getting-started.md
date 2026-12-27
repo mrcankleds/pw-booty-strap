@@ -24,8 +24,11 @@ This package adds three optional layers on top of the standard test runner:
 | API testing    | `--api`  | `pw-booty-strap/api`  | [API Testing](api-testing.md)       |
 | Authentication | `--auth` | `pw-booty-strap/auth` | [Authentication](authentication.md) |
 
-It is not the right choice for JavaScript tests, the lower-level `playwright` library, component
-testing or Yarn Plug'n'Play. It is pre-1.0 (see [Stability](stability.md)), and it does not write a
+You can write your tests in TypeScript or JavaScript. A new project is TypeScript, so for JavaScript
+[add the layers](existing-projects.md#javascript-projects) to a project of your own.
+
+It is not the right choice for the lower-level `playwright` library, component testing or Yarn
+Plug'n'Play. It is pre-1.0 (see [Stability](stability.md)), and it does not write a
 CI workflow or install browsers for you.
 
 ## Requirements

@@ -124,11 +124,13 @@ describe('planJobs', () => {
             'API and targets (Linux)',
             'API and targets (Windows)',
         ]);
-        expect(suitesFor('tests/generated-project.ts')).toEqual([
-            'Generated projects (Linux)',
-            'Generated projects 1/2 (Windows)',
-            'Generated projects 2/2 (Windows)',
-        ]);
+        for (const script of ['tests/generated-project.ts', 'tests/javascript-project.ts']) {
+            expect(suitesFor(script)).toEqual([
+                'Generated projects (Linux)',
+                'Generated projects 1/2 (Windows)',
+                'Generated projects 2/2 (Windows)',
+            ]);
+        }
     });
 
     test('adds up what several files need', () => {

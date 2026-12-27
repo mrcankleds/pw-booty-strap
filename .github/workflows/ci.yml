@@ -208,6 +208,9 @@ jobs:
             - name: Generated projects, first half
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects 1/2' }}
               run: bun tests/generated-project.ts --shard=1/2
+            - name: JavaScript project
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects 1/2' }}
+              run: bun tests/javascript-project.ts
             - name: Generated projects, second half
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'Generated projects 2/2' }}
               run: bun tests/generated-project.ts --shard=2/2

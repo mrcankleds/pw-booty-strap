@@ -97,7 +97,10 @@ const RULES: readonly (readonly [RegExp, INeeds])[] = [
     [/^tests\/targets\//u, { suites: [API_AND_TARGETS] }],
     // The other files in `tests/api` make the API fixture, which every suite uses.
     [/^tests\/api\/[^/]+\.(?:spec|cases|check|config)\.ts$/u, { suites: [API_AND_TARGETS] }],
-    [/^tests\/(?:generated-project|readme-links)\.ts$/u, { suites: [GENERATED_PROJECTS] }],
+    [
+        /^tests\/(?:generated-project|javascript-project|readme-links)\.ts$/u,
+        { suites: [GENERATED_PROJECTS] },
+    ],
     [/^tests\/consumer-import\.ts$/u, { suites: [GENERATED_PROJECTS], compatibility: true }],
     [/^tests\/compatibility\.ts$/u, { compatibility: true }],
 ];

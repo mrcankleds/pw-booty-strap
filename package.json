@@ -78,7 +78,7 @@
         "pretest:coverage": "node tests/prune-coverage.ts",
         "test:coverage": "bun test --timeout 20000 --coverage",
         "compat": "bun run api:fixture && bun run build && bun tests/compatibility.ts",
-        "e2e": "bun tests/generated-project.ts && bun tests/consumer-import.ts && bun tests/readme-links.ts",
+        "e2e": "bun tests/generated-project.ts && bun tests/consumer-import.ts && bun tests/javascript-project.ts && bun tests/readme-links.ts",
         "pretest:pom": "bun run api:fixture",
         "test:pom": "playwright test -c tests/pom/playwright.config.ts",
         "test:api": "bun run api:fixture && playwright test -c tests/api/playwright.config.ts",

@@ -1,8 +1,8 @@
 /**
- * Shared helpers for the local smoke scripts (`consumer-import.ts`, `generated-project.ts` and
- * `compatibility.ts`): spawning commands, packing the package, and following the CLI's own next
- * steps behind a registry that does not have this package. Nothing here publishes or uploads
- * anything.
+ * Shared helpers for the local smoke scripts (`consumer-import.ts`, `generated-project.ts`,
+ * `javascript-project.ts` and `compatibility.ts`): spawning commands, packing the package, and
+ * following the CLI's own next steps behind a registry that does not have this package. Nothing
+ * here publishes or uploads anything.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';

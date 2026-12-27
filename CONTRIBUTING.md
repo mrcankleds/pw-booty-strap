@@ -341,8 +341,9 @@ tests/                   end-to-end checks (unit tests live next to their module
   compatibility.ts       tests the supported versions and package managers (`bun run compat`)
   prune-coverage.ts      keeps only the newest reports in coverage/ (`bun run test:coverage`)
   consumer-import.ts     packs this package and imports it like a user would (`bun run e2e`)
+  javascript-project.ts  adds the layers to a JavaScript project and tests it (`bun run e2e`)
   readme-links.ts        checks the links and contents of the packed package (`bun run e2e`)
-  smoke.ts               helpers shared by the three scripts that run real projects
+  smoke.ts               helpers shared by the four scripts that run real projects
   child-environment.ts   the environment that those scripts give the commands they run
   ci-rules.ts            the rules for which CI jobs a pull request needs
   ci-plan.ts             applies them to the files that it changes

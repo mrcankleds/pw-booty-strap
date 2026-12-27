@@ -204,8 +204,9 @@ export interface IApiSettings {
  */
 export interface IUiOptions {
     /**
-     * The file that exports your page objects. The tests are written for each class in it that
-     * `definePage` made. Defaults to `tests/pages/index.ts`.
+     * The file that exports your page objects, in TypeScript or JavaScript. The tests are written for
+     * each page class in it: made with `definePage`, extending `BasePage`, or your own. Defaults to
+     * `tests/pages/index.ts`.
      */
     readonly pages?: string | undefined;
     /**

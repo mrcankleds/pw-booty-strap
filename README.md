@@ -103,9 +103,11 @@ is all you need, use it. This package starts in the same place and adds optional
 objects with ready-made components, a typed API client generated from your OpenAPI document, and
 token handling.
 
+You can write your tests in TypeScript or [JavaScript](docs/existing-projects.md#javascript-projects).
+The files that this package writes are TypeScript, which Playwright runs as they are.
+
 Choose something else if:
 
-- You write tests in JavaScript. This package generates TypeScript.
 - You want the lower-level `playwright` library, or component testing.
 - You use Yarn Plug'n'Play, which is not supported.
 - Your project has to stay on Zod 3 and you want API testing, which needs Zod 4. Without API testing,

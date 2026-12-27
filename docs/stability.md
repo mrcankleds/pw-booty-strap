@@ -30,6 +30,7 @@ only when you run `ui:generate`.
 | -------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------- |
 | Node.js                                            | 22.18 or newer                                              | 22.18, 24 and 26                             |
 | TypeScript                                         | 6.0 or newer                                                | 6.0.3 and 7.1.2                              |
+| JavaScript                                         | For your own files, with `import` or `require`              | Config, pages, specs, on Linux and Windows   |
 | `@playwright/test`                                 | 1.57 up to, but not including, 2                            | 1.57.0, 1.60.0 and 1.66.1                    |
 | `@axe-core/playwright` (accessibility checks only) | 4.14.1 up to, but not including, 5                          | 4.14.1                                       |
 | `lighthouse` (Lighthouse checks only)              | 13.9.1 up to, but not including, 14, on at least Node 22.19 | 13.9.1                                       |
