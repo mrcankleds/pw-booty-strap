@@ -4,7 +4,9 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.4.0 - 2026-12-27
+
+Less to set up: from nothing to tests of your own page in a few commands.
 
 ### Added
 
@@ -27,7 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- `draft` is now a command. To create a project in a folder with that name, write `./draft`.
+- `draft` is now a command, and `install` is taken for a mistyped `--install`. To create a project in a
+  folder with one of these names, write `./draft` or `./install`.
 - After `add`, the words `pom`, `api` and `auth` are always layers. For a folder with such a name, write a
   path: `add pom ./api`.
 - Generated tests skip operations that answer with JSON Lines, such as `application/jsonl`, as they do
