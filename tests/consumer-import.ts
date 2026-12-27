@@ -3,7 +3,7 @@
  * then check that it imports under Node ESM and type-checks against its shipped `.d.ts` files.
  * Local only: nothing is published or uploaded. Run: bun tests/consumer-import.ts
  */
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -16,6 +16,7 @@ import {
     shellCommand,
     startGuardRegistry,
 } from './smoke.ts';
+import { followQuickStart } from './quick-start.ts';
 import { COMPONENT_SAMPLES, PAGE_OBJECT_LIBRARY } from './page-object-library.ts';
 import { GENERATOR_PACKAGES } from '../src/scaffold/templates.ts';
 import { removeFolder } from '../src/lib/testing/remove-folder.ts';
@@ -311,17 +312,20 @@ try {
         throw new Error(`The installed CLI printed checkout steps:\n${printed}`);
     }
 
-    // The README's quick start, as a user runs it once this archive is on npm.
+    // The package from a registry, as a user gets it once this archive is on npm.
     const registry = startGuardRegistry(tarball);
     try {
         // A separate cache, so that npx finds this archive and not an earlier one.
         const env = { ...registry.env, npm_config_cache: path.join(WORK_DIR, 'npm cache') };
+        const readme = await readFile(path.join(REPO_DIR, 'README.md'), 'utf8');
+        await followQuickStart(path.join(WORK_DIR, 'quick start'), env, readme);
+
+        // The steps that the command prints without `--install`.
         const user = { cwd: path.join(WORK_DIR, 'user'), env };
         await mkdir(user.cwd);
-        for (const args of [['my-tests'], ['all layers', '--pom', '--api', '--auth']]) {
-            const output = await capture(user, 'npx', '-y', 'pw-booty-strap', ...args);
-            await run(user, ...shellCommand(nextSteps(output)));
-        }
+        const flags = ['--pom', '--api', '--auth'];
+        const output = await capture(user, 'npx', '-y', 'pw-booty-strap', 'all layers', ...flags);
+        await run(user, ...shellCommand(nextSteps(output)));
     } finally {
         await registry.stop();
     }

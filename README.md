@@ -76,21 +76,43 @@ You need Node.js 22.18 or newer (see
 [Supported Versions](docs/stability.md#supported-versions)).
 
 ```sh
-npx pw-booty-strap my-tests
+npx pw-booty-strap my-tests --install
 
 cd my-tests
-npm install
-npx playwright install chromium
 npm test
 ```
 
-You get a `playwright.config.ts`, a strict `tsconfig.json` and a passing example test. Existing
-files are never overwritten, and `--dry-run` shows what would be created.
+You get a `playwright.config.ts`, a strict `tsconfig.json` and a passing example test. `--install`
+installs the packages and downloads Chromium. Without it, the command prints those steps for you to run.
 
 Prefer pnpm, Yarn (2 or newer) or Bun? Use `pnpm dlx`, `yarn dlx` or `bunx` in place of `npx`.
 
-Next, [write a test of your own site](docs/getting-started.md#write-a-test-of-your-own-site). Every
-command and flag is in the [command reference](docs/getting-started.md#options).
+### Start with Your Own Site
+
+Put in your site's address, and one of its pages in place of `/login`. If the site runs on your own
+machine, start it first. If you have a `my-tests` folder already, choose another name.
+
+```sh
+npx pw-booty-strap my-tests --pom --url https://your-site.example --install
+
+cd my-tests
+npx pw-booty-strap draft /login
+```
+
+`draft` writes a page object for that page and prints an `export` line. Paste the line at the end of
+`tests/pages/index.ts`. The names in the new file come from your page, so check that none is private
+before you commit it. Then have the tests written, and run them:
+
+```sh
+npm run ui:generate
+npm test
+```
+
+They check that the page opens and shows its parts, and its accessibility, speed and SEO. If one fails,
+it may have found something to improve on your page.
+
+Next, [write a test yourself](docs/getting-started.md#write-a-test-of-your-own-site), or look up a
+command in the [command reference](docs/getting-started.md#options).
 
 ## Is It for You?
 

@@ -65,7 +65,7 @@ See [Endpoints](../docs/api-testing.md#endpoints) for the full guide.
 
 ## Using Them in Your Own Project
 
-Create a project with `npx pw-booty-strap my-tests --pom --api --auth` (see
+Create a project with `npx pw-booty-strap my-tests --pom --api --auth --install` (see
 [Get Started](../docs/getting-started.md#create-a-project)). Then copy the files you need, point
 `env.ts` and `webServer` in `playwright.config.ts` at your application, and replace the schemas and
 identities with yours. The credentials here only work with the demo sites.

@@ -101,7 +101,10 @@ const RULES: readonly (readonly [RegExp, INeeds])[] = [
         /^tests\/(?:generated-project|javascript-project|readme-links)\.ts$/u,
         { suites: [GENERATED_PROJECTS] },
     ],
-    [/^tests\/consumer-import\.ts$/u, { suites: [GENERATED_PROJECTS], compatibility: true }],
+    [
+        /^tests\/(?:consumer-import|quick-start)\.ts$/u,
+        { suites: [GENERATED_PROJECTS], compatibility: true },
+    ],
     [/^tests\/compatibility\.ts$/u, { compatibility: true }],
 ];
 

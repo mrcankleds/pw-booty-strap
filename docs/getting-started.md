@@ -5,7 +5,8 @@ Create a working Playwright Test project with one command, then write a test of 
 
 **On this page:** [Before You Choose](#before-you-choose) · [Requirements](#requirements) ·
 [Create a Project](#create-a-project) ·
-[Write a Test of Your Own Site](#write-a-test-of-your-own-site) · [Next Steps](#next-steps) ·
+[Write a Test of Your Own Site](#write-a-test-of-your-own-site) ·
+[Get Tests Written for You](#get-tests-written-for-you) · [Next Steps](#next-steps) ·
 [What You Get](#what-you-get) · [Safe by Default](#safe-by-default) ·
 [Add to an Existing Project](#add-to-an-existing-project) · [Options](#options) ·
 [Generate Everything](#generate-everything) ·
@@ -43,17 +44,15 @@ The tested versions are listed in [Supported Versions](stability.md#supported-ve
 ## Create a Project
 
 ```sh
-npx pw-booty-strap my-tests --browsers chromium,firefox
+npx pw-booty-strap my-tests --install
 
 cd my-tests
-npm install
-npx playwright install chromium firefox
 npm test
 ```
 
-To run the install steps too, add `--install`: see [Install Everything at Once](#install-everything-at-once).
-
-Usage: `npx pw-booty-strap [directory] [options]`. The directory defaults to the current one.
+The new project has one example test, which passes without a network. For more browsers than Chromium,
+add `--browsers chromium,firefox,webkit`. If you give no folder name, the project goes in the current
+folder.
 
 With another package manager, swap `npx` for one of these. The new project then uses that package
 manager too, and the command prints the matching next steps.
@@ -68,25 +67,28 @@ Yarn 1 has no `dlx`, so use `npx pw-booty-strap my-tests --package-manager yarn`
 
 ### Install Everything at Once
 
+`--install` installs the packages, downloads the browsers that you chose and, with `--pom` or `--api`,
+generates the first files. It shows each command, and does not run your tests. To see the commands
+first, add `--dry-run`.
+
+Without `--install`, nothing is installed. The command prints the steps, for you to run:
+
 ```sh
-npx pw-booty-strap my-tests --pom --install
+npx pw-booty-strap my-tests
 
 cd my-tests
+npm install
+npx playwright install chromium
 npm test
 ```
 
-`--install` runs the steps that are otherwise printed, and shows each one. It installs the packages,
-downloads the browsers that you chose and, with `--pom` or `--api`, generates the first files. It does
-not run your tests. To see the commands first, add `--dry-run`.
-
-If a step fails, it stops with exit code 1, keeps your files and prints the steps that are left. On
-Linux, browsers can need system libraries, which it does not install. Playwright says so, and
-`npx playwright install-deps` adds them.
+If a step of `--install` fails, it stops with exit code 1, keeps your files and prints the steps that
+are left. On Linux, browsers can need system libraries, which it does not install. Playwright says so,
+and `npx playwright install-deps` adds them.
 
 ## Write a Test of Your Own Site
 
-Your new project has a test that passes without a network, `tests/example.spec.ts`. Now point the
-project at your site. If you created it with `--url https://your-site.example`, step 1 is done.
+If you created the project with `--url https://your-site.example`, step 1 is done.
 
 1. In `playwright.config.ts`, find the commented `baseURL` line under `use`. Remove the `//` and put
    in your site's address. Keep your other settings.
@@ -135,9 +137,42 @@ your API tests send requests: that is each API's own [`baseUrl`](api-testing.md)
 - If the address has a path, such as `https://example.com/shop/`, open pages with `./login`. Playwright
   takes `/login` as `https://example.com/login`.
 
+## Get Tests Written for You
+
+With `--pom`, the package can write the first tests of a page. Put in your site's address, and one of
+its pages in place of `/login`. If the site runs on your own machine, start it first. If you have a
+`my-tests` folder already, choose another name.
+
+1. Create the project, and draft a page object from the page:
+
+    ```sh
+    npx pw-booty-strap my-tests --pom --url https://your-site.example --install
+
+    cd my-tests
+    npx pw-booty-strap draft /login
+    ```
+
+2. Paste the `export` line that `draft` prints at the end of `tests/pages/index.ts`.
+3. Open the new file in `tests/pages/`. The names in it come from the page, so check that none is
+   private before you commit it.
+4. Have the tests written, and run them:
+
+    ```sh
+    npm run ui:generate
+    npm test
+    ```
+
+The tests check that the page opens and shows its parts, and its accessibility, speed and SEO. If one
+fails, it may have found something to improve on your page. See
+[Generated UI Tests](generated-ui-tests.md) for what is tested and how to turn parts off, and
+[Draft a Page](page-objects.md#draft-a-page-from-your-site) for pages behind a sign-in.
+
+If you already have a project without `--pom`, run `npx pw-booty-strap add pom` in it instead of
+step 1, follow [what it prints](existing-projects.md), then run `draft`.
+
 ## Next Steps
 
-- Organise UI tests: [Page Objects](page-objects.md), which `draft` can start for you from a running page.
+- Organise UI tests: [Page Objects](page-objects.md).
 - Add a layer to this project: [Existing Projects](existing-projects.md).
 - Test your backend: [API Testing](api-testing.md).
 - Run only some tests: [Tags](tags.md).

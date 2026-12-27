@@ -1,8 +1,8 @@
 /**
- * Shared helpers for the local smoke scripts (`consumer-import.ts`, `generated-project.ts`,
- * `javascript-project.ts` and `compatibility.ts`): spawning commands, packing the package, and
- * following the CLI's own next steps behind a registry that does not have this package. Nothing
- * here publishes or uploads anything.
+ * Shared helpers for the local smoke scripts (`consumer-import.ts`, `quick-start.ts`,
+ * `generated-project.ts`, `javascript-project.ts` and `compatibility.ts`): spawning commands,
+ * packing the package, and following the CLI's own next steps behind a registry that does not have
+ * this package. Nothing here publishes or uploads anything.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -54,6 +54,7 @@ export function shellCommand(steps: string): string[] {
     // PowerShell carries on after a program fails, so each step checks the exit code itself.
     const checked = steps
         .split('\n')
+        .filter((step) => step.trim() !== '')
         .map((step) => `${step}; if ($LASTEXITCODE) { exit $LASTEXITCODE }`);
     return [
         Bun.which('pwsh') ?? 'powershell',

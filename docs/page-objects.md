@@ -7,7 +7,7 @@ The `pw-booty-strap/pom` entry point has `@playwright/test` as a peer dependency
 (`^1.57.0`). `--pom` adds a starter and the dependency for you:
 
 ```sh
-npx pw-booty-strap my-tests --pom
+npx pw-booty-strap my-tests --pom --install
 ```
 
 In an existing project, install it with `npm install --save-dev pw-booty-strap`.
@@ -80,7 +80,7 @@ component's `root`. `BasePage` also provides `goto()` and an overridable `waitUn
 npx pw-booty-strap draft /login
 ```
 
-It writes `tests/pages/LoginPage.ts`:
+In a project made with `--pom`, it writes `tests/pages/login.page.ts`:
 
 ```ts
 import { button, definePage, textInput } from 'pw-booty-strap/pom';
@@ -102,7 +102,7 @@ export class LoginPage extends definePage({
 
 Then finish it by hand:
 
-1. Add the line that the command prints, such as `export { LoginPage } from './LoginPage.js';`, to
+1. Add the line that the command prints, such as `export { LoginPage } from './login.page.js';`, to
    `tests/pages/index.ts`. The command does not change that file.
 2. Rename the parts to what your team calls them, and delete those that no test needs.
 3. **Read the names before you commit the file.** They come from the page, so check that none is private.
@@ -112,7 +112,8 @@ After that, `npx pw-booty-strap generate-ui` can [write tests for it](generated-
 
 **What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
 login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.
-It writes one new file, and stops if the file or the name is there already.
+It writes one new file, and stops if the file or the name is there already. The file is named like your
+others: `login.page.ts` beside an `example.page.ts`, and otherwise `LoginPage.ts`.
 
 **What it names.** Buttons, links, fields, headings, dropdowns, and tables with column headers. They are
 grouped by the area of the page that they are in, and each name was found only once when it looked.

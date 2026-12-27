@@ -19,10 +19,8 @@ is already in every generated `.gitignore`. In an existing project, run
 change. See [Existing Projects](existing-projects.md).
 
 ```sh
-npx pw-booty-strap my-tests --auth
+npx pw-booty-strap my-tests --auth --install
 cd my-tests
-npm install
-npx playwright install chromium
 npm test
 ```
 

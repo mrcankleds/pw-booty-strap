@@ -11,10 +11,10 @@ project's checks. The two sites they test are demos in the folder's `server/`; t
 
 ## Using Them in Your Project
 
-First create a project, then run the next steps that the command prints:
+First create a project:
 
 ```sh
-npx pw-booty-strap my-tests --pom --api --auth
+npx pw-booty-strap my-tests --pom --api --auth --install
 ```
 
 Then copy what you need, and replace the demo sites with your own: their addresses in `env.ts`
@@ -22,8 +22,7 @@ Then copy what you need, and replace the demo sites with your own: their address
 leave out everything about the delivery company.
 
 ```sh
-npx pw-booty-strap generate-api   # writes the typed clients and the API tests
-npx pw-booty-strap generate-ui    # writes the UI tests to tests/generated/ui/
+npx pw-booty-strap generate   # writes the typed clients, the API tests and the UI tests
 npx playwright test
 ```
 

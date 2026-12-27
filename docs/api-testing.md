@@ -28,12 +28,12 @@ your `playwright.config.ts` and writes:
    each browser:
 
     ```sh
-    npx pw-booty-strap my-tests --api
+    npx pw-booty-strap my-tests --api --install
     cd my-tests
-    npm install
-    npx playwright install chromium
-    npm run api:generate  # reads docs/api-schema/example.yaml, works offline
     ```
+
+    `--install` also writes the client for the example schema, `docs/api-schema/example.yaml`. After
+    changing the schema or the config, run `npm run api:generate`.
 
 2. **Write a first test.** Each API has a slug (`example` in the scaffold). The generated
    `tests/api/index.ts` exports a `test` with an `api` fixture, one typed client per slug. The

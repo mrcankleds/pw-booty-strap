@@ -342,6 +342,7 @@ tests/                   end-to-end checks (unit tests live next to their module
   compatibility.ts       tests the supported versions and package managers (`bun run compat`)
   prune-coverage.ts      keeps only the newest reports in coverage/ (`bun run test:coverage`)
   consumer-import.ts     packs this package and imports it like a user would (`bun run e2e`)
+  quick-start.ts         follows the README's quick start word for word, for consumer-import.ts
   javascript-project.ts  adds the layers to a JavaScript project and tests it (`bun run e2e`)
   draft-examples.ts      drafts page objects from the example sites (`bun run test:drafts`)
   readme-links.ts        checks the links and contents of the packed package (`bun run e2e`)
