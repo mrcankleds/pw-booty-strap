@@ -3,6 +3,7 @@
 import type { TSpecVersion } from '../spec/detect-version.ts';
 import { childRecord, followRef, isRecord, type TJsonObject } from '../spec/json.ts';
 import { forEachOperation, parametersOf } from './operations.ts';
+import { scalarOf } from './schemas.ts';
 
 /**
  * A request or response body.
@@ -37,6 +38,16 @@ export interface IParameterShape {
 }
 
 /**
+ * A body that the generated client has no way to write or read.
+ */
+interface IUnsupportedBody {
+    /** Whether it is the body of the request or of the response. */
+    readonly part: 'request' | 'response';
+    /** Its media type, such as `application/xml`. */
+    readonly type: string;
+}
+
+/**
  * The parts of an operation's description that decide how it can be called, filtered and tested.
  *
  * @internal
@@ -50,7 +61,15 @@ export interface IOperationShape {
     readonly parameters: readonly IParameterShape[];
     /** The statuses that the operation declares, such as `201`, `4XX` and `default`. */
     readonly statuses: readonly string[];
+    /** The body that stops a test from calling the operation, if there is one. */
+    readonly unsupported: IUnsupportedBody | undefined;
 }
+
+/** Matches XML media types, such as `application/xml` and `application/atom+xml`. */
+const XML_TYPE = /[/+]xml\b/iu;
+
+/** Matches an answer that is a stream of events, which does not end. */
+const STREAM_TYPE = /^text\/event-stream\b/iu;
 
 /**
  * Finds the example beside a schema, whichever of the two ways it is written in.
@@ -89,6 +108,68 @@ function bodyOf(document: TJsonObject, holder: unknown): IBodyShape | undefined 
     return resolved['schema'] === undefined
         ? undefined
         : { type: undefined, schema: resolved['schema'], example: undefined };
+}
+
+/**
+ * Finds the only media type of the bodies of Swagger 2.0, which lists them apart from the schema.
+ *
+ * @param document - The whole document.
+ * @param operation - The operation, whose own list replaces that of the document.
+ * @param key - The list to read.
+ * @returns An XML type when every type is XML, or else `undefined`, which is taken for JSON.
+ */
+function listedType(
+    document: TJsonObject,
+    operation: TJsonObject,
+    key: 'consumes' | 'produces',
+): string | undefined {
+    const types: unknown = operation[key] ?? document[key];
+    const names: readonly unknown[] = Array.isArray(types) ? types : [];
+    const isXml = names.every((name) => typeof name === 'string' && XML_TYPE.test(name));
+    return isXml && typeof names[0] === 'string' ? names[0] : undefined;
+}
+
+/**
+ * Whether the generated client returns an answer the way that its schema describes it.
+ *
+ * @remarks
+ * It returns XML as text or as a file, never as an object, and a stream of events does not end.
+ *
+ * @param document - The whole document.
+ * @param type - The media type of the answer.
+ * @param schema - Its schema.
+ * @returns `false` when a test cannot read it.
+ */
+function isReadable(document: TJsonObject, type: string, schema: unknown): boolean {
+    if (STREAM_TYPE.test(type)) {
+        return false;
+    }
+    if (schema === undefined || !XML_TYPE.test(type)) {
+        return true;
+    }
+    const scalar = scalarOf(document, schema);
+    return scalar?.type === 'string' && (type.startsWith('text/') || scalar.format === 'binary');
+}
+
+/**
+ * Finds the body that the generated client would send or read wrongly. It sends XML as JSON.
+ *
+ * @param document - The whole document.
+ * @param request - The request body.
+ * @param response - The body of the successful response.
+ * @returns The body, or `undefined` when the operation can be called.
+ */
+function unsupportedBody(
+    document: TJsonObject,
+    request: IBodyShape | undefined,
+    response: IBodyShape | undefined,
+): IUnsupportedBody | undefined {
+    if (request?.type !== undefined && XML_TYPE.test(request.type)) {
+        return { part: 'request', type: request.type };
+    }
+    return response?.type === undefined || isReadable(document, response.type, response.schema)
+        ? undefined
+        : { part: 'response', type: response.type };
 }
 
 /**
@@ -138,15 +219,25 @@ export function operationShapes(
         const responses = Object.entries(childRecord(operation, 'responses') ?? {});
         const parameters = parametersOf(document, pathItem, operation);
         const bodyParameter = parameters.find((parameter) => parameter['in'] === 'body');
+        const read = (holder: unknown, key: 'consumes' | 'produces'): IBodyShape | undefined => {
+            const body = bodyOf(document, holder);
+            return body === undefined || version !== '2.0'
+                ? body
+                : { ...body, type: listedType(document, operation, key) };
+        };
+        const body = read(version === '2.0' ? bodyParameter : operation['requestBody'], 'consumes');
+        const answers = responses
+            .filter(([status]) => status.startsWith('2'))
+            .sort(([left], [right]) => left.localeCompare(right))
+            .map(([, response]) => read(response, 'produces'))
+            .filter((answer) => answer !== undefined);
+        const answer = answers.find(({ schema }) => schema !== undefined) ?? answers[0];
         shapes.set(String(operation['operationId']), {
-            response: responses
-                .filter(([status]) => status.startsWith('2'))
-                .sort(([left], [right]) => left.localeCompare(right))
-                .map(([, response]) => bodyOf(document, response)?.schema)
-                .find((schema) => schema !== undefined),
-            body: bodyOf(document, version === '2.0' ? bodyParameter : operation['requestBody']),
+            response: answer?.schema,
+            body,
             parameters: parameterShapes(document, version, parameters),
             statuses: responses.map(([status]) => status),
+            unsupported: unsupportedBody(document, body, answer),
         });
     });
     return shapes;

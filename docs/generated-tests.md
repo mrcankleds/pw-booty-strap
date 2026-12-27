@@ -295,6 +295,9 @@ A test that cannot run is skipped, not failed. The reason in the report says wha
   Until then the test is skipped, and the reason says which field it needs.
 - **Forms.** Operations that need Swagger 2.0 form fields are skipped, with a reason, because tests
   cannot send a form yet.
+- **XML and streams.** Operations that only take or answer with XML, and those that answer with a stream
+  of events (`text/event-stream`), are skipped, with a reason. When an operation offers JSON as well,
+  the tests use JSON.
 
 ## Better Tests from a Better Schema
 

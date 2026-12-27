@@ -1,7 +1,7 @@
 // Renders the test files of one endpoint: a file for each thing that its tests check.
 
 import { testFileHeader, valueNames, type ITestInput } from '../emit-data.ts';
-import { formFields, routeOf, type IEndpointModel } from '../endpoint-models.ts';
+import { routeOf, type IEndpointModel } from '../endpoint-models.ts';
 import { quote } from '../../../../generate/index.ts';
 import type { TTagPath } from '../../../../tags.ts';
 import { changesNothing, changesWhatExists, guard, putBack } from './changes.ts';
@@ -111,7 +111,7 @@ function testsOf(writer: EndpointWriter): readonly IGeneratedTest[] {
               ]),
         ...permissionTests(writer),
         ...removeTest(writer),
-        ...unsentTests(writer.model),
+        ...untestedTests(writer.model),
     ];
 }
 
@@ -121,13 +121,13 @@ function testsOf(writer: EndpointWriter): readonly IGeneratedTest[] {
  * @param model - The endpoint.
  * @returns One test for each.
  */
-function unsentTests(model: IEndpointModel): readonly IGeneratedTest[] {
-    return model.unsent.map((operation) => ({
+function untestedTests(model: IEndpointModel): readonly IGeneratedTest[] {
+    return model.untested.map(({ operation, reason }) => ({
         kind: 'crud',
         operation,
         title: 'is not tested',
         tags: [],
-        skip: `Tests cannot send a form yet. ${routeOf(operation)} needs the form fields ${formFields(operation).join(', ')}.`,
+        skip: reason,
         steps: { act: [], assert: [] },
     }));
 }

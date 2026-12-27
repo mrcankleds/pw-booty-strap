@@ -3,6 +3,8 @@ import { operationShapes } from './operation-shapes.ts';
 
 const TEXT = { type: 'string' };
 const NUMBER = { type: 'integer' };
+const DRINK = { schema: { type: 'object', properties: { name: TEXT } } };
+const JSON_BODY = { 'application/json': DRINK };
 
 describe('operationShapes', () => {
     test('reads bodies, parameters and statuses of OpenAPI 3', () => {
@@ -40,6 +42,7 @@ describe('operationShapes', () => {
                 { place: 'query', name: 'dry', required: false, schema: TEXT, example: 'yes' },
             ],
             statuses: ['200', '201', '404'],
+            unsupported: undefined,
         });
     });
 
@@ -66,5 +69,68 @@ describe('operationShapes', () => {
             statuses: ['201', 'default'],
         });
         expect(shapes.get('listDrinks')).toMatchObject({ body: undefined, response: undefined });
+    });
+
+    /** What stops a test from calling an operation that takes and answers these media types. */
+    function unsupportedIn(takes: unknown, gives: unknown) {
+        const operation = {
+            operationId: 'addDrink',
+            requestBody: { content: takes },
+            responses: { 201: { content: gives } },
+        };
+        const document = { paths: { '/drinks': { post: operation } } };
+        return operationShapes(document, '3.1').get('addDrink')?.unsupported;
+    }
+
+    test.each(['application/xml', 'text/xml', 'application/soap+xml; charset=utf-8'])(
+        'finds a body that is only %s',
+        (type) => {
+            expect(unsupportedIn({ [type]: DRINK }, JSON_BODY)).toEqual({ part: 'request', type });
+            expect(unsupportedIn(JSON_BODY, { [type]: DRINK })).toEqual({ part: 'response', type });
+        },
+    );
+
+    test('finds an answer that is a stream of events, with or without a schema', () => {
+        const type = 'text/event-stream';
+        expect(unsupportedIn(JSON_BODY, { [type]: DRINK })).toEqual({ part: 'response', type });
+        expect(unsupportedIn(JSON_BODY, { [type]: {} })).toEqual({ part: 'response', type });
+    });
+
+    test.each([
+        ['JSON beside XML', { 'application/xml': DRINK, ...JSON_BODY }],
+        ['any type', { '*/*': DRINK }],
+        ['XML as text', { 'text/xml': { schema: TEXT } }],
+        ['XML as a file', { 'application/xml': { schema: { ...TEXT, format: 'binary' } } }],
+        ['XML without a schema', { 'application/xml': {} }],
+    ])('can read %s', (_kind, content) => {
+        expect(unsupportedIn(JSON_BODY, content)).toBeUndefined();
+    });
+
+    test('reads the media types of Swagger 2.0 from the operation, or else the document', () => {
+        const post = (lists: object) => ({
+            operationId: 'addDrink',
+            parameters: [{ name: 'drink', in: 'body', schema: DRINK.schema }],
+            responses: { 201: DRINK },
+            ...lists,
+        });
+        const unsupported = (lists: object, all: object) =>
+            operationShapes(
+                { swagger: '2.0', ...all, paths: { '/drinks': { post: post(lists) } } },
+                '2.0',
+            ).get('addDrink')?.unsupported;
+        const xml = ['application/xml', 'text/xml'];
+        const both = [...xml, 'application/json'];
+
+        expect(unsupported({}, { consumes: xml })).toEqual({
+            part: 'request',
+            type: 'application/xml',
+        });
+        expect(unsupported({}, { consumes: both, produces: xml })).toEqual({
+            part: 'response',
+            type: 'application/xml',
+        });
+        expect(unsupported({}, { consumes: both, produces: both })).toBeUndefined();
+        expect(unsupported({ consumes: both, produces: both }, { produces: xml })).toBeUndefined();
+        expect(unsupported({}, {})).toBeUndefined();
     });
 });

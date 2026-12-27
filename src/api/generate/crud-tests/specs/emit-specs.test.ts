@@ -314,6 +314,30 @@ describe('what generated tests leave alone', () => {
         expect(code).not.toContain('evil()');
     });
 
+    test('skip what needs XML or an endless answer, and test the rest', () => {
+        const of = (type: string, schema: unknown) => ({ content: { [type]: { schema } } });
+        const paths = {
+            '/toys': {
+                get: { responses: { 200: of('text/event-stream', TOY) } },
+                post: { requestBody: of('text/xml', NAMED), responses: answers(201, TOY) },
+            },
+            '/toys/{id}': {
+                ...idIn('id'),
+                get: { responses: { 200: of('application/xml', TOY) } },
+                put: { requestBody: json(NAMED), responses: answers(200, TOY) },
+            },
+        };
+        const spec = everySpecOf(paths);
+        expect([...spec.matchAll(/test\.skip\(true, '(.+)'\)/gu)].map(([, why]) => why)).toEqual([
+            'Tests cannot send XML. POST /toys takes text/xml.',
+            'Tests cannot read a stream of events. GET /toys answers with text/event-stream.',
+            'Tests cannot read XML. GET /toys/{id} answers with application/xml.',
+        ]);
+        expect(titlesOf(spec)).toContain('PUT /toys/{id} replaces a toy');
+        // Nothing else relies on the operations that are skipped.
+        expect(spec).not.toMatch(/toys\.(?:get|post)\b/u);
+    });
+
     test('skip an operation that needs a form, and name its fields', () => {
         const input = inputOf({ '/files': { post: { responses: answers(201) } } });
         const shapes = new Map(

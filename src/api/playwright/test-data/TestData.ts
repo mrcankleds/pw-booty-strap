@@ -183,7 +183,7 @@ export class TestData<TName extends string = never> {
                 ? this.#skipWithout(
                       endpoint,
                       'item: …',
-                      'The schema has no POST that creates an item to test with.',
+                      'The schema has no POST that tests can create an item with.',
                   )
                 : { identifier: own as TIdentifier };
         };

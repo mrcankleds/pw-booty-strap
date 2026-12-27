@@ -651,6 +651,8 @@ Playwright test or setup project.
 - A `pattern` that is not a JavaScript regular expression, such as `(?i)abc`, is not checked, and
   `generate-api` warns about it.
 - A path parameter that the schema does not describe is typed as text, with a warning.
+- XML is not supported: the client sends an XML body as JSON, and does not turn an XML answer into an
+  object. When an operation offers JSON as well, the client uses JSON.
 - `TRACE` operations are left out with a warning, because `fetch` cannot send them.
 - A schema with no operations still generates, with a warning, but its client has no methods. The
   `schema` setting usually points at the wrong file.

@@ -23,6 +23,14 @@ export interface ITestedOperation extends IOperationInfo {
     readonly requestType: string;
 }
 
+/** An operation that tests cannot call. */
+interface IUntestedOperation {
+    /** The operation. */
+    readonly operation: ITestedOperation;
+    /** Why not, for the report. */
+    readonly reason: string;
+}
+
 /** The names that the generated files use for one endpoint. */
 interface IEndpointNames {
     /** The folder of its tests, such as `order-items`. */
@@ -64,10 +72,10 @@ export interface IEndpointModel {
     /** The operations on one of its items. */
     readonly item: Readonly<Partial<Record<TTestedMethod, ITestedOperation>>>;
     /**
-     * The operations that need form fields, which tests cannot send. They are left out of the other
-     * two, so that nothing relies on them to create or change a record.
+     * The operations that tests cannot call. They are left out of the other two, so that nothing
+     * relies on them to create, read or change a record.
      */
-    readonly unsent: readonly ITestedOperation[];
+    readonly untested: readonly IUntestedOperation[];
     /** The path of its items, when it or an endpoint below it has one. */
     readonly itemPath: string | undefined;
     /** The endpoint whose item this one belongs to, when the path says so and the schema has it. */
@@ -198,6 +206,22 @@ function nameEndpoints(paths: readonly string[]): ReadonlyMap<string, IEndpointN
 }
 
 /**
+ * Whether an endpoint holds items. The same rule as `THoldsItems` of `test-data.ts` has, so it counts
+ * the operations that tests cannot call too.
+ *
+ * @param endpoint - The endpoint.
+ * @returns `true` when it lists, reads or creates items.
+ */
+function holdsItems(endpoint: IEndpointInfo): boolean {
+    const { list, methods } = endpoint;
+    return (
+        list !== undefined ||
+        methods.get('get')?.item !== undefined ||
+        methods.get('post')?.collection !== undefined
+    );
+}
+
+/**
  * Describes every endpoint of an API for its generated tests.
  *
  * @param input - The endpoints and what their operations send and answer.
@@ -223,7 +247,7 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
         if (known !== undefined) {
             return known;
         }
-        const unsent: ITestedOperation[] = [];
+        const untested: IUntestedOperation[] = [];
         const operationsAt = (form: 'collection' | 'item') =>
             Object.fromEntries(
                 [...methods].flatMap(([method, forms]) => {
@@ -237,8 +261,9 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
                         shape,
                         requestType: requestTypeOf(operation.id),
                     };
-                    if (formFields(tested).length > 0) {
-                        unsent.push(tested);
+                    const reason = untestedReason(tested);
+                    if (reason !== undefined) {
+                        untested.push({ operation: tested, reason });
                         return [];
                     }
                     return [[method, tested]];
@@ -251,13 +276,12 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
         const model: IEndpointModel = {
             path,
             isSingle,
-            // The same rule as `THoldsItems` of `test-data.ts` has.
-            hasList: list !== undefined || item.get !== undefined || own.post !== undefined,
+            hasList: holdsItems(endpoint),
             listKey: list?.key,
             names: names.get(path) ?? namesOf(path, 'Item', 'item'),
             own,
             item,
-            unsent,
+            untested,
             itemPath: Object.values(item)[0]?.path ?? itemPaths.get(path),
             // A path is longer than the one it belongs to, so this ends.
             parent: parent === undefined ? undefined : add(parent),
@@ -270,17 +294,30 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
 }
 
 /**
- * Lists the form fields that a request has to have, which only Swagger 2.0 describes this way.
+ * Says why tests cannot call an operation.
  *
  * @param operation - The operation.
- * @returns Their names.
- *
- * @internal
+ * @returns The reason, or `undefined` when they can.
  */
-export function formFields(operation: ITestedOperation): readonly string[] {
-    return operation.shape.parameters
+function untestedReason(operation: ITestedOperation): string | undefined {
+    const { parameters, unsupported } = operation.shape;
+    const route = routeOf(operation);
+    // Only Swagger 2.0 describes form fields this way.
+    const fields = parameters
         .filter(({ place, required }) => place === 'formData' && required)
         .map(({ name }) => name);
+    if (fields.length > 0) {
+        return `Tests cannot send a form yet. ${route} needs the form fields ${fields.join(', ')}.`;
+    }
+    if (unsupported === undefined) {
+        return undefined;
+    }
+    const { part, type } = unsupported;
+    if (part === 'request') {
+        return `Tests cannot send XML. ${route} takes ${type}.`;
+    }
+    const kind = type.includes('xml') ? 'XML' : 'a stream of events';
+    return `Tests cannot read ${kind}. ${route} answers with ${type}.`;
 }
 
 /** The variables that the tests of one file share. */
