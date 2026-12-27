@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   [Generate Everything](docs/getting-started.md#generate-everything).
 - **`--url`** sets the address of the site you test, for a new project and with `add`. See
   [The Address of Your Site](docs/getting-started.md#the-address-of-your-site).
+- **`--install`** runs the printed steps for you: it installs the packages and browsers, then generates.
+  With `add` it installs the packages only. Without the flag nothing is installed, as before. See
+  [Install Everything at Once](docs/getting-started.md#install-everything-at-once).
 
 ### Changed
 

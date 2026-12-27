@@ -300,9 +300,10 @@ async function toolkit(place: TPlace, ...args: string[]): Promise<string> {
 async function addLayers(project: string, place: TPlace): Promise<void> {
     await writeAll(project, STARTER);
     for (const layer of LAYERS) {
-        const printed = await toolkit(place, 'add', layer, '-p', 'npm');
+        // The first layer is installed with the printed command, and the others by `add` itself.
+        const flags = layer === LAYERS[0] ? [] : ['--install'];
+        const printed = await toolkit(place, 'add', layer, '-p', 'npm', ...flags);
         const install = printed.split('\n').find((line) => line.startsWith('  npm install '));
-        // Nothing is left to install once an earlier layer has brought it.
         if (install !== undefined) {
             await run(place, ...shellCommand(install.trim()));
         }

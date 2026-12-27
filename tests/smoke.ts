@@ -210,13 +210,16 @@ export function startGuardRegistry(archive?: string): IGuardRegistry {
     };
 }
 
-/** Runs the built CLI and returns the next steps that it printed, as a shell script. */
+/**
+ * Runs the built CLI in the repository and returns the next steps that it printed, as a shell script.
+ * With `--install`, the place needs the settings of the guard registry.
+ */
 export async function scaffold(
-    repoDir: string,
+    repo: TPlace,
     projectDir: string,
     ...args: string[]
 ): Promise<string> {
-    return nextSteps(await capture(repoDir, 'node', 'dist/cli.js', projectDir, ...args));
+    return nextSteps(await capture(repo, 'node', 'dist/cli.js', projectDir, ...args));
 }
 
 /** Returns the next steps in what the CLI printed, as a shell script. */

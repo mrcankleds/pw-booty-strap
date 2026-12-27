@@ -12,7 +12,7 @@ import {
 } from './scaffold/options.ts';
 import { runGenerate, type IPartCommands } from './generate-command.ts';
 import { flagSuggestion, nearestMatch } from './lib/nearest-match.ts';
-import { shellQuote } from './lib/shell-quote.ts';
+import { commandText, shellQuote } from './lib/shell-quote.ts';
 import { enableVerbose, LOGGER } from './log/index.ts';
 import {
     ConflictError,
@@ -21,6 +21,13 @@ import {
     type IScaffoldResult,
 } from './scaffold/scaffold.ts';
 import { runAdd } from './scaffold/add-command.ts';
+import {
+    previewCommands,
+    reportProblem,
+    runCommands,
+    type IInstallRequest,
+    type TCommand,
+} from './scaffold/install.ts';
 import { localInstall } from './scaffold/local-install.ts';
 import { generateScripts, ownManifest } from './scaffold/templates.ts';
 
@@ -28,7 +35,7 @@ import { generateScripts, ownManifest } from './scaffold/templates.ts';
 const HELP = `Create a Playwright Test (@playwright/test) starter project.
 
 Usage: pw-booty-strap [directory] [options]
-       pw-booty-strap add <layers> [directory] [-p <pm>] [--url <address>] [--dry-run]
+       pw-booty-strap add <layers> [directory] [-p <pm>] [--url <address>] [--install] [--dry-run]
        pw-booty-strap generate [--offline] [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
@@ -51,6 +58,8 @@ Options:
                             With add: the one whose lockfile the project has
   --url <address>           The site to test, such as https://staging.example.com: sets baseURL
                             With add: prints the setting if you have a config already
+  --install                 Run the steps too: install the packages and browsers, then generate
+                            With add: install the packages only
   --pom                     Add a page-object starter, with accessibility and Lighthouse checks and a ui:generate script
   --api                     Add typed OpenAPI support: an api setting, a schema folder and an api:generate script
   --auth                    Add token handling: identities and an example spec using pw-booty-strap/auth
@@ -67,6 +76,7 @@ const OPTIONS = {
     browsers: { type: 'string', short: 'b' },
     'package-manager': { type: 'string', short: 'p' },
     url: { type: 'string' },
+    install: { type: 'boolean' },
     pom: { type: 'boolean' },
     api: { type: 'boolean' },
     auth: { type: 'boolean' },
@@ -171,34 +181,72 @@ const isExpectedFsError = (error: unknown): error is Error =>
     EXPECTED_FS_ERROR_CODES.has(error.code);
 
 /**
- * Prints what was created and the commands that get the new project running.
+ * Lists the commands that install a new project and generate its files.
+ *
+ * @param options - The options the project is created with.
+ * @param local - The commands that install this package from a checkout.
+ * @returns The commands, to run in the project.
+ */
+function installCommands(
+    options: IScaffoldOptions,
+    local: readonly TCommand[],
+): readonly TCommand[] {
+    const { packageManager, browsers } = options;
+    const { install, exec } = PACKAGE_MANAGER_COMMANDS[packageManager];
+    return [
+        ...local,
+        install.split(' '),
+        [...exec.split(' '), 'playwright', 'install', ...browsers],
+        ...generateScripts(options)
+            .slice(0, 1)
+            .map(([name]) => [packageManager, 'run', name]),
+    ];
+}
+
+/**
+ * Says what was created, runs the commands that get the new project ready if asked to, and prints
+ * those that are left.
  *
  * @param options - The options the project was created with.
  * @param result - What {@link scaffoldProject} wrote.
- * @param directory - The directory argument as typed, or `undefined` when none was given.
- * @returns A promise that settles once the steps are printed.
+ * @param request - What the user typed.
+ * @returns The process exit code, `1` when a command failed.
  */
-async function printNextSteps(
+async function finishProject(
     options: IScaffoldOptions,
     result: IScaffoldResult,
-    directory: string | undefined,
-): Promise<void> {
-    const { install, exec } = PACKAGE_MANAGER_COMMANDS[options.packageManager];
+    request: IInstallRequest,
+): Promise<number> {
+    const { directory, isInstalling } = request;
     const local = await localInstall(options);
-    // Only suggest `cd` when a directory was given; shellQuote protects spaces and shell metacharacters.
+    const commands = installCommands(options, local.steps);
+    LOGGER.info(`Created ${result.files.length} files in ${result.targetDir}`);
+    const { left, problem } = isInstalling
+        ? await runCommands(commands, result.targetDir)
+        : { left: commands };
     const steps = [
+        // Only suggest `cd` when a directory was given; shellQuote protects spaces and shell metacharacters.
         ...(directory === undefined ? [] : [`cd ${shellQuote(directory)}`]),
-        ...local.steps,
-        install,
-        `${exec} playwright install ${options.browsers.join(' ')}`,
-        ...generateScripts(options)
-            .slice(0, 1)
-            .map(([name]) => `${options.packageManager} run ${name}`),
-        `${options.packageManager} run test`,
+        ...[...left, [options.packageManager, 'run', 'test']].map((step) => commandText(step)),
     ];
-    LOGGER.info(
-        `Created ${result.files.length} files in ${result.targetDir}\n\nNext steps:\n${steps.map((step) => `  ${step}`).join('\n')}\n${local.note}`,
-    );
+    LOGGER.info(`\nNext steps:\n${steps.map((step) => `  ${step}`).join('\n')}\n${local.note}`);
+    return reportProblem(problem);
+}
+
+/**
+ * Lists the files that a new project would get and, with `--install`, the commands that would run.
+ *
+ * @param options - The options of the project.
+ * @param isInstalling - Whether to install.
+ * @returns A promise that settles once they are printed.
+ * @throws {@link ConflictError} If a file already exists.
+ */
+async function previewProject(options: IScaffoldOptions, isInstalling: boolean): Promise<void> {
+    const { files } = await planProject(options);
+    LOGGER.info(files.map((file) => file.path).join('\n'));
+    if (isInstalling) {
+        previewCommands(installCommands(options, (await localInstall(options)).steps));
+    }
 }
 
 /**
@@ -251,7 +299,8 @@ async function runCommand(
  * Runs the command line interface.
  *
  * @param argv - Arguments without the runtime and script path.
- * @returns The process exit code: `0` on success and `2` for usage errors.
+ * @returns The process exit code: `0` on success, `1` when a step of `--install` failed and `2` for
+ * usage errors.
  */
 async function main(argv: readonly string[]): Promise<number> {
     const [first = '', ...rest] = argv;
@@ -290,15 +339,13 @@ async function main(argv: readonly string[]): Promise<number> {
         api: values.api,
         auth: values.auth,
     });
+    const isInstalling = values.install === true;
     if (values['dry-run'] === true) {
-        const { files } = await planProject(options);
-        LOGGER.info(files.map((file) => file.path).join('\n'));
+        await previewProject(options, isInstalling);
         return 0;
     }
     const result = await scaffoldProject(options);
-
-    await printNextSteps(options, result, directory);
-    return 0;
+    return finishProject(options, result, { directory, isInstalling });
 }
 
 try {

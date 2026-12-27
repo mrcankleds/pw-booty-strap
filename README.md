@@ -115,7 +115,8 @@ Choose something else if:
   see [Troubleshooting](docs/troubleshooting.md) for a setting that npm needs.
 - You need a stable 1.x API. This package is pre-1.0.
 
-It does not write a CI workflow or install browsers for you. For what is not covered, see
+It does not write a CI workflow. It installs packages and browsers only if you add
+[`--install`](docs/getting-started.md#install-everything-at-once). For what is not covered, see
 [Limits](docs/stability.md#limits).
 
 ## Add What You Need

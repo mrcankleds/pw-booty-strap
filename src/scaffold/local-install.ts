@@ -1,7 +1,7 @@
 // The steps that install this package from a checkout, before the registry has it.
 
-import { shellQuote } from '../lib/shell-quote.ts';
 import { localPackageFor } from './templates.ts';
+import type { TCommand } from './install.ts';
 import type { IScaffoldOptions } from './options.ts';
 
 /**
@@ -17,7 +17,7 @@ import type { IScaffoldOptions } from './options.ts';
  */
 export async function localInstall(
     options: IScaffoldOptions,
-): Promise<{ readonly steps: readonly string[]; readonly note: string }> {
+): Promise<{ readonly steps: readonly TCommand[]; readonly note: string }> {
     const local = await localPackageFor(options);
     if (local === undefined) {
         return { steps: [], note: '' };
@@ -28,10 +28,10 @@ export async function localInstall(
     const tarball = `${local.name}-${Date.now()}.tgz`;
     return {
         steps: [
-            `npm pack ${shellQuote(local.directory)} --pack-destination .`,
+            ['npm', 'pack', local.directory, '--pack-destination', '.'],
             // Node renames the file, because no rename command works in every shell.
-            `node -e "require('fs').renameSync('${local.tarball}', '${tarball}')"`,
-            `npm pkg set devDependencies.${local.name}=file:./${tarball}`,
+            ['node', '-e', `require('fs').renameSync('${local.tarball}', '${tarball}')`],
+            ['npm', 'pkg', 'set', `devDependencies.${local.name}=file:./${tarball}`],
         ],
         note: `\nThis is a checkout of ${local.name}, so these steps install that copy. Keep the .tgz with the project.\n`,
     };

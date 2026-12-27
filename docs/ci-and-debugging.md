@@ -127,6 +127,7 @@ Every `pw-booty-strap` command ends with one of these, so a build step can rely 
 | `2`  | Nothing was done: a wrong option, a file in the way or a missing generator package.    |
 
 `generate` ends with the code of the part that failed. If that is the API part, the UI part did not run.
+With `--install`, code `1` means that the files were written but a step after that failed.
 
 ## UI Mode
 

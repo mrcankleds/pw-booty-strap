@@ -34,6 +34,11 @@ To set the address of the site you test too, add `--url https://staging.example.
 config if `add` creates one. Otherwise `add` prints it with the other settings for `use`. See
 [The Address of Your Site](getting-started.md#the-address-of-your-site).
 
+To install the packages too, add `--install`. It runs the one install command and nothing else, because
+you change your config before anything can be generated. If your `package.json` lists a version that is
+too old, it writes and installs nothing and says which one. Leave out `--install` to see the command
+that updates it.
+
 ## What It Writes
 
 `add` only creates new files. It never edits an existing one.
@@ -52,12 +57,13 @@ settings of a new project. For `pom` and `api` it adds the `tests/tags.ts` that 
 config runs the tests in `tests/`, so change its `testDir` if yours are elsewhere. A config counts as
 yours when it is beside `package.json`, or when a script there names it with `-c` or `--config`.
 
-It installs nothing and does not download browsers. It then prints what is left to do. With a config
+It installs nothing unless you add `--install`, and never downloads browsers. It then prints what is left
+to do. With a config
 of your own, it does not create `tests/tags.ts`: see [Tags](tags.md) to add your own tags.
 
 ## What You Change Yourself
 
-**Packages.** Run the install command that `add` prints. Every layer needs
+**Packages.** Run the install command that `add` prints, or let `--install` run it. Every layer needs
 `pw-booty-strap`, `@playwright/test` and `@types/node`. `pom` also needs
 `@axe-core/playwright`, for [accessibility checks](accessibility.md), and `lighthouse`, for
 [Lighthouse checks](lighthouse.md). `api` also needs `zod` and

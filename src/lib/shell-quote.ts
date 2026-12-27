@@ -22,3 +22,27 @@ export function shellQuote(value: string, platform: NodeJS.Platform = process.pl
     }
     return platform === 'win32' ? `"${value}"` : `'${value.replaceAll("'", `'\\''`)}'`;
 }
+
+/**
+ * Writes a command as text for the user to paste into any shell.
+ *
+ * @param words - The program and its arguments.
+ * @param platform - The operating system, as in `process.platform`. Defaults to the current one.
+ * @returns The command. Words such as `zod@^4.0.0` get double quotes, which every shell accepts.
+ *
+ * @internal
+ */
+export function commandText(
+    words: readonly string[],
+    platform: NodeJS.Platform = process.platform,
+): string {
+    // Double quotes do not protect these everywhere, so `shellQuote` decides.
+    const isRisky = (word: string): boolean => /["$`\\%!]/u.test(word);
+    return words
+        .map((word) =>
+            isRisky(word) || shellQuote(word, platform) === word
+                ? shellQuote(word, platform)
+                : `"${word}"`,
+        )
+        .join(' ');
+}

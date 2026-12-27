@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { flagSuggestion, nearestMatch } from '../lib/nearest-match.ts';
-import { shellQuote } from '../lib/shell-quote.ts';
+import { commandText, shellQuote } from '../lib/shell-quote.ts';
 import { enableVerbose, LOGGER } from '../log/index.ts';
 import { planAddition, type IAdditionPlan } from './add.ts';
 import {
@@ -15,6 +15,13 @@ import {
     siteAddressLines,
     uiConfigLines,
 } from './config-settings.ts';
+import {
+    previewCommands,
+    reportProblem,
+    runCommands,
+    type IInstallRequest,
+    type TCommand,
+} from './install.ts';
 import { localInstall } from './local-install.ts';
 import { OptionsError, PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from './options.ts';
 import { addExactCommand } from './package-manager.ts';
@@ -25,6 +32,7 @@ import { OPTIONAL_LAYERS, OWN_PACKAGE_NAME, type TOptionalLayer } from './templa
 const ADD_OPTIONS = {
     'package-manager': { type: 'string', short: 'p' },
     url: { type: 'string' },
+    install: { type: 'boolean' },
     'dry-run': { type: 'boolean', short: 'n' },
     verbose: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
@@ -304,46 +312,101 @@ function manualEdits(plan: IAdditionPlan): string {
     return sections.map((lines) => lines.join('\n')).join('\n\n');
 }
 
+/** The commands that install what the layers need. */
+interface IInstallation {
+    /** The commands, to run beside the `package.json`. */
+    readonly commands: readonly TCommand[];
+    /** What to show after all the steps. */
+    readonly note: string;
+}
+
 /**
- * Prints what was written, the edits to make and the commands to run.
+ * Works out the commands that install what the layers need.
  *
- * @param plan - What was added.
- * @param directory - The directory argument as typed, or `undefined` when none was given.
- * @returns A promise that settles once the text is printed.
+ * @param plan - What to add.
+ * @returns The commands, or none when `package.json` lists everything.
  */
-async function printAdded(plan: IAdditionPlan, directory: string | undefined): Promise<void> {
+async function installationFor(plan: IAdditionPlan): Promise<IInstallation> {
     const { packageManager } = plan.options;
-    const local = await localInstall(plan.options);
     const needsOwn = plan.dependencies.some(([name]) => name === OWN_PACKAGE_NAME);
     // A checkout puts itself in package.json first, so it is not fetched from the registry.
-    const fromCheckout = needsOwn ? local.steps : [];
+    const local = needsOwn ? await localInstall(plan.options) : { steps: [], note: '' };
     const packages = plan.dependencies.filter(
-        ([name]) => name !== OWN_PACKAGE_NAME || fromCheckout.length === 0,
+        ([name]) => name !== OWN_PACKAGE_NAME || local.steps.length === 0,
     );
+    if (packages.length > 0) {
+        const add = addExactCommand(packageManager, packages, plan.installFlags);
+        return { commands: [...local.steps, add], note: local.note };
+    }
+    return local.steps.length > 0
+        ? { commands: [...local.steps, [packageManager, 'install']], note: local.note }
+        : { commands: [], note: '' };
+}
+
+/**
+ * Refuses to install where that would change versions that the project chose.
+ *
+ * @param plan - What to add.
+ * @throws {@link OptionsError} If `package.json` lists versions that this package does not support.
+ */
+function assertKeepsVersions(plan: IAdditionPlan): void {
+    const { outdated } = plan;
+    if (outdated.length === 0) {
+        return;
+    }
+    throw new OptionsError(
+        [
+            '--install does not change versions that your package.json lists:',
+            ...outdated.map(({ name, listed, needed }) => `  ${name} ${listed} (needs ${needed})`),
+            'Nothing was written. Without --install, this prints the command that updates them.',
+        ].join('\n'),
+    );
+}
+
+/**
+ * Says what was written, installs the packages if asked to, and prints the edits to make and the
+ * commands that are left.
+ *
+ * @param plan - What was added.
+ * @param installation - The commands that install the packages.
+ * @param request - What the user typed.
+ * @returns The process exit code, `1` when a command failed.
+ */
+async function finishAddition(
+    plan: IAdditionPlan,
+    installation: IInstallation,
+    request: IInstallRequest,
+): Promise<number> {
+    const { commands, note } = installation;
+    LOGGER.info(
+        `Added ${plan.files.length} files to ${plan.targetDir}\n${plan.files.map((file) => `  ${file.path}`).join('\n')}`,
+    );
+    const { left, problem } = request.isInstalling
+        ? await runCommands(commands, plan.manifestDir)
+        : { left: commands };
     // Packages and scripts belong to the `package.json`, wherever it is.
     const folder =
         plan.manifestDir === plan.targetDir
-            ? directory
+            ? request.directory
             : path.relative(process.cwd(), plan.manifestDir);
     const steps = [
-        ...(folder === undefined || folder === '' ? [] : [`cd ${shellQuote(folder)}`]),
-        ...fromCheckout,
-        ...(packages.length > 0
-            ? [addExactCommand(packageManager, packages, plan.installFlags)]
-            : fromCheckout.length > 0
-              ? [`${packageManager} install`]
-              : []),
-        ...plan.scriptsToRun.map((name) => `${packageManager} run ${name}`),
+        ...left.map((step) => commandText(step)),
+        ...plan.scriptsToRun.map((name) => `${plan.options.packageManager} run ${name}`),
     ];
+    if (steps.length > 0 && folder !== undefined && folder !== '') {
+        steps.unshift(`cd ${shellQuote(folder)}`);
+    }
     LOGGER.info(
         [
-            `Added ${plan.files.length} files to ${plan.targetDir}\n${plan.files.map((file) => `  ${file.path}`).join('\n')}`,
+            '',
             manualEdits(plan),
             ...(steps.length === 0
                 ? []
-                : [`Then run:\n${steps.map((step) => `  ${step}`).join('\n')}`]),
-        ].join('\n\n') + (fromCheckout.length === 0 ? '' : `\n${local.note}`),
+                : [`\nThen run:\n${steps.map((step) => `  ${step}`).join('\n')}`]),
+            ...(note === '' ? [] : [note]),
+        ].join('\n'),
     );
+    return reportProblem(problem);
 }
 
 /**
@@ -351,7 +414,7 @@ async function printAdded(plan: IAdditionPlan, directory: string | undefined): P
  *
  * @param argv - The arguments after `add`.
  * @param help - The text printed for `--help`.
- * @returns The process exit code, `0` on success.
+ * @returns The process exit code, `0` on success and `1` when a step of `--install` failed.
  * @throws {@link OptionsError} For wrong arguments, or a directory that is not a project.
  * @throws {@link ConflictError} If a file of any layer already exists. Nothing is written.
  *
@@ -376,11 +439,18 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
         packageManager: values['package-manager'],
         url: values.url,
     });
+    const isInstalling = values.install === true;
+    if (isInstalling) {
+        assertKeepsVersions(plan);
+    }
+    const installation = await installationFor(plan);
     if (values['dry-run'] === true) {
         LOGGER.info(plan.files.map((file) => file.path).join('\n'));
+        if (isInstalling) {
+            previewCommands(installation.commands);
+        }
         return 0;
     }
     await writeFiles(plan);
-    await printAdded(plan, directory);
-    return 0;
+    return finishAddition(plan, installation, { directory, isInstalling });
 }

@@ -312,7 +312,8 @@ async function checkMinimum(workDir: string): Promise<void> {
 
 /**
  * Follows the CLI's printed steps with one package manager: without the toolkit, with it but not the
- * API generator, and with everything.
+ * API generator, and with everything. On CI, `--install` runs those of the second project, because it
+ * may download a browser.
  */
 async function checkManager(workDir: string, name: string, entry: IManager): Promise<void> {
     let searchPath = process.env['PATH'] ?? '';
@@ -326,15 +327,18 @@ async function checkManager(workDir: string, name: string, entry: IManager): Pro
     try {
         for (const flags of [[], ['--pom'], ['--pom', '--api', '--auth']]) {
             const dir = path.join(workDir, `${name} project ${String(flags.length)}`);
+            const env = { ...registry.env, PATH: searchPath };
+            const place = { cwd: REPO_DIR, env };
+            const isInstalling = process.env['CI'] !== undefined && flags.length === 1;
             const steps = await scaffold(
-                REPO_DIR,
+                place,
                 dir,
                 '--package-manager',
                 entry.manager,
                 ...flags,
+                ...(isInstalling ? ['--install'] : []),
             );
-            const env = { ...registry.env, PATH: searchPath };
-            await runSteps(dir, steps, env);
+            await (isInstalling ? run(place, ...shellCommand(steps)) : runSteps(dir, steps, env));
             await run({ cwd: dir, env }, ...shellCommand(`${entry.manager} run typecheck`));
             // The generator is an optional peer, which no package manager may install unasked.
             const hasGenerator = existsSync(path.join(dir, 'node_modules', '@hey-api'));

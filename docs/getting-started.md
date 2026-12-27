@@ -30,7 +30,8 @@ You can write your tests in TypeScript or JavaScript. A new project is TypeScrip
 
 It is not the right choice for the lower-level `playwright` library, component testing or Yarn
 Plug'n'Play. It is pre-1.0 (see [Stability](stability.md)), and it does not write a
-CI workflow or install browsers for you.
+CI workflow. It installs packages and browsers only when you ask it to, with
+[`--install`](#install-everything-at-once).
 
 ## Requirements
 
@@ -50,6 +51,8 @@ npx playwright install chromium firefox
 npm test
 ```
 
+To run the install steps too, add `--install`: see [Install Everything at Once](#install-everything-at-once).
+
 Usage: `npx pw-booty-strap [directory] [options]`. The directory defaults to the current one.
 
 With another package manager, swap `npx` for one of these. The new project then uses that package
@@ -62,6 +65,23 @@ manager too, and the command prints the matching next steps.
 | Bun             | `bunx pw-booty-strap my-tests`     |
 
 Yarn 1 has no `dlx`, so use `npx pw-booty-strap my-tests --package-manager yarn`.
+
+### Install Everything at Once
+
+```sh
+npx pw-booty-strap my-tests --pom --install
+
+cd my-tests
+npm test
+```
+
+`--install` runs the steps that are otherwise printed, and shows each one. It installs the packages,
+downloads the browsers that you chose and, with `--pom` or `--api`, generates the first files. It does
+not run your tests. To see the commands first, add `--dry-run`.
+
+If a step fails, it stops with exit code 1, keeps your files and prints the steps that are left. On
+Linux, browsers can need system libraries, which it does not install. Playwright says so, and
+`npx playwright install-deps` adds them.
 
 ## Write a Test of Your Own Site
 
@@ -176,6 +196,7 @@ current one, and every command takes `--help`.
 | `--browsers`, `-b <chromium,firefox,webkit>`       | Browsers to configure. Default `chromium`.                                                                                          |
 | `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Default: the package manager that ran the command, otherwise `npm`.                                                                 |
 | `--url <address>`                                  | The site to test, such as `https://staging.example.com`. Sets `baseURL`. See [The Address of Your Site](#the-address-of-your-site). |
+| `--install`                                        | Also install the packages and browsers, then generate. See [Install Everything at Once](#install-everything-at-once).               |
 | `--pom`                                            | Add page objects, generated UI tests, accessibility and Lighthouse checks. See [Page Objects](page-objects.md).                     |
 | `--api`                                            | Add typed OpenAPI support. See [API Testing](api-testing.md).                                                                       |
 | `--auth`                                           | Add token handling. See [Authentication](authentication.md).                                                                        |
@@ -186,6 +207,7 @@ current one, and every command takes `--help`.
 | **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth` or several of them to a project you have. See [Existing Projects](existing-projects.md).                   |
 | `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                                           |
 | `--url <address>`                                  | The site to test. Goes in the config if `add` creates one, and is otherwise printed as a setting to add.                            |
+| `--install`                                        | Also install the packages, but no browsers.                                                                                         |
 | `--dry-run`, `-n`                                  | Check for conflicts and list the files. Writes nothing.                                                                             |
 | `--verbose`                                        | Diagnostic output.                                                                                                                  |
 | `--help`, `-h`                                     | Show usage.                                                                                                                         |

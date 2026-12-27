@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { commandText } from '../lib/shell-quote.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
 import { addExactCommand, workspaceRootFlags } from './package-manager.ts';
 
@@ -39,7 +40,9 @@ test.each([
 });
 
 test('the flags come before the packages', () => {
-    expect(addExactCommand('pnpm', [['zod', '^4.0.0']], ['--workspace-root'])).toBe(
+    const command = addExactCommand('pnpm', [['zod', '^4.0.0']], ['--workspace-root']);
+    expect(command.slice(-2)).toEqual(['--workspace-root', 'zod@^4.0.0']);
+    expect(commandText(command)).toBe(
         'pnpm add --save-dev --save-exact --workspace-root "zod@^4.0.0"',
     );
 });

@@ -1,6 +1,7 @@
 /**
  * Generated-project smoke test: build, run the built CLI under Node, then follow the next steps
- * it prints word for word, against a registry without this package, and type-check the result.
+ * it prints word for word, against a registry without this package, and type-check the result. One
+ * project is made with `--install`, which runs all of them but the last itself.
  * Needs network access (npm install + Chromium download). Run: bun run e2e
  *
  * `--shard=1/2` creates only the first of two shares of the projects, so CI can split them.
@@ -102,7 +103,7 @@ const PROJECTS: readonly (readonly [string, readonly string[]])[] = [
     [API_PROJECT, ['--api']],
     [PAGE_PROJECT, ['--pom']],
     ['generated project', []],
-    ['combined project', ['--pom', '--api', '--auth']],
+    ['combined project', ['--pom', '--api', '--auth', '--install']],
     ['auth project', ['--auth']],
 ];
 
@@ -250,8 +251,12 @@ try {
     for (const [name, flags] of selected) {
         const dir = path.join(WORK_DIR, name);
         // Named, because `bun run` would otherwise be detected as the package manager.
-        const steps = await scaffold(REPO_DIR, dir, '--package-manager', 'npm', ...flags);
-        await run({ cwd: REPO_DIR, env: REGISTRY.env }, ...shellCommand(steps));
+        const place = { cwd: REPO_DIR, env: REGISTRY.env };
+        const steps = await scaffold(place, dir, '--package-manager', 'npm', ...flags);
+        if (flags.includes('--install') && steps.split('\n').length !== 2) {
+            throw new Error(`--install left more than the tests:\n${steps}`);
+        }
+        await run(place, ...shellCommand(steps));
         await run(dir, 'npx', 'tsc', '--noEmit');
     }
     REGISTRY.assertUnused();

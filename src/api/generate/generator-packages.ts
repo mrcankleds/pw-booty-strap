@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isRecord } from '../../lib/is-record.ts';
+import { commandText } from '../../lib/shell-quote.ts';
 import { addExactCommand, packageManagerOf } from '../../scaffold/package-manager.ts';
 import {
     GENERATOR_PACKAGES,
@@ -75,7 +76,7 @@ export async function missingPackagesMessage(
         packageManagerOf(cwd),
         missing.map((name) => [name, name === 'zod' ? zodRange : generatorVersions[name]]),
     );
-    return `generate-api needs packages that are not installed: ${missing.join(', ')}.\nInstall them, then run it again:\n  ${command}`;
+    return `generate-api needs packages that are not installed: ${missing.join(', ')}.\nInstall them, then run it again:\n  ${commandText(command)}`;
 }
 
 /**
@@ -151,5 +152,5 @@ export async function differentVersionsMessage(
         packageManagerOf(cwd),
         different.map(({ name, pinned }) => [name, pinned]),
     );
-    return `this release was not tested with the installed generator packages:\n${list.join('\n')}\nThe generated code may be wrong. To install the right versions:\n  ${command}`;
+    return `this release was not tested with the installed generator packages:\n${list.join('\n')}\nThe generated code may be wrong. To install the right versions:\n  ${commandText(command)}`;
 }
