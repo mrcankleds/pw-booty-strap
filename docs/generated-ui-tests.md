@@ -34,12 +34,13 @@ export default defineConfig({
 | `apiData`       | Whether to write tests that use the API | `true`                                      |
 
 The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it), and the Lighthouse
-tests need [`lighthouse`](lighthouse.md#install-it) and Chromium. If your config lists
-APIs, run `npx pw-booty-strap generate-api` first. Then run:
+tests need [`lighthouse`](lighthouse.md#install-it) and Chromium. Then run:
 
 ```sh
 npx pw-booty-strap generate-ui
 ```
+
+If your config lists APIs, run `npx pw-booty-strap generate` instead: it writes the API client first.
 
 The command opens your pages to see what is on them. So start your site first, or give your config a
 `webServer`. It uses the first project that runs `@ui` tests. Choose another with `--project <name>`.

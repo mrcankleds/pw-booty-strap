@@ -205,6 +205,54 @@ export interface ILoadedUiSettings {
 }
 
 /**
+ * Checks that a config was made with this package's `defineConfig`.
+ *
+ * @param path - The config's absolute path.
+ * @param config - The config.
+ * @throws An `Error` when it was not.
+ */
+function assertOwnConfig(path: string, config: Readonly<Record<string, unknown>>): void {
+    if (!(UI_SETTINGS_KEY in config)) {
+        throw new Error(
+            `${path} does not use this package's \`defineConfig\`. Import it from 'pw-booty-strap', not from '@playwright/test'.`,
+        );
+    }
+}
+
+/**
+ * Finds out which parts of a project can be generated.
+ *
+ * @param file - The config path, relative to `cwd` unless absolute.
+ * @param cwd - The project root.
+ * @returns Whether the config lists APIs, and whether it has `ui`.
+ * @throws An `Error` when the config cannot be loaded, was not made with `defineConfig` of this
+ *   package, or has neither.
+ *
+ * @internal
+ */
+export async function loadUsedParts(
+    file: string,
+    cwd: string,
+): Promise<{ readonly api: boolean; readonly ui: boolean }> {
+    const path = resolve(cwd, file);
+    const config = await loadConfig(path);
+    assertOwnConfig(path, config);
+    const settings: unknown = Reflect.get(config, API_SETTINGS_KEY);
+    const apis = isRecord(settings) ? settings['api'] : undefined;
+    const parts = {
+        // An empty list is what a config has before the first API is added.
+        api: apis !== undefined && !(isRecord(apis) && Object.keys(apis).length === 0),
+        ui: Reflect.get(config, UI_SETTINGS_KEY) !== undefined,
+    };
+    if (!parts.api && !parts.ui) {
+        throw new Error(
+            `${path} has neither \`api\` nor \`ui\`, so there is nothing to generate. ${HOW_TO_CONFIGURE} For page objects, add \`ui: { pages: 'tests/pages/index.ts' }\`.`,
+        );
+    }
+    return parts;
+}
+
+/**
  * Loads a Playwright config and returns its settings for page objects.
  *
  * @param file - The config path, relative to `cwd` unless absolute.
@@ -218,11 +266,7 @@ export interface ILoadedUiSettings {
 export async function loadUiSettings(file: string, cwd: string): Promise<ILoadedUiSettings> {
     const path = resolve(cwd, file);
     const config = await loadConfig(path);
-    if (!(UI_SETTINGS_KEY in config)) {
-        throw new Error(
-            `${path} does not use this package's \`defineConfig\`. Import it from 'pw-booty-strap', not from '@playwright/test'.`,
-        );
-    }
+    assertOwnConfig(path, config);
     const settings: unknown = Reflect.get(config, API_SETTINGS_KEY);
     const { api, apiOptions } = isRecord(settings) ? settings : {};
     const output = isRecord(apiOptions) ? apiOptions['output'] : undefined;

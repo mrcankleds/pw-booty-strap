@@ -75,6 +75,13 @@ After `add pom`, add this one, and run it once your page objects are in `tests/p
 "ui:generate": "pw-booty-strap generate-ui"
 ```
 
+With both layers, `add` also prints a script that runs the two in order. If you have a `generate` script
+of another tool, it leaves that one alone and prints only the other two:
+
+```json
+"generate": "pw-booty-strap generate"
+```
+
 **`.gitignore`.** After `add api` or `add auth`, add `playwright/.auth/`. It holds tokens and
 saved logins.
 

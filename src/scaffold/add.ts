@@ -9,7 +9,13 @@ import { findExistingProject, readIfPresent, type IExistingProject } from './exi
 import { resolveOptions, type IScaffoldOptions } from './options.ts';
 import { packageManagerOf, workspaceRootFlags } from './package-manager.ts';
 import { assertNoConflicts, exists, type IScaffoldPlan } from './scaffold.ts';
-import { renderConfig, renderLayers, type TOptionalLayer } from './templates.ts';
+import {
+    GENERATE_ALL_SCRIPT,
+    generateScripts,
+    renderConfig,
+    renderLayers,
+    type TOptionalLayer,
+} from './templates.ts';
 import { findTestsFolder } from './tests-folder.ts';
 
 /**
@@ -143,19 +149,18 @@ const slashed = (file: string): string => file.split(path.sep).join('/');
 /**
  * Works out the scripts that the layers need.
  *
- * @param starter - The `package.json` of a new project with the layers.
- * @param targetDir - Absolute path of the project directory.
+ * @param options - The options that the files are rendered with.
  * @param project - The project's `package.json`.
  * @param config - The project's config, or `undefined` for a new one.
- * @returns The scripts to add, and the names of all to run. In a `package.json` above the project, a
+ * @returns The scripts to add, and the names of those to run. In a `package.json` above the project, a
  * script goes to the project's folder first, and one whose name is taken gets the folder's name too.
  */
 function scriptsFor(
-    starter: unknown,
-    targetDir: string,
+    options: IScaffoldOptions,
     project: IExistingProject,
     config: string | undefined,
 ): Pick<IAdditionPlan, 'scripts' | 'scriptsToRun'> {
+    const { targetDir } = options;
     const { manifest, manifestDir } = project;
     const configNames: readonly string[] = PLAYWRIGHT_CONFIG_NAMES;
     const flag =
@@ -167,16 +172,21 @@ function scriptsFor(
     // Double quotes, because a script also has to run in the Windows shell.
     const enter =
         folder === '' ? '' : `cd ${/^[\w@./-]+$/u.test(folder) ? folder : `"${folder}"`} && `;
-    const wanted = entriesOf(starter, 'scripts')
-        .filter(([name]) => name.endsWith(':generate'))
-        .map(([name, starterCommand]) => {
-            const command = `${enter}${starterCommand}${flag}`;
-            const isTaken = enter !== '' && listed.has(name) && listed.get(name) !== command;
-            return [isTaken ? `${name}:${path.basename(targetDir)}` : name, command] as const;
-        });
+    const wanted = generateScripts(options).flatMap(([name, starterCommand]) => {
+        const command = `${enter}${starterCommand}${flag}`;
+        const isTaken = listed.has(name) && listed.get(name) !== command;
+        if (isTaken && enter === '' && name === GENERATE_ALL_SCRIPT) {
+            // Other tools, such as Prisma, use this name too. The scripts of the parts do the same.
+            return [];
+        }
+        const isTakenAbove = isTaken && enter !== '';
+        return [[isTakenAbove ? `${name}:${path.basename(targetDir)}` : name, command] as const];
+    });
+    const names = wanted.map(([name]) => name);
+    const all = names.find((name) => name.startsWith(GENERATE_ALL_SCRIPT));
     return {
         scripts: wanted.filter(([name]) => !listed.has(name)),
-        scriptsToRun: wanted.map(([name]) => name),
+        scriptsToRun: all === undefined ? names : [all],
     };
 }
 
@@ -277,8 +287,8 @@ function packagesFor(
  * Works out what adding layers would write and what is left to the user, writing nothing.
  *
  * @remarks
- * The dependencies and scripts are read from the base `package.json` template, rendered for the
- * layers, so that they match what a new project gets. TypeScript is left out, because Playwright
+ * The dependencies are read from the base `package.json` template, rendered for the layers, so that
+ * they match what a new project gets. TypeScript is left out, because Playwright
  * runs `.ts` files without it.
  *
  * @param request - What to add, and where.
@@ -332,7 +342,7 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
             options.auth ||
             (await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts'))),
         ...packagesFor(starter, manifest),
-        ...scriptsFor(starter, targetDir, project, config),
+        ...scriptsFor(options, project, config),
         ignored: layers.every((layer) => layer === 'pom')
             ? []
             : await missingIgnoreLines(targetDir, manifestDir),

@@ -326,8 +326,7 @@ async function checkStyle(
     );
     await run(place, 'npm', 'pkg', 'set', `type=${type}`);
 
-    await toolkit(place, 'generate-api');
-    await toolkit(place, 'generate-ui');
+    await toolkit(place, 'generate');
     const missing = GENERATED.filter((file) => !existsSync(path.join(project, file)));
     if (missing.length > 0) {
         throw new Error(`Not generated: ${missing.join(', ')}`);

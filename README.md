@@ -134,6 +134,8 @@ Use one, or all three:
 npx pw-booty-strap my-tests --pom --api --auth
 ```
 
+With `--pom` and `--api` together, `npm run generate` writes the API client and then the UI tests.
+
 In a project that already has a `package.json`, add the ones you want with
 `pw-booty-strap add pom api auth`: see [Existing Projects](docs/existing-projects.md).
 

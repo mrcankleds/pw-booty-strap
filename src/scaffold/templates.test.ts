@@ -249,8 +249,22 @@ describe('renderProject with api', () => {
         const manifest: unknown = JSON.parse(text);
         expect(manifest).toBeObject();
         expect(text).toContain('"api:generate": "pw-booty-strap generate-api"');
+        expect(text).not.toContain('"generate"');
         expect(text).toMatch(/"pw-booty-strap": "\^\d+\.\d+\.\d+[^"]*",/u);
         expect(text).toContain('"zod": "^4.0.0"');
+    });
+
+    test('with page objects too, one script generates everything', async () => {
+        const files = await renderProject(
+            resolveOptions({ targetDir: 'demo', api: true, pom: true }),
+        );
+        expect(JSON.parse(contentOf(files, 'package.json'))).toMatchObject({
+            scripts: {
+                generate: 'pw-booty-strap generate',
+                'api:generate': 'pw-booty-strap generate-api',
+                'ui:generate': 'pw-booty-strap generate-ui',
+            },
+        });
     });
 });
 

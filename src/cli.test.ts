@@ -116,6 +116,22 @@ describe('cli', () => {
         expect(lines).toContain('docs/api-schema/README.md');
     });
 
+    test.each([
+        [['--pom', '--api'], 'npm run generate'],
+        [['--pom'], 'npm run ui:generate'],
+        [['--api'], 'npm run api:generate'],
+    ])('%p prints one command that generates', async (flags, command) => {
+        const { stdout } = await run(path.join(workDir, 'one'), ...flags, '-p', 'npm');
+        const steps = stdout.split('\n').map((line) => line.trim());
+        expect(steps.filter((line) => line.includes('generate'))).toEqual([command]);
+    });
+
+    test('generate --help exits 0', async () => {
+        const { stdout, code } = await runWith('node', 'generate', '--help');
+        expect(code).toBe(0);
+        expect(stdout).toContain('--project <name>');
+    });
+
     test('generate-api --help exits 0', async () => {
         const { stdout, code } = await runWith('node', 'generate-api', '--help');
         expect(code).toBe(0);
@@ -257,7 +273,7 @@ describe('cli words and flags', () => {
     for (const [word, meant] of [
         ['help', '--help'],
         ['version', '--version'],
-        ['generate', 'generate-api'],
+        ['genrate', 'generate?'],
         ['generat-api', 'generate-api'],
         ['init', 'just a folder name'],
         ['create', 'just a folder name'],

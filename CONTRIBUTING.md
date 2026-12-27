@@ -425,7 +425,7 @@ Files are copied into the new project as they are, except for these placeholders
 | `{{extraDevDependencies}}` | `pw-booty-strap` with any layer; with `--pom`, `@axe-core/playwright` and, with Chromium, `lighthouse`; with `--api`, `zod` and the `@hey-api/*` generators |
 | `{{configImports}}`        | with `--api` or `--pom`, `defineConfig` and `withTag` from this package and the project's `TAGS`; otherwise Playwright's `defineConfig`                     |
 | `{{settings}}`             | the `api` setting with `--api` and the `ui` setting with `--pom`, which `add` prints too                                                                    |
-| `{{extraScripts}}`         | the `api:generate` script with `--api` and `ui:generate` with `--pom`                                                                                       |
+| `{{extraScripts}}`         | the `api:generate` script with `--api`, `ui:generate` with `--pom`, and `generate` with both: see `generateScripts`                                         |
 | `{{pageDataImports}}`      | the types that `page-data.ts` imports, which differ with `--api`                                                                                            |
 
 `_gitignore` is written as `.gitignore`, because npm drops `.gitignore` files when publishing, and
@@ -463,7 +463,7 @@ Work through these in order, using `--api` as the fullest existing example.
    `tests/generated-project.ts`, add a project with the flag alone and add the flag to the combined
    project. Add it to the combined flags in `tests/compatibility.ts` too.
 9. A listed layer also works with `add <flag>`, alone or with others. In `planAddition` (`src/scaffold/add.ts`), check
-   what it reports: only scripts that end in `:generate` are passed on, and every layer except `pom` asks
+   what it reports: only the scripts of `generateScripts` are passed on, and every layer except `pom` asks
    for the auth folder to be ignored. Cover it in `src/scaffold/add.test.ts`.
 10. Add the flag to the command reference in `docs/getting-started.md` and, for a feature guide, the table
     in the root `README.md`.

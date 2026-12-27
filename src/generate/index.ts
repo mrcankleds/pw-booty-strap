@@ -10,6 +10,7 @@ export {
     loadApiSettings,
     loadTestDir,
     loadUiSettings,
+    loadUsedParts,
     type ILoadedUiSettings,
 } from './config-file.ts';
 export { FileWriter } from './FileWriter.ts';

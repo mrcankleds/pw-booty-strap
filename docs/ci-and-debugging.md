@@ -126,6 +126,8 @@ Every `pw-booty-strap` command ends with one of these, so a build step can rely 
 | `1`  | It failed, and the message says why. For `clean-up`, something may still be there.     |
 | `2`  | Nothing was done: a wrong option, a file in the way or a missing generator package.    |
 
+`generate` ends with the code of the part that failed. If that is the API part, the UI part did not run.
+
 ## UI Mode
 
 UI mode shows each step, the page at that moment and the locators, and reruns tests as you edit.

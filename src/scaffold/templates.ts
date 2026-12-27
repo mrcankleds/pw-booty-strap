@@ -296,6 +296,27 @@ function needsOwnPackage(options: IScaffoldOptions): boolean {
     return OPTIONAL_LAYERS.some((layer) => options[layer]);
 }
 
+/** The script that generates everything, in a project with more than one kind of generated file. */
+export const GENERATE_ALL_SCRIPT = 'generate';
+
+/**
+ * Lists the scripts that generate files.
+ *
+ * @param options - Validated options.
+ * @returns Each script's name and command. The first one does the work of all.
+ *
+ * @internal
+ */
+export function generateScripts(
+    options: IScaffoldOptions,
+): readonly (readonly [name: string, command: string])[] {
+    const parts = [
+        ...(options.api ? [['api:generate', 'pw-booty-strap generate-api'] as const] : []),
+        ...(options.pom ? [['ui:generate', 'pw-booty-strap generate-ui'] as const] : []),
+    ];
+    return parts.length > 1 ? [[GENERATE_ALL_SCRIPT, 'pw-booty-strap generate'], ...parts] : parts;
+}
+
 /**
  * Whether a config uses this package's `defineConfig`.
  *
@@ -381,11 +402,8 @@ async function placeholderValues(
             .map(([name, range]) => `\n    "${name}": "${range}",`)
             .join(''),
         // Rendered straight after the previous script, so it starts with a comma.
-        extraScripts: [
-            ...(options.api ? ['"api:generate": "pw-booty-strap generate-api"'] : []),
-            ...(options.pom ? ['"ui:generate": "pw-booty-strap generate-ui"'] : []),
-        ]
-            .map((script) => `,\n    ${script}`)
+        extraScripts: generateScripts(options)
+            .map(([name, command]) => `,\n    "${name}": "${command}"`)
             .join(''),
         projects: projectLines(options).join('\n'),
     };

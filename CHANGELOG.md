@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **YAML from a URL.** `schema` can be the address of a YAML document, whatever the address ends in.
 - **Several layers at once.** `add pom api auth` writes them together, with one list of changes and one
   install command. See [Add Layers](docs/existing-projects.md#add-layers).
+- **`generate`** writes the API client and then the UI tests, for what your config lists. New projects
+  with `--api` and `--pom` have it as a script. See
+  [Generate Everything](docs/getting-started.md#generate-everything).
 
 ### Changed
 

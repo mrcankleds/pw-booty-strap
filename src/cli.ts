@@ -10,6 +10,7 @@ import {
     resolveOptions,
     type IScaffoldOptions,
 } from './scaffold/options.ts';
+import { runGenerate, type IPartCommands } from './generate-command.ts';
 import { flagSuggestion, nearestMatch } from './lib/nearest-match.ts';
 import { shellQuote } from './lib/shell-quote.ts';
 import { enableVerbose, LOGGER } from './log/index.ts';
@@ -21,13 +22,14 @@ import {
 } from './scaffold/scaffold.ts';
 import { runAdd } from './scaffold/add-command.ts';
 import { localInstall } from './scaffold/local-install.ts';
-import { ownManifest } from './scaffold/templates.ts';
+import { generateScripts, ownManifest } from './scaffold/templates.ts';
 
 /** Text printed by `--help`. Option names and choices come from the shared constants. */
 const HELP = `Create a Playwright Test (@playwright/test) starter project.
 
 Usage: pw-booty-strap [directory] [options]
        pw-booty-strap add <layers> [directory] [-p <pm>] [--dry-run]
+       pw-booty-strap generate [--offline] [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
@@ -35,9 +37,10 @@ Usage: pw-booty-strap [directory] [options]
 add puts one or more layers (pom, api, auth) into an existing project (with a package.json there or
 above), as in "add pom api". It writes only new files (with a Playwright config if there is none)
 and says what to install and what to change.
-generate-api writes a typed client for each API, and tests for its endpoints when the config sets
-generateTests. generate-ui writes tests for your page objects. clean-up deletes what stopped test
-runs left behind.
+generate writes everything that your Playwright config lists: first the API part, then the UI part.
+generate-api is the first alone: a typed client for each API, and tests for its endpoints when the
+config sets generateTests. generate-ui is the second: tests for your page objects.
+clean-up deletes what stopped test runs left behind.
 
 Arguments:
   directory                 Where to create the project (default: current directory)
@@ -71,7 +74,7 @@ const OPTIONS = {
 } as const satisfies ParseArgsOptionsConfig;
 
 /** The subcommands, each dispatched on the first argument. Typos of them are rejected. */
-const COMMANDS = ['generate-api', 'generate-ui', 'clean-up', 'add'] as const;
+const COMMANDS = ['generate', 'generate-api', 'generate-ui', 'clean-up', 'add'] as const;
 
 /** How to create a project, for words that other tools use to do so. */
 const FOLDER_NAME_HINT = 'To create a project, run pw-booty-strap with just a folder name.';
@@ -80,7 +83,6 @@ const FOLDER_NAME_HINT = 'To create a project, run pw-booty-strap with just a fo
 const RESERVED_WORDS: ReadonlyMap<string, string> = new Map([
     ['help', 'Did you mean --help?'],
     ['version', 'Did you mean --version?'],
-    ['generate', 'Did you mean generate-api or generate-ui?'],
     ['clean', 'Did you mean clean-up?'],
     ['cleanup', 'Did you mean clean-up?'],
     ['init', FOLDER_NAME_HINT],
@@ -186,8 +188,9 @@ async function printNextSteps(
         ...local.steps,
         install,
         `${exec} playwright install ${options.browsers.join(' ')}`,
-        ...(options.api ? [`${options.packageManager} run api:generate`] : []),
-        ...(options.pom ? [`${options.packageManager} run ui:generate`] : []),
+        ...generateScripts(options)
+            .slice(0, 1)
+            .map(([name]) => `${options.packageManager} run ${name}`),
         `${options.packageManager} run test`,
     ];
     LOGGER.info(
@@ -206,8 +209,16 @@ function isCommand(word: string): word is (typeof COMMANDS)[number] {
 }
 
 /**
- * Runs a subcommand. Those for APIs are imported lazily, because they need packages that only API
- * projects have.
+ * The commands that generate files. They are imported lazily, because that for APIs needs packages
+ * that only API projects have.
+ */
+const GENERATORS: IPartCommands = {
+    api: async (argv, cwd) => (await import('./api/generate/command.ts')).runGenerateApi(argv, cwd),
+    ui: async (argv, cwd) => (await import('./ui/command.ts')).runGenerateUi(argv, cwd),
+};
+
+/**
+ * Runs a subcommand.
  *
  * @param command - The subcommand.
  * @param argv - The arguments after it.
@@ -218,14 +229,12 @@ async function runCommand(
     argv: readonly string[],
 ): Promise<number> {
     switch (command) {
-        case 'generate-api': {
-            const { runGenerateApi } = await import('./api/generate/command.ts');
-            return runGenerateApi(argv);
-        }
-        case 'generate-ui': {
-            const { runGenerateUi } = await import('./ui/command.ts');
-            return runGenerateUi(argv);
-        }
+        case 'generate':
+            return runGenerate(argv, GENERATORS);
+        case 'generate-api':
+            return GENERATORS.api(argv);
+        case 'generate-ui':
+            return GENERATORS.ui(argv);
         case 'clean-up': {
             const { runCleanUp } = await import('./api/clean-up-command.ts');
             return runCleanUp(argv);
