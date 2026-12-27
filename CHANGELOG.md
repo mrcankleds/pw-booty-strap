@@ -4,6 +4,53 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.3.0 - 2026-12-27
+
+Works with more of what you already have: your page classes, your folders, your language and your
+backend.
+
+### Added
+
+- **Your own page classes.** `generate-ui` also writes tests for classes that extend `BasePage`, and
+  for plain classes that take a `page`. See
+  [Which Classes Count](docs/generated-ui-tests.md#which-classes-count).
+- **JavaScript projects.** Your config, page objects and specs can be JavaScript, with `import` or
+  `require`. This is now tested on Linux and Windows. See
+  [JavaScript Projects](docs/existing-projects.md#javascript-projects).
+- **Monorepos with one `package.json`,** such as many Nx workspaces. `add` uses the nearest one above
+  the project and says which file to change. See
+  [Projects Without a package.json](docs/existing-projects.md#projects-without-a-packagejson).
+- **Lighthouse on desktop and mobile.** Turn either off with `desktop` or `mobile` in
+  `lighthouseOptions`, or choose one with `lighthouse.check({}, 'mobile')`. See
+  [Lighthouse](docs/lighthouse.md).
+- **`refusals`** in `playwright.config.ts` lists the statuses that count as a refusal in generated API
+  tests, for all APIs or for one. See
+  [Refusal Statuses](docs/generated-tests.md#refusal-statuses).
+- **A guide for any backend.** [Backends](docs/backends.md) says where Java, .NET, Python, PHP, Ruby,
+  Node.js and Go frameworks keep their OpenAPI document.
+
+### Changed
+
+- `add` puts new files in the `testDir` of your Playwright config, no longer always in `tests/`. See
+  [Test Folder](docs/existing-projects.md#test-folder).
+- The next `generate-ui` changes these generated tests:
+    - The Lighthouse test of each page becomes two, whose titles end in `on desktop` and `on mobile`. If
+      `skip` in `page-data.ts` has the old title, change it.
+    - Page classes that were left out before get tests. To leave one out, do not export it from the file
+      that `ui.pages` names.
+- Generated API tests compare the fields inside a request body such as `{ "data": { … } }`. Before,
+  they checked only the status.
+
+### Fixed
+
+- Generated API tests convert an identifier that is text in a body and a number in the path, as in
+  JSON:API, or the other way round. Before, they failed.
+- Operations that only take or answer with XML, or that answer with a stream of events, get skipped
+  tests that say why. Before, those tests failed.
+- `add` prints an install command that pnpm and Yarn 1 accept at the root of a workspace.
+- `generate-api` says why a schema could not be downloaded, such as a server that is not running or a
+  certificate that Node does not trust. For OpenAPI 3.2, which it cannot read yet, it says what to set.
+
 ## 0.2.0 - 2026-12-27
 
 ### Added
