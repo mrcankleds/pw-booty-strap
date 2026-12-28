@@ -1,7 +1,7 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtemp, readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -19,6 +19,9 @@ const show = (text) => { document.querySelector('output').textContent = text; };
 </script>
 <button onclick="save().then(({ status }) => show(status), () => show('failed'))">Save</button>
 <button onclick="save().then(() => { location.href = '/next'; })">Save and leave</button>`;
+
+/** A process id that no system gives out. */
+const NO_PROCESS = 2 ** 30;
 
 /** What a finished run looked like from outside. */
 interface IRun {
@@ -76,9 +79,8 @@ class Site {
 
     /** The log files that clean-up has left. */
     public async logs(): Promise<string[]> {
-        const folder = join(this.folder, 'playwright/.clean-up/records');
-        const names = await readdir(folder).catch(() => []);
-        return Promise.all(names.map(async (name) => readFile(join(folder, name), 'utf8')));
+        const paths = await this.#logPaths();
+        return Promise.all(paths.map(async (path) => readFile(path, 'utf8')));
     }
 
     /** Starts the cases whose title matches. */
@@ -100,6 +102,26 @@ class Site {
     /** Runs the cases whose title matches, to their end. */
     public async run(title: string, env?: Record<string, string>): Promise<IRun> {
         return ended(this.start(title, env));
+    }
+
+    /**
+     * Runs cases when every earlier run has ended. Windows can give the process id of an ended run to
+     * a new process at once. Clean-up then takes that run to be still going, and leaves its items.
+     */
+    public async runAfterwards(title: string, env?: Record<string, string>): Promise<IRun> {
+        if (process.platform === 'win32') {
+            for (const path of await this.#logPaths()) {
+                const text = await readFile(path, 'utf8');
+                await writeFile(path, text.replace(/"pid":\d+/u, `"pid":${String(NO_PROCESS)}`));
+            }
+        }
+        return this.run(title, env);
+    }
+
+    async #logPaths(): Promise<string[]> {
+        const folder = join(this.folder, 'playwright/.clean-up/records');
+        const names = await readdir(folder).catch(() => []);
+        return names.map((name) => join(folder, name));
     }
 
     async #answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -305,7 +327,7 @@ test('the next run deletes what a killed run left, but not what a running one us
     expect(log).toContain('"identity":"admin"');
     expect(log).not.toContain('SECRET');
 
-    expect((await site.run('next run')).output).toContain('LISTED 0');
+    expect((await site.runAfterwards('next run')).output).toContain('LISTED 0');
     expect([...site.items]).toEqual([]);
     expect(await site.logs()).toEqual([]);
 });
@@ -318,7 +340,7 @@ test('keeps a record from another address, and sends nothing there', async ({ si
     await end;
 
     const other = site.url.replace('127.0.0.1', 'localhost');
-    const { code, output } = await site.run('next run', { CLEAN_UP_URL: other });
+    const { code, output } = await site.runAfterwards('next run', { CLEAN_UP_URL: other });
 
     expect(code).toBe(0);
     expect(output).toContain('created at another address');
@@ -339,12 +361,12 @@ test('the command deletes at the address of every project, and fails for any oth
     }
     expect(site.items.size).toBe(2);
 
-    const alone = await site.run('the command', { [CLEAN_UP_ENV]: 'remove' });
+    const alone = await site.runAfterwards('the command', { [CLEAN_UP_ENV]: 'remove' });
     expect(alone.code).toBe(1);
     expect(alone.output).toContain('created at another address');
     expect(site.items.size).toBe(1);
 
-    const both = await site.run('the command', {
+    const both = await site.runAfterwards('the command', {
         [CLEAN_UP_ENV]: 'remove',
         CLEAN_UP_OTHER_URL: other,
     });
@@ -380,7 +402,7 @@ test('a refused deletion is a warning, and another identity can do it', async ({
     expect(output).toContain('was not deleted: the API answered 403.');
     expect(site.items.size).toBe(1);
 
-    await site.run('next run', { CLEAN_UP_AS: 'admin' });
+    await site.runAfterwards('next run', { CLEAN_UP_AS: 'admin' });
     expect(site.deleted.at(-1)).toContain('ADMIN');
     expect([...site.items]).toEqual([]);
 });
@@ -410,7 +432,7 @@ test('a DELETE that the server fails is a warning, and the next run repeats it',
     expect(await site.logs()).toHaveLength(1);
 
     site.fault = undefined;
-    await site.run('next run', { CLEAN_UP_AS: 'admin' });
+    await site.runAfterwards('next run', { CLEAN_UP_AS: 'admin' });
     expect([...site.items]).toEqual([]);
     expect(await site.logs()).toEqual([]);
 });
@@ -419,14 +441,14 @@ test('a DELETE that is never answered fails no test, now or in the next run', as
     test.slow();
     site.fault = 'never answers';
     for (const title of ['creates one', 'next run']) {
-        const { code, output } = await site.run(title);
+        const { code, output } = await site.runAfterwards(title);
         expect(output).toContain('was not deleted: the API did not answer in time.');
         expect(output).toContain('1 passed');
         expect(code).toBe(0);
     }
 
     site.fault = undefined;
-    await site.run('next run');
+    await site.runAfterwards('next run');
     expect([...site.items]).toEqual([]);
     expect(await site.logs()).toEqual([]);
 });
