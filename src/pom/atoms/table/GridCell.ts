@@ -1,10 +1,8 @@
 import { expect } from '@playwright/test';
 import { Cell } from './Cell.ts';
+import { SELECTED_ATTRIBUTE } from '../Selectable.ts';
 import type { TAssertionOptions } from '../../locator-options.ts';
 import type { TAriaRole } from '../types.ts';
-
-/** The attribute that reports whether a grid cell is selected. */
-const SELECTED_ATTRIBUTE = 'aria-selected';
 
 /**
  * A semantic wrapper for an element with the `gridcell` role, such as a day in a calendar grid.

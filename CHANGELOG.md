@@ -17,6 +17,8 @@ page tests that 0.5.0 wrote do not work with this version.
   [Choose Your Checks](docs/lighthouse.md#choose-your-checks).
 - **New projects list every kind of page test in their config**, each with what it checks, so you can see what
   there is to turn off. `apiData` was missing.
+- **`Selectable`**, the shared base of `Option`, `Row`, `Tab` and `TreeItem`. Extend it for an element of your own
+  that uses `aria-selected`.
 
 ### Changed
 

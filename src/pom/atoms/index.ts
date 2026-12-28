@@ -26,6 +26,7 @@ export * from './form/index.ts';
 export * from './item/index.ts';
 export { Link } from './Link.ts';
 export { ProgressBar } from './ProgressBar.ts';
+export { Selectable } from './Selectable.ts';
 export { Cell, ColumnHeader, GridCell, Row, type TSortDirection } from './table/index.ts';
 export type {
     IElementMap,

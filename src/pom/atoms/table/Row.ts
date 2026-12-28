@@ -1,12 +1,8 @@
-import { expect, type Locator } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { Cell } from './Cell.ts';
 import { cellsOfRow } from './cells-within.ts';
-import { Element } from '../Element.ts';
-import type { TAssertionOptions } from '../../locator-options.ts';
+import { Selectable } from '../Selectable.ts';
 import type { TAriaRole } from '../types.ts';
-
-/** The attribute that reports whether a row is selected. */
-const SELECTED_ATTRIBUTE = 'aria-selected';
 
 /**
  * A semantic wrapper for an element with the `row` role, in a table, grid or tree grid.
@@ -27,7 +23,7 @@ const SELECTED_ATTRIBUTE = 'aria-selected';
  *
  * @public
  */
-export class Row extends Element {
+export class Row extends Selectable {
     /** The ARIA role that `defineElement` finds this element by when given an accessible name. */
     public static readonly ROLE: TAriaRole = 'row';
 
@@ -42,42 +38,6 @@ export class Row extends Element {
     public constructor(locator: Locator) {
         super(locator);
         this.cells = cellsOfRow(locator);
-    }
-
-    /**
-     * Reports whether the row is currently selected.
-     *
-     * @remarks
-     * This reads once and does not retry. To check the state, prefer {@link Row.expectSelected}.
-     *
-     * @returns `true` if `aria-selected` is `"true"`; otherwise `false`.
-     * @throws A Playwright `TimeoutError` if the row does not exist in time.
-     */
-    public async isSelected(): Promise<boolean> {
-        return (await this.locator.getAttribute(SELECTED_ATTRIBUTE)) === 'true';
-    }
-
-    /**
-     * Asserts that the row is selected, retrying until it is or the timeout passes.
-     *
-     * @param options - How long to retry.
-     * @throws An assertion error if `aria-selected` is still not `"true"` at the timeout.
-     */
-    public async expectSelected(options?: TAssertionOptions): Promise<void> {
-        await expect(this.locator).toHaveAttribute(SELECTED_ATTRIBUTE, 'true', options);
-    }
-
-    /**
-     * Asserts that the row is not selected, retrying until it is not or the timeout passes.
-     *
-     * @remarks
-     * A missing `aria-selected` attribute counts as not selected.
-     *
-     * @param options - How long to retry.
-     * @throws An assertion error if `aria-selected` is still `"true"` at the timeout.
-     */
-    public async expectNotSelected(options?: TAssertionOptions): Promise<void> {
-        await expect(this.locator).not.toHaveAttribute(SELECTED_ATTRIBUTE, 'true', options);
     }
 
     /**

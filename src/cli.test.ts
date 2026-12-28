@@ -32,11 +32,20 @@ afterEach(async () => {
 });
 
 describe('cli', () => {
-    test('--help exits 0', async () => {
-        const { stdout, code } = await run('--help');
+    // `docs-quality.test.ts` checks that each of these pages lists every flag.
+    test.each([
+        ['', '[directory] [options]'],
+        ['add', '[directory] [options]'],
+        ['generate', 'generate [options]'],
+        ['generate-api', 'generate-api [options]'],
+        ['generate-ui', 'generate-ui [options]'],
+        ['draft', 'draft <address> [options]'],
+        ['clean-up', 'clean-up [options]'],
+    ])('"%s --help" says how to use it and exits 0', async (command, usage) => {
+        const args = command === '' ? [] : [command];
+        const { stdout, code } = await runWith('node', ...args, '--help');
         expect(code).toBe(0);
-        expect(stdout).toContain('Usage: pw-booty-strap');
-        expect(stdout).toContain('--auth');
+        expect(stdout).toContain(`Usage: pw-booty-strap ${usage}\n`);
     });
 
     test('--help states the literal defaults', async () => {
@@ -126,18 +135,6 @@ describe('cli', () => {
         expect(steps.filter((line) => line.includes('generate'))).toEqual([command]);
     });
 
-    test('generate --help exits 0', async () => {
-        const { stdout, code } = await runWith('node', 'generate', '--help');
-        expect(code).toBe(0);
-        expect(stdout).toContain('--project <name>');
-    });
-
-    test('generate-api --help exits 0', async () => {
-        const { stdout, code } = await runWith('node', 'generate-api', '--help');
-        expect(code).toBe(0);
-        expect(stdout).toContain('--offline');
-    });
-
     test.each(['node', 'bun'] as const)(
         'generate-api under %s reports a missing config and exits 1',
         async (runtime) => {
@@ -168,11 +165,6 @@ describe('cli', () => {
         expect(await readdir(target)).toEqual(['playwright.config.js']);
     });
 
-    test('--help documents --verbose', async () => {
-        const { stdout } = await run('--help');
-        expect(stdout).toContain('--verbose');
-    });
-
     test('--verbose prints template decisions to stderr only', async () => {
         const { stdout, stderr, code } = await run(
             path.join(workDir, 'v'),
@@ -193,11 +185,6 @@ describe('cli', () => {
         const stderr = await new Response(proc.stderr).text();
         await proc.exited;
         expect(stderr).toContain('[pw-booty-strap:templates]');
-    });
-
-    test('generate-api --help documents --verbose', async () => {
-        const { stdout } = await runWith('node', 'generate-api', '--help');
-        expect(stdout).toContain('--verbose');
     });
 
     test('the cd hint quotes spaces, quotes, dollars and backticks for the current shell', async () => {
@@ -263,11 +250,6 @@ describe('cli words and flags', () => {
         const { stdout, code } = await run('--version');
         expect(code).toBe(0);
         expect(manifest).toMatchObject({ version: stdout.trim() });
-    });
-
-    test('--help lists --version', async () => {
-        const { stdout } = await run('--help');
-        expect(stdout).toContain('--version');
     });
 
     for (const [word, meant] of [

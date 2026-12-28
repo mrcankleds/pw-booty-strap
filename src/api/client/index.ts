@@ -10,7 +10,6 @@ export {
 export { createApiClient } from './client.ts';
 export { createEndpointClient } from './endpoint/index.ts';
 export {
-    createPlaywrightFetch,
     neverArrived,
     type IAnswer,
     type TFinishCall,

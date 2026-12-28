@@ -81,6 +81,7 @@ exports[`the public names of pom/index.ts 1`] = `
     "RangeSlider",
     "Row",
     "Select",
+    "Selectable",
     "Slider",
     "Stepper",
     "Switch",

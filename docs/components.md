@@ -439,9 +439,10 @@ await accordion.elements.panel.expectVisible();
 
 ## Element Wrappers
 
-The wrappers the components use are exported too: `DisclosureButton`, `Tab`, `MenuItem`,
-`TextInput`, `Checkbox`, `Radio`, `Switch` (these three share `Checkable`), `Option`, `Link`,
-`Row`, `Cell`, `ColumnHeader`, `ProgressBar`, `Slider`, `TreeItem` and `GridCell`. The underlying
+The wrappers the components use are exported too: `DisclosureButton`, `MenuItem`,
+`TextInput`, `Checkbox`, `Radio`, `Switch` (these three share `Checkable`), `Option`, `Row`, `Tab` and
+`TreeItem` (these four share `Selectable`), `Link`, `Cell`, `ColumnHeader`, `ProgressBar`, `Slider`
+and `GridCell`. The underlying
 `createRoleMap` builds the same typed maps for your own components. A `Switch` changes state with
 `check`, `uncheck` or `toggle`.
 

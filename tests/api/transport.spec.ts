@@ -1,11 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import {
-    ApiValidationError,
-    createApiClient,
-    createPlaywrightFetch,
-} from '../../src/api/client/index.ts';
+import { createPlaywrightFetch } from '../../src/api/client/fetch/index.ts';
+import { ApiValidationError, createApiClient } from '../../src/api/client/index.ts';
 import { USERS_API } from './.generated/users/index.ts';
 
 // These run under Playwright Test and Node on purpose. Playwright Test adds the `use` options to

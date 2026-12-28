@@ -9,7 +9,7 @@ const COMPONENT_LEVELS: Readonly<Record<string, string>> = {
 
 /** The atoms in each sidebar category below Atoms. The empty name is Atoms itself. */
 const ATOMS: Readonly<Record<string, readonly string[]>> = {
-    '': ['Button', 'DisclosureButton', 'Element', 'Link', 'ProgressBar'],
+    '': ['Button', 'DisclosureButton', 'Element', 'Link', 'ProgressBar', 'Selectable'],
     Form: ['Checkable', 'Checkbox', 'Radio', 'Slider', 'Switch', 'TextInput'],
     Item: ['MenuItem', 'Option', 'Tab', 'TreeItem'],
     Table: ['Cell', 'ColumnHeader', 'GridCell', 'Row'],

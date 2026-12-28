@@ -1,12 +1,10 @@
 import { expect, type Locator } from '@playwright/test';
-import { Element } from '../Element.ts';
+import { Selectable } from '../Selectable.ts';
 import type { TAriaRole } from '../types.ts';
 import type { TActionOptions, TAssertionOptions } from '../../locator-options.ts';
 
 /** The attribute that reports whether a tree item is expanded. */
 const EXPANDED_ATTRIBUTE = 'aria-expanded';
-/** The attribute that reports whether a tree item is selected. */
-const SELECTED_ATTRIBUTE = 'aria-selected';
 /**
  * Where actions click, relative to the item's top-left corner: inside the item's own first row,
  * so the click never lands on a nested `group` of child items.
@@ -32,7 +30,7 @@ const OWN_ROW_POSITION = { x: 4, y: 4 } as const;
  *
  * @public
  */
-export class TreeItem extends Element {
+export class TreeItem extends Selectable {
     /** The ARIA role that `defineElement` finds this element by when given an accessible name. */
     public static readonly ROLE: TAriaRole = 'treeitem';
 
@@ -131,16 +129,6 @@ export class TreeItem extends Element {
     }
 
     /**
-     * Reports whether the item is currently selected.
-     *
-     * @returns `true` if `aria-selected` is `"true"`; otherwise `false`.
-     * @throws A Playwright `TimeoutError` if the item does not exist in time.
-     */
-    public async isSelected(): Promise<boolean> {
-        return (await this.locator.getAttribute(SELECTED_ATTRIBUTE)) === 'true';
-    }
-
-    /**
      * Clicks the item, then asserts that it is selected.
      *
      * @throws A Playwright `TimeoutError` if the item is not actionable in time, or an assertion
@@ -149,29 +137,6 @@ export class TreeItem extends Element {
     public async select(): Promise<void> {
         await this.activate();
         await this.expectSelected();
-    }
-
-    /**
-     * Asserts that the item is selected, retrying until it is or the timeout passes.
-     *
-     * @param options - How long to retry.
-     * @throws An assertion error if `aria-selected` is still not `"true"` at the timeout.
-     */
-    public async expectSelected(options?: TAssertionOptions): Promise<void> {
-        await expect(this.locator).toHaveAttribute(SELECTED_ATTRIBUTE, 'true', options);
-    }
-
-    /**
-     * Asserts that the item is not selected, retrying until it is not or the timeout passes.
-     *
-     * @remarks
-     * A missing `aria-selected` attribute counts as not selected.
-     *
-     * @param options - How long to retry.
-     * @throws An assertion error if `aria-selected` is still `"true"` at the timeout.
-     */
-    public async expectNotSelected(options?: TAssertionOptions): Promise<void> {
-        await expect(this.locator).not.toHaveAttribute(SELECTED_ATTRIBUTE, 'true', options);
     }
 
     /**

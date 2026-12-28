@@ -238,8 +238,10 @@ test('the contributor guide lists every script', () => {
 const COMMAND_FILES = {
     '[directory]': ['src/cli.ts', 'src/cli.ts'],
     add: ['src/scaffold/add-command.ts', 'src/cli.ts'],
+    generate: ['src/generate-command.ts', 'src/generate-command.ts'],
     'generate-api': ['src/api/generate/command.ts', 'src/api/generate/command.ts'],
     'generate-ui': ['src/ui/command.ts', 'src/ui/command.ts'],
+    draft: ['src/ui/draft/command.ts', 'src/ui/draft/command.ts'],
     'clean-up': ['src/api/clean-up-command.ts', 'src/api/clean-up-command.ts'],
 } as const;
 
@@ -254,7 +256,8 @@ test.each(Object.entries(COMMAND_FILES))(
         const helpText = /HELP = `([\s\S]*?)\n`;/u.exec(read(help))?.[1] ?? '';
         // In the guide's table, the flags of a command follow the row with its name in bold.
         const rows = read('docs/getting-started.md').split('| **`pw-booty-strap ');
-        const guide = rows.find((row) => row.startsWith(command)) ?? '';
+        // What follows the name tells `generate` from `generate-api`.
+        const guide = rows.find((row) => /^[` ]/u.test(row.replace(command, ''))) ?? '';
         const isListed = (text: string, flag: string) =>
             new RegExp(`${flag}(?![\\w-])`, 'u').test(text);
         expect(flags.filter((flag) => !isListed(helpText, flag))).toEqual([]);
