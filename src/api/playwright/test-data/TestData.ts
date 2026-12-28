@@ -10,6 +10,7 @@ import { parameterNames } from '../../path-pattern.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
 import { identifierOf, removalOf } from '../clean-up/index.ts';
 import { fieldsOf, pick } from '../pick.ts';
+import { filterValue, listedValues, type ISearchedText } from './filters.ts';
 import { OriginalValue, type IOriginalValueCalls } from './OriginalValue.ts';
 import {
     Permissions,
@@ -419,17 +420,8 @@ export class TestData<TName extends string = never> {
      *   cannot be told what the list leaves out.
      */
     public listed(endpoint: string, body: unknown): readonly string[] {
-        const { list } = fieldsOf(fieldsOf(this.#definition.endpoints)[endpoint]);
-        const { key } = fieldsOf(list);
-        const items = typeof key === 'string' ? fieldsOf(body)[key] : body;
         const itemPath = this.#records.get(endpoint)?.item ?? '';
-        if (!isUnknownArray(items)) {
-            const place = typeof key === 'string' ? ` in \`${key}\`` : '';
-            throw new Error(
-                `GET ${endpoint} should answer with a list${place}, as its schema says, but it did not.`,
-            );
-        }
-        return items.map((item, index) => {
+        return this.#itemsIn(endpoint, body).map((item, index) => {
             const identifier = identifierOf(item, itemPath);
             if (identifier === undefined) {
                 throw new Error(
@@ -457,6 +449,49 @@ export class TestData<TName extends string = never> {
     }
 
     /**
+     * Takes the value of a record to filter a list by. The test is skipped when the record has none,
+     * or when no other record in the list has another one, because then it would prove nothing.
+     *
+     * @typeParam TRecord - The type of the record.
+     * @typeParam TField - The name of the field.
+     * @param endpoint - The endpoint's path.
+     * @param field - The field, whose name the query parameter has too.
+     * @param record - The record.
+     * @param everything - The answer of the list without the filter.
+     * @returns The value.
+     */
+    public filterValue<TRecord, TField extends keyof NonNullable<TRecord> & string>(
+        endpoint: string,
+        field: TField,
+        record: TRecord,
+        everything: unknown,
+    ): NonNullable<NonNullable<TRecord>[TField]> {
+        const value = filterValue({ endpoint, field }, record, this.#itemsIn(endpoint, everything));
+        return value as NonNullable<NonNullable<TRecord>[TField]>;
+    }
+
+    /**
+     * Lists the values that a field has in the answer of a list, each once.
+     *
+     * @param endpoint - The endpoint's path.
+     * @param field - The field.
+     * @param body - The answer.
+     * @param search - The text that was searched for, when the API may also give records that only
+     *   contain it. A value that contains it is given as the text itself.
+     * @returns The values: only the one that was asked for when the filter works, and none for an
+     *   empty list.
+     * @throws An `Error` when the answer is not a list.
+     */
+    public listedValues(
+        endpoint: string,
+        field: string,
+        body: unknown,
+        search?: ISearchedText,
+    ): readonly unknown[] {
+        return listedValues(field, this.#itemsIn(endpoint, body), search?.containing);
+    }
+
+    /**
      * Skips the test when the API answers `409` to a value at a limit, because another record has the
      * value already. There are only a few texts of one character, for example.
      *
@@ -468,6 +503,27 @@ export class TestData<TName extends string = never> {
                 'The API answered 409: another record has this value already, so this test cannot tell whether the value is accepted.',
             );
         }
+    }
+
+    /**
+     * Finds the items in the answer of a list.
+     *
+     * @param endpoint - The endpoint's path.
+     * @param body - The answer.
+     * @returns The items.
+     * @throws An `Error` when the answer is not a list.
+     */
+    #itemsIn(endpoint: string, body: unknown): readonly unknown[] {
+        const { list } = fieldsOf(fieldsOf(this.#definition.endpoints)[endpoint]);
+        const { key } = fieldsOf(list);
+        const items = typeof key === 'string' ? fieldsOf(body)[key] : body;
+        if (!isUnknownArray(items)) {
+            const place = typeof key === 'string' ? ` in \`${key}\`` : '';
+            throw new Error(
+                `GET ${endpoint} should answer with a list${place}, as its schema says, but it did not.`,
+            );
+        }
+        return items;
     }
 
     /**

@@ -79,8 +79,10 @@ export function picked(source: string, fields: readonly string[]): string {
  *
  * @param name - The property.
  * @returns The access, such as `.orderId` or `['order-id']`.
+ *
+ * @internal
  */
-function member(name: string): string {
+export function member(name: string): string {
     return keyOf(name) === name ? `.${name}` : `[${literal(name)}]`;
 }
 

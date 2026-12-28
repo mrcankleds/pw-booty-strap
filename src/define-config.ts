@@ -80,6 +80,8 @@ export interface IRefusalStatuses {
 export interface IApiTestKinds {
     /** A body that breaks a rule of the schema is refused. */
     readonly brokenValues?: boolean | undefined;
+    /** A query parameter with the name of a field lists only the records that match. */
+    readonly filters?: boolean | undefined;
     /** Values at the limits of the schema are accepted. */
     readonly limits?: boolean | undefined;
     /** A request without a sign-in is refused. */

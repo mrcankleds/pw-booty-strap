@@ -7,6 +7,11 @@ describe('the kinds of tests', () => {
     const secured = { security: [{ token: [] }] };
     const paths: TPaths = {
         '/toys': {
+            get: {
+                operationId: 'listToys',
+                parameters: [{ name: 'name', in: 'query', schema: { type: 'string' } }],
+                responses: answers(200, { type: 'array', items: TOY }),
+            },
             post: {
                 ...secured,
                 operationId: 'addToy',
@@ -27,6 +32,7 @@ describe('the kinds of tests', () => {
     /** What each kind writes that no other kind does. */
     const traces: Readonly<Record<keyof IApiTestKinds, string>> = {
         brokenValues: 'BROKEN_BY_POST',
+        filters: 'filtered by name lists only matches',
         limits: 'ACCEPTED_BY_POST',
         noSignIn: 'without a sign-in is refused',
         permissions: 'DATA.allowed(',
@@ -55,6 +61,6 @@ describe('the kinds of tests', () => {
     test('keep the tests that each method works, whatever is turned off', () => {
         const { found, files } = kindsIn(Object.fromEntries(allKinds.map((kind) => [kind, false])));
         expect(found).toEqual([]);
-        expect(files.map(([name]) => name)).toEqual(['crud.spec.ts']);
+        expect(files.map(([name]) => name)).toEqual(['crud.spec.ts', 'no-changes.spec.ts']);
     });
 });

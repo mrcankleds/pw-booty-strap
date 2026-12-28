@@ -65,6 +65,8 @@ export interface IEndpointModel {
     readonly hasList: boolean;
     /** The property that holds the items in that answer, when it is not the list itself. */
     readonly listKey: string | undefined;
+    /** The fields of its items that the list has a query parameter for. */
+    readonly filters: readonly string[];
     /** The names for it. */
     readonly names: IEndpointNames;
     /** The operations on the endpoint's own path. */
@@ -95,8 +97,8 @@ export interface IModelInput {
 /** Names that a variable cannot have, because the tests or the language use them. */
 const TAKEN_NAMES: ReadonlySet<string> = new Set(
     (
-        'after answer api apiAs before body change creator crypto data everything expect name now id ids original owner parent person ' +
-        'pick record response status test theirs ' +
+        'after answer api apiAs before body change creator crypto data everything expect name now id ids options original owner parent person ' +
+        'pick record response status test theirs value ' +
         'arguments await break case catch class const continue debugger default delete do else enum eval ' +
         'export extends false finally for function if implements import in instanceof interface let new ' +
         'null package private protected public return static super switch this throw true try typeof var ' +
@@ -278,6 +280,7 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
             isSingle,
             hasList: holdsItems(endpoint),
             listKey: list?.key,
+            filters: list?.query ?? [],
             names: names.get(path) ?? namesOf(path, 'Item', 'item'),
             own,
             item,

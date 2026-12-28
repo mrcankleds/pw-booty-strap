@@ -97,6 +97,7 @@ test.describe('/products CRUD tests', () => {
 | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `POST`                                                                              | It creates, and the sent fields come back       |
 | `GET` of the list                                                                   | It lists                                        |
+| `GET` of the list, [filtered](#filters) by a field                                  | Only records that match come back               |
 | `GET` of one record                                                                 | It gives the fields the record was created from |
 | `PUT`                                                                               | It replaces the record                          |
 | `PATCH`                                                                             | One field changes and the others stay           |
@@ -147,6 +148,21 @@ items. A test has a title such as `POST /products with the longest name is accep
 answers `409`, the test is skipped, because another record has that value. A schema cannot say a rule
 between two fields, such as closing after opening, so you may need to [`skip`](#giving-your-own-values)
 such a test.
+
+### Filters
+
+A list gets a test for each query parameter that has the name and type of a field, such as
+`GET /products?name=`. The test asks for the value of a record. The answer must not be empty, and every
+record in it must match. For text, a record also matches when the field contains the value, whatever its
+capitals, because many APIs search that way.
+
+- The test needs another record with a different value, or it would prove nothing. It creates a second
+  one, which has a different value when the values are [unique](#better-tests-from-a-better-schema), such as
+  names. If no other value is in the list, the test is skipped. To avoid that, let `post` in
+  [`test-data.ts`](#giving-your-own-values) be a function that gives each record its own value.
+- It needs a `GET` of one record that gives the field.
+- Not tested: required parameters, times, and names that choose a page or an order, such as `limit` and
+  `sort`.
 
 ## Running Tests by Tag
 
@@ -293,13 +309,14 @@ export default defineConfig({
 
 Here neither API gets tests with broken values, and `search` gets none with unknown identifiers either.
 
-| Kind           | What its tests check                                                   |
-| -------------- | ---------------------------------------------------------------------- |
-| `brokenValues` | A body that breaks a rule of the schema is refused                     |
-| `limits`       | Values at the limits of the schema are accepted                        |
-| `noSignIn`     | A request without a sign-in is refused                                 |
-| `permissions`  | Each identity can do what it may, and [nothing else](#who-may-do-what) |
-| `unknownId`    | A request for a record that does not exist is refused                  |
+| Kind           | What its tests check                                                     |
+| -------------- | ------------------------------------------------------------------------ |
+| `brokenValues` | A body that breaks a rule of the schema is refused                       |
+| `filters`      | A list [filtered](#filters) by a field gives only the records that match |
+| `limits`       | Values at the limits of the schema are accepted                          |
+| `noSignIn`     | A request without a sign-in is refused                                   |
+| `permissions`  | Each identity can do what it may, and [nothing else](#who-may-do-what)   |
+| `unknownId`    | A request for a record that does not exist is refused                    |
 
 - The tests that each method works are always written.
 - Generate again after changing it. Tests of a kind that you turn off are deleted.

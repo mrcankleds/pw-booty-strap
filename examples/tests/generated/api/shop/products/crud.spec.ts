@@ -40,6 +40,20 @@ test.describe('/products CRUD tests', () => {
         expect(data).toMatchObject({ id, ...pick(product.body(), 'name', 'price', 'stock') });
     });
 
+    test('GET /products filtered by name lists only matches', { tag: DATA.tags('/products', TAGS.crud.read) }, async ({ api }) => {
+        const products = api.shop.endpoint('/products');
+        const id = product.id();
+        // Another one, for the filter to leave out.
+        await createProduct({ api });
+        const everything = await products.get();
+        const value = DATA.filterValue('/products', 'name', await products.get(id), everything);
+
+        const { data, response } = await products.get.withResponse({ query: { name: value } });
+
+        expect(response.status).toBe(200);
+        expect(DATA.listedValues('/products', 'name', data, { containing: value })).toEqual([value]);
+    });
+
     test('PUT /products/{id} replaces a product', { tag: DATA.tags('/products', TAGS.crud.update) }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();

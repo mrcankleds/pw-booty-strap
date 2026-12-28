@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Tests of API filters.** A list with a query parameter that has the name of a field, such as
+  `?name=`, gets a test that only matching records come back. Run `generate-api` to get them, or turn them
+  off with `generateTests: { filters: false }`. See [Filters](docs/generated-tests.md#filters).
 - **A switch for each kind of generated API test.** `generateTests: { brokenValues: false }` leaves one
   out, for every API or for one. `true` still writes them all. See
   [Leave Out Kinds of Tests](docs/generated-tests.md#leave-out-kinds-of-tests).

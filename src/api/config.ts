@@ -128,6 +128,7 @@ const REFUSALS_SCHEMA = z
  */
 const TEST_KINDS_SCHEMA = z.strictObject({
     brokenValues: z.boolean().optional(),
+    filters: z.boolean().optional(),
     limits: z.boolean().optional(),
     noSignIn: z.boolean().optional(),
     permissions: z.boolean().optional(),

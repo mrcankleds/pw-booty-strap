@@ -139,7 +139,7 @@ describe('parseApiSettings', () => {
         [
             'tests turned on for one API',
             { apiOptions: { cleanUp: true }, api: { users: { generateTests: true } } },
-            /Use false, or an object .*brokenValues, limits, noSignIn, permissions, unknownId/u,
+            /Use false, or an object .*brokenValues, filters, limits, noSignIn, permissions, unknownId/u,
         ],
         ['an empty api object', { api: {} }, /at least one API/u],
         ['a kebab-case slug', { api: { 'my-api': {} } }, /camelCase slug/u],

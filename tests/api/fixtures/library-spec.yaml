@@ -52,6 +52,9 @@ paths:
     /books:
         get:
             operationId: listBooks
+            parameters:
+                - { name: title, in: query, schema: { type: string } }
+                - { name: format, in: query, schema: { type: string, enum: [paper, digital] } }
             responses:
                 '200':
                     description: every book

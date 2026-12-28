@@ -40,6 +40,20 @@ test.describe('/parcels CRUD tests', () => {
         expect(data).toMatchObject({ id, ...pick(parcel.body(), 'orderId', 'postcode') });
     });
 
+    test('GET /parcels filtered by orderId lists only matches', { tag: DATA.tags('/parcels', TAGS.crud.read) }, async ({ api }) => {
+        const parcels = api.delivery.endpoint('/parcels');
+        const id = parcel.id();
+        // Another one, for the filter to leave out.
+        await createParcel({ api });
+        const everything = await parcels.get();
+        const value = DATA.filterValue('/parcels', 'orderId', await parcels.get(id), everything);
+
+        const { data, response } = await parcels.get.withResponse({ query: { orderId: value } });
+
+        expect(response.status).toBe(200);
+        expect(DATA.listedValues('/parcels', 'orderId', data)).toEqual([value]);
+    });
+
     test('DELETE /parcels/{id} deletes a parcel', { tag: DATA.tags('/parcels', TAGS.crud.delete) }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const id = parcel.id();

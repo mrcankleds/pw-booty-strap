@@ -24,7 +24,9 @@ type TFault =
     | 'cuts long titles'
     | 'deletes nothing'
     | 'does not know the author'
+    | 'finds no titles'
     | 'ignores PUT'
+    | 'ignores the title'
     | 'lets anybody delete books'
     | 'lists every note'
     | 'needs no sign-in'
@@ -87,6 +89,7 @@ type TPerson = (typeof PEOPLE)[number];
 interface ICall {
     readonly method: string;
     readonly path: string;
+    readonly query: URLSearchParams;
     readonly body: unknown;
     /** Whose token it has. */
     readonly person: TPerson | undefined;
@@ -196,9 +199,11 @@ class Library {
         const text = Buffer.concat(chunks).toString();
         this.methods.add(request.method ?? '');
         const token = request.headers.authorization?.replace('Bearer ', '');
+        const { pathname, searchParams } = new URL(request.url ?? '/', this.url);
         return this.#answer({
             method: request.method ?? '',
-            path: new URL(request.url ?? '/', this.url).pathname,
+            path: pathname,
+            query: searchParams,
             body: text === '' ? undefined : JSON.parse(text),
             person: this.#personWith(token),
         });
@@ -242,14 +247,25 @@ class Library {
         return { status: 202 };
     }
 
-    #books({ method, body, person }: ICall): IReply {
+    #books({ method, body, person, query }: ICall): IReply {
         if (method === 'GET') {
-            return { status: 200, body: [...this.books.keys()].map((id) => this.#shown(id)) };
+            const found = [...this.books].filter(([, book]) => this.#isFound(book, query));
+            return { status: 200, body: found.map(([id]) => this.#shown(id)) };
         }
         if (person === undefined) {
             return { status: 401 };
         }
         return this.#mayCreate(person) ? this.#addBook(person, body) : { status: 403 };
+    }
+
+    /** Searches in titles, whatever their capitals, and compares a format exactly. */
+    #isFound({ title, format }: TBook, query: URLSearchParams): boolean {
+        const wanted = this.fault === 'ignores the title' ? null : query.get('title');
+        const hasTitle =
+            wanted === null ||
+            (this.fault !== 'finds no titles' &&
+                title.toLowerCase().includes(wanted.toLowerCase()));
+        return hasTitle && (query.get('format') ?? format) === format;
     }
 
     /** Answers a request for one book, if the person may make it. */
@@ -469,6 +485,7 @@ test('pass on an API that does what its schema says, and leave nothing behind', 
     // The CRUD tests run as the default API identity already.
     expect(passed.filter((title) => title.includes(' as librarian'))).toEqual([]);
     expect(passed).toContain("DELETE /books/{bookId} as author (somebody else's) is refused");
+    expect(passed).toContain('GET /books filtered by title lists only matches');
     expect([library.books, library.reviews, library.notes].map(({ size }) => size)).toEqual([
         0, 0, 0,
     ]);
@@ -574,6 +591,7 @@ const FAULTS: Readonly<Record<TFault, readonly string[]>> = {
         'GET /notes/{id} as author (their own) is allowed',
         "GET /notes/{id} as author (somebody else's) is refused",
     ],
+    'finds no titles': ['GET /books filtered by title lists only matches'],
     // Neither the test before nor those after it notice, because each stands on its own.
     'ignores PUT': [
         'PUT /books/{bookId} replaces a book',
@@ -581,6 +599,7 @@ const FAULTS: Readonly<Record<TFault, readonly string[]>> = {
             (limit) => `PUT /books/{bookId} with the ${limit} is accepted`,
         ),
     ],
+    'ignores the title': ['GET /books filtered by title lists only matches'],
     'lets anybody delete books': [
         ...booksAs('reader is refused', ['DELETE']),
         ...booksAs("author (somebody else's) is refused", ['DELETE']),
@@ -603,9 +622,10 @@ const FAULTS: Readonly<Record<TFault, readonly string[]>> = {
     ]),
     'PATCH resets the rest': ['PATCH /books/{bookId} changes a book'],
     'reads the wrong book': ['GET /books/{bookId} reads a book'],
-    // A PUT and a PATCH are checked by reading the book again.
+    // A PUT and a PATCH are checked by reading the book again, and no list has a book with that title.
     'reads the wrong title': [
         'GET /books/{bookId} reads a book',
+        'GET /books filtered by title lists only matches',
         'PUT /books/{bookId} replaces a book',
         'PATCH /books/{bookId} changes a book',
         ...['shortest title', 'longest title'].flatMap((limit) => atLimit(limit).slice(1)),

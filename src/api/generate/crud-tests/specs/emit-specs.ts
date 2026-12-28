@@ -6,6 +6,7 @@ import { quote } from '../../../../generate/index.ts';
 import type { TTagPath } from '../../../../tags.ts';
 import { changesNothing, changesWhatExists, guard, putBack } from './changes.ts';
 import { EndpointWriter, isDeclared } from './EndpointWriter.ts';
+import { filterTests } from './filter-tests.ts';
 import {
     METHOD_TAGS,
     type IGeneratedTest,
@@ -96,6 +97,7 @@ function testsOf(writer: EndpointWriter): readonly IGeneratedTest[] {
             ? []
             : anonymousTest(writer, { operation: own.get, needs: ownNeed })),
         ...readTest(writer),
+        ...filterTests(writer),
         ...(item.get === undefined
             ? []
             : [

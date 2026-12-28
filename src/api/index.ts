@@ -33,6 +33,7 @@ export {
     type IPermissionFixtures,
     type IPerson,
     type IRecordParts,
+    type ISearchedText,
     type ITestIdentities,
     type IValuePlace,
     type TMakeTestData,

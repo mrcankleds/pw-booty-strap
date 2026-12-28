@@ -162,8 +162,10 @@ export function comparableFields(
  *
  * @param keywords - The keywords of its schema.
  * @returns `true` when a test cannot compare it.
+ *
+ * @internal
  */
-function isUnsteady(keywords: TJsonObject): boolean {
+export function isUnsteady(keywords: TJsonObject): boolean {
     return keywords['writeOnly'] === true || UNSTEADY_FORMATS.has(keywords['format']);
 }
 
