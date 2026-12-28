@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { IUiLinkOptions } from '../../../define-config.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
+import { escapeRegExp } from '../../../lib/text-pattern.ts';
 import { TAGS } from '../../../tags.ts';
 import { openPage } from '../open-page.ts';
 import { isPageClass, type TPageClass } from '../page-class.ts';
@@ -74,21 +75,49 @@ function shown(address: string): string {
 }
 
 /**
+ * Writes a path the way that people do, such as `/über-uns` for `/%C3%BCber-uns`.
+ *
+ * @param path - The path, as an address has it.
+ * @returns The same path, or the path as it is when it cannot be read.
+ */
+function readable(path: string): string {
+    try {
+        return decodeURI(path);
+    } catch {
+        return path;
+    }
+}
+
+/**
  * Makes a test for a path from a pattern in which `*` stands for any text.
  *
  * @param pattern - The pattern.
  * @returns A function that tells whether an address has such a path, with or without its query.
  */
 function matcherOf(pattern: string): (address: string) => boolean {
-    const text = pattern
-        .split('*')
-        .map((part) => part.replace(/[\\^$.*+?()[\]{}|/-]/gu, String.raw`\$&`))
-        .join('.*');
+    const text = pattern.split('*').map(escapeRegExp).join('.*');
     const expression = new RegExp(`^${text}$`, 'u');
     return (address) => {
         const { pathname, search } = new URL(address);
-        return expression.test(pathname) || expression.test(`${pathname}${search}`);
+        return [pathname, `${pathname}${search}`].some(
+            (path) => expression.test(path) || expression.test(readable(path)),
+        );
     };
+}
+
+/**
+ * Names the visitor of a test.
+ *
+ * @param identity - Who opens the pages, by kind, such as `{ ui: 'courier' }`.
+ * @param others - Who opens the pages of the other tests.
+ * @returns The names, with their kinds when another visitor has the same names. Empty for the default.
+ */
+function visitorOf(identity: unknown, others: readonly unknown[]): string {
+    const namesOf = (one: unknown): string =>
+        [...new Set(Object.values<unknown>({ ...(one ?? {}) }))].join(' and ');
+    const names = namesOf(identity);
+    const kinds = Object.keys({ ...(identity ?? {}) }).join(' and ');
+    return others.some((other) => namesOf(other) === names) ? `${names} (${kinds})` : names;
 }
 
 /**
@@ -177,18 +206,16 @@ export class LinkTests<TIdentity = unknown> {
      *
      * @param pages - The page objects.
      * @param identity - Who opens them, or `undefined` for the default.
+     * @param visitor - What the title calls them, or nothing for the default.
      * @param options - What to leave alone.
      */
     private constructor(
         pages: readonly ILinkedPage[],
         identity: TIdentity | undefined,
+        visitor: string,
         options: IUiLinkOptions,
     ) {
-        const names = new Set(Object.values<unknown>({ ...(identity ?? {}) }));
-        this.title =
-            names.size === 0
-                ? 'Links and images work'
-                : `Links and images work for ${[...names].join(' and ')}`;
+        this.title = `Links and images work${visitor === '' ? '' : ` for ${visitor}`}`;
         // One with its own way to open may sign in, and so change what the others show.
         this.#pages = pages.toSorted(
             (one, other) =>
@@ -221,10 +248,14 @@ export class LinkTests<TIdentity = unknown> {
                 visitors.set(key, [...known, { name, pageClass, settings }]);
             }
         }
-        return [...visitors.values()].map((group) => {
+        const groups = [...visitors.values()].map((group) => {
             const [first] = group;
-            const identity = data[first?.name ?? '']?.identity;
-            return new LinkTests(group, identity, options);
+            return { group, identity: data[first?.name ?? '']?.identity };
+        });
+        return groups.map(({ group, identity }, index) => {
+            // Playwright refuses a file in which two tests have the same title.
+            const others = groups.toSpliced(index, 1).map((other) => other.identity);
+            return new LinkTests(group, identity, visitorOf(identity, others), options);
         });
     }
 

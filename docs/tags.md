@@ -89,7 +89,7 @@ To leave out the refused ones, add `--grep-invert @negative`.
 
 | Name            | Tag              | Meaning                                    | Generated tests that have it                                                                    |
 | --------------- | ---------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `negative`      | `@negative`      | Something goes wrong on purpose            | Refused API requests, a page's failing API                                                      |
+| `negative`      | `@negative`      | Something goes wrong on purpose            | Refused API requests, a page's failing API, a page without a sign-in                            |
 | `validation`    | `@validation`    | Values at a limit pass, broken ones do not | API tests                                                                                       |
 | `accessibility` | `@accessibility` | People with a disability can use it        | [Accessibility](accessibility.md) and [small screen](generated-ui-tests.md#small-screens) tests |
 | `visual`        | `@visual`        | It looks right, usually by screenshots     | None                                                                                            |

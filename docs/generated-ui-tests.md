@@ -349,7 +349,8 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
   that, see [the generated API tests](generated-tests.md).
 - It uses a second browser window without the saved login. What your fixtures add to `page`, such as
   mocks, does not count there. The rest of your config does, such as `httpCredentials`.
-- A login that your tests type in themselves is not a saved login, so nothing is compared.
+- A login that your tests type in themselves is not a saved login, so nothing is compared. Neither is one
+  that your site keeps in `sessionStorage`, which Playwright does not save.
 - Your site may answer `500` without a sign-in. That is not a refusal: the command says so, and the test
   fails.
 

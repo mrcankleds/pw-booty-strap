@@ -159,12 +159,15 @@ test('what a plain visit does not read is left alone', async ({ web }) => {
         <a href="/items/1" data-turbo-method="DELETE">Delete</a>
         <a href="http://[">Wrong</a> <img src="data:image/png;base64,AAAA"> <img alt="None">
         <a href="/old/offers?page=2">Ignored</a> <a href="/exact">Ignored</a>
+        <a href="/sign-out/now">Ignored</a> <a href="/&uuml;ber-uns">Ignored</a>
         <a href="/exactly" data-method="get">Kept</a>`;
 
     await withSite({ '/': content }, async ({ origin }) => {
         const { found } = await collect({ web }, { HomePage: pageAt(`${origin}/`) }, {}, [
             '/old/*',
             '/exact',
+            '/sign-out/*',
+            '/über-uns',
         ]);
 
         expect(found).toEqual([
@@ -332,4 +335,22 @@ test('there is a test for each visitor, and none for a page that is turned off',
     expect(tests.map((links) => links.use())).toEqual([{}, { identity: courier }]);
     expect(tests[0]?.tags()).toEqual(['@ui', '@no-changes', '@generated']);
     expect(LinkTests.all({ HomePage: pages.HomePage }, { HomePage: { links: false } })).toEqual([]);
+});
+
+test('each test has a title of its own, also when two visitors have the same name', () => {
+    const pages = {
+        HomePage: pageAt('/'),
+        ParcelsPage: pageAt('/parcels'),
+        AreaPage: pageAt('/area'),
+    };
+    const tests = LinkTests.all(pages, {
+        ParcelsPage: { identity: { ui: 'courier' } },
+        AreaPage: { identity: { delivery: 'courier' } },
+    });
+
+    expect(tests.map(({ title }) => title)).toEqual([
+        'Links and images work',
+        'Links and images work for courier (ui)',
+        'Links and images work for courier (delivery)',
+    ]);
 });

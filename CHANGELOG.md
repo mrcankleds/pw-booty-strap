@@ -4,7 +4,10 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.5.0 - 2026-12-28
+
+More tests written for you. The new kinds are on when you generate again, and each has a switch to turn it
+off. Until then, nothing changes.
 
 ### Added
 
