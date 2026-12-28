@@ -383,7 +383,10 @@ function renderFile(
 export function emitSpecs(input: ITestInput, model: IEndpointModel): ReadonlyMap<string, string> {
     const writer = new EndpointWriter(input, model);
     const files = new Map<TTestFile, IGeneratedTest[]>();
-    for (const test of testsOf(writer)) {
+    const wanted = testsOf(writer).filter(
+        ({ setting }) => setting === undefined || input.writes(setting),
+    );
+    for (const test of wanted) {
         const file = fileOf(model, test);
         files.set(file, [...(files.get(file) ?? []), test]);
     }

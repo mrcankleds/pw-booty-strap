@@ -72,6 +72,25 @@ export interface IRefusalStatuses {
 }
 
 /**
+ * The kinds of generated API tests that can be left out, by setting them to `false`. The tests that
+ * each method works are always written.
+ *
+ * @public
+ */
+export interface IApiTestKinds {
+    /** A body that breaks a rule of the schema is refused. */
+    readonly brokenValues?: boolean | undefined;
+    /** Values at the limits of the schema are accepted. */
+    readonly limits?: boolean | undefined;
+    /** A request without a sign-in is refused. */
+    readonly noSignIn?: boolean | undefined;
+    /** Each identity can do what `permissions` in `test-data.ts` says, and nothing else. */
+    readonly permissions?: boolean | undefined;
+    /** A request for a record that does not exist is refused. */
+    readonly unknownId?: boolean | undefined;
+}
+
+/**
  * The settings for one API, as written by the user: defaults may be left out.
  *
  * @public
@@ -103,8 +122,12 @@ export interface IApiEntryConfig {
     readonly includeErrorBody?: boolean | undefined;
     /** Set to `false` to leave what tests create in this API alone, although `apiOptions.cleanUp` is on. */
     readonly cleanUp?: false | undefined;
-    /** Set to `false` to write no tests for this API, although `apiOptions.generateTests` is on. */
-    readonly generateTests?: false | undefined;
+    /**
+     * Set to `false` to write no tests for this API, although `apiOptions.generateTests` is on, or
+     * to `{ brokenValues: false }` to leave out a kind. A kind that you do not name follows
+     * `apiOptions.generateTests`.
+     */
+    readonly generateTests?: false | IApiTestKinds | undefined;
     /**
      * Whether the generated tests of this API may leave data behind. Defaults to
      * `apiOptions.allowPermanent`.
@@ -157,14 +180,15 @@ export interface IApiOptions {
     /**
      * Whether `generate-api` also writes tests for every endpoint: that each method works, that
      * values at the limits of the schema are accepted and broken ones refused, and who may do what. It
-     * needs `cleanUp`. Defaults to `false`.
+     * needs `cleanUp`. Give an object to leave kinds of tests out, such as `{ brokenValues: false }`.
+     * Defaults to `false`.
      *
      * @remarks
      * They go to `generated/api/` in your `testDir`, with a folder for each endpoint, and are written
      * again on every run. Your own values for them, and `permissions`, belong in `test-data.ts`, next to the generated client. The tests write to
      * whatever address the config gives, so choose it with care.
      */
-    readonly generateTests?: boolean | undefined;
+    readonly generateTests?: boolean | IApiTestKinds | undefined;
     /**
      * Whether generated tests may make changes that clean-up cannot undo, such as a `POST` to an
      * endpoint without a `DELETE`. They are skipped otherwise. Turn it on for an environment that is

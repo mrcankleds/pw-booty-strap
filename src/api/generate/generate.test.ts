@@ -506,6 +506,36 @@ describe('generateApis', () => {
         expect(existsSync(join(project, 'crud/api/oas31/test-data.ts'))).toBe(true);
     }, 180_000);
 
+    test('leaves out the kinds of tests that are turned off, for every API and for one', async () => {
+        const apiOptions = {
+            output: 'kinds/api',
+            cleanUp: true,
+            generateTests: { brokenValues: false, limits: false, unknownId: false },
+        };
+        const api = {
+            oas30: config.api.oas30,
+            oas31: { ...config.api.oas31, generateTests: { brokenValues: true } },
+        };
+        generate({ apiOptions, api }, 'kinds');
+        const folder = join(project, 'kinds/generated/api');
+        const files = (await readdir(folder, { recursive: true })).filter((f) => f.endsWith('.ts'));
+        const textOf = async (slug: string): Promise<string> =>
+            (
+                await Promise.all(
+                    files
+                        .filter((file) => file.startsWith(slug))
+                        .map(async (file) => readFile(join(folder, file), 'utf8')),
+                )
+            ).join('');
+        const [first, second] = [await textOf('oas30'), await textOf('oas31')];
+        expect(first).toContain(' creates ');
+        expect(second).toContain(' creates ');
+        expect(first + second).not.toMatch(/ACCEPTED_BY|with an unknown/u);
+        expect(first).not.toContain('BROKEN_BY');
+        expect(second).toContain('BROKEN_BY');
+        await expectTypeChecks(files.map((file) => join('kinds/generated/api', file)));
+    }, 180_000);
+
     test('writes nothing when the schema of a later API cannot be loaded', () => {
         const api = { oas30: config.api.oas30, bad: { schema: join(FIXTURES, 'none.json') } };
         expect(() => generate({ apiOptions: { output: 'partial/api' }, api })).toThrow(

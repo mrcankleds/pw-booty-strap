@@ -268,8 +268,43 @@ export default defineConfig({
 - Your list replaces the usual statuses, and those that the schema declares. So list every status that
   is right.
 - Only `400` to `499` are allowed. An API that answers `200` to a refused request, as GraphQL does,
-  cannot be checked by its status. List those tests under `skip` in
-  [`test-data.ts`](#giving-your-own-values).
+  cannot be checked by its status. [Leave out those kinds](#leave-out-kinds-of-tests).
+
+## Leave Out Kinds of Tests
+
+Every kind of test is written unless you turn it off. Give `generateTests` an object that says which:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    api: {
+        shop: { schema: 'docs/api-schema/shop.yaml' },
+        search: { schema: 'docs/api-schema/search.yaml', generateTests: { unknownId: false } },
+    },
+    apiOptions: {
+        cleanUp: true,
+        generateTests: { brokenValues: false },
+    },
+});
+```
+
+Here neither API gets tests with broken values, and `search` gets none with unknown identifiers either.
+
+| Kind           | What its tests check                                                   |
+| -------------- | ---------------------------------------------------------------------- |
+| `brokenValues` | A body that breaks a rule of the schema is refused                     |
+| `limits`       | Values at the limits of the schema are accepted                        |
+| `noSignIn`     | A request without a sign-in is refused                                 |
+| `permissions`  | Each identity can do what it may, and [nothing else](#who-may-do-what) |
+| `unknownId`    | A request for a record that does not exist is refused                  |
+
+- The tests that each method works are always written.
+- Generate again after changing it. Tests of a kind that you turn off are deleted.
+- An API follows `apiOptions` for each kind that its own entry does not name.
+- To leave out single tests, list them under `skip` in [`test-data.ts`](#giving-your-own-values).
 
 ## Who May Do What
 
@@ -396,6 +431,7 @@ test('a new product has a price', async ({ api }) => {
   deep, for `POST` and for the change, so an object inside others adds tests to every endpoint that
   sends it. For a quick run, leave them out with `npx playwright test --grep-invert @validation`.
 - Exclude `tests/generated/` from your linter. The files do not follow your code style.
-- To leave one API out, set `generateTests: false` on it: `shop: { generateTests: false }`.
+- To leave one API out, set `generateTests: false` on it: `shop: { generateTests: false }`. You can also
+  [leave out kinds of tests](#leave-out-kinds-of-tests).
 - These are tests of your APIs. For tests of your pages, see
   [Generated UI Tests](generated-ui-tests.md).

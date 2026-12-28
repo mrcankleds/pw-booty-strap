@@ -1,5 +1,6 @@
 // One generated test, before it is known in which file it goes.
 
+import type { IApiTestKinds } from '../../../../define-config.ts';
 import type { TTagPath } from '../../../../tags.ts';
 import type { ITestedOperation } from '../endpoint-models.ts';
 
@@ -51,6 +52,8 @@ export interface ITestPeople {
 export interface IGeneratedTest {
     /** What it checks. */
     readonly kind: TTestKind;
+    /** The setting that leaves it out. A test without one is always written. */
+    readonly setting?: keyof IApiTestKinds;
     /** The operation that it calls. */
     readonly operation: ITestedOperation;
     /** What it says after the route, or what it runs through. */

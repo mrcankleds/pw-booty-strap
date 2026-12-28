@@ -38,6 +38,7 @@ export function limitTest(
     return [
         {
             kind: 'validation',
+            setting: 'limits',
             operation,
             title: {
                 name: `ACCEPTED_BY_${method.toUpperCase()}`,

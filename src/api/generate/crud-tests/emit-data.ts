@@ -1,7 +1,7 @@
 // Renders the values of the generated tests: a `data.ts` for the API and for each endpoint, and the
 // `test-data.ts` that users edit.
 
-import type { IRefusalStatuses } from '../../../define-config.ts';
+import type { IApiTestKinds, IRefusalStatuses } from '../../../define-config.ts';
 import { parameterNames } from '../../path-pattern.ts';
 import type { IBodyShape } from '../analyse/operation-shapes.ts';
 import {
@@ -55,6 +55,13 @@ export interface ITestInput {
     readonly document: TJsonObject;
     /** The endpoints, each after the one that it belongs to. */
     readonly models: readonly IEndpointModel[];
+    /**
+     * Whether the config keeps a kind of test.
+     *
+     * @param kind - The kind.
+     * @returns `false` when it is left out.
+     */
+    readonly writes: (kind: keyof IApiTestKinds) => boolean;
     /** The statuses that the config counts as a refusal. */
     readonly refusals: IRefusalStatuses;
     /** Where the other files are. */

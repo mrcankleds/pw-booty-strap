@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- **A switch for each kind of generated API test.** `generateTests: { brokenValues: false }` leaves one
+  out, for every API or for one. `true` still writes them all. See
+  [Leave Out Kinds of Tests](docs/generated-tests.md#leave-out-kinds-of-tests).
+
 ## 0.4.0 - 2026-12-27
 
 Less to set up: from nothing to tests of your own page in a few commands.

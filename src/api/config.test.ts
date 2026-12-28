@@ -98,6 +98,15 @@ describe('parseApiSettings', () => {
         expect(config.api['billing']?.generateTests).toBe(false);
     });
 
+    test('keeps the kinds of tests to leave out, for every API and for one', () => {
+        const config = parseApiSettings({
+            apiOptions: { cleanUp: true, generateTests: { limits: false } },
+            api: { users: {}, billing: { generateTests: { brokenValues: false, limits: true } } },
+        });
+        expect(config.generateTests).toEqual({ limits: false });
+        expect(config.api['billing']?.generateTests).toEqual({ brokenValues: false, limits: true });
+    });
+
     test.each([
         [
             'generated tests without clean-up',
@@ -111,6 +120,26 @@ describe('parseApiSettings', () => {
                 api: { users: { cleanUp: false } },
             },
             /Set `generateTests: false` for this API as well/u,
+        ],
+        [
+            'an unknown kind of test',
+            { apiOptions: { cleanUp: true, generateTests: { limit: false } }, api: { users: {} } },
+            /Unrecognized key: "limit"/u,
+        ],
+        [
+            'kinds of tests without clean-up',
+            { apiOptions: { generateTests: { limits: false } }, api: { users: {} } },
+            /Set `cleanUp: true` as well/u,
+        ],
+        [
+            'kinds of tests for an API while no tests are written',
+            { api: { users: { generateTests: { limits: false } } } },
+            /Set `generateTests: true` in `apiOptions` as well/u,
+        ],
+        [
+            'tests turned on for one API',
+            { apiOptions: { cleanUp: true }, api: { users: { generateTests: true } } },
+            /Use false, or an object .*brokenValues, limits, noSignIn, permissions, unknownId/u,
         ],
         ['an empty api object', { api: {} }, /at least one API/u],
         ['a kebab-case slug', { api: { 'my-api': {} } }, /camelCase slug/u],

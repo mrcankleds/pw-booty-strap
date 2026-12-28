@@ -5,6 +5,7 @@ import { TEST_DATA_FILE } from '../../../lib/api-files.ts';
 import { refusalStatuses } from '../../../lib/running-settings.ts';
 import { assertWritablePath } from '../../../lib/write-path.ts';
 import { importPath, type FileWriter } from '../../../generate/index.ts';
+import type { IApiTestKinds } from '../../../define-config.ts';
 import type { IResolvedApiConfig } from '../../config.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
 import { operationShapes } from '../analyse/operation-shapes.ts';
@@ -70,7 +71,25 @@ export function writesTests(
     config: IResolvedApiConfig,
     api: IResolvedApiConfig['api'][string],
 ): boolean {
-    return config.generateTests && api.generateTests !== false;
+    return config.generateTests !== false && api.generateTests !== false;
+}
+
+/**
+ * Says whether the settings keep a kind of test.
+ *
+ * @param config - The resolved config.
+ * @param api - The API's config.
+ * @returns A function that is `false` for a kind that the API leaves out, or else every API.
+ */
+function kindFilter(
+    config: IResolvedApiConfig,
+    api: IResolvedApiConfig['api'][string],
+): ITestInput['writes'] {
+    const kindsOf = (setting: boolean | IApiTestKinds | undefined): IApiTestKinds =>
+        typeof setting === 'object' ? setting : {};
+    const shared = kindsOf(config.generateTests);
+    const own = kindsOf(api.generateTests);
+    return (kind) => own[kind] ?? shared[kind] ?? true;
 }
 
 /**
@@ -134,6 +153,7 @@ export async function writeTests(
             shapes: operationShapes(document, version),
             requestTypeOf: (id) => operationTypeNames(id, generatedExports).request,
         }),
+        writes: kindFilter(resolved, source.settings),
         refusals: refusalStatuses(slug, { api: resolved.api, apiOptions: resolved }),
         testDataPath: relative(cwd, testData).split(sep).join(posix.sep),
         imports: {

@@ -4,7 +4,7 @@
 
 import { isAbsolute } from 'node:path';
 import * as z from 'zod';
-import type { IApiSettings, IRefusalStatuses } from '../define-config.ts';
+import type { IApiSettings, IApiTestKinds, IRefusalStatuses } from '../define-config.ts';
 import { DEFAULT_API_OUTPUT } from '../lib/api-files.ts';
 import {
     CRUD_OPERATIONS,
@@ -122,6 +122,22 @@ const REFUSALS_SCHEMA = z
     .optional();
 
 /**
+ * The kinds of generated tests, each of which can be left out.
+ *
+ * @internal
+ */
+const TEST_KINDS_SCHEMA = z.strictObject({
+    brokenValues: z.boolean().optional(),
+    limits: z.boolean().optional(),
+    noSignIn: z.boolean().optional(),
+    permissions: z.boolean().optional(),
+    unknownId: z.boolean().optional(),
+});
+
+/** What `generateTests` accepts, for messages. */
+const TEST_KINDS_TEXT = `an object that leaves out kinds of tests, such as { brokenValues: false }. The kinds are ${Object.keys(TEST_KINDS_SCHEMA.shape).join(', ')}.`;
+
+/**
  * The settings for one API.
  *
  * @internal
@@ -138,7 +154,11 @@ const API_ENTRY_SCHEMA = z.strictObject({
     filter: z.enum(FILTER_MODES).optional(),
     includeErrorBody: z.boolean().optional(),
     cleanUp: z.literal(false).optional(),
-    generateTests: z.literal(false).optional(),
+    generateTests: z
+        .union([z.literal(false), TEST_KINDS_SCHEMA], {
+            error: `Use false, or ${TEST_KINDS_TEXT}`,
+        })
+        .optional(),
     allowPermanent: z.boolean().optional(),
     refusals: REFUSALS_SCHEMA,
     resources: keyedRecord(
@@ -167,8 +187,8 @@ export interface IResolvedApiConfig {
     readonly includeErrorBody: boolean;
     /** Whether what tests create is deleted, and as whom. */
     readonly cleanUp: TCleanUpSetting;
-    /** Whether tests are written, unless an API says otherwise. */
-    readonly generateTests: boolean;
+    /** Whether tests are written, or which kinds are left out, unless an API says otherwise. */
+    readonly generateTests: boolean | IApiTestKinds;
     /** Whether tests may leave data behind. The running tests read it from the config themselves. */
     readonly allowPermanent: boolean;
     /** The statuses that count as a refusal, unless an API says otherwise. */
@@ -206,11 +226,15 @@ const API_SETTINGS_SCHEMA = z
                 cleanUp: z
                     .union([z.boolean(), z.strictObject({ identity: z.string().min(1) })])
                     .default(false),
-                generateTests: z.boolean().default(false),
+                generateTests: z
+                    .union([z.boolean(), TEST_KINDS_SCHEMA], {
+                        error: `Use true, false, or ${TEST_KINDS_TEXT}`,
+                    })
+                    .default(false),
                 allowPermanent: z.boolean().default(false),
                 refusals: REFUSALS_SCHEMA,
             })
-            .refine(({ cleanUp, generateTests }) => !generateTests || cleanUp !== false, {
+            .refine(({ cleanUp, generateTests }) => generateTests === false || cleanUp !== false, {
                 path: ['generateTests'],
                 error: 'Generated tests create data. Set `cleanUp: true` as well, to delete it.',
             })
@@ -218,11 +242,16 @@ const API_SETTINGS_SCHEMA = z
     })
     .superRefine(({ api, apiOptions }, context) => {
         for (const [slug, entry] of Object.entries(api)) {
-            if (
-                apiOptions.generateTests &&
-                entry.generateTests !== false &&
-                entry.cleanUp === false
-            ) {
+            const isOn = apiOptions.generateTests !== false;
+            if (!isOn && typeof entry.generateTests === 'object') {
+                context.addIssue({
+                    code: 'custom',
+                    path: ['api', slug, 'generateTests'],
+                    message:
+                        'Has no effect yet, because no tests are written. Set `generateTests: true` in `apiOptions` as well.',
+                });
+            }
+            if (isOn && entry.generateTests !== false && entry.cleanUp === false) {
                 context.addIssue({
                     code: 'custom',
                     path: ['api', slug, 'cleanUp'],

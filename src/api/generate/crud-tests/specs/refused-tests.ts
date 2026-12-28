@@ -71,6 +71,7 @@ export function anonymousTest(
     return [
         {
             kind: 'access',
+            setting: 'noSignIn',
             operation,
             title: 'without a sign-in is refused',
             tags: ['check.negative', 'security.auth'],
@@ -113,6 +114,7 @@ export function brokenTest(
     return [
         {
             kind: 'validation',
+            setting: 'brokenValues',
             operation,
             title: {
                 name: `BROKEN_BY_${method.toUpperCase()}`,
@@ -194,6 +196,7 @@ export function unknownTest(
     return [
         {
             kind: 'validation',
+            setting: 'unknownId',
             operation,
             title: `with an unknown ${parameter} is refused`,
             tags: ['check.negative'],

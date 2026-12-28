@@ -159,6 +159,7 @@ function allowedTest(writer: EndpointWriter, action: IAction): readonly IGenerat
     return [
         {
             kind: 'permissions',
+            setting: 'permissions',
             operation,
             title: people('allowed', writer, action, 'is allowed'),
             tags: ['security.auth'],
@@ -193,6 +194,7 @@ function refusedTest(writer: EndpointWriter, action: IAction): IGeneratedTest {
     const { before, after } = stillThere(writer, action);
     return {
         kind: 'permissions',
+        setting: 'permissions',
         operation,
         title: people('refused', writer, action, 'is refused'),
         tags: ['check.negative', 'security.auth'],
@@ -317,6 +319,7 @@ function limitedTest(
     return [
         {
             kind: 'permissions',
+            setting: 'permissions',
             operation,
             title: people('limited', writer, action, "leaves out somebody else's"),
             tags: ['security.auth'],
