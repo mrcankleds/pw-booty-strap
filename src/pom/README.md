@@ -70,9 +70,10 @@ them: `class X extends definePage({ path: '/' })<{ apiUrl: string }> {}`.
 ## Rules for Contributors
 
 - Keep each file focused on one job.
-- Put a new component in its own folder under `molecules/` or `organisms/`, and export it from that folder's `index.ts`.
+- Put a new component in its own folder under `molecules/` or `organisms/`. List its class and public types in that folder's `index.ts`, the only place that names them, and add the folder to the `index.ts` of its level.
 - Choose by what it does: a molecule does one small job; an organism is a region that holds or controls other content.
 - Molecules must not import from `organisms/`, and atoms must import neither.
-- `index.ts`, `molecules/index.ts` and `organisms/index.ts` list every public name explicitly. Do not replace the lists with `export *`: they are where the public surface is reviewed.
-- Add new public names to `index.ts` only when other people need them. The [code style](../../CONTRIBUTING.md#code-style) says when that is.
+- What a component's `index.ts` exports is public. Every public name, types included, is in the snapshot of `src/public-names.test.ts`, which is where a change to them is reviewed. Run `bun test src/public-names.test.ts -u` after a change that you meant.
+- `base/` and `utilities/` also hold what only this package uses, so `index.ts` lists their public names itself.
+- Make a name public only when other people need it. The [code style](../../CONTRIBUTING.md#code-style) says when that is.
 - Document public code with TSDoc comments.

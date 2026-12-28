@@ -4,9 +4,9 @@
 import { expect, test } from 'bun:test';
 import path from 'node:path';
 import ts from 'typescript6';
+import { compilerOptions, PACKAGE_ROOT as ROOT } from './lib/testing/compiler-options.ts';
 import { TAGS } from './tags.ts';
 
-const ROOT = path.resolve(import.meta.dir, '..');
 // Forward slashes, as the compiler asks for files on every system.
 const FILE = path.join(ROOT, 'tests', 'api', 'completions.virtual.ts').replaceAll('\\', '/');
 const HEADER = `import type { TApiFixture } from 'pw-booty-strap/api';
@@ -56,20 +56,7 @@ const values: TApiTestData<typeof USERS, typeof made.test> = `;
 let source = '';
 let version = 0;
 
-const CONFIG = ts.getParsedCommandLineOfConfigFile(
-    path.join(ROOT, 'tsconfig.json'),
-    {},
-    {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic: ({ messageText }) => {
-            throw new Error(ts.flattenDiagnosticMessageText(messageText, '\n'));
-        },
-    },
-);
-if (CONFIG === undefined) {
-    throw new Error('tsconfig.json could not be read.');
-}
-const { options: OPTIONS } = CONFIG;
+const OPTIONS = compilerOptions();
 const SERVICE = ts.createLanguageService({
     getCompilationSettings: () => OPTIONS,
     getCurrentDirectory: () => ROOT,

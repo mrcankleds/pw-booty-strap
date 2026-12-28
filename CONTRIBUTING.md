@@ -138,9 +138,10 @@ molecule does one small job; an organism holds or controls other content.
 7. Write `tests/pom/<level>/<name>.spec.ts` with `page.setContent` markup, importing from the
    component's `index.ts`. Cover each method, a missing widget (with a short `timeout`), duplicate
    names, and compile-time mistakes with `@ts-expect-error` and a reason.
-8. Add a sample to `COMPONENT_SAMPLES` in `tests/page-object-library.ts`, which checks that the
-   component can be used in a published library. Add the names to all three export lists: the folder's `index.ts`, `molecules/index.ts` or
-   `organisms/index.ts`, and `src/pom/index.ts` (classes and types are listed separately).
+8. Add the folder to `molecules/index.ts` or `organisms/index.ts`, which makes all its names public. Run
+   `bun test src/public-names.test.ts -u` and check that the snapshot has your names and no others. Add
+   a sample to `COMPONENT_SAMPLES` in `tests/page-object-library.ts`, which checks that the component
+   can be used in a published library.
 9. The [API Reference page](tools/docs/README.md#how-the-api-reference-is-generated) is made from
    the folder automatically. A second class in the same folder also needs an entry in `COMPANIONS`
    in `tools/docs/typedoc/pages/page-objects.ts`. Add the component to
