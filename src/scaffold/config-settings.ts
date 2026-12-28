@@ -2,6 +2,7 @@
 // same lines for a project that already has a config.
 
 import { quote } from '../generate/index.ts';
+import type { ILighthouseScores } from '../pom/lighthouse/index.ts';
 import { SCORES } from '../pom/lighthouse/scores.ts';
 import { UI_SETTINGS, UI_TEST_KINDS } from '../ui/settings.ts';
 import { DEFAULT_TESTS_DIR, type IScaffoldOptions, type TBrowser } from './options.ts';
@@ -189,7 +190,7 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
 }
 
 /** What to know about a score that only gets reported, in the config. */
-const REPORTED_SCORES: Readonly<Partial<Record<string, string>>> = {
+const REPORTED_SCORES: Readonly<Partial<Record<keyof ILighthouseScores, string>>> = {
     accessibility: ' // only reported: the accessibility tests check it',
     agenticBrowsing: ' // only reported: how well AI agents can use the page',
 };

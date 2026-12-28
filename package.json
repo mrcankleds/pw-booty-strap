@@ -1,6 +1,6 @@
 {
     "name": "pw-booty-strap",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "description": "A starter and toolkit for Playwright Test: project scaffolding, typed page objects, API testing and sign-in.",
     "keywords": [
         "playwright",
