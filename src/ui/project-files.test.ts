@@ -44,6 +44,7 @@ test('a project without settings has the default files and every kind of test', 
         lighthouse: false,
         smallScreens: true,
         ignoredLinks: [],
+        signIn: true,
         apiData: true,
     });
 });

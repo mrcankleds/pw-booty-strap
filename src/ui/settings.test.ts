@@ -10,6 +10,7 @@ describe('parseUiSettings', () => {
             lighthouse: false,
             smallScreens: true,
             links: { ignore: ['/old/*'] },
+            signIn: false,
             apiData: true,
         };
 

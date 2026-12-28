@@ -9,8 +9,12 @@ import type { IAnyPageSettings, IPageTestFixtures } from './types.ts';
 /** How long to wait for a page to show its parts, before looking at what it shows. */
 const SETTLING_TIME = 5000;
 
-/** Why a visitor does not see the page that was asked for. */
-interface IOpeningProblem {
+/**
+ * Why a visitor does not see the page that was asked for.
+ *
+ * @internal
+ */
+export interface IOpeningProblem {
     /** What happened, and what to change. */
     readonly message: string;
     /** The address that the visitor was sent to, when it is not the page's own. */
@@ -54,6 +58,11 @@ interface IOpenOptions {
      * @returns The names of those that should become visible.
      */
     readonly waitFor: (all: readonly string[]) => readonly string[];
+    /**
+     * Whether the page object may give up on its way, as long as the site answered. Its `goto()` may
+     * wait for something that this visitor never sees.
+     */
+    readonly mayStopEarly?: boolean;
 }
 
 /**
@@ -101,8 +110,10 @@ function endBelowBase(path: string | undefined): string | undefined {
  *
  * @param parts - The parts of the page.
  * @param names - The names of those to wait for.
+ *
+ * @internal
  */
-async function settle(
+export async function settle(
     parts: ReadonlyMap<string, Locator>,
     names: readonly string[],
 ): Promise<void> {
@@ -175,6 +186,15 @@ class PageWatch {
     }
 
     /**
+     * Whether the site has answered.
+     *
+     * @returns `true` after its first answer.
+     */
+    public hasAnswer(): boolean {
+        return this.#answer !== undefined;
+    }
+
+    /**
      * Reads the status of the last navigation.
      *
      * @returns The status when it means failure.
@@ -192,13 +212,15 @@ class PageWatch {
  * @param pageClass - Its class.
  * @param browser - The browser page.
  * @param name - Its name, for the message.
+ * @param mayFail - Whether it is fine that going there failed. Asked after it did.
  * @returns The page object, and its path when that is where it goes.
- * @throws An `Error` when it does not say where it is.
+ * @throws An `Error` when it does not say where it is, and whatever going there throws.
  */
 async function openByAddress<TPage extends object>(
     pageClass: TPageClass<TPage>,
     browser: Page,
     name: string,
+    mayFail: () => boolean,
 ): Promise<{ readonly page: TPage; readonly path: string | undefined }> {
     const page = new pageClass(browser);
     const address = addressOf(page, browser);
@@ -207,7 +229,11 @@ async function openByAddress<TPage extends object>(
             `${name} does not say where it is. Give it a \`path\`, or set \`open\` for it in page-data.ts.`,
         );
     }
-    await address.open();
+    await address.open().catch((error: unknown) => {
+        if (!mayFail()) {
+            throw error;
+        }
+    });
     return { page, path: address.path };
 }
 
@@ -228,12 +254,12 @@ export async function openPage<TPage extends object>(
     fixtures: IPageTestFixtures,
     options: IOpenOptions,
 ): Promise<IOpenedPage<TPage>> {
-    const { name, settings, waitFor } = options;
+    const { name, settings, waitFor, mayStopEarly = false } = options;
     const browser = fixtures.web.page;
     const watch = new PageWatch(browser);
     const { page, path } =
         settings.open === undefined
-            ? await openByAddress(pageClass, browser, name)
+            ? await openByAddress(pageClass, browser, name, () => mayStopEarly && watch.hasAnswer())
             : // `TPageSettings` checks that it gives this page.
               {
                   page: (await Reflect.apply(settings.open, undefined, [fixtures])) as TPage,

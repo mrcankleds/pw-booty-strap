@@ -92,6 +92,8 @@ export interface IPageDescription {
     readonly api?: IPageApi | undefined;
     /** The address that it gets its data from, when `page-data.ts` says so. */
     readonly dataFrom?: string | undefined;
+    /** What somebody without a sign-in must not see, when `page-data.ts` says so. */
+    readonly needsSignIn?: boolean | readonly string[] | undefined;
     /** Whether it does not say where it is, so that it cannot be opened, or is no page at all. */
     readonly hasNoAddress?: boolean;
     /** Why it could not be created. */
@@ -125,5 +127,20 @@ export interface IPageVisit {
     /** Where the visitor was sent instead. */
     readonly sentTo?: string | undefined;
     /** Why the page could not be opened. */
+    readonly problem?: string;
+}
+
+/**
+ * What a visitor without a sign-in saw, compared with somebody who has one.
+ *
+ * @internal
+ */
+export interface ISignedOutVisit {
+    /**
+     * What they did not see: `true` for the whole page, or some of its parts. `false` when they saw as
+     * much as the other.
+     */
+    readonly needsSignIn?: boolean | readonly string[];
+    /** Why the page could not be opened without a sign-in. */
     readonly problem?: string;
 }

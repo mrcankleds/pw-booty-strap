@@ -13,6 +13,7 @@ import { openPage, type IOpenedPage } from './open-page.ts';
 import type { TPageClass } from './page-class.ts';
 import { endpointOf, listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
+import { lookSignedOut, signedOutProblems } from './sign-in/index.ts';
 import { findSidewaysScroll, makeScreenSmall, SMALL_SCREEN_WIDTH } from './small-screen.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPagePartName } from './types.ts';
 
@@ -183,6 +184,49 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
                 message: `${this.#name} should not scroll sideways on a screen of ${String(SMALL_SCREEN_WIDTH)} pixels wide. Let its content wrap, or scroll in a box of its own.`,
             })
             .toEqual([]);
+    }
+
+    /**
+     * Opens the page without the saved login, and checks that it keeps to itself what `page-data.ts`
+     * says in `needsSignIn`: the whole page, or some of its parts.
+     *
+     * @remarks
+     * A page is closed when the visitor is sent elsewhere, is refused with `401`, `403` or `404`, or sees
+     * none of its parts. It does not matter what is there instead, such as how the site signs people in.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @throws An `Error` when the page object has no such part, or the site does not answer.
+     */
+    public async expectNeedsSignIn(fixtures: IPageTestFixtures): Promise<void> {
+        const { hiddenAtFirst = [], needsSignIn } = this.#settings;
+        if (needsSignIn === undefined) {
+            this.#skipWithout(
+                'needsSignIn: …',
+                'It is not known what somebody without a sign-in may see.',
+            );
+        }
+        if (needsSignIn === false) {
+            skipTest(`page-data.ts says that ${this.#name} is for everybody.`);
+        }
+        const hidden = needsSignIn === true ? [] : needsSignIn;
+        const look = await lookSignedOut(this.#pageClass, fixtures, {
+            name: this.#name,
+            settings: this.#settings,
+            waitFor: (all) =>
+                needsSignIn === true
+                    ? []
+                    : all.filter((part) => ![...hidden, ...hiddenAtFirst].includes(part)),
+        });
+        if (look === undefined) {
+            skipTest('This browser cannot open a second window without the saved login.');
+        }
+        for (const part of hidden) {
+            this.#checkName(look.parts, part);
+        }
+        expect(
+            signedOutProblems({ name: this.#name, needsSignIn, hiddenAtFirst }, look),
+            `Somebody without a sign-in should not see ${needsSignIn === true ? this.#name : `these parts of ${this.#name}`}. If they may, change \`needsSignIn\` of ${this.#name} in page-data.ts.`,
+        ).toEqual([]);
     }
 
     /**
@@ -405,12 +449,32 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
      */
     #part(parts: ReadonlyMap<string, Locator>, name: string): Locator {
         const part = parts.get(name);
-        if (part === undefined) {
-            throw new Error(
-                `${this.#name} has no part "${name}". If it was renamed, run \`pw-booty-strap generate-ui\` again.`,
-            );
+        return part ?? this.#noPart(name);
+    }
+
+    /**
+     * Checks that the page object has a part.
+     *
+     * @param names - The names of its parts.
+     * @param name - The name of the part.
+     * @throws An `Error` when it has no such part.
+     */
+    #checkName(names: readonly string[], name: string): void {
+        if (!names.includes(name)) {
+            this.#noPart(name);
         }
-        return part;
+    }
+
+    /**
+     * Reports a part that the page object does not have.
+     *
+     * @param name - Its name.
+     * @throws An `Error`, always.
+     */
+    #noPart(name: string): never {
+        throw new Error(
+            `${this.#name} has no part "${name}". If it was renamed, run \`pw-booty-strap generate-ui\` again.`,
+        );
     }
 
     /**

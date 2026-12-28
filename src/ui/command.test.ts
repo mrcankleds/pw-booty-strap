@@ -181,6 +181,39 @@ test('says why a page with `dataFrom` has no test of an empty page, or skips its
     expect(await tests('WrongPage')).toContain('nothing to show');
 });
 
+test('tests the pages that need a sign-in, and names those that are open to everybody', async () => {
+    const seen = { parts: ['title'], hidden: [] };
+    const names = ['ClosedPage', 'OpenPage', 'HelpPage', 'BrokenPage', 'KnownPage', 'PublicPage'];
+    await answer({
+        'pages.json': names,
+        ...Object.fromEntries(names.map((name) => [`${name}.visit.json`, seen])),
+        'ClosedPage.description.json': { parts: ['title'] },
+        'ClosedPage.signed-out.json': { needsSignIn: true },
+        'OpenPage.signed-out.json': { needsSignIn: false },
+        'HelpPage.signed-out.json': { needsSignIn: false },
+        'BrokenPage.signed-out.json': { problem: 'BrokenPage answered 500.' },
+        // These are what `page-data.ts` says.
+        'KnownPage.description.json': { parts: ['title'], needsSignIn: ['title'] },
+        'PublicPage.description.json': { parts: ['title'], needsSignIn: false },
+    });
+
+    const text = runCommand(0, '--config', 'on.mjs');
+
+    expect(text).toContain('the same parts without a sign-in: OpenPage, HelpPage. That is');
+    expect(text).toContain('BrokenPage could not be opened without a sign-in');
+    expect(text).toContain('in page-data.ts: BrokenPage answered 500.');
+    const folderOfTests = join(folder, 'tests/generated/ui');
+    const tested = await Promise.all(
+        names.map(async (name) => {
+            const content = await readFile(join(folderOfTests, `${name}.spec.ts`), 'utf8');
+            return content.includes('needs a sign-in') ? [name] : [];
+        }),
+    );
+    expect(tested.flat()).toEqual(['ClosedPage', 'KnownPage']);
+    const data = await readFile(join(folder, 'tests/pages/page-data.ts'), 'utf8');
+    expect(data).toContain('    ClosedPage: {\n        needsSignIn: true,\n    },');
+});
+
 test('refuses to write the page data through a symbolic link', async () => {
     const data = join(folder, 'tests/pages/page-data.ts');
     // A link to nothing, which would otherwise count as a missing file.

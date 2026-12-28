@@ -1,7 +1,7 @@
 // Renders the generated tests of one page object.
 
 import { GENERATED_MARKER, importPath, keyOf, literal, quote } from '../generate/index.ts';
-import type { IPageApi, IPageVisit } from '../lib/ui-files.ts';
+import type { IPageApi, IPageVisit, ISignedOutVisit } from '../lib/ui-files.ts';
 import type { TLighthouseDevice } from '../pom/lighthouse/index.ts';
 import type { TTagPath } from '../tags.ts';
 import { PACKAGE_FIXTURES, shownPath, type IUiProject } from './project-files.ts';
@@ -18,6 +18,8 @@ export interface IPageTestInput {
     readonly dataFrom?: string | undefined;
     /** Whether the answer from that address was seen not to hold one list. */
     readonly hadNoList?: boolean | undefined;
+    /** Whether it keeps something from visitors without a sign-in. */
+    readonly needsSignIn?: boolean | undefined;
     /** The file with the generated values of that API, when there is one. */
     readonly apiValues: string | undefined;
 }
@@ -162,6 +164,20 @@ function smallScreenTest(name: string, names: readonly string[]): readonly strin
     );
 }
 
+/**
+ * Renders the test that somebody without a sign-in does not see the page, or some of its parts. One
+ * title covers both, because `page-data.ts` says which, and may change.
+ *
+ * @param name - The name of the page object.
+ * @param names - The names of the fixtures.
+ * @returns The lines.
+ */
+function signInTest(name: string, names: readonly string[]): readonly string[] {
+    return testLines(`${name} needs a sign-in`, ['check.negative', 'run.noChanges'], names, [
+        `await PAGE.expectNeedsSignIn({ ${names.join(', ')} });`,
+    ]);
+}
+
 /** The devices that a page is checked on, with a test for each. */
 const LIGHTHOUSE_DEVICES: readonly TLighthouseDevice[] = ['desktop', 'mobile'];
 
@@ -191,6 +207,30 @@ function lighthouseTest(
             `await lighthouse.check(options, ${quote(device)});`,
         ],
     );
+}
+
+/**
+ * Renders the tests of the page itself that the settings can turn off.
+ *
+ * @param project - The project's files.
+ * @param input - The page object.
+ * @param names - The names of the fixtures.
+ * @returns The lines.
+ */
+function checkTests(
+    project: IUiProject,
+    input: IPageTestInput,
+    names: readonly string[],
+): readonly string[] {
+    const { name, needsSignIn } = input;
+    return [
+        ...(project.accessibility ? accessibilityTest(name, names) : []),
+        ...(project.smallScreens ? smallScreenTest(name, names) : []),
+        ...(project.signIn && needsSignIn === true ? signInTest(name, names) : []),
+        ...(project.lighthouse
+            ? LIGHTHOUSE_DEVICES.flatMap((device) => lighthouseTest(name, names, device))
+            : []),
+    ];
 }
 
 /**
@@ -271,11 +311,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         '    PAGE.skipListed();',
         '});',
         ...openingTest(input, names),
-        ...(project.accessibility ? accessibilityTest(name, names) : []),
-        ...(project.smallScreens ? smallScreenTest(name, names) : []),
-        ...(project.lighthouse
-            ? LIGHTHOUSE_DEVICES.flatMap((device) => lighthouseTest(name, names, device))
-            : []),
+        ...checkTests(project, input, names),
         ...record,
         ...(project.apiData ? emptyApiTest(input, names) : []),
         ...(project.apiData ? failingApiTest(input, names) : []),
@@ -311,6 +347,7 @@ export function testImports(
  *
  * @param name - The page object.
  * @param found - What a visitor saw.
+ * @param signedOut - What somebody without a sign-in saw.
  * @returns The lines, or none when it needs none.
  *
  * @internal
@@ -318,12 +355,16 @@ export function testImports(
 export function pageSettings(
     name: string,
     found: Pick<IPageVisit, 'hidden' | 'whenApiFails' | 'whenEmpty'>,
+    signedOut: ISignedOutVisit = {},
 ): readonly string[] {
     const { hidden = [], whenApiFails, whenEmpty } = found;
+    const { needsSignIn = false } = signedOut;
     const lines = [
         ...(hidden.length === 0 ? [] : [`    hiddenAtFirst: ${literal(hidden)},`]),
         ...(whenApiFails === undefined ? [] : [`    whenApiFails: ${quote(whenApiFails)},`]),
         ...(whenEmpty === undefined ? [] : [`    whenEmpty: ${quote(whenEmpty)},`]),
+        // `false` is for the user to say: the page may be open by mistake.
+        ...(needsSignIn === false ? [] : [`    needsSignIn: ${literal(needsSignIn)},`]),
     ];
     return lines.length === 0 ? [] : [`${keyOf(name)}: {`, ...lines, '},'];
 }

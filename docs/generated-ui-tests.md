@@ -7,7 +7,8 @@ tests. [Back to the index](README.md).
 [What Is Tested](#what-is-tested) · [Which Classes Count](#which-classes-count) ·
 [Small Screens](#small-screens) · [Links and Images](#links-and-images) ·
 [Pages Without a Typed API](#pages-without-a-typed-api) · [Your Settings](#your-settings) ·
-[Pages Behind a Sign-In](#pages-behind-a-sign-in) · [Skipped Tests](#skipped-tests) ·
+[Pages Behind a Sign-In](#pages-behind-a-sign-in) ·
+[Pages That Need a Sign-In](#pages-that-need-a-sign-in) · [Skipped Tests](#skipped-tests) ·
 [Things to Know](#things-to-know)
 
 ## Turn Them On
@@ -36,6 +37,7 @@ export default defineConfig({
 | `lighthouse`    | Whether to write Lighthouse tests                                           | `true` if `lighthouse` is installed         |
 | `smallScreens`  | Whether to write tests of small screens                                     | `true`                                      |
 | `links`         | Whether to test [links and images](#links-and-images), or `{ ignore: […] }` | `true`                                      |
+| `signIn`        | Whether to test [pages that need a sign-in](#pages-that-need-a-sign-in)     | `true`                                      |
 | `apiData`       | Whether to write tests that use the API                                     | `true`                                      |
 
 The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it), and the Lighthouse
@@ -81,16 +83,17 @@ test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negati
 
 ## What Is Tested
 
-| Test                                                     | What passes                                                                      | When it is written                             |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `opens and shows its parts`                              | No redirect or error status, the parts are visible, and no error is thrown       | For every page object                          |
-| `is accessible`                                          | The parts are visible and the [accessibility check](accessibility.md) passes     | For every page object                          |
-| `fits on a small screen`                                 | The page does not scroll sideways when it is 320 pixels wide                     | For every page object                          |
-| `has good Lighthouse scores on desktop`, and `on mobile` | The parts are visible and the [Lighthouse scores](lighthouse.md) are high enough | For every page object, with `lighthouse`       |
-| `shows a new record of /products`                        | A record that the test creates is visible on the page                            | The endpoint can `GET` and `POST` its list     |
-| `says when there is nothing to show`                     | With an empty list, the page says so and throws no error                         | The endpoint's `GET` answers a list of objects |
-| `says when its API fails`                                | With every `GET` of the endpoint answering `500`, the page shows the message     | The endpoint has a `GET`                       |
-| `Links and images work`                                  | Every link and image of your site [leads somewhere](#links-and-images)           | Once, for all page objects                     |
+| Test                                                     | What passes                                                                                 | When it is written                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `opens and shows its parts`                              | No redirect or error status, the parts are visible, and no error is thrown                  | For every page object                          |
+| `is accessible`                                          | The parts are visible and the [accessibility check](accessibility.md) passes                | For every page object                          |
+| `fits on a small screen`                                 | The page does not scroll sideways when it is 320 pixels wide                                | For every page object                          |
+| `needs a sign-in`                                        | Without a sign-in, the page stays closed, or [hides some parts](#pages-that-need-a-sign-in) | The page differs without your saved login      |
+| `has good Lighthouse scores on desktop`, and `on mobile` | The parts are visible and the [Lighthouse scores](lighthouse.md) are high enough            | For every page object, with `lighthouse`       |
+| `shows a new record of /products`                        | A record that the test creates is visible on the page                                       | The endpoint can `GET` and `POST` its list     |
+| `says when there is nothing to show`                     | With an empty list, the page says so and throws no error                                    | The endpoint's `GET` answers a list of objects |
+| `says when its API fails`                                | With every `GET` of the endpoint answering `500`, the page shows the message                | The endpoint has a `GET`                       |
+| `Links and images work`                                  | Every link and image of your site [leads somewhere](#links-and-images)                      | Once, for all page objects                     |
 
 The last three with a page's name are for a page object that names an `api` and an `endpoint`. The last two also work
 [without a typed API](#pages-without-a-typed-api).
@@ -253,21 +256,22 @@ to show before that, it cannot tell, and prints that.
 
 All settings are optional, for each page object:
 
-| Setting         | What it gives                                                                      |
-| --------------- | ---------------------------------------------------------------------------------- |
-| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages       |
-| `dataFrom`      | Where the page gets its data, if it has [no typed API](#pages-without-a-typed-api) |
-| `whenApiFails`  | The part that says the data could not be loaded                                    |
-| `whenEmpty`     | The part that says there is nothing to show                                        |
-| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search      |
-| `open`          | How to open the page, when its address is not enough or its class needs options    |
-| `identity`      | Who opens the page, when it is not the default                                     |
-| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it         |
-| `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it  |
-| `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                       |
-| `links`         | `false` to leave out the page's [links and images](#links-and-images)              |
-| `tags`          | [Your tags](tags.md), added to every test of the page                              |
-| `skip`          | Tests to skip, as their full title and the reason                                  |
+| Setting         | What it gives                                                                          |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages           |
+| `dataFrom`      | Where the page gets its data, if it has [no typed API](#pages-without-a-typed-api)     |
+| `whenApiFails`  | The part that says the data could not be loaded                                        |
+| `whenEmpty`     | The part that says there is nothing to show                                            |
+| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search          |
+| `open`          | How to open the page, when its address is not enough or its class needs options        |
+| `identity`      | Who opens the page, when it is not the default                                         |
+| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it             |
+| `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it      |
+| `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                           |
+| `links`         | `false` to leave out the page's [links and images](#links-and-images)                  |
+| `needsSignIn`   | What a stranger must not see: `true`, or [a list of parts](#pages-that-need-a-sign-in) |
+| `tags`          | [Your tags](tags.md), added to every test of the page                                  |
+| `skip`          | Tests to skip, as their full title and the reason                                      |
 
 ```ts
 // tests/pages/page-data.ts
@@ -308,6 +312,48 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 
 Without identities, the `storageState` in your config is used. See
 [Authentication](authentication.md) to set up either one.
+
+## Pages That Need a Sign-In
+
+If your project has a saved login, `generate-ui` opens each page once more without it, and compares the
+parts of your page object. It does not look for a login form, address or button, so it does not matter how
+your site signs people in.
+
+| What somebody without a sign-in sees                        | What you get                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| Another page, a `401`, `403` or `404`, or none of the parts | One test that the page stays closed                                |
+| The page without some of its parts                          | One test that those parts stay hidden                              |
+| The same parts                                              | No test. The command names the page, in case it is open by mistake |
+
+What it finds goes in `page-data.ts`, for you to check and change. If that file exists already, the
+command prints the lines to add, and the test is skipped until you do:
+
+```ts
+// tests/pages/page-data.ts
+import type { TPageData } from 'pw-booty-strap/pom';
+import type * as pages from './index.js';
+// Also import the type of `test` from your fixtures.
+
+export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
+    // The whole page is closed.
+    CheckoutPage: { needsSignIn: true },
+    // Everybody may see the page, but not these parts.
+    CataloguePage: { needsSignIn: ['header.greeting'] },
+    // The page is meant for everybody. The command stops naming it.
+    LoginPage: { needsSignIn: false },
+};
+```
+
+- Each page has at most one such test.
+- The page must be closed when it opens. The tests do not check what your API gives to strangers: for
+  that, see [the generated API tests](generated-tests.md).
+- It uses a second browser window without the saved login. What your fixtures add to `page`, such as
+  mocks, does not count there. The rest of your config does, such as `httpCredentials`.
+- A login that your tests type in themselves is not a saved login, so nothing is compared.
+- Your site may answer `500` without a sign-in. That is not a refusal: the command says so, and the test
+  fails.
+
+To leave these tests out, set `ui: { signIn: false }` in your config and run `generate-ui` again.
 
 ## Skipped Tests
 

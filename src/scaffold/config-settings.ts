@@ -181,6 +181,7 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
             : '    lighthouse: false, // Lighthouse needs Chromium',
         '    smallScreens: true,',
         "    links: true, // or `{ ignore: ['/old/*'] }` for paths to leave alone",
+        '    signIn: true, // pages that need a sign-in stay closed without one',
         '  },',
     ];
 }

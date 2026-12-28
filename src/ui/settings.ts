@@ -19,6 +19,7 @@ const TYPES = {
     lighthouse: 'switch',
     smallScreens: 'switch',
     links: 'links',
+    signIn: 'switch',
     apiData: 'switch',
 } as const satisfies Record<keyof IUiOptions, keyof typeof KINDS>;
 

@@ -10,6 +10,7 @@ import {
     type IPageApi,
     type IPageDescription,
     type IPageVisit,
+    type ISignedOutVisit,
 } from '../../lib/ui-files.ts';
 import { PAGE_LOOK_FILE, type IPageLook, type IPageLookProblem } from '../../lib/page-draft.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
@@ -20,28 +21,8 @@ import { openPage, type IOpenedPage } from './open-page.ts';
 import { addressOf, isPageClass, type TPageClass } from './page-class.ts';
 import { endpointOf, listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
+import { hasSavedLogin, isRefusal, lookSignedOut, visibleParts } from './sign-in/index.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPageModule } from './types.ts';
-
-/** How long to wait for a page to stop loading. Some never do. */
-const LOADING_TIME = 5000;
-
-/**
- * Lists the parts that a visitor can see now.
- *
- * @param opened - The page object, and the browser page that it drives.
- * @returns Their names.
- */
-async function visibleParts(
-    opened: Pick<IOpenedPage<object>, 'browser' | 'page'>,
-): Promise<readonly string[]> {
-    const { browser, page } = opened;
-    await browser.waitForLoadState('networkidle', { timeout: LOADING_TIME }).catch(() => {
-        // A page that keeps loading is looked at as it is.
-    });
-    const parts = [...partsOf(page)];
-    const visible = await Promise.all(parts.map(async ([, part]) => part.isVisible()));
-    return parts.flatMap(([name], index) => (visible[index] === true ? [name] : []));
-}
 
 /**
  * Reads which endpoint a page object uses.
@@ -78,6 +59,8 @@ export class PageReader {
     readonly #results: string;
     /** Whether another page object extends it. */
     readonly #isBase: boolean;
+    /** The parts that somebody with a saved login saw, once they have opened the page. */
+    #seenSignedIn: readonly string[] | undefined;
 
     /**
      * Creates a reader.
@@ -171,17 +154,21 @@ export class PageReader {
      */
     public describe(page: Page): void {
         let description: IPageDescription;
+        // Also known of a page that cannot be created here, such as one with a typed API.
+        const { needsSignIn } = this.#settings;
         try {
             const pageObject = new this.#pageClass(page);
             description = {
                 parts: [...partsOf(pageObject).keys()],
                 api: apiOf(pageObject),
                 dataFrom: this.#settings.dataFrom,
+                needsSignIn,
                 hasNoAddress: this.#hasNoAddress(pageObject, page),
             };
         } catch (error: unknown) {
             description = {
                 parts: [],
+                needsSignIn,
                 problem: error instanceof Error ? error.message : String(error),
             };
         }
@@ -201,6 +188,57 @@ export class PageReader {
             visit = { problem: error instanceof Error ? error.message : String(error) };
         }
         this.#write('visit', visit);
+    }
+
+    /**
+     * Opens the page once more without the saved login, and notes what is no longer there. Call it after
+     * {@link PageReader.visit}. It does nothing when nobody was signed in, or when `page-data.ts` already
+     * says what needs a sign-in.
+     *
+     * @param fixtures - The fixtures of the test.
+     */
+    public async visitSignedOut(fixtures: IPageTestFixtures): Promise<void> {
+        const seen = this.#seenSignedIn;
+        if (seen === undefined || this.#settings.needsSignIn !== undefined) {
+            return;
+        }
+        let visit: ISignedOutVisit;
+        try {
+            visit = await this.#compareSignedOut(fixtures, seen);
+        } catch (error: unknown) {
+            visit = { problem: error instanceof Error ? error.message : String(error) };
+        }
+        this.#write('signed-out', visit);
+    }
+
+    /**
+     * Finds out what somebody without a sign-in does not see.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @param seen - The parts that somebody with a saved login saw.
+     * @returns What they do not see, or why that is not known.
+     */
+    async #compareSignedOut(
+        fixtures: IPageTestFixtures,
+        seen: readonly string[],
+    ): Promise<ISignedOutVisit> {
+        const look = await lookSignedOut(this.#pageClass, fixtures, {
+            name: this.name,
+            settings: this.#settings,
+            waitFor: () => seen,
+        });
+        if (look?.problem !== undefined) {
+            return isRefusal(look.problem)
+                ? { needsSignIn: true }
+                : { problem: look.problem.message };
+        }
+        // Without parts, nothing tells what the page shows.
+        if (look === undefined || seen.length === 0) {
+            return {};
+        }
+        const missing = seen.filter((name) => !look.visible.includes(name));
+        const isPartlyOpen = missing.length > 0 && missing.length < seen.length;
+        return { needsSignIn: isPartlyOpen ? missing : missing.length > 0 };
     }
 
     /**
@@ -226,9 +264,10 @@ export class PageReader {
      * @returns What was seen.
      */
     async #visit(fixtures: IPageTestFixtures): Promise<IPageVisit> {
+        const isSignedIn = await hasSavedLogin(fixtures.web.page.context());
         const opened = await this.#open(fixtures);
-        const { page } = opened;
-        const seen = await visibleParts(opened);
+        const { browser, page } = opened;
+        const seen = await visibleParts(browser, page);
         const problem = opened.problem();
         const all = [...partsOf(page).keys()];
         const { dataFrom, hiddenAtFirst = [] } = this.#settings;
@@ -236,6 +275,7 @@ export class PageReader {
         if (problem !== undefined) {
             return { ...found, problem: problem.message, sentTo: problem.sentTo };
         }
+        this.#seenSignedIn = isSignedIn ? seen : undefined;
         const unseen = all.filter((name) => !seen.includes(name));
         // Only what `page-data.ts` does not say yet.
         const hidden = unseen.filter((name) => !hiddenAtFirst.includes(name));
@@ -280,7 +320,8 @@ export class PageReader {
             return {};
         }
         const outcome = await emptyListsOf(fixtures.web.page, found.endpoint, found.list);
-        const shown = await visibleParts(await this.#open(fixtures));
+        const { browser, page } = await this.#open(fixtures);
+        const shown = await visibleParts(browser, page);
         const { hadNoList, wasCalled, wasEmptied, wasEmptyBefore } = await outcome();
         if (wasEmptyBefore) {
             return { hadNothing: true };
@@ -307,7 +348,8 @@ export class PageReader {
             return {};
         }
         const wasCalled = await failRequestsTo(fixtures.web.page, endpoint);
-        const shown = await visibleParts(await this.#open(fixtures));
+        const { browser, page } = await this.#open(fixtures);
+        const shown = await visibleParts(browser, page);
         return wasCalled()
             ? { wasNotAsked: false, whenApiFails: shown.find((name) => unseen.includes(name)) }
             : { wasNotAsked: true };
@@ -319,7 +361,10 @@ export class PageReader {
      * @param kind - What it is.
      * @param result - The result.
      */
-    #write(kind: 'description' | 'visit', result: IPageDescription | IPageVisit): void {
+    #write(
+        kind: 'description' | 'signed-out' | 'visit',
+        result: IPageDescription | IPageVisit | ISignedOutVisit,
+    ): void {
         writeFileSync(
             join(this.#results, `${this.name}.${kind}.json`),
             JSON.stringify(result),

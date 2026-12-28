@@ -112,6 +112,25 @@ export function registerApis(context: BrowserContext, api: IPageApis): () => voi
 }
 
 /**
+ * Makes the APIs of one browser context available to the pages of another, for a second visitor in the
+ * same test.
+ *
+ * @param from - The test's browser context.
+ * @param to - The other one.
+ * @returns A function that forgets them, for when the other context is closed.
+ *
+ * @internal
+ */
+export function shareApis(from: BrowserContext, to: BrowserContext): () => void {
+    const api = REGISTERED.get(from);
+    return api === undefined
+        ? () => {
+              // There is nothing to forget.
+          }
+        : registerApis(to, api);
+}
+
+/**
  * Resolves a slug or a definition to what a page needs to call or mock that API.
  *
  * @remarks

@@ -275,6 +275,12 @@ export interface IUiOptions {
      */
     readonly links?: boolean | IUiLinkOptions | undefined;
     /**
+     * Whether to write tests that pages stay closed without a sign-in, or hide the parts that need one.
+     * They are for projects with a saved login, and for the pages where it makes a difference. Defaults
+     * to `true`.
+     */
+    readonly signIn?: boolean | undefined;
+    /**
      * Whether to write tests of what a page does with its API, for pages that name an `endpoint`, or
      * have `dataFrom` in `page-data.ts`. Defaults to `true`.
      */
@@ -355,8 +361,8 @@ function cleanUpConfig<TTest, TWorker>(
     return { ...config, ...only, shard: null, workers: 1, reporter: 'line', projects };
 }
 
-/** How long `generate-ui` may take to read one page, which it opens twice. */
-const READING_TIMEOUT = 60_000;
+/** How long `generate-ui` may take to read one page, which it opens up to four times. */
+const READING_TIMEOUT = 90_000;
 
 /** What a generated UI test looks like to a project's `grep`. */
 const SAMPLE_UI_TEST = `A page opens ${TAGS.layer.ui} ${TAGS.run.smoke} ${TAGS.run.noChanges} ${TAGS.generated}`;

@@ -13,7 +13,7 @@ import type { IReadPage } from './read-pages.ts';
  * @returns The lines: settings, or a comment about a page that did not open.
  */
 function pageLines(page: IReadPage): readonly string[] {
-    const { name, visit } = page;
+    const { name, signedOut, visit } = page;
     if (visit.sentTo !== undefined) {
         return [
             `// ${name} sent the visitor to ${visit.sentTo}. If it is for somebody else, say who:`,
@@ -21,7 +21,7 @@ function pageLines(page: IReadPage): readonly string[] {
         ];
     }
     return visit.problem === undefined
-        ? pageSettings(name, visit)
+        ? pageSettings(name, visit, signedOut)
         : [`// ${name} could not be opened when this file was written.`];
 }
 
@@ -53,7 +53,7 @@ export function renderPageData(project: IUiProject, pages: readonly IReadPage[])
         '/**',
         ' * Settings for each page object, all optional: `hiddenAtFirst`, `open`, `identity`, `dataFrom`,',
         ' * `whenApiFails`, `whenEmpty`, `findRecord`, `accessibility`, `lighthouse`, `smallScreens`, `links`,',
-        ' * `tags` and `skip`. Your editor completes the names of pages and parts.',
+        ' * `needsSignIn`, `tags` and `skip`. Your editor completes the names of pages and parts.',
         ' */',
         'export const PAGE_DATA: TPageData<typeof pages, typeof test> = {',
         ...lines.map((line) => `    ${line}`),

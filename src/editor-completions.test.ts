@@ -158,6 +158,7 @@ test.each([
             'hiddenAtFirst',
             'lighthouse',
             'links',
+            'needsSignIn',
             'open',
             'skip',
             'smallScreens',

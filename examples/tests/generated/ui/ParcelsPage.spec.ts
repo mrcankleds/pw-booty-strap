@@ -44,6 +44,10 @@ test('ParcelsPage fits on a small screen', { tag: PAGE.tags(TAGS.check.accessibi
     await PAGE.expectFitsSmallScreen(page);
 });
 
+test('ParcelsPage needs a sign-in', { tag: PAGE.tags(TAGS.check.negative, TAGS.run.noChanges) }, async ({ web, api }) => {
+    await PAGE.expectNeedsSignIn({ web, api });
+});
+
 test('ParcelsPage has good Lighthouse scores on desktop', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
     const options = PAGE.lighthouseOptions();
     const page = await PAGE.open({ web, api });

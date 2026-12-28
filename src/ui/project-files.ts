@@ -36,6 +36,8 @@ export interface IUiProject {
     readonly smallScreens: boolean;
     /** The paths that the test of links and images leaves alone, or `undefined` for no such test. */
     readonly ignoredLinks: readonly string[] | undefined;
+    /** Whether to write tests that pages need a sign-in. */
+    readonly signIn: boolean;
     /** Whether to write tests of what a page does with its API. */
     readonly apiData: boolean;
 }
@@ -71,6 +73,31 @@ function ignoredLinksOf(links: IUiOptions['links'] = true): readonly string[] | 
         return links.ignore ?? [];
     }
     return links ? [] : undefined;
+}
+
+/**
+ * Reads which kinds of tests to write.
+ *
+ * @param ui - The settings.
+ * @param cwd - The project root.
+ * @returns Each kind, on unless the settings say otherwise.
+ */
+function testKinds(
+    ui: IUiOptions,
+    cwd: string,
+): Pick<
+    IUiProject,
+    'accessibility' | 'apiData' | 'ignoredLinks' | 'lighthouse' | 'signIn' | 'smallScreens'
+> {
+    const { accessibility = true, smallScreens = true, signIn = true, apiData = true } = ui;
+    return {
+        accessibility,
+        lighthouse: writesLighthouse(ui.lighthouse, cwd),
+        smallScreens,
+        ignoredLinks: ignoredLinksOf(ui.links),
+        signIn,
+        apiData,
+    };
 }
 
 /**
@@ -111,11 +138,7 @@ export function findUiFiles(
         output: join(testDir, GENERATED_UI_TESTS),
         apiTests: join(testDir, GENERATED_TESTS),
         hasApi: apis.length > 0,
-        accessibility: ui.accessibility ?? true,
-        lighthouse: writesLighthouse(ui.lighthouse, cwd),
-        smallScreens: ui.smallScreens ?? true,
-        ignoredLinks: ignoredLinksOf(ui.links),
-        apiData: ui.apiData ?? true,
+        ...testKinds(ui, cwd),
     };
 }
 

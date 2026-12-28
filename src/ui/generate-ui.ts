@@ -22,6 +22,8 @@ export interface IGenerateUiResult {
     readonly warnings: readonly string[];
     /** Lines to add to the `page-data.ts` that is there already. */
     readonly additions: readonly string[];
+    /** What may be fine, but is worth a look, such as pages that are open to everybody. */
+    readonly notes: readonly string[];
     /** Where that file is, relative to the project root. */
     readonly pageData: string;
 }
@@ -94,6 +96,50 @@ function noAddressWarning(classes: readonly IReadPage[]): readonly string[] {
 }
 
 /**
+ * Whether a page keeps something from visitors without a sign-in: what `page-data.ts` says, or else what
+ * was seen.
+ *
+ * @param page - The page object.
+ * @returns `true` for the whole page, or for some of its parts.
+ */
+function needsSignIn(page: IReadPage): boolean {
+    const known = page.description?.needsSignIn ?? page.signedOut?.needsSignIn ?? false;
+    return typeof known === 'boolean' ? known : known.length > 0;
+}
+
+/**
+ * Says which pages could not be compared with what somebody without a sign-in sees.
+ *
+ * @param page - The page object.
+ * @returns The messages.
+ */
+function signInWarningsOf(page: IReadPage): readonly string[] {
+    const { name, signedOut } = page;
+    return signedOut?.problem === undefined
+        ? []
+        : [
+              `${name} could not be opened without a sign-in, so it is not known what that visitor sees. Say so with \`needsSignIn\` for it in page-data.ts: ${firstLine(signedOut.problem)}`,
+          ];
+}
+
+/**
+ * Names the pages that show the same to everybody, in case one of them is open by mistake.
+ *
+ * @param pages - The page objects.
+ * @returns The message, or none when there are no such pages.
+ */
+function openPagesNote(pages: readonly IReadPage[]): readonly string[] {
+    const names = pages
+        .filter(({ signedOut }) => signedOut?.needsSignIn === false)
+        .map(({ name }) => name);
+    return names.length === 0
+        ? []
+        : [
+              `These pages show the same parts without a sign-in: ${names.join(', ')}. That is right for a public page, and \`needsSignIn: false\` in page-data.ts takes it off this list.`,
+          ];
+}
+
+/**
  * Writes the tests of one page object.
  *
  * @param project - The project's files.
@@ -124,6 +170,7 @@ async function writeTests(
             api: found.api,
             dataFrom: found.dataFrom,
             hadNoList: visit.hadNoList,
+            needsSignIn: needsSignIn(page),
             apiValues: values !== undefined && existsSync(values) ? values : undefined,
         }),
     );
@@ -206,9 +253,13 @@ export async function generateUi(
             ...writer.warnings,
             ...pages.flatMap(warningsOf),
             ...(project.apiData ? pages.flatMap(dataWarningsOf) : []),
+            ...pages.flatMap(signInWarningsOf),
             ...noAddressWarning(others),
         ],
-        additions: hadPageData ? pages.flatMap(({ name, visit }) => pageSettings(name, visit)) : [],
+        additions: hadPageData
+            ? pages.flatMap(({ name, visit, signedOut }) => pageSettings(name, visit, signedOut))
+            : [],
+        notes: openPagesNote(pages),
         pageData: shownPath(cwd, project.pageData),
     };
 }

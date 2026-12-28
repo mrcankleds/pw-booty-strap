@@ -219,6 +219,11 @@ export type TPageSettings<TPage extends object, TTest> = {
     readonly smallScreens?: boolean;
     /** Whether to check the links and images of this page. Defaults to `true`. */
     readonly links?: boolean;
+    /**
+     * What somebody without a sign-in must not see: `true` for the whole page, or a list of its parts.
+     * `false` says that the page is meant for everybody.
+     */
+    readonly needsSignIn?: boolean | readonly TPagePartName<TPage>[];
     /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */
     readonly tags?: readonly TTag[];
     /** Tests to skip, as their full title and the reason. */
@@ -283,6 +288,8 @@ export interface IAnyPageSettings<TIdentity = unknown> {
     readonly smallScreens?: boolean;
     /** Whether to check its links and images. */
     readonly links?: boolean;
+    /** What somebody without a sign-in must not see. */
+    readonly needsSignIn?: boolean | readonly string[];
     /** Who opens the page. */
     readonly identity?: TIdentity;
     /** Tags to add. */

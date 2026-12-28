@@ -28,6 +28,7 @@ const PROJECT: IUiProject = {
     lighthouse: true,
     smallScreens: true,
     ignoredLinks: [],
+    signIn: true,
     apiData: true,
 };
 
@@ -153,6 +154,22 @@ describe('renderPageTests', () => {
         expect(content).toContain('PAGE.openWithFailingApi({ web })');
     });
 
+    test('writes a test for a page that needs a sign-in, unless the settings turn it off', () => {
+        const title = 'ShopPage needs a sign-in';
+        const closed = { ...PAGE, needsSignIn: true };
+
+        const content = renderPageTests(PROJECT, closed);
+
+        expect(titlesOf(content)).toContain(title);
+        expect(content).toContain('await PAGE.expectNeedsSignIn({ web, api });');
+        for (const other of [
+            renderPageTests({ ...PROJECT, signIn: false }, closed),
+            renderPageTests(PROJECT, { ...PAGE, needsSignIn: false }),
+        ]) {
+            expect(titlesOf(other)).not.toContain(title);
+        }
+    });
+
     test('needs neither an API, nor parts, nor fixtures of the project', () => {
         const project = { ...PROJECT, hasApi: false, fixtures: undefined };
 
@@ -190,7 +207,25 @@ describe('renderPageData', () => {
                     whenEmpty: 'list.none',
                 },
             },
-            { name: 'HomePage', description, visit: { hidden: [] } },
+            // It may be open by mistake, so that is not written down as if it were right.
+            {
+                name: 'HomePage',
+                description,
+                visit: { hidden: [] },
+                signedOut: { needsSignIn: false },
+            },
+            {
+                name: 'OrdersPage',
+                description,
+                visit: { hidden: [] },
+                signedOut: { needsSignIn: true },
+            },
+            {
+                name: 'MenuPage',
+                description,
+                visit: {},
+                signedOut: { needsSignIn: ['menu.account'] },
+            },
             { name: 'ParcelsPage', description, visit: { sentTo: '/login', problem: 'Sent' } },
             { name: 'DownPage', description, visit: { problem: 'net::ERR\nmore' } },
         ]);
@@ -201,6 +236,12 @@ describe('renderPageData', () => {
         hiddenAtFirst: ['basket'],
         whenApiFails: 'list.error',
         whenEmpty: 'list.none',
+    },
+    OrdersPage: {
+        needsSignIn: true,
+    },
+    MenuPage: {
+        needsSignIn: ['menu.account'],
     },
     // ParcelsPage sent the visitor to /login. If it is for somebody else, say who:
     // ParcelsPage: { identity: { ui: '…' } },
@@ -224,6 +265,8 @@ test('the reader imports page-data.ts only when it is there', async () => {
     try {
         const project = { ...PROJECT, pageData: join(folder, 'page-data.ts') };
         expect(renderReader(project, '/results')).toContain('const PAGE_DATA = {};');
+        expect(renderReader(project, '/results')).toContain('await reader.visitSignedOut(');
+        expect(renderReader({ ...project, signIn: false }, '/results')).not.toContain('SignedOut');
 
         await writeFile(project.pageData, '');
         expect(renderReader(project, '/results')).toContain('import { PAGE_DATA } from');

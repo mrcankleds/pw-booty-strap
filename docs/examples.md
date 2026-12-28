@@ -327,7 +327,7 @@ import type * as pages from './index.js';
 /**
  * Settings for each page object, all optional: `hiddenAtFirst`, `open`, `identity`, `dataFrom`,
  * `whenApiFails`, `whenEmpty`, `findRecord`, `accessibility`, `lighthouse`, `smallScreens`, `links`,
- * `tags` and `skip`. Your editor completes the names of pages and parts.
+ * `needsSignIn`, `tags` and `skip`. Your editor completes the names of pages and parts.
  */
 export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     CataloguePage: {
@@ -339,6 +339,8 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
         // Runs its generated tests together with your own of the same area.
         tags: [TAGS.checkout],
         hiddenAtFirst: ['confirmation'],
+        // The shop sends everybody else to its login page, and a generated test checks that.
+        needsSignIn: true,
     },
     LoginPage: {
         hiddenAtFirst: ['form.error'],
@@ -346,6 +348,7 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     // Couriers have their own site, which sends everybody else to its login page.
     ParcelsPage: {
         identity: { ui: 'courier' },
+        needsSignIn: true,
         hiddenAtFirst: ['messages.loadError', 'messages.noParcels'],
         whenApiFails: 'messages.loadError',
         whenEmpty: 'messages.noParcels',

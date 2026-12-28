@@ -23,6 +23,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `500` and above. **After you generate again, it may find a real problem on your pages.** Leave paths
   alone with `ui: { links: { ignore: ['/admin/*'] } }`, or turn it off with `ui: { links: false }`. See
   [Links and Images](docs/generated-ui-tests.md#links-and-images).
+- **Tests of pages that need a sign-in.** In a project with a saved login, `generate-ui` also opens each
+  page without it. A page that is closed, or that hides some parts, gets one test that it stays so. The
+  command names the pages that are the same for everybody. It never looks for a login form, so any kind of
+  sign-in works. Change what it found with `needsSignIn` in `page-data.ts`, or turn it off with
+  `ui: { signIn: false }`. See
+  [Pages That Need a Sign-In](docs/generated-ui-tests.md#pages-that-need-a-sign-in).
 - **Data tests for pages without a typed API.** Give a page `dataFrom: '/api/products'` in `page-data.ts`,
   and `generate-ui` writes tests of what it shows when there is nothing to show and when its API fails.
   It works with your own classes too. See

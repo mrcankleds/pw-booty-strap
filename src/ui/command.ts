@@ -17,7 +17,7 @@ Options:
   --verbose         Print diagnostic detail to stderr (same as PW_BOOTY_STRAP_LOG=debug)
   -h, --help        Show this help
 
-Opens each page once or twice to see what is on it, so start your site first unless the config has a
+Opens each page a few times to see what is on it, so start your site first unless the config has a
 \`webServer\`. Writes generated/ui/ in your testDir, and page-data.ts beside your page objects when
 there is none.
 `;
@@ -43,16 +43,19 @@ async function generate(
     project: string | undefined,
 ): Promise<void> {
     assertGenerationRuntime();
-    const { warnings, additions, pageData, ...changes } = await generateUi(
+    const { warnings, additions, notes, pageData, ...changes } = await generateUi(
         configFile,
         cwd,
         project,
     );
     logWarnings(warnings);
     LOGGER.info(changesReport(changes));
+    notes.forEach((note) => {
+        LOGGER.info(`\n${note}`);
+    });
     if (additions.length > 0) {
         LOGGER.info(
-            `\nIf this is how your pages should look when they open, add it to ${pageData}:\n${additions.map((line) => `    ${line}`).join('\n')}`,
+            `\nIf this is right for your pages, add it to ${pageData}:\n${additions.map((line) => `    ${line}`).join('\n')}`,
         );
     }
 }
