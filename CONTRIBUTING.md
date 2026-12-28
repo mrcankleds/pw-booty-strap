@@ -275,8 +275,9 @@ The unit tests also check the documentation:
   script.
 
 CI runs these checks on Ubuntu and Windows, with Firefox and WebKit on Ubuntu only. It also runs `bun run compat`: every case on Ubuntu, the
-pnpm, Yarn and Bun cases on Windows, where `bun run e2e` covers npm. The npm case on macOS has a
-[workflow of its own](.github/workflows/macos.yml), because GitHub is often short of Macs. The
+pnpm, Yarn and Bun cases on Windows, where `bun run e2e` covers npm. No job
+runs on macOS, because GitHub is often short of Macs and then cancels the job: the maintainer runs
+the checks on a Mac before a release. The
 browser suites and `compat` start once the static checks pass, and none of them stops another, so one run shows every
 failure on every system. Lint rejects what is known to differ between systems in a test, such as the
 order of a folder or the `/` in a printed path: build expected paths with `join()`. On Windows, turn on Developer Mode before running the unit tests, because some of them
@@ -581,10 +582,7 @@ The documentation site shows the version in `package.json`.
 3. Wait for the [Release workflow](.github/workflows/release.yml). It checks that the tag matches
    `package.json` and that CI passed on `main` for that commit. It then packs the package, runs
    `bun run verify`, tests the packed file and stages that same file on npm.
-4. Look at the [macOS workflow](.github/workflows/macos.yml), which the tag started too. If GitHub had
-   no free Mac, the job is cancelled without having run anything: run it again. If a test failed, do
-   not approve the version.
-5. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
+4. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
 
 The workflow publishes through npm's trusted publishing, so no npm token is stored in GitHub. After
 approving, install the new version from npm in an empty folder and run the

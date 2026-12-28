@@ -22,7 +22,7 @@ concurrency:
 # "CI passed" sums the stages up, so it is the only check a branch rule needs to require.
 jobs:
     # A pull request runs only the jobs that its files can affect. The push to main and a manual run
-    # get every job. The rules are in tests/ci-rules.ts. macOS has a workflow of its own, macos.yml.
+    # get every job. The rules are in tests/ci-rules.ts.
     plan:
         name: Choose the checks
         runs-on: ubuntu-24.04
