@@ -5,12 +5,12 @@ import { TAGS } from 'pw-booty-strap';
 import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 
-test.describe('/products tests that change nothing', () => {
+test.describe('/products tests that change nothing', { tag: DATA.tags('/products', TAGS.run.noChanges) }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
 
-    test('GET /products lists products', { tag: DATA.tags('/products', TAGS.crud.read, TAGS.run.smoke, TAGS.run.noChanges) }, async ({ api }) => {
+    test('GET /products lists products', { tag: [TAGS.crud.read, TAGS.run.smoke] }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
 
         const { response } = await products.get.withResponse();
@@ -18,7 +18,7 @@ test.describe('/products tests that change nothing', () => {
         expect(response.status).toBe(200);
     });
 
-    test('GET /products/{id} with an unknown id is refused', { tag: DATA.tags('/products', TAGS.crud.read, TAGS.check.negative, TAGS.run.noChanges) }, async ({ api }) => {
+    test('GET /products/{id} with an unknown id is refused', { tag: [TAGS.crud.read, TAGS.check.negative] }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
 
         const { status } = await products.get.raw(2147483647);

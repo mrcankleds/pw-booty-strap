@@ -6,24 +6,28 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newParcel } from './data.js';
 
-/** Changes to the body of POST that each break one rule of the schema. */
-const BROKEN_BY_POST = {
+/** Required fields, left out one at a time. */
+const MISSING = {
     'without orderId': { orderId: undefined },
+    'without postcode': { postcode: undefined },
+};
+
+/** Values that each break one rule of the schema. */
+const BROKEN = {
     'with orderId as text': { orderId: 'text' },
     'with orderId as a fraction': { orderId: 1.5 },
     'with orderId too small': { orderId: 0 },
-    'without postcode': { postcode: undefined },
     'with postcode as an object': { postcode: {} },
     'with postcode not matching its pattern': { postcode: '!' },
 };
 
-test.describe('/parcels validation tests', () => {
+test.describe('/parcels validation tests', { tag: DATA.tags('/parcels', TAGS.check.negative) }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
 
-    for (const [name, change] of Object.entries(BROKEN_BY_POST)) {
-        test(`POST /parcels ${name} is refused`, { tag: DATA.tags('/parcels', TAGS.crud.create, TAGS.check.negative, TAGS.check.validation) }, async ({ api }) => {
+    for (const [name, change] of Object.entries({ ...MISSING, ...BROKEN })) {
+        test(`POST /parcels ${name} is refused`, { tag: [TAGS.crud.create, TAGS.check.validation] }, async ({ api }) => {
             const parcels = api.delivery.endpoint('/parcels');
             const body = { ...(await newParcel({ api })), ...change };
 
@@ -33,7 +37,7 @@ test.describe('/parcels validation tests', () => {
         });
     }
 
-    test('DELETE /parcels/{id} with an unknown id is refused', { tag: DATA.tags('/parcels', TAGS.crud.delete, TAGS.check.negative) }, async ({ api }) => {
+    test('DELETE /parcels/{id} with an unknown id is refused', { tag: TAGS.crud.delete }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
 
         const { status } = await parcels.delete.raw(2147483647);

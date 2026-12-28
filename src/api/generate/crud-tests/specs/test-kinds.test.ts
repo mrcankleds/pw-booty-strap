@@ -31,9 +31,9 @@ describe('the kinds of tests', () => {
 
     /** What each kind writes that no other kind does. */
     const traces: Readonly<Record<keyof IApiTestKinds, string>> = {
-        brokenValues: 'BROKEN_BY_POST',
+        brokenValues: 'const BROKEN',
         filters: 'filtered by name lists only matches',
-        limits: 'ACCEPTED_BY_POST',
+        limits: 'const ACCEPTED',
         noSignIn: 'without a sign-in is refused',
         permissions: 'DATA.allowed(',
         unknownId: 'with an unknown id is refused',

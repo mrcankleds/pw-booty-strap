@@ -303,7 +303,7 @@ delete a parcel:
 <!-- prettier-ignore -->
 ```ts
 for (const person of DATA.refused('/parcels', 'delete')) {
-    test(`DELETE /parcels/{id} as ${person.title} is refused`, { tag: DATA.tags('/parcels', TAGS.crud.delete, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
+    test(`DELETE /parcels/{id} as ${person.title} is refused`, { tag: [TAGS.crud.delete, TAGS.check.negative] }, async ({ api, apiAs }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const theirs = apiAs(person.name).delivery.endpoint('/parcels');
         const id = parcel.id();

@@ -7,44 +7,22 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newProduct, replacementProduct, productChanges, createProduct } from './data.js';
 
-/** Values at a limit of the schema, which POST has to accept. */
-const ACCEPTED_BY_POST = {
+/** Values at a limit of the schema, which the API has to accept. */
+const ACCEPTED = {
     'with the shortest name': { name: textOfLength(1) },
     'with the longest name': { name: textOfLength(80) },
     'with the smallest stock': { stock: 0 },
 };
 
-/** Changes to the body of POST and PUT that each break one rule of the schema. */
-const BROKEN_BY_POST_AND_PUT = {
+/** Required fields, left out one at a time. */
+const MISSING = {
     'without name': { name: undefined },
-    'with name as an object': { name: {} },
-    'with name too short': { name: '' },
-    'with name too long': { name: 'x'.repeat(81) },
     'without price': { price: undefined },
-    'with price as text': { price: 'text' },
-    'with price too small': { price: 0 },
     'without stock': { stock: undefined },
-    'with stock as text': { stock: 'text' },
-    'with stock as a fraction': { stock: 0.5 },
-    'with stock too small': { stock: -1 },
 };
 
-/** Values at a limit of the schema, which PUT has to accept. */
-const ACCEPTED_BY_PUT = {
-    'with the shortest name': { name: textOfLength(1) },
-    'with the longest name': { name: textOfLength(80) },
-    'with the smallest stock': { stock: 0 },
-};
-
-/** Values at a limit of the schema, which PATCH has to accept. */
-const ACCEPTED_BY_PATCH = {
-    'with the shortest name': { name: textOfLength(1) },
-    'with the longest name': { name: textOfLength(80) },
-    'with the smallest stock': { stock: 0 },
-};
-
-/** Changes to the body of PATCH that each break one rule of the schema. */
-const BROKEN_BY_PATCH = {
+/** Values that each break one rule of the schema. */
+const BROKEN = {
     'with name as an object': { name: {} },
     'with name too short': { name: '' },
     'with name too long': { name: 'x'.repeat(81) },
@@ -55,7 +33,7 @@ const BROKEN_BY_PATCH = {
     'with stock too small': { stock: -1 },
 };
 
-test.describe('/products validation tests', () => {
+test.describe('/products validation tests', { tag: DATA.tags('/products') }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -68,8 +46,8 @@ test.describe('/products validation tests', () => {
         await product.create({ api });
     });
 
-    for (const [name, change] of Object.entries(ACCEPTED_BY_POST)) {
-        test(`POST /products ${name} is accepted`, { tag: DATA.tags('/products', TAGS.crud.create, TAGS.check.validation) }, async ({ api }) => {
+    for (const [name, change] of Object.entries(ACCEPTED)) {
+        test(`POST /products ${name} is accepted`, { tag: [TAGS.crud.create, TAGS.check.validation] }, async ({ api }) => {
             const products = api.shop.endpoint('/products');
             const body = { ...(await newProduct({ api })), ...change };
 
@@ -81,8 +59,8 @@ test.describe('/products validation tests', () => {
         });
     }
 
-    for (const [name, change] of Object.entries(BROKEN_BY_POST_AND_PUT)) {
-        test(`POST /products ${name} is refused`, { tag: DATA.tags('/products', TAGS.crud.create, TAGS.check.negative, TAGS.check.validation) }, async ({ api }) => {
+    for (const [name, change] of Object.entries({ ...MISSING, ...BROKEN })) {
+        test(`POST /products ${name} is refused`, { tag: [TAGS.crud.create, TAGS.check.negative, TAGS.check.validation] }, async ({ api }) => {
             const products = api.shop.endpoint('/products');
             const body = { ...(await newProduct({ api })), ...change };
 
@@ -92,77 +70,47 @@ test.describe('/products validation tests', () => {
         });
     }
 
-    for (const [name, change] of Object.entries(ACCEPTED_BY_PUT)) {
-        test(`PUT /products/{id} ${name} is accepted`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.validation) }, async ({ api }) => {
+    for (const { method, makeBody, broken } of [
+        { method: 'put', makeBody: replacementProduct, broken: { ...MISSING, ...BROKEN } },
+        { method: 'patch', makeBody: productChanges, broken: BROKEN },
+    ] as const) {
+        for (const [name, change] of Object.entries(ACCEPTED)) {
+            test(`${method.toUpperCase()} /products/{id} ${name} is accepted`, { tag: [TAGS.crud.update, TAGS.check.validation] }, async ({ api }) => {
+                const products = api.shop.endpoint('/products');
+                const id = product.id();
+                const body = { ...(await makeBody({ api })), ...change };
+
+                const answer = await products[method].raw(id, body);
+
+                DATA.skipIfTaken(answer.status);
+                expect(answer.status).toBe(200);
+                expect(await products.get(id)).toMatchObject(pick(change, 'name', 'stock'));
+            });
+        }
+
+        for (const [name, change] of Object.entries(broken)) {
+            test(`${method.toUpperCase()} /products/{id} ${name} is refused`, { tag: [TAGS.crud.update, TAGS.check.negative, TAGS.check.validation] }, async ({ api }) => {
+                const products = api.shop.endpoint('/products');
+                const id = product.id();
+                const body = { ...(await makeBody({ api })), ...change };
+
+                const { status } = await products[method].raw(id, body);
+
+                expect(status).toBe(422);
+            });
+        }
+
+        test(`${method.toUpperCase()} /products/{id} with an unknown id is refused`, { tag: [TAGS.crud.update, TAGS.check.negative] }, async ({ api }) => {
             const products = api.shop.endpoint('/products');
-            const id = product.id();
-            const body = { ...(await replacementProduct({ api })), ...change };
+            const body = await makeBody({ api });
 
-            const answer = await products.put.raw(id, body);
+            const { status } = await products[method].raw(2147483647, body);
 
-            DATA.skipIfTaken(answer.status);
-            expect(answer.status).toBe(200);
-            expect(await products.get(id)).toMatchObject(pick(change, 'name', 'stock'));
+            expect(status).toBe(404);
         });
     }
 
-    for (const [name, change] of Object.entries(BROKEN_BY_POST_AND_PUT)) {
-        test(`PUT /products/{id} ${name} is refused`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.check.validation) }, async ({ api }) => {
-            const products = api.shop.endpoint('/products');
-            const id = product.id();
-            const body = { ...(await replacementProduct({ api })), ...change };
-
-            const { status } = await products.put.raw(id, body);
-
-            expect(status).toBe(422);
-        });
-    }
-
-    test('PUT /products/{id} with an unknown id is refused', { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative) }, async ({ api }) => {
-        const products = api.shop.endpoint('/products');
-        const body = await replacementProduct({ api });
-
-        const { status } = await products.put.raw(2147483647, body);
-
-        expect(status).toBe(404);
-    });
-
-    for (const [name, change] of Object.entries(ACCEPTED_BY_PATCH)) {
-        test(`PATCH /products/{id} ${name} is accepted`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.validation) }, async ({ api }) => {
-            const products = api.shop.endpoint('/products');
-            const id = product.id();
-            const body = { ...(await productChanges({ api })), ...change };
-
-            const answer = await products.patch.raw(id, body);
-
-            DATA.skipIfTaken(answer.status);
-            expect(answer.status).toBe(200);
-            expect(await products.get(id)).toMatchObject(pick(change, 'name', 'stock'));
-        });
-    }
-
-    for (const [name, change] of Object.entries(BROKEN_BY_PATCH)) {
-        test(`PATCH /products/{id} ${name} is refused`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.check.validation) }, async ({ api }) => {
-            const products = api.shop.endpoint('/products');
-            const id = product.id();
-            const body = { ...(await productChanges({ api })), ...change };
-
-            const { status } = await products.patch.raw(id, body);
-
-            expect(status).toBe(422);
-        });
-    }
-
-    test('PATCH /products/{id} with an unknown id is refused', { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative) }, async ({ api }) => {
-        const products = api.shop.endpoint('/products');
-        const body = await productChanges({ api });
-
-        const { status } = await products.patch.raw(2147483647, body);
-
-        expect(status).toBe(404);
-    });
-
-    test('DELETE /products/{id} with an unknown id is refused', { tag: DATA.tags('/products', TAGS.crud.delete, TAGS.check.negative) }, async ({ api }) => {
+    test('DELETE /products/{id} with an unknown id is refused', { tag: [TAGS.crud.delete, TAGS.check.negative] }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
 
         const { status } = await products.delete.raw(2147483647);

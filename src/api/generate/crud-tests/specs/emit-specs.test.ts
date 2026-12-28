@@ -32,7 +32,7 @@ describe('the test files of an endpoint', () => {
           import { DATA } from '../data.js';
           import { newToy, createToy } from './data.js';
 
-          test.describe('/toys CRUD tests', () => {
+          test.describe('/toys CRUD tests', { tag: DATA.tags('/toys') }, () => {
               test.beforeEach(() => {
                   DATA.skipListed();
               });
@@ -45,7 +45,7 @@ describe('the test files of an endpoint', () => {
                   await toy.create({ api });
               });
 
-              test('POST /toys creates a toy', { tag: DATA.tags('/toys', TAGS.crud.create) }, async ({ api }) => {
+              test('POST /toys creates a toy', { tag: TAGS.crud.create }, async ({ api }) => {
                   const toys = api.shop.endpoint('/toys');
                   const body = await newToy({ api });
 
@@ -55,7 +55,7 @@ describe('the test files of an endpoint', () => {
                   expect(data).toMatchObject(body);
               });
 
-              test('GET /toys/{id} reads a toy', { tag: DATA.tags('/toys', TAGS.crud.read) }, async ({ api }) => {
+              test('GET /toys/{id} reads a toy', { tag: TAGS.crud.read }, async ({ api }) => {
                   const toys = api.shop.endpoint('/toys');
                   const id = toy.id();
 
@@ -65,7 +65,7 @@ describe('the test files of an endpoint', () => {
                   expect(data).toMatchObject({ id, ...pick(toy.body(), 'name') });
               });
 
-              test('DELETE /toys/{id} deletes a toy', { tag: DATA.tags('/toys', TAGS.crud.delete) }, async ({ api }) => {
+              test('DELETE /toys/{id} deletes a toy', { tag: TAGS.crud.delete }, async ({ api }) => {
                   const toys = api.shop.endpoint('/toys');
                   const id = toy.id();
 
@@ -90,19 +90,23 @@ describe('the test files of an endpoint', () => {
           import { DATA } from '../data.js';
           import { newToy } from './data.js';
 
-          /** Changes to the body of POST that each break one rule of the schema. */
-          const BROKEN_BY_POST = {
+          /** Required fields, left out one at a time. */
+          const MISSING = {
               'without name': { name: undefined },
+          };
+
+          /** Values that each break one rule of the schema. */
+          const BROKEN = {
               'with name as an object': { name: {} },
           };
 
-          test.describe('/toys validation tests', () => {
+          test.describe('/toys validation tests', { tag: DATA.tags('/toys', TAGS.check.negative, TAGS.check.validation) }, () => {
               test.beforeEach(() => {
                   DATA.skipListed();
               });
 
-              for (const [name, change] of Object.entries(BROKEN_BY_POST)) {
-                  test(\`POST /toys \${name} is refused\`, { tag: DATA.tags('/toys', TAGS.crud.create, TAGS.check.negative, TAGS.check.validation) }, async ({ api }) => {
+              for (const [name, change] of Object.entries({ ...MISSING, ...BROKEN })) {
+                  test(\`POST /toys \${name} is refused\`, { tag: TAGS.crud.create }, async ({ api }) => {
                       const toys = api.shop.endpoint('/toys');
                       const body = { ...(await newToy({ api })), ...change };
 
@@ -125,13 +129,16 @@ describe('the test files of an endpoint', () => {
             },
         });
         const same = specOf(paths(NAMED), '/toys', 'validation');
-        expect(same).toContain('const BROKEN_BY_POST_AND_PUT = {');
-        expect(same.match(/const BROKEN_BY/gu)).toHaveLength(1);
-        expect(same.match(/Object\.entries\(BROKEN_BY_POST_AND_PUT\)/gu)).toHaveLength(2);
-        const other = { ...NAMED, required: [] };
+        expect(same.match(/const (?:BROKEN|MISSING) = \{/gu)).toHaveLength(2);
+        expect(same.match(/Object\.entries\(\{ \.\.\.MISSING, \.\.\.BROKEN \}\)/gu)).toHaveLength(
+            2,
+        );
+        const other = { ...NAMED, properties: { name: { type: 'string', minLength: 2 } } };
         const apart = specOf(paths(other), '/toys', 'validation');
+        expect(apart).toContain('const MISSING = {');
         expect(apart).toContain('const BROKEN_BY_POST = {');
         expect(apart).toContain('const BROKEN_BY_PUT = {');
+        expect(apart).toContain('Object.entries({ ...MISSING, ...BROKEN_BY_PUT })');
     });
 
     test('keep apart what changes nothing', () => {
@@ -159,7 +166,7 @@ describe('the test files of an endpoint', () => {
         expect([...files.keys()].toSorted()).toEqual(['crud.spec.ts', 'no-changes.spec.ts']);
         const spec = files.get('crud.spec.ts') ?? '';
         expect(spec).toContain("test.describe.configure({ mode: 'default' });");
-        expect(spec).toContain('BROKEN_BY_PUT');
+        expect(spec).toContain('const BROKEN = {');
         // Nothing can be tested with an item that is gone.
         expect(titlesOf(spec).at(-1)).toBe('DELETE /toys/{id} deletes a toy');
     });
@@ -386,17 +393,24 @@ describe('what generated tests leave alone', () => {
         expect(spec).toContain('with an unknown id');
     });
 
-    test('keeps a hostile parameter name out of the code', () => {
-        const path = "/x/{a']>('','');evil();DATA.record<any['b}";
+    test.each([
+        "a']>('','');evil();DATA.record<any['b",
+        // One loop writes the tests of PUT and PATCH, with their titles between backticks.
+        'a`,evil(),`b',
+    ])('keeps the hostile parameter name %s out of the code', (name) => {
+        const path = `/x/{${name}}`;
+        const change = { requestBody: json(NAMED), responses: answers(200, TOY) };
         const paths: TPaths = {
             '/x': { post: { requestBody: json(NAMED), responses: answers(201, TOY) } },
             [path]: {
-                ...idIn("a']>('','');evil();DATA.record<any['b"),
+                ...idIn(name),
                 get: { responses: answers(200, TOY) },
+                put: change,
+                patch: change,
                 delete: { responses: answers(204) },
             },
             [`${path}/parts`]: {
-                ...idIn("a']>('','');evil();DATA.record<any['b"),
+                ...idIn(name),
                 post: { requestBody: json(NAMED), responses: answers(201, TOY) },
             },
         };

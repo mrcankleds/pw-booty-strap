@@ -22,6 +22,9 @@ page tests that 0.5.0 wrote do not work with this version.
   loop, the tests of a page are grouped under its name, and `has good Lighthouse scores` is now
   `meets its minimum Lighthouse scores`. The files no longer list the parts of a page: they are read from your
   page object, so a new part is checked without generating again.
+- **Generated API tests are shorter.** Tests that are the same for `PUT` and `PATCH` come from one loop, values
+  that several methods accept or refuse are listed once, and tags that all tests of a file share are on the
+  group. Every test keeps its title and tags. The API tests that 0.5.0 wrote still work.
 - **`skip` in `page-data.ts` takes the title without the page's name**, such as
   `{ 'has no accessibility problems': 'Known bug 123' }`. Your editor completes the titles, and a wrong one is
   a type error.

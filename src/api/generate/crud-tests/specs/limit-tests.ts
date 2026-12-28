@@ -35,17 +35,17 @@ export function limitTest(
         return [];
     }
     const id = identifierOf(writer, request);
+    const rows = new Map(
+        limits.map(({ limit, field, code }) => [limit, `{ ${keyOf(field)}: ${code} }`]),
+    );
     return [
         {
             kind: 'validation',
             setting: 'limits',
             operation,
             title: {
-                name: `ACCEPTED_BY_${method.toUpperCase()}`,
-                comment: `Values at a limit of the schema, which ${operation.method} has to accept.`,
-                rows: new Map(
-                    limits.map(({ limit, field, code }) => [limit, `{ ${keyOf(field)}: ${code} }`]),
-                ),
+                variable: 'accepted',
+                tables: [{ kind: 'ACCEPTED', method: operation.method, rows }],
                 outcome: 'is accepted',
             },
             tags: ['check.validation'],

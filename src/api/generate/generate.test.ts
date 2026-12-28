@@ -530,9 +530,9 @@ describe('generateApis', () => {
         const [first, second] = [await textOf('oas30'), await textOf('oas31')];
         expect(first).toContain(' creates ');
         expect(second).toContain(' creates ');
-        expect(first + second).not.toMatch(/ACCEPTED_BY|with an unknown/u);
-        expect(first).not.toContain('BROKEN_BY');
-        expect(second).toContain('BROKEN_BY');
+        expect(first + second).not.toMatch(/const ACCEPTED|with an unknown/u);
+        expect(first).not.toContain('const BROKEN');
+        expect(second).toContain('const BROKEN');
         await expectTypeChecks(files.map((file) => join('kinds/generated/api', file)));
     }, 180_000);
 

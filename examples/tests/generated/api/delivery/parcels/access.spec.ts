@@ -6,7 +6,7 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newParcel, createParcel } from './data.js';
 
-test.describe('/parcels access tests', () => {
+test.describe('/parcels access tests', { tag: DATA.tags('/parcels', TAGS.check.negative, TAGS.security.auth) }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -19,7 +19,7 @@ test.describe('/parcels access tests', () => {
         await parcel.create({ api });
     });
 
-    test('POST /parcels without a sign-in is refused', { tag: DATA.tags('/parcels', TAGS.crud.create, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
+    test('POST /parcels without a sign-in is refused', { tag: TAGS.crud.create }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const body = await newParcel({ api });
 
@@ -28,7 +28,7 @@ test.describe('/parcels access tests', () => {
         expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 
-    test('GET /parcels/{id} without a sign-in is refused', { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
+    test('GET /parcels/{id} without a sign-in is refused', { tag: TAGS.crud.read }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const id = parcel.id();
 
@@ -37,7 +37,7 @@ test.describe('/parcels access tests', () => {
         expect(status).toBe(401);
     });
 
-    test('DELETE /parcels/{id} without a sign-in is refused', { tag: DATA.tags('/parcels', TAGS.crud.delete, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
+    test('DELETE /parcels/{id} without a sign-in is refused', { tag: TAGS.crud.delete }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const id = parcel.id();
 

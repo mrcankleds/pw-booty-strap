@@ -1,21 +1,16 @@
-// Renders the test files of one endpoint: a file for each thing that its tests check.
+// Decides which tests an endpoint gets, and in which file each of them goes.
 
-import { testFileHeader, valueNames, type ITestInput } from '../emit-data.ts';
-import { routeOf, type IEndpointModel } from '../endpoint-models.ts';
-import { quote } from '../../../../generate/index.ts';
-import type { TTagPath } from '../../../../tags.ts';
-import { changesNothing, changesWhatExists, guard, putBack } from './changes.ts';
+import type { ITestInput } from '../emit-data.ts';
+import type { IEndpointModel } from '../endpoint-models.ts';
+import { testsOfChanges } from './change-tests.ts';
+import { changesNothing, changesWhatExists } from './changes.ts';
 import { EndpointWriter, isDeclared } from './EndpointWriter.ts';
 import { filterTests } from './filter-tests.ts';
-import {
-    METHOD_TAGS,
-    type IGeneratedTest,
-    type ITestTable,
-    type TTestKind,
-} from './generated-test.ts';
+import type { IGeneratedTest, TTestKind } from './generated-test.ts';
 import { limitTest } from './limit-tests.ts';
 import { permissionTests } from './permission-tests.ts';
 import { anonymousTest, brokenTest, unknownTest } from './refused-tests.ts';
+import { SpecFile } from './SpecFile.ts';
 import { changeTest, createTest, listTest, readTest, removeTest } from './working-tests.ts';
 
 /** The files of an endpoint, without their extension. */
@@ -30,29 +25,6 @@ const GROUPS: Readonly<Record<TTestFile, string>> = {
     'no-changes': 'tests that change nothing',
 };
 
-/** Where one level of a block starts. */
-const INDENT = '    ';
-
-/**
- * Moves lines into a block.
- *
- * @param lines - The lines.
- * @returns The lines, indented by one level.
- */
-function indented(lines: readonly string[]): readonly string[] {
-    return lines.map((line) => (line === '' ? '' : `${INDENT}${line}`));
-}
-
-/**
- * Writes text inside a template literal.
- *
- * @param text - The text.
- * @returns The text with its special characters escaped.
- */
-function inTemplate(text: string): string {
-    return text.replaceAll(/[\\`]|\$\{/gu, String.raw`\$&`).replaceAll(/\s/gu, ' ');
-}
-
 /**
  * Describes every test of an endpoint, method by method.
  *
@@ -63,19 +35,15 @@ function testsOf(writer: EndpointWriter): readonly IGeneratedTest[] {
     const { own, item, isSingle, names } = writer.model;
     const { ownNeed } = writer;
     const { delete: remove } = item;
-    const changes = (['put', 'patch'] as const).flatMap((method) => {
-        const operation = (isSingle ? own : item)[method];
-        if (operation?.hasBody !== true) {
-            return [];
-        }
-        const maker = names[method];
+    const changes = testsOfChanges(writer, (either, method, operation) => {
+        const maker = either.model.names[method];
         const request = { operation, needs: isSingle ? ownNeed : ('item' as const), maker };
         return [
-            ...changeTest(writer, method),
-            ...anonymousTest(writer, request),
-            ...limitTest(writer, request, method),
-            ...brokenTest(writer, request, method),
-            ...unknownTest(writer, operation, maker),
+            ...changeTest(either, method),
+            ...anonymousTest(either, request),
+            ...limitTest(either, request, method),
+            ...brokenTest(either, request, method),
+            ...unknownTest(either, operation, maker),
         ];
     });
     const post = own.post && {
@@ -159,221 +127,6 @@ function fileOf(model: IEndpointModel, test: IGeneratedTest): TTestFile {
 }
 
 /**
- * Writes the details that tag a test.
- *
- * @param model - The endpoint.
- * @param test - The test.
- * @returns The details, as source text.
- */
-function tagsOf(model: IEndpointModel, test: IGeneratedTest): string {
-    const method = METHOD_TAGS[test.operation.method];
-    const names: readonly TTagPath[] = [
-        ...(method === undefined ? [] : [method]),
-        ...test.tags,
-        ...(changesNothing(model, test) ? (['run.noChanges'] as const) : []),
-    ];
-    const args = [quote(model.path), ...names.map((name) => `TAGS.${name}`)];
-    return `{ tag: DATA.tags(${args.join(', ')}) }`;
-}
-
-/**
- * Renders one test, or the loop that runs it for each row of its table.
- *
- * @param writer - Writes for the endpoint.
- * @param test - The test.
- * @returns The lines, with an empty one at the end.
- */
-function testLines(writer: EndpointWriter, test: IGeneratedTest): readonly string[] {
-    const { operation, title, steps, needs } = test;
-    const { arrange = [], act, assert } = steps;
-    const isForPeople = typeof title === 'object' && 'who' in title;
-    const calls = [...arrange, ...act, ...assert].join('\n');
-    const body = indented([
-        ...guard(writer, operation),
-        ...(calls.includes(`${writer.model.names.client}.`) ? [writer.open()] : []),
-        ...(isForPeople ? [writer.open('theirs', 'apiAs(person.name)')] : []),
-        ...writer.take(needs, operation),
-        ...arrange,
-        '',
-        ...act,
-        '',
-        ...assert,
-    ]);
-    const tags = tagsOf(writer.model, test);
-    const route = routeOf(operation);
-    if (typeof title === 'string') {
-        const name = `${route} ${title}`.replaceAll(/\s/gu, ' ');
-        if (test.skip !== undefined) {
-            const skipped = `${INDENT}test.skip(true, ${quote(test.skip)});`;
-            return [`test(${quote(name)}, ${tags}, () => {`, skipped, '});', ''];
-        }
-        return [`test(${quote(name)}, ${tags}, async ({ api }) => {`, ...body, '});', ''];
-    }
-    // Somebody else's request may need nothing from the test's own identity.
-    const own = /\bapi\b/u.test(body.join('\n')) ? 'api, ' : '';
-    const { each, prefix, name, fixtures } =
-        'who' in title
-            ? {
-                  each: `person of DATA.${title.who}(${title.args.map(quote).join(', ')})`,
-                  prefix: 'as ',
-                  name: 'person.title',
-                  fixtures: `${own}apiAs`,
-              }
-            : {
-                  each: `[name, change] of Object.entries(${title.name})`,
-                  prefix: '',
-                  name: 'name',
-                  fixtures: 'api',
-              };
-    return [
-        `for (const ${each}) {`,
-        ...indented([
-            `test(\`${inTemplate(route)} ${prefix}\${${name}} ${title.outcome}\`, ${tags}, async ({ ${fixtures} }) => {`,
-            ...body,
-            '});',
-        ]),
-        '}',
-        '',
-    ];
-}
-
-/**
- * Renders a table that a test runs through.
- *
- * @param table - The table.
- * @returns The lines, with an empty one at the end.
- */
-function tableLines(table: ITestTable): readonly string[] {
-    return [
-        `/** ${table.comment} */`,
-        `const ${table.name} = {`,
-        ...[...table.rows].map(([name, change]) => `${INDENT}${quote(name)}: ${change},`),
-        '};',
-        '',
-    ];
-}
-
-/**
- * Renders what makes the tests of a file run in turn, on something that they share.
- *
- * @param writer - Writes for the endpoint.
- * @param tests - The tests of the file.
- * @returns The lines, or none when they share nothing.
- */
-function sharedLines(writer: EndpointWriter, tests: readonly IGeneratedTest[]): readonly string[] {
-    const { model, shared } = writer;
-    const makers = { parent: model.names.parent, item: model.names.create };
-    const needed = (['parent', 'item'] as const).filter((need) =>
-        tests.some(({ needs }) => needs === need),
-    );
-    const changes = tests.some((test) => !changesNothing(model, test));
-    const restores = changes ? putBack(writer) : [];
-    if (needed.length === 0 && !(changes && changesWhatExists(model))) {
-        return [];
-    }
-    return [
-        '// The tests run in turn. After one fails, the rest start again with these hooks.',
-        "test.describe.configure({ mode: 'default' });",
-        '',
-        ...needed.map((need) => `const ${shared[need]} = DATA.shared(${makers[need]});`),
-        ...(needed.length === 0
-            ? []
-            : [
-                  'test.beforeAll(async ({ api }) => {',
-                  ...needed.map((need) => `${INDENT}await ${shared[need]}.create({ api });`),
-                  '});',
-                  '',
-              ]),
-        ...restores,
-    ];
-}
-
-/**
- * Gives the tests of `POST` and `PUT` one table when they would refuse the same changes.
- *
- * @param tests - The tests of a file.
- * @returns The tests, with the same title table for both when their rows are the same.
- */
-function sharingTables(tests: readonly IGeneratedTest[]): readonly IGeneratedTest[] {
-    const names = ['BROKEN_BY_POST', 'BROKEN_BY_PUT'];
-    const [post, put] = names.map((name) =>
-        tests
-            .map(({ title }) => title)
-            .filter((title) => typeof title === 'object' && 'rows' in title)
-            .find((title) => title.name === name),
-    );
-    if (
-        post === undefined ||
-        put === undefined ||
-        JSON.stringify([...post.rows]) !== JSON.stringify([...put.rows])
-    ) {
-        return tests;
-    }
-    const shared: ITestTable = {
-        ...post,
-        name: 'BROKEN_BY_POST_AND_PUT',
-        comment: 'Changes to the body of POST and PUT that each break one rule of the schema.',
-    };
-    return tests.map((test) =>
-        test.title === post || test.title === put ? { ...test, title: shared } : test,
-    );
-}
-
-/**
- * Renders one test file.
- *
- * @param writer - Writes for the endpoint.
- * @param file - Which file.
- * @param tests - Its tests.
- * @returns The file content.
- */
-function renderFile(
-    writer: EndpointWriter,
-    file: TTestFile,
-    tests: readonly IGeneratedTest[],
-): string {
-    const { input, model } = writer;
-    const ordered = sharingTables([
-        ...tests.filter(({ isLast }) => isLast !== true),
-        ...tests.filter(({ isLast }) => isLast === true),
-    ]);
-    const titles = new Set(ordered.map(({ title }) => title));
-    const tables = [...titles].flatMap((title) =>
-        typeof title === 'object' && 'rows' in title ? tableLines(title) : [],
-    );
-    const block = [
-        'test.beforeEach(() => {',
-        `${INDENT}DATA.skipListed();`,
-        '});',
-        '',
-        ...sharedLines(writer, ordered),
-        ...ordered.flatMap((test) => testLines(writer, test)),
-    ].slice(0, -1);
-    // What the tests call, or hand to a function.
-    const used = new Set(
-        [...[...tables, ...block].join('\n').matchAll(/\w+(?=[()])/gu)].map(([name]) => name),
-    );
-    const values = valueNames(model).filter((name) => used.has(name));
-    const helpers = ['pick', 'textOfLength', 'uniqueText'].filter((name) => used.has(name));
-    return [
-        ...testFileHeader(input),
-        "import { TAGS } from 'pw-booty-strap';",
-        ...(helpers.length === 0
-            ? []
-            : [`import { ${helpers.join(', ')} } from 'pw-booty-strap/api';`]),
-        `import { ${used.has('expect') ? 'expect, ' : ''}test } from ${quote(input.imports.registry)};`,
-        "import { DATA } from '../data.js';",
-        ...(values.length === 0 ? [] : [`import { ${values.join(', ')} } from './data.js';`]),
-        '',
-        ...tables,
-        `test.describe(${quote(`${model.path} ${GROUPS[file]}`.replaceAll(/\s/gu, ' '))}, () => {`,
-        ...indented(block),
-        '});',
-        '',
-    ].join('\n');
-}
-
-/**
  * Renders the test files of an endpoint.
  *
  * @param input - The API.
@@ -393,6 +146,9 @@ export function emitSpecs(input: ITestInput, model: IEndpointModel): ReadonlyMap
         files.set(file, [...(files.get(file) ?? []), test]);
     }
     return new Map(
-        [...files].map(([file, tests]) => [`${file}.spec.ts`, renderFile(writer, file, tests)]),
+        [...files].map(([file, tests]) => [
+            `${file}.spec.ts`,
+            new SpecFile(writer, tests).render(GROUPS[file]),
+        ]),
     );
 }

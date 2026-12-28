@@ -7,7 +7,7 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newProduct, replacementProduct, productChanges, createProduct } from './data.js';
 
-test.describe('/products permission tests', () => {
+test.describe('/products permission tests', { tag: DATA.tags('/products', TAGS.security.auth) }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -21,7 +21,7 @@ test.describe('/products permission tests', () => {
     });
 
     for (const person of DATA.allowed('/products', 'post')) {
-        test(`POST /products as ${person.title} is allowed`, { tag: DATA.tags('/products', TAGS.crud.create, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`POST /products as ${person.title} is allowed`, { tag: TAGS.crud.create }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).shop.endpoint('/products');
             const body = await newProduct({ api });
 
@@ -32,7 +32,7 @@ test.describe('/products permission tests', () => {
     }
 
     for (const person of DATA.refused('/products', 'post')) {
-        test(`POST /products as ${person.title} is refused`, { tag: DATA.tags('/products', TAGS.crud.create, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`POST /products as ${person.title} is refused`, { tag: [TAGS.crud.create, TAGS.check.negative] }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).shop.endpoint('/products');
             const body = await newProduct({ api });
 
@@ -43,7 +43,7 @@ test.describe('/products permission tests', () => {
     }
 
     for (const person of DATA.allowed('/products', 'list')) {
-        test(`GET /products as ${person.title} is allowed`, { tag: DATA.tags('/products', TAGS.crud.read, TAGS.security.auth) }, async ({ apiAs }) => {
+        test(`GET /products as ${person.title} is allowed`, { tag: TAGS.crud.read }, async ({ apiAs }) => {
             const theirs = apiAs(person.name).shop.endpoint('/products');
 
             const { status } = await theirs.get.raw(person.options);
@@ -53,7 +53,7 @@ test.describe('/products permission tests', () => {
     }
 
     for (const person of DATA.limited('/products')) {
-        test(`GET /products as ${person.title} leaves out somebody else's`, { tag: DATA.tags('/products', TAGS.crud.read, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`GET /products as ${person.title} leaves out somebody else's`, { tag: TAGS.crud.read }, async ({ api, apiAs }) => {
             const products = api.shop.endpoint('/products');
             const theirs = apiAs(person.name).shop.endpoint('/products');
             const id = product.id();
@@ -68,7 +68,7 @@ test.describe('/products permission tests', () => {
     }
 
     for (const person of DATA.refused('/products', 'list')) {
-        test(`GET /products as ${person.title} is refused`, { tag: DATA.tags('/products', TAGS.crud.read, TAGS.check.negative, TAGS.security.auth) }, async ({ apiAs }) => {
+        test(`GET /products as ${person.title} is refused`, { tag: [TAGS.crud.read, TAGS.check.negative] }, async ({ apiAs }) => {
             const theirs = apiAs(person.name).shop.endpoint('/products');
 
             const { status } = await theirs.get.raw(person.options);
@@ -78,7 +78,7 @@ test.describe('/products permission tests', () => {
     }
 
     for (const person of DATA.allowed('/products', 'get')) {
-        test(`GET /products/{id} as ${person.title} is allowed`, { tag: DATA.tags('/products', TAGS.crud.read, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`GET /products/{id} as ${person.title} is allowed`, { tag: TAGS.crud.read }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).shop.endpoint('/products');
             const creator = DATA.creatorFor('/products', person, { api, apiAs });
             const id = await createProduct({ api, creator });
@@ -90,7 +90,7 @@ test.describe('/products permission tests', () => {
     }
 
     for (const person of DATA.refused('/products', 'get')) {
-        test(`GET /products/{id} as ${person.title} is refused`, { tag: DATA.tags('/products', TAGS.crud.read, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`GET /products/{id} as ${person.title} is refused`, { tag: [TAGS.crud.read, TAGS.check.negative] }, async ({ api, apiAs }) => {
             const products = api.shop.endpoint('/products');
             const theirs = apiAs(person.name).shop.endpoint('/products');
             const id = product.id();
@@ -102,64 +102,41 @@ test.describe('/products permission tests', () => {
         });
     }
 
-    for (const person of DATA.allowed('/products', 'put')) {
-        test(`PUT /products/{id} as ${person.title} is allowed`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.security.auth) }, async ({ api, apiAs }) => {
-            const theirs = apiAs(person.name).shop.endpoint('/products');
-            const creator = DATA.creatorFor('/products', person, { api, apiAs });
-            const id = await createProduct({ api, creator });
-            const body = await replacementProduct({ api });
+    for (const { method, makeBody } of [
+        { method: 'put', makeBody: replacementProduct },
+        { method: 'patch', makeBody: productChanges },
+    ] as const) {
+        for (const person of DATA.allowed('/products', method)) {
+            test(`${method.toUpperCase()} /products/{id} as ${person.title} is allowed`, { tag: TAGS.crud.update }, async ({ api, apiAs }) => {
+                const theirs = apiAs(person.name).shop.endpoint('/products');
+                const creator = DATA.creatorFor('/products', person, { api, apiAs });
+                const id = await createProduct({ api, creator });
+                const body = await makeBody({ api });
 
-            const { status } = await theirs.put.raw(id, body, person.options);
+                const { status } = await theirs[method].raw(id, body, person.options);
 
-            expect(status).toBe(200);
-        });
-    }
+                expect(status).toBe(200);
+            });
+        }
 
-    for (const person of DATA.refused('/products', 'put')) {
-        test(`PUT /products/{id} as ${person.title} is refused`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
-            const products = api.shop.endpoint('/products');
-            const theirs = apiAs(person.name).shop.endpoint('/products');
-            const id = product.id();
-            const original = await products.get(id);
-            const body = await replacementProduct({ api });
+        for (const person of DATA.refused('/products', method)) {
+            test(`${method.toUpperCase()} /products/{id} as ${person.title} is refused`, { tag: [TAGS.crud.update, TAGS.check.negative] }, async ({ api, apiAs }) => {
+                const products = api.shop.endpoint('/products');
+                const theirs = apiAs(person.name).shop.endpoint('/products');
+                const id = product.id();
+                const original = await products.get(id);
+                const body = await makeBody({ api });
 
-            const { status } = await theirs.put.raw(id, body, person.options);
+                const { status } = await theirs[method].raw(id, body, person.options);
 
-            expect(person.refusals, person.hint).toContain(status);
-            expect(await products.get(id)).toMatchObject(pick(original, 'name', 'price', 'stock'));
-        });
-    }
-
-    for (const person of DATA.allowed('/products', 'patch')) {
-        test(`PATCH /products/{id} as ${person.title} is allowed`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.security.auth) }, async ({ api, apiAs }) => {
-            const theirs = apiAs(person.name).shop.endpoint('/products');
-            const creator = DATA.creatorFor('/products', person, { api, apiAs });
-            const id = await createProduct({ api, creator });
-            const body = await productChanges({ api });
-
-            const { status } = await theirs.patch.raw(id, body, person.options);
-
-            expect(status).toBe(200);
-        });
-    }
-
-    for (const person of DATA.refused('/products', 'patch')) {
-        test(`PATCH /products/{id} as ${person.title} is refused`, { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
-            const products = api.shop.endpoint('/products');
-            const theirs = apiAs(person.name).shop.endpoint('/products');
-            const id = product.id();
-            const original = await products.get(id);
-            const body = await productChanges({ api });
-
-            const { status } = await theirs.patch.raw(id, body, person.options);
-
-            expect(person.refusals, person.hint).toContain(status);
-            expect(await products.get(id)).toMatchObject(pick(original, 'name', 'price', 'stock'));
-        });
+                expect(person.refusals, person.hint).toContain(status);
+                expect(await products.get(id)).toMatchObject(pick(original, 'name', 'price', 'stock'));
+            });
+        }
     }
 
     for (const person of DATA.allowed('/products', 'delete')) {
-        test(`DELETE /products/{id} as ${person.title} is allowed`, { tag: DATA.tags('/products', TAGS.crud.delete, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`DELETE /products/{id} as ${person.title} is allowed`, { tag: TAGS.crud.delete }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).shop.endpoint('/products');
             const creator = DATA.creatorFor('/products', person, { api, apiAs });
             const id = await createProduct({ api, creator });
@@ -171,7 +148,7 @@ test.describe('/products permission tests', () => {
     }
 
     for (const person of DATA.refused('/products', 'delete')) {
-        test(`DELETE /products/{id} as ${person.title} is refused`, { tag: DATA.tags('/products', TAGS.crud.delete, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`DELETE /products/{id} as ${person.title} is refused`, { tag: [TAGS.crud.delete, TAGS.check.negative] }, async ({ api, apiAs }) => {
             const products = api.shop.endpoint('/products');
             const theirs = apiAs(person.name).shop.endpoint('/products');
             const id = product.id();

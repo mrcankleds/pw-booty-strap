@@ -7,7 +7,7 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newProduct, replacementProduct, productChanges, createProduct } from './data.js';
 
-test.describe('/products CRUD tests', () => {
+test.describe('/products CRUD tests', { tag: DATA.tags('/products') }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -20,7 +20,7 @@ test.describe('/products CRUD tests', () => {
         await product.create({ api });
     });
 
-    test('POST /products creates a product', { tag: DATA.tags('/products', TAGS.crud.create) }, async ({ api }) => {
+    test('POST /products creates a product', { tag: TAGS.crud.create }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const body = await newProduct({ api });
 
@@ -30,7 +30,7 @@ test.describe('/products CRUD tests', () => {
         expect(data).toMatchObject(body);
     });
 
-    test('GET /products/{id} reads a product', { tag: DATA.tags('/products', TAGS.crud.read) }, async ({ api }) => {
+    test('GET /products/{id} reads a product', { tag: TAGS.crud.read }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();
 
@@ -40,7 +40,7 @@ test.describe('/products CRUD tests', () => {
         expect(data).toMatchObject({ id, ...pick(product.body(), 'name', 'price', 'stock') });
     });
 
-    test('GET /products filtered by name lists only matches', { tag: DATA.tags('/products', TAGS.crud.read) }, async ({ api }) => {
+    test('GET /products filtered by name lists only matches', { tag: TAGS.crud.read }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();
         // Another one, for the filter to leave out.
@@ -54,7 +54,7 @@ test.describe('/products CRUD tests', () => {
         expect(DATA.listedValues('/products', 'name', data, { containing: value })).toEqual([value]);
     });
 
-    test('PUT /products/{id} replaces a product', { tag: DATA.tags('/products', TAGS.crud.update) }, async ({ api }) => {
+    test('PUT /products/{id} replaces a product', { tag: TAGS.crud.update }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();
         const body = await replacementProduct({ api });
@@ -65,7 +65,7 @@ test.describe('/products CRUD tests', () => {
         expect(await products.get(id)).toMatchObject(body);
     });
 
-    test('PATCH /products/{id} changes a product', { tag: DATA.tags('/products', TAGS.crud.update) }, async ({ api }) => {
+    test('PATCH /products/{id} changes a product', { tag: TAGS.crud.update }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();
         const before = await products.get(id);
@@ -77,7 +77,7 @@ test.describe('/products CRUD tests', () => {
         expect(await products.get(id)).toMatchObject({ ...pick(before, 'name', 'price', 'stock'), ...body });
     });
 
-    test('DELETE /products/{id} deletes a product', { tag: DATA.tags('/products', TAGS.crud.delete) }, async ({ api }) => {
+    test('DELETE /products/{id} deletes a product', { tag: TAGS.crud.delete }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();
 

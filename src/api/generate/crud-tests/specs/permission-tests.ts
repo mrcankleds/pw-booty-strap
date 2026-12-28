@@ -7,6 +7,7 @@ import { optionsName, type TBodyMethod } from '../emit-data.ts';
 import { ownKeyIn, type IComparison } from '../comparable-fields.ts';
 import type { ITestedOperation } from '../endpoint-models.ts';
 import { quote } from '../../../../generate/index.ts';
+import { testsOfChanges } from './change-tests.ts';
 import { picked, wrapped, type EndpointWriter } from './EndpointWriter.ts';
 import type { IGeneratedTest, ITestPeople } from './generated-test.ts';
 import { requestBody } from './working-tests.ts';
@@ -35,26 +36,51 @@ interface IAction {
 export function permissionTests(writer: EndpointWriter): readonly IGeneratedTest[] {
     return writer.input.imports.identities === undefined
         ? []
-        : actionsOf(writer).flatMap((action) => [
-              ...allowedTest(writer, action),
-              ...(action.name === 'list' ? limitedTest(writer, action.operation) : []),
-              refusedTest(writer, action),
-          ]);
+        : [
+              ...actionsBefore(writer).flatMap((action) => testsOf(writer, action)),
+              ...testsOfChanges(writer, (either, method, operation) =>
+                  testsOf(either, { name: method, operation, method }),
+              ),
+              ...testsOfDelete(writer),
+          ];
 }
 
 /**
- * Lists what people can do with an endpoint.
+ * Describes the tests of everybody who may, or may not, do one thing.
+ *
+ * @param writer - Writes for the endpoint.
+ * @param action - What they do.
+ * @returns The tests.
+ */
+function testsOf(writer: EndpointWriter, action: IAction): readonly IGeneratedTest[] {
+    return [
+        ...allowedTest(writer, action),
+        ...(action.name === 'list' ? limitedTest(writer, action.operation) : []),
+        refusedTest(writer, action),
+    ];
+}
+
+/**
+ * Describes the tests of who may delete an item.
+ *
+ * @param writer - Writes for the endpoint.
+ * @returns The tests, or none for an endpoint without such a `DELETE`.
+ */
+function testsOfDelete(writer: EndpointWriter): readonly IGeneratedTest[] {
+    const { delete: operation } = writer.model.item;
+    return operation === undefined || operation.hasBody
+        ? []
+        : testsOf(writer, { name: 'delete', operation });
+}
+
+/**
+ * Lists what people can do with an endpoint before they change or delete anything in it.
  *
  * @param writer - Writes for the endpoint.
  * @returns The actions, in the order of the CRUD tests.
  */
-function actionsOf(writer: EndpointWriter): readonly IAction[] {
-    const { own, item, isSingle, hasList } = writer.model;
-    const changing = isSingle ? own : item;
-    const body = (['put', 'patch'] as const).flatMap((method) => {
-        const operation = changing[method];
-        return operation?.hasBody === true ? [{ name: method, operation, method }] : [];
-    });
+function actionsBefore(writer: EndpointWriter): readonly IAction[] {
+    const { own, item, hasList } = writer.model;
     return [
         ...(own.post === undefined
             ? []
@@ -67,10 +93,6 @@ function actionsOf(writer: EndpointWriter): readonly IAction[] {
               ]),
         ...(own.get === undefined ? [] : [{ name: hasList ? 'list' : 'get', operation: own.get }]),
         ...(item.get === undefined ? [] : [{ name: 'get', operation: item.get }]),
-        ...body,
-        ...(item.delete === undefined || item.delete.hasBody
-            ? []
-            : [{ name: 'delete', operation: item.delete }]),
     ];
 }
 
@@ -136,7 +158,10 @@ function people(
     action: IAction,
     outcome: string,
 ): ITestPeople {
-    const args = [writer.model.path, ...(who === 'limited' ? [] : [action.name])];
+    const args = [
+        quote(writer.model.path),
+        ...(who === 'limited' ? [] : [writer.nameOf(action.name)]),
+    ];
     return { who, args, outcome };
 }
 

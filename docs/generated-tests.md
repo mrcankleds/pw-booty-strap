@@ -65,7 +65,7 @@ import { TAGS } from 'pw-booty-strap';
 // `test` and `expect` come from tests/api/index.ts, and `DATA` from the API's data.ts.
 import { replacementProduct, createProduct } from './data.js';
 
-test.describe('/products CRUD tests', () => {
+test.describe('/products CRUD tests', { tag: DATA.tags('/products') }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -78,7 +78,7 @@ test.describe('/products CRUD tests', () => {
         await product.create({ api });
     });
 
-    test('PUT /products/{id} replaces a product', { tag: DATA.tags('/products', TAGS.crud.update) }, async ({ api }) => {
+    test('PUT /products/{id} replaces a product', { tag: TAGS.crud.update }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();
         const body = await replacementProduct({ api });
@@ -90,6 +90,9 @@ test.describe('/products CRUD tests', () => {
     });
 });
 ```
+
+Tests that are the same for `PUT` and `PATCH`, such as those without a sign-in, are in one loop over both
+methods. Each still has a title of its own, such as `PATCH /products/{id} without a sign-in is refused`.
 
 ## What Is Tested
 

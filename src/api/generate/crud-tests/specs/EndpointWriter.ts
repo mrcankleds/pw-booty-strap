@@ -19,6 +19,14 @@ import {
 } from '../endpoint-models.ts';
 import { keyOf, literal, quote } from '../../../../generate/index.ts';
 
+/** What stands for `PUT` and `PATCH` in a loop that runs the same tests for both. */
+export const EITHER = {
+    /** The variable with the name of the method. */
+    method: 'method',
+    /** The variable with the function that makes its body. */
+    maker: 'makeBody',
+} as const;
+
 /** The arguments of a call, as source text. Those that are left out are not passed. */
 interface ICallArguments {
     /** The variable of the client. Without it, that of the test's own identity. */
@@ -111,17 +119,44 @@ export class EndpointWriter {
     public readonly model: IEndpointModel;
     /** The names of what the tests of a file share. */
     public readonly shared: ISharedNames;
+    /** Whether `PUT` and `PATCH` are written as {@link EITHER}, for a loop that runs both. */
+    readonly #isForEither: boolean;
 
     /**
      * Creates a writer.
      *
      * @param input - The API.
      * @param model - The endpoint.
+     * @param isForEither - Whether it writes for a loop over `PUT` and `PATCH`.
      */
-    public constructor(input: ITestInput, model: IEndpointModel) {
+    public constructor(input: ITestInput, model: IEndpointModel, isForEither = false) {
+        const { maker } = EITHER;
         this.input = input;
-        this.model = model;
+        this.model = isForEither
+            ? { ...model, names: { ...model.names, put: maker, patch: maker } }
+            : model;
         this.shared = sharedNames(model);
+        this.#isForEither = isForEither;
+    }
+
+    /**
+     * Makes a writer for a loop over `PUT` and `PATCH`. What it writes for one of them is the same as
+     * for the other, unless they really differ.
+     *
+     * @returns The writer, for the same endpoint.
+     */
+    public forEither(): EndpointWriter {
+        return new EndpointWriter(this.input, this.model, true);
+    }
+
+    /**
+     * Writes the name of a method, or of another action in `permissions`.
+     *
+     * @param name - The name, such as `put` or `list`.
+     * @returns The name in quotes, or the variable of the loop that it is written for.
+     */
+    public nameOf(name: string): string {
+        return this.#isForEither ? EITHER.method : quote(name);
     }
 
     /**
@@ -172,9 +207,10 @@ export class EndpointWriter {
         const options =
             args.options ?? (needed === undefined ? undefined : `await ${needed}({ api })`);
         const list = [args.id, args.body, options].filter((argument) => argument !== undefined);
-        const method = operation.method.toLowerCase();
         const { client = this.model.names.client } = args;
-        return `${client}.${method}${form}(${list.join(', ')})`;
+        const isEither = this.#isForEither && /^(?:PUT|PATCH)$/u.test(operation.method);
+        const method = isEither ? `[${EITHER.method}]` : `.${operation.method.toLowerCase()}`;
+        return `${client}${method}${form}(${list.join(', ')})`;
     }
 
     /**

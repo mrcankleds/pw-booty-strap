@@ -26,26 +26,39 @@ interface ITestSteps {
     readonly assert: readonly string[];
 }
 
-/** The rows of a table, for a test that runs once for each. */
+/** What the rows of a table are. The name of its constant starts with this. */
+export type TTableKind = 'ACCEPTED' | 'BROKEN' | 'MISSING';
+
+/** Changes to the body of one method. A file writes tables with the same rows only once. */
 export interface ITestTable {
-    /** The name of its constant, such as `BROKEN_BY_POST`. */
-    readonly name: string;
     /** What the rows are. */
-    readonly comment: string;
+    readonly kind: TTableKind;
+    /** The method, such as `POST`. */
+    readonly method: string;
     /** The source of each row, by what makes it special. */
     readonly rows: ReadonlyMap<string, string>;
-    /** What happens to the request, to follow the name of the row. */
+}
+
+/** What a test runs through, once for each. */
+interface ITestLoop {
+    /** What happens to the request, to follow the name of the row or person. */
     readonly outcome: string;
 }
 
-/** The people that a test runs for, once for each. */
-export interface ITestPeople {
+/** A test that runs once for each row of its tables. */
+export interface ITestRows extends ITestLoop {
+    /** The variable with the rows, in a loop where `PUT` and `PATCH` have different ones. */
+    readonly variable: 'accepted' | 'broken';
+    /** The tables. */
+    readonly tables: readonly ITestTable[];
+}
+
+/** A test that runs once for each person. */
+export interface ITestPeople extends ITestLoop {
     /** The method of `DATA` that lists them. */
     readonly who: 'allowed' | 'limited' | 'refused';
-    /** What it is called with. */
+    /** What it is called with, as source text. */
     readonly args: readonly string[];
-    /** What happens to the request, to follow the name of the person. */
-    readonly outcome: string;
 }
 
 /** One generated test. */
@@ -57,7 +70,7 @@ export interface IGeneratedTest {
     /** The operation that it calls. */
     readonly operation: ITestedOperation;
     /** What it says after the route, or what it runs through. */
-    readonly title: ITestPeople | ITestTable | string;
+    readonly title: ITestPeople | ITestRows | string;
     /** Its tags, besides those that follow from the operation. */
     readonly tags: readonly TTagPath[];
     /** What has to exist first: one of the endpoint's items, or what the endpoint belongs to. */
@@ -66,6 +79,8 @@ export interface IGeneratedTest {
     readonly isLast?: boolean;
     /** Why it cannot run. Then it is written as a test that skips itself. */
     readonly skip?: string;
+    /** The same test of `PATCH`, when this one is of `PUT` and one loop runs both. */
+    readonly twin?: IGeneratedTest;
     /** Its steps. */
     readonly steps: ITestSteps;
 }

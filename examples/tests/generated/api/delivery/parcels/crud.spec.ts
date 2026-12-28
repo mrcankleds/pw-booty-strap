@@ -7,7 +7,7 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newParcel, createParcel } from './data.js';
 
-test.describe('/parcels CRUD tests', () => {
+test.describe('/parcels CRUD tests', { tag: DATA.tags('/parcels') }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -20,7 +20,7 @@ test.describe('/parcels CRUD tests', () => {
         await parcel.create({ api });
     });
 
-    test('POST /parcels creates a parcel', { tag: DATA.tags('/parcels', TAGS.crud.create) }, async ({ api }) => {
+    test('POST /parcels creates a parcel', { tag: TAGS.crud.create }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const body = await newParcel({ api });
 
@@ -30,7 +30,7 @@ test.describe('/parcels CRUD tests', () => {
         expect(data).toMatchObject(body);
     });
 
-    test('GET /parcels/{id} reads a parcel', { tag: DATA.tags('/parcels', TAGS.crud.read) }, async ({ api }) => {
+    test('GET /parcels/{id} reads a parcel', { tag: TAGS.crud.read }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const id = parcel.id();
 
@@ -40,7 +40,7 @@ test.describe('/parcels CRUD tests', () => {
         expect(data).toMatchObject({ id, ...pick(parcel.body(), 'orderId', 'postcode') });
     });
 
-    test('GET /parcels filtered by orderId lists only matches', { tag: DATA.tags('/parcels', TAGS.crud.read) }, async ({ api }) => {
+    test('GET /parcels filtered by orderId lists only matches', { tag: TAGS.crud.read }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const id = parcel.id();
         // Another one, for the filter to leave out.
@@ -54,7 +54,7 @@ test.describe('/parcels CRUD tests', () => {
         expect(DATA.listedValues('/parcels', 'orderId', data)).toEqual([value]);
     });
 
-    test('DELETE /parcels/{id} deletes a parcel', { tag: DATA.tags('/parcels', TAGS.crud.delete) }, async ({ api }) => {
+    test('DELETE /parcels/{id} deletes a parcel', { tag: TAGS.crud.delete }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
         const id = parcel.id();
 

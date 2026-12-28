@@ -7,7 +7,7 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newParcel, createParcel } from './data.js';
 
-test.describe('/parcels permission tests', () => {
+test.describe('/parcels permission tests', { tag: DATA.tags('/parcels', TAGS.security.auth) }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -21,7 +21,7 @@ test.describe('/parcels permission tests', () => {
     });
 
     for (const person of DATA.allowed('/parcels', 'post')) {
-        test(`POST /parcels as ${person.title} is allowed`, { tag: DATA.tags('/parcels', TAGS.crud.create, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`POST /parcels as ${person.title} is allowed`, { tag: TAGS.crud.create }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
             const body = await newParcel({ api });
 
@@ -32,7 +32,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.refused('/parcels', 'post')) {
-        test(`POST /parcels as ${person.title} is refused`, { tag: DATA.tags('/parcels', TAGS.crud.create, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`POST /parcels as ${person.title} is refused`, { tag: [TAGS.crud.create, TAGS.check.negative] }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
             const body = await newParcel({ api });
 
@@ -43,7 +43,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.allowed('/parcels', 'list')) {
-        test(`GET /parcels as ${person.title} is allowed`, { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.security.auth) }, async ({ apiAs }) => {
+        test(`GET /parcels as ${person.title} is allowed`, { tag: TAGS.crud.read }, async ({ apiAs }) => {
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
 
             const { status } = await theirs.get.raw(person.options);
@@ -53,7 +53,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.limited('/parcels')) {
-        test(`GET /parcels as ${person.title} leaves out somebody else's`, { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`GET /parcels as ${person.title} leaves out somebody else's`, { tag: TAGS.crud.read }, async ({ api, apiAs }) => {
             const parcels = api.delivery.endpoint('/parcels');
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
             const id = parcel.id();
@@ -68,7 +68,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.refused('/parcels', 'list')) {
-        test(`GET /parcels as ${person.title} is refused`, { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.check.negative, TAGS.security.auth) }, async ({ apiAs }) => {
+        test(`GET /parcels as ${person.title} is refused`, { tag: [TAGS.crud.read, TAGS.check.negative] }, async ({ apiAs }) => {
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
 
             const { status } = await theirs.get.raw(person.options);
@@ -78,7 +78,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.allowed('/parcels', 'get')) {
-        test(`GET /parcels/{id} as ${person.title} is allowed`, { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`GET /parcels/{id} as ${person.title} is allowed`, { tag: TAGS.crud.read }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
             const creator = DATA.creatorFor('/parcels', person, { api, apiAs });
             const id = await createParcel({ api, creator });
@@ -90,7 +90,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.refused('/parcels', 'get')) {
-        test(`GET /parcels/{id} as ${person.title} is refused`, { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`GET /parcels/{id} as ${person.title} is refused`, { tag: [TAGS.crud.read, TAGS.check.negative] }, async ({ api, apiAs }) => {
             const parcels = api.delivery.endpoint('/parcels');
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
             const id = parcel.id();
@@ -103,7 +103,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.allowed('/parcels', 'delete')) {
-        test(`DELETE /parcels/{id} as ${person.title} is allowed`, { tag: DATA.tags('/parcels', TAGS.crud.delete, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`DELETE /parcels/{id} as ${person.title} is allowed`, { tag: TAGS.crud.delete }, async ({ api, apiAs }) => {
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
             const creator = DATA.creatorFor('/parcels', person, { api, apiAs });
             const id = await createParcel({ api, creator });
@@ -115,7 +115,7 @@ test.describe('/parcels permission tests', () => {
     }
 
     for (const person of DATA.refused('/parcels', 'delete')) {
-        test(`DELETE /parcels/{id} as ${person.title} is refused`, { tag: DATA.tags('/parcels', TAGS.crud.delete, TAGS.check.negative, TAGS.security.auth) }, async ({ api, apiAs }) => {
+        test(`DELETE /parcels/{id} as ${person.title} is refused`, { tag: [TAGS.crud.delete, TAGS.check.negative] }, async ({ api, apiAs }) => {
             const parcels = api.delivery.endpoint('/parcels');
             const theirs = apiAs(person.name).delivery.endpoint('/parcels');
             const id = parcel.id();

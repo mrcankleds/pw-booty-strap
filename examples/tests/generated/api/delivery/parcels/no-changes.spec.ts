@@ -5,12 +5,12 @@ import { TAGS } from 'pw-booty-strap';
 import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 
-test.describe('/parcels tests that change nothing', () => {
+test.describe('/parcels tests that change nothing', { tag: DATA.tags('/parcels', TAGS.run.noChanges) }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
 
-    test('GET /parcels lists parcels', { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.run.smoke, TAGS.run.noChanges) }, async ({ api }) => {
+    test('GET /parcels lists parcels', { tag: [TAGS.crud.read, TAGS.run.smoke] }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
 
         const { response } = await parcels.get.withResponse();
@@ -18,7 +18,7 @@ test.describe('/parcels tests that change nothing', () => {
         expect(response.status).toBe(200);
     });
 
-    test('GET /parcels without a sign-in is refused', { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.check.negative, TAGS.security.auth, TAGS.run.noChanges) }, async ({ api }) => {
+    test('GET /parcels without a sign-in is refused', { tag: [TAGS.crud.read, TAGS.check.negative, TAGS.security.auth] }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
 
         const { status } = await parcels.get.raw({ anonymous: true });
@@ -26,7 +26,7 @@ test.describe('/parcels tests that change nothing', () => {
         expect(status).toBe(401);
     });
 
-    test('GET /parcels/{id} with an unknown id is refused', { tag: DATA.tags('/parcels', TAGS.crud.read, TAGS.check.negative, TAGS.run.noChanges) }, async ({ api }) => {
+    test('GET /parcels/{id} with an unknown id is refused', { tag: [TAGS.crud.read, TAGS.check.negative] }, async ({ api }) => {
         const parcels = api.delivery.endpoint('/parcels');
 
         const { status } = await parcels.get.raw(2147483647);

@@ -9,7 +9,7 @@ import { fieldsSchema, optionsName, type TBodyMethod } from '../emit-data.ts';
 import { identifierField, identifierSchema, type ITestedOperation } from '../endpoint-models.ts';
 import { keyOf } from '../../../../generate/index.ts';
 import { expectStatus, type EndpointWriter } from './EndpointWriter.ts';
-import type { IGeneratedTest } from './generated-test.ts';
+import type { IGeneratedTest, ITestTable } from './generated-test.ts';
 import { requestBody } from './working-tests.ts';
 
 /** The largest identifier that every database accepts, and that few have reached. */
@@ -103,8 +103,8 @@ export function brokenTest(
     method: TBodyMethod,
 ): readonly IGeneratedTest[] {
     const { operation, needs, maker } = request;
-    const rows = brokenRules(writer, operation, method);
-    if (maker === undefined || rows.size === 0) {
+    const tables = brokenRules(writer, operation, method);
+    if (maker === undefined || tables.length === 0) {
         return [];
     }
     const call = writer.call(operation, '.raw', {
@@ -116,12 +116,7 @@ export function brokenTest(
             kind: 'validation',
             setting: 'brokenValues',
             operation,
-            title: {
-                name: `BROKEN_BY_${method.toUpperCase()}`,
-                comment: `Changes to the body of ${operation.method} that each break one rule of the schema.`,
-                rows,
-                outcome: 'is refused',
-            },
+            title: { variable: 'broken', tables, outcome: 'is refused' },
             tags: ['check.negative', 'check.validation'],
             needs,
             steps: {
@@ -141,29 +136,36 @@ export function brokenTest(
  * @param writer - Writes for the endpoint.
  * @param operation - The operation.
  * @param method - Its method.
- * @returns The source of each change, by what is wrong with it. An item's own identifier is left out,
- *   because many servers do not look at it.
+ * @returns The required fields that are left out, and the values that break a rule. They are apart,
+ *   because a `PATCH` may leave out any field. An item's own identifier is in neither, because many
+ *   servers do not look at it.
  */
 function brokenRules(
     writer: EndpointWriter,
     operation: ITestedOperation,
     method: TBodyMethod,
-): ReadonlyMap<string, string> {
+): readonly ITestTable[] {
     const { document } = writer.input;
     const schema = fieldsSchema(operation);
     const { item, wrapper } = itemIn(document, schema);
     const key = identifierField(document, writer.model, item) ?? '';
     const own = wrapper === undefined ? key : `${wrapper}.${key}`;
-    return new Map(
-        brokenFields({ document, variant: 0 }, schema)
-            .filter(({ problem }) => {
-                const [, path = ''] = problem.split(' ');
-                return path !== own && !path.startsWith(`${own}.`);
-            })
-            // Every field of a PATCH may be left out.
-            .filter(({ problem }) => method !== 'patch' || !problem.startsWith('without '))
-            .map(({ problem, field, code }) => [problem, `{ ${keyOf(field)}: ${code} }`]),
-    );
+    const rules = brokenFields({ document, variant: 0 }, schema).filter(({ problem }) => {
+        const [, path = ''] = problem.split(' ');
+        return path !== own && !path.startsWith(`${own}.`);
+    });
+    const tableOf = (kind: 'BROKEN' | 'MISSING'): ITestTable => ({
+        kind,
+        method: operation.method,
+        rows: new Map(
+            rules
+                .filter(({ problem }) => problem.startsWith('without ') === (kind === 'MISSING'))
+                .map(({ problem, field, code }) => [problem, `{ ${keyOf(field)}: ${code} }`]),
+        ),
+    });
+    return (method === 'patch' ? (['BROKEN'] as const) : (['MISSING', 'BROKEN'] as const))
+        .map(tableOf)
+        .filter(({ rows }) => rows.size > 0);
 }
 
 /**

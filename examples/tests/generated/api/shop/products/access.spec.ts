@@ -6,7 +6,7 @@ import { expect, test } from '../../../../api/index.js';
 import { DATA } from '../data.js';
 import { newProduct, replacementProduct, productChanges, createProduct } from './data.js';
 
-test.describe('/products access tests', () => {
+test.describe('/products access tests', { tag: DATA.tags('/products', TAGS.check.negative, TAGS.security.auth) }, () => {
     test.beforeEach(() => {
         DATA.skipListed();
     });
@@ -19,7 +19,7 @@ test.describe('/products access tests', () => {
         await product.create({ api });
     });
 
-    test('POST /products without a sign-in is refused', { tag: DATA.tags('/products', TAGS.crud.create, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
+    test('POST /products without a sign-in is refused', { tag: TAGS.crud.create }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const body = await newProduct({ api });
 
@@ -28,27 +28,22 @@ test.describe('/products access tests', () => {
         expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
     });
 
-    test('PUT /products/{id} without a sign-in is refused', { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
-        const products = api.shop.endpoint('/products');
-        const id = product.id();
-        const body = await replacementProduct({ api });
+    for (const { method, makeBody } of [
+        { method: 'put', makeBody: replacementProduct },
+        { method: 'patch', makeBody: productChanges },
+    ] as const) {
+        test(`${method.toUpperCase()} /products/{id} without a sign-in is refused`, { tag: TAGS.crud.update }, async ({ api }) => {
+            const products = api.shop.endpoint('/products');
+            const id = product.id();
+            const body = await makeBody({ api });
 
-        const { status } = await products.put.raw(id, body, { anonymous: true });
+            const { status } = await products[method].raw(id, body, { anonymous: true });
 
-        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
-    });
+            expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
+        });
+    }
 
-    test('PATCH /products/{id} without a sign-in is refused', { tag: DATA.tags('/products', TAGS.crud.update, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
-        const products = api.shop.endpoint('/products');
-        const id = product.id();
-        const body = await productChanges({ api });
-
-        const { status } = await products.patch.raw(id, body, { anonymous: true });
-
-        expect([401, 403], `Status ${String(status)} is not 401 or 403`).toContain(status);
-    });
-
-    test('DELETE /products/{id} without a sign-in is refused', { tag: DATA.tags('/products', TAGS.crud.delete, TAGS.check.negative, TAGS.security.auth) }, async ({ api }) => {
+    test('DELETE /products/{id} without a sign-in is refused', { tag: TAGS.crud.delete }, async ({ api }) => {
         const products = api.shop.endpoint('/products');
         const id = product.id();
 
