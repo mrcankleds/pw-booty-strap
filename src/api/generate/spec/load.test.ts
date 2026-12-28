@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -415,6 +415,45 @@ describe('loadSpec from files', () => {
             expect(warnings).toHaveLength(1);
             expect(warnings[0]).toContain('"#/components/schemas/Pte" points at nothing');
         }
+    });
+
+    test('warns once about YAML merge keys, in a file and from a URL', async () => {
+        const text = [
+            'openapi: 3.0.3',
+            "info: { title: T, version: '1' }",
+            "x-errors: &errors { '404': { description: none } }",
+            'paths:',
+            '  /pets/{id}:',
+            '    get:',
+            '      responses:',
+            '        <<: *errors',
+            "        '200': { description: ok }",
+        ].join('\n');
+        await writeFile(join(project, 'merge.yaml'), text);
+        const remote = await serve(text);
+        for (const [schema, label] of [
+            ['merge.yaml', join(project, 'merge.yaml')],
+            [remote.url, remote.url],
+        ] as const) {
+            const { warnings } = await loadSpec('pets', schema, { cwd: project, offline: false });
+            expect(warnings).toEqual([
+                `${label} has YAML merge keys (<<), which are not supported, so what they stand for is missing at #/paths/~1pets~1{id}/get/responses. Write it out there, or use a $ref.`,
+            ]);
+        }
+    });
+
+    test('names the referenced file that has the YAML merge keys', async () => {
+        // The temporary folder of macOS is a link, and refs may not lead out of the project.
+        const folder = await realpath(project);
+        await writeFile(
+            join(folder, 'root.yaml'),
+            "openapi: 3.0.3\ninfo: { title: T, version: '1' }\npaths: { /a: { $ref: 'a.yaml#/a' } }\n",
+        );
+        await writeFile(join(folder, 'a.yaml'), 'x: &x { summary: A }\na: { <<: *x }\n');
+        const { warnings } = await loadSpec('x', 'root.yaml', { cwd: folder, offline: false });
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toStartWith(`${join(folder, 'a.yaml')} has YAML merge keys`);
+        expect(warnings[0]).toContain('missing at #/a.');
     });
 
     test('names a reference into a section that does not exist, in a file and from a URL', async () => {

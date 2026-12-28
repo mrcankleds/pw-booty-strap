@@ -1,6 +1,7 @@
 // Reads downloaded YAML, and measures how large a YAML document really is.
 
 import { $RefParser } from '@hey-api/json-schema-ref-parser';
+import { isRecord } from '../json.ts';
 import type { LoadBudget } from './budget.ts';
 
 /**
@@ -10,6 +11,13 @@ import type { LoadBudget } from './budget.ts';
  * @internal
  */
 const YAML_NAME = 'http://localhost/schema.yaml';
+
+/**
+ * How many merge keys a warning names. A schema that uses them often has one in every operation.
+ *
+ * @internal
+ */
+const NAMED_PLACES = 3;
 
 /**
  * Parses YAML text.
@@ -91,4 +99,58 @@ export function chargeUnfolded(
         );
     }
     budget.charge(Math.max(0, size - read), label);
+}
+
+/**
+ * Finds the YAML merge keys, such as `<<: *common`, which the reader leaves as they are.
+ *
+ * @param document - The parsed document, after {@link chargeUnfolded}: it visits each alias.
+ * @returns Where they are, as JSON pointers, in document order.
+ */
+function mergeKeys(document: unknown): readonly string[] {
+    const found: string[] = [];
+    const visit = (value: unknown, place: string): void => {
+        if (Array.isArray(value)) {
+            value.forEach((item, index) => {
+                visit(item, `${place}/${String(index)}`);
+            });
+        } else if (isRecord(value)) {
+            for (const [key, child] of Object.entries(value)) {
+                if (key === '<<' && typeof child === 'object') {
+                    found.push(place);
+                } else {
+                    visit(child, `${place}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);
+                }
+            }
+        }
+    };
+    visit(document, '#');
+    return found;
+}
+
+/**
+ * Warns about YAML merge keys. They are not part of YAML 1.2, which OpenAPI uses, and merging them
+ * lets a hostile schema keep the reader busy (GHSA-r3ph-w7gj-g6xm). Without a warning, what they
+ * stand for would be missing and nobody would know.
+ *
+ * @param document - The parsed document, after {@link chargeUnfolded}.
+ * @param label - The document, for the message.
+ * @param warn - Receives the warning, one for the whole document.
+ *
+ * @internal
+ */
+export function warnAboutMergeKeys(
+    document: unknown,
+    label: string,
+    warn: ((message: string) => void) | undefined,
+): void {
+    const places = mergeKeys(document);
+    if (places.length === 0) {
+        return;
+    }
+    const more = places.length - NAMED_PLACES;
+    const named = places.slice(0, NAMED_PLACES).join(', ');
+    warn?.(
+        `${label} has YAML merge keys (<<), which are not supported, so what they stand for is missing at ${named}${more > 0 ? ` and ${String(more)} more` : ''}. Write it out there, or use a $ref.`,
+    );
 }

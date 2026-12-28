@@ -138,6 +138,20 @@ does with the `Microsoft.Extensions.ApiDescription.Server` package.
 Name the file from the folder that holds your `playwright.config.ts`, as in
 `schema: '../backend/openapi.json'`. The file is read as it is and never changed.
 
+## YAML Merge Keys
+
+`<<: *errors` copies the entries of `&errors` to another place. It is not part of the YAML version that OpenAPI
+uses, and `generate-api` does not support it: the copied entries are missing from the client and the tests, and a
+warning names the places. Write the entries out there, or use a `$ref`:
+
+```yaml
+responses:
+    '200': { description: OK }
+    '404': { $ref: '#/components/responses/NotFound' }
+```
+
+An alias by itself, such as `schema: *pet`, works.
+
 ## OpenAPI 3.2
 
 Some frameworks, such as ASP.NET Core on .NET 11, already write OpenAPI 3.2. `generate-api` reads it from

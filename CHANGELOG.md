@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A switch for each kind of generated API test.** `generateTests: { brokenValues: false }` leaves one
   out, for every API or for one. `true` still writes them all. See
   [Leave Out Kinds of Tests](docs/generated-tests.md#leave-out-kinds-of-tests).
+- **A warning about YAML merge keys.** `generate-api` does not support `<<: *name` in a schema, and used to
+  leave out what it stands for without a word. Now it names the places. See
+  [YAML Merge Keys](docs/backends.md#yaml-merge-keys).
 
 ## 0.4.0 - 2026-12-27
 

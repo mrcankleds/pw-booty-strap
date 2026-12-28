@@ -14,7 +14,7 @@ import { fetchDocument, vetUrlRef } from './download.ts';
 import { detectSpecVersion } from '../detect-version.ts';
 import { brokenRefs, collectRefs, isRecord, type TJsonObject } from '../json.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
-import { chargeUnfolded } from './yaml.ts';
+import { chargeUnfolded, warnAboutMergeKeys } from './yaml.ts';
 
 /**
  * Matches a reference that starts with a URL scheme such as `https:` or `file:`. Two or more
@@ -226,6 +226,7 @@ export async function bundleFile(
         budget.check(path);
         seen.add(file);
         const document = await readFileDocument(await realpath(file), budget);
+        warnAboutMergeKeys(document, file, options.warn);
         broken.push(...warnAboutBrokenRefs(document, options));
         for (const ref of collectExternalRefs(document)) {
             queue.push(await vetFileRef(ref, file, allowed, projectRoot));
@@ -319,6 +320,7 @@ export async function bundleUrl(url: string, options: IBundleOptions = {}): Prom
     const broken: string[] = [];
     for (let item = queue.pop(); item !== undefined; item = queue.pop()) {
         const [from, document] = item;
+        warnAboutMergeKeys(document, safeUrl(from), options.warn);
         broken.push(...warnAboutBrokenRefs(document, options));
         for (const ref of collectExternalRefs(document)) {
             const target = vetUrlRef(ref, from, origin);

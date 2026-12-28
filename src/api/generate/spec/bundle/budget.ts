@@ -97,7 +97,7 @@ export interface IBundleOptions {
     readonly signal?: AbortSignal | undefined;
     /** Who downloads the schema. It is sent to the origin of the schema's URL only. */
     readonly credential?: ISchemaCredential | undefined;
-    /** Receives a warning for each reference that points at nothing. */
+    /** Receives a warning for what is missing: references that point at nothing, and YAML merge keys. */
     readonly warn?: ((message: string) => void) | undefined;
 }
 
