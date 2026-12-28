@@ -5,7 +5,8 @@ tests. [Back to the index](README.md).
 
 **On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
 [What Is Tested](#what-is-tested) · [Which Classes Count](#which-classes-count) ·
-[Pages Without a Typed API](#pages-without-a-typed-api) · [Your Settings](#your-settings) ·
+[Small Screens](#small-screens) · [Pages Without a Typed API](#pages-without-a-typed-api) ·
+[Your Settings](#your-settings) ·
 [Pages Behind a Sign-In](#pages-behind-a-sign-in) · [Skipped Tests](#skipped-tests) ·
 [Things to Know](#things-to-know)
 
@@ -33,6 +34,7 @@ export default defineConfig({
 | `fixtures`      | The file that exports your `test`       | The `test` of your APIs, or of this package |
 | `accessibility` | Whether to write accessibility tests    | `true`                                      |
 | `lighthouse`    | Whether to write Lighthouse tests       | `true` if `lighthouse` is installed         |
+| `smallScreens`  | Whether to write tests of small screens | `true`                                      |
 | `apiData`       | Whether to write tests that use the API | `true`                                      |
 
 The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it), and the Lighthouse
@@ -81,6 +83,7 @@ test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negati
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `opens and shows its parts`                              | No redirect or error status, the parts are visible, and no error is thrown       | For every page object                          |
 | `is accessible`                                          | The parts are visible and the [accessibility check](accessibility.md) passes     | For every page object                          |
+| `fits on a small screen`                                 | The page does not scroll sideways when it is 320 pixels wide                     | For every page object                          |
 | `has good Lighthouse scores on desktop`, and `on mobile` | The parts are visible and the [Lighthouse scores](lighthouse.md) are high enough | For every page object, with `lighthouse`       |
 | `shows a new record of /products`                        | A record that the test creates is visible on the page                            | The endpoint can `GET` and `POST` its list     |
 | `says when there is nothing to show`                     | With an empty list, the page says so and throws no error                         | The endpoint's `GET` answers a list of objects |
@@ -151,6 +154,27 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 };
 ```
 
+## Small Screens
+
+This test opens each page, makes the screen 320 pixels wide and checks that the page does not scroll
+sideways. That is the width of a small phone, and of a laptop for somebody who zooms in to 400%.
+[WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) asks for it. Lighthouse does not
+check this, and its phone is 412 pixels wide.
+
+A failure names up to three elements, the widest first:
+
+```text
+CheckoutPage should not scroll sideways on a screen of 320 pixels wide. Let its content wrap, or scroll in a box of its own.
++   "table#prices.wide sticks out by 180 pixels",
+```
+
+- A table, a map or code may be wider if it scrolls in a box of its own, such as a `div` with
+  `overflow-x: auto`.
+- What a page cuts off with `overflow-x: hidden` does not count.
+- The test has the tag `@accessibility`, so it runs in the same one browser as those tests.
+- To leave it out for one page, set `smallScreens: false` in [`page-data.ts`](#your-settings). For all
+  pages, set `ui: { smallScreens: false }` in your config and run `generate-ui` again.
+
 ## Pages Without a Typed API
 
 Any page can have the tests for an empty list and a failing API. Say which address it asks for its data:
@@ -199,6 +223,7 @@ All settings are optional, for each page object:
 | `identity`      | Who opens the page, when it is not the default                                     |
 | `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it         |
 | `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it  |
+| `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                       |
 | `tags`          | [Your tags](tags.md), added to every test of the page                              |
 | `skip`          | Tests to skip, as their full title and the reason                                  |
 

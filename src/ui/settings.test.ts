@@ -8,6 +8,7 @@ describe('parseUiSettings', () => {
             fixtures: 'fixtures.ts',
             accessibility: false,
             lighthouse: false,
+            smallScreens: true,
             apiData: true,
         };
 

@@ -122,6 +122,9 @@ to remove the entry. Entries in the config get no annotation, because they may b
 the settings in your config, and you can set more for one page in `page-data.ts`. To leave them out, set
 `ui: { accessibility: false }` in your config.
 
+The generated tests of [small screens](generated-ui-tests.md#small-screens) have the same tag,
+`@accessibility`, but need no package and have their own switch.
+
 ## What a Check Cannot Find
 
 An automatic check finds only some problems, those that a program can see, such as missing labels and

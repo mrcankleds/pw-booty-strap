@@ -36,6 +36,14 @@ test('LoginPage is accessible', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.
     await accessibility.check(undefined, options);
 });
 
+test('LoginPage fits on a small screen', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api }) => {
+    PAGE.skipWithoutSmallScreens();
+    const page = await PAGE.open({ web, api });
+    await PAGE.expectShown(page, PARTS);
+
+    await PAGE.expectFitsSmallScreen(page);
+});
+
 test('LoginPage has good Lighthouse scores on desktop', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
     const options = PAGE.lighthouseOptions();
     const page = await PAGE.open({ web, api });

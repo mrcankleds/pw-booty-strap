@@ -139,6 +139,29 @@ function accessibilityTest(name: string, names: readonly string[]): readonly str
     );
 }
 
+/**
+ * Renders the test that the page does not scroll sideways on a small screen. It has the tag of the
+ * accessibility tests, because it is one of their rules and needs only one browser as well.
+ *
+ * @param name - The name of the page object.
+ * @param names - The names of the fixtures.
+ * @returns The lines.
+ */
+function smallScreenTest(name: string, names: readonly string[]): readonly string[] {
+    return testLines(
+        `${name} fits on a small screen`,
+        ['check.accessibility', 'run.noChanges'],
+        names,
+        [
+            'PAGE.skipWithoutSmallScreens();',
+            `const page = await PAGE.open({ ${names.join(', ')} });`,
+            'await PAGE.expectShown(page, PARTS);',
+            '',
+            'await PAGE.expectFitsSmallScreen(page);',
+        ],
+    );
+}
+
 /** The devices that a page is checked on, with a test for each. */
 const LIGHTHOUSE_DEVICES: readonly TLighthouseDevice[] = ['desktop', 'mobile'];
 
@@ -249,6 +272,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         '});',
         ...openingTest(input, names),
         ...(project.accessibility ? accessibilityTest(name, names) : []),
+        ...(project.smallScreens ? smallScreenTest(name, names) : []),
         ...(project.lighthouse
             ? LIGHTHOUSE_DEVICES.flatMap((device) => lighthouseTest(name, names, device))
             : []),

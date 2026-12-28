@@ -84,7 +84,7 @@ export const TAGS = {
         negative: '@negative',
         /** Values at a limit are accepted, and input that breaks a rule is refused. On generated API tests. */
         validation: '@validation',
-        /** People with a disability can use it. On generated accessibility tests. */
+        /** People with a disability can use it. On generated tests of accessibility and small screens. */
         accessibility: '@accessibility',
         /** It looks right, usually by comparing screenshots. For your own tests. */
         visual: '@visual',

@@ -31,6 +31,8 @@ export interface IUiProject {
     readonly accessibility: boolean;
     /** Whether to write Lighthouse tests. */
     readonly lighthouse: boolean;
+    /** Whether to write tests of a small screen. */
+    readonly smallScreens: boolean;
     /** Whether to write tests of what a page does with its API. */
     readonly apiData: boolean;
 }
@@ -95,6 +97,7 @@ export function findUiFiles(
         hasApi: apis.length > 0,
         accessibility: ui.accessibility ?? true,
         lighthouse: writesLighthouse(ui.lighthouse, cwd),
+        smallScreens: ui.smallScreens ?? true,
         apiData: ui.apiData ?? true,
     };
 }

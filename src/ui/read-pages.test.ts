@@ -53,6 +53,7 @@ async function read(playwrightProject?: string) {
         hasApi: false,
         accessibility: true,
         lighthouse: true,
+        smallScreens: true,
         apiData: true,
     };
     return readPages(project, 'playwright.config.ts', playwrightProject);

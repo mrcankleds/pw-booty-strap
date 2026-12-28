@@ -36,6 +36,14 @@ test('ParcelsPage is accessible', { tag: PAGE.tags(TAGS.check.accessibility, TAG
     await accessibility.check(undefined, options);
 });
 
+test('ParcelsPage fits on a small screen', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api }) => {
+    PAGE.skipWithoutSmallScreens();
+    const page = await PAGE.open({ web, api });
+    await PAGE.expectShown(page, PARTS);
+
+    await PAGE.expectFitsSmallScreen(page);
+});
+
 test('ParcelsPage has good Lighthouse scores on desktop', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
     const options = PAGE.lighthouseOptions();
     const page = await PAGE.open({ web, api });

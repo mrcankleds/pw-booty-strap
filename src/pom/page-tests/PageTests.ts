@@ -13,6 +13,7 @@ import { openPage, type IOpenedPage } from './open-page.ts';
 import type { TPageClass } from './page-class.ts';
 import { endpointOf, listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
+import { findSidewaysScroll, makeScreenSmall, SMALL_SCREEN_WIDTH } from './small-screen.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPagePartName } from './types.ts';
 
 /**
@@ -156,6 +157,34 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
             : lighthouse;
     }
 
+    /** Skips the test of a small screen when `page-data.ts` says `smallScreens: false`. */
+    public skipWithoutSmallScreens(): void {
+        if (this.#settings.smallScreens === false) {
+            skipTest(`page-data.ts turns the test of a small screen off for ${this.#name}.`);
+        }
+    }
+
+    /**
+     * Makes the screen 320 pixels wide, and checks that the page cannot be scrolled sideways then. A
+     * part that scrolls in a box of its own, such as a wide table, is fine.
+     *
+     * @remarks
+     * WCAG 1.4.10 asks for this. The page is as wide on a small phone, and on a laptop for somebody who
+     * zooms in to 400%.
+     *
+     * @param page - The page object, as {@link PageTests.open} gave it.
+     * @throws An `Error` when the page object was not opened by {@link PageTests.open}.
+     */
+    public async expectFitsSmallScreen(page: TPage): Promise<void> {
+        const { browser } = this.#openedPage(page);
+        await makeScreenSmall(browser);
+        await expect
+            .poll(async () => findSidewaysScroll(browser), {
+                message: `${this.#name} should not scroll sideways on a screen of ${String(SMALL_SCREEN_WIDTH)} pixels wide. Let its content wrap, or scroll in a box of its own.`,
+            })
+            .toEqual([]);
+    }
+
     /**
      * Checks that the page shows a record. It is found with `findRecord` of `page-data.ts`, or else
      * by its first text that no other record has.
@@ -166,10 +195,7 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
      */
     public async expectRecord(page: TPage, record: unknown): Promise<void> {
         const { findRecord } = this.#settings;
-        const opened = this.#opened.get(page);
-        if (opened === undefined) {
-            throw new Error(`Open ${this.#name} with \`open\` of its PageTests first.`);
-        }
+        const opened = this.#openedPage(page);
         const text = Object.values(isRecord(record) ? record : {}).find(hasUniqueEnding);
         if (findRecord === undefined && text === undefined) {
             this.#skipWithout(
@@ -294,6 +320,21 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
                 `${this.#name} should not show "${whenApiFails}" when its list is empty, because its API did not fail.`,
             ).toEqual([whenApiFails]);
         }
+    }
+
+    /**
+     * Finds what happened when a page was opened.
+     *
+     * @param page - The page object.
+     * @returns What happened.
+     * @throws An `Error` when it was not opened here.
+     */
+    #openedPage(page: TPage): IOpenedPage<TPage> {
+        const opened = this.#opened.get(page);
+        if (opened === undefined) {
+            throw new Error(`Open ${this.#name} with \`open\` of its PageTests first.`);
+        }
+        return opened;
     }
 
     /**

@@ -215,6 +215,8 @@ export type TPageSettings<TPage extends object, TTest> = {
     readonly accessibility?: IAccessibilityOptions | false;
     /** Settings for the Lighthouse test of this page, or `false` to skip it. */
     readonly lighthouse?: ILighthouseOptions | false;
+    /** Whether to test that this page does not scroll sideways on a small screen. Defaults to `true`. */
+    readonly smallScreens?: boolean;
     /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */
     readonly tags?: readonly TTag[];
     /** Tests to skip, as their full title and the reason. */
@@ -275,6 +277,8 @@ export interface IAnyPageSettings<TIdentity = unknown> {
     readonly accessibility?: IAccessibilityOptions | false;
     /** Settings for the Lighthouse test. */
     readonly lighthouse?: ILighthouseOptions | false;
+    /** Whether to test a small screen. */
+    readonly smallScreens?: boolean;
     /** Who opens the page. */
     readonly identity?: TIdentity;
     /** Tags to add. */

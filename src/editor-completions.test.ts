@@ -159,6 +159,7 @@ test.each([
             'lighthouse',
             'open',
             'skip',
+            'smallScreens',
             'tags',
             'whenApiFails',
             'whenEmpty',

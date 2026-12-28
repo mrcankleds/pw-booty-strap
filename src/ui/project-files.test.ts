@@ -42,6 +42,7 @@ test('a project without settings has the default files and every kind of test', 
         hasApi: false,
         accessibility: true,
         lighthouse: false,
+        smallScreens: true,
         apiData: true,
     });
 });

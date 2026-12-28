@@ -25,6 +25,7 @@ const PROJECT: IUiProject = {
     hasApi: true,
     accessibility: true,
     lighthouse: true,
+    smallScreens: true,
     apiData: true,
 };
 
@@ -50,6 +51,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
+            'ShopPage fits on a small screen',
             'ShopPage has good Lighthouse scores on desktop',
             'ShopPage has good Lighthouse scores on mobile',
             'ShopPage shows a new record of /products',
@@ -59,6 +61,7 @@ describe('renderPageTests', () => {
         expect(content.match(/PAGE\.tags\(.*?\)/gu)).toEqual([
             'PAGE.tags(TAGS.run.smoke, TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges)',
+            'PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.performance, TAGS.run.noChanges)',
             'PAGE.tags(TAGS.check.performance, TAGS.run.noChanges)',
             'PAGE.tags()',
@@ -67,14 +70,21 @@ describe('renderPageTests', () => {
         ]);
         expect(content).toContain(String.raw`    'it\'s',`);
         // A test that runs alone must not pass on a page that is still loading.
-        expect(content.match(/await PAGE\.expectShown\(page, PARTS\);/gu)).toHaveLength(4);
+        expect(content.match(/await PAGE\.expectShown\(page, PARTS\);/gu)).toHaveLength(5);
+        expect(content).toContain('await PAGE.expectFitsSmallScreen(page);');
         expect(content).toContain("await lighthouse.check(options, 'mobile');");
         expect(content).toContain("import { test } from '../../fixtures.js';");
         expect(content).toContain("import { DATA } from '../api/shop/index.js';");
     });
 
     test('leaves out what the settings turn off', () => {
-        const project = { ...PROJECT, accessibility: false, lighthouse: false, apiData: false };
+        const project = {
+            ...PROJECT,
+            accessibility: false,
+            lighthouse: false,
+            smallScreens: false,
+            apiData: false,
+        };
 
         const content = renderPageTests(project, PAGE);
 
@@ -92,6 +102,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
+            'ShopPage fits on a small screen',
             'ShopPage has good Lighthouse scores on desktop',
             'ShopPage has good Lighthouse scores on mobile',
             'ShopPage says when there is nothing to show',
@@ -106,6 +117,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'ShopPage opens and shows its parts',
             'ShopPage is accessible',
+            'ShopPage fits on a small screen',
             'ShopPage has good Lighthouse scores on desktop',
             'ShopPage has good Lighthouse scores on mobile',
             'ShopPage says when its API fails',
@@ -116,7 +128,13 @@ describe('renderPageTests', () => {
         ['both data tests', undefined, ['says when there is nothing to show']],
         ['no test of an empty page when its answer has no list', true, []],
     ])('writes %s for a page that only has an address for its data', (_what, hadNoList, empty) => {
-        const project = { ...PROJECT, hasApi: false, accessibility: false, lighthouse: false };
+        const project = {
+            ...PROJECT,
+            hasApi: false,
+            accessibility: false,
+            lighthouse: false,
+            smallScreens: false,
+        };
 
         const content = renderPageTests(project, {
             name: 'ShopPage',
@@ -146,6 +164,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toEqual([
             'AboutPage opens',
             'AboutPage is accessible',
+            'AboutPage fits on a small screen',
             'AboutPage has good Lighthouse scores on desktop',
             'AboutPage has good Lighthouse scores on mobile',
         ]);

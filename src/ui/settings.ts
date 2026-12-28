@@ -10,6 +10,7 @@ const TYPES = {
     fixtures: 'string',
     accessibility: 'boolean',
     lighthouse: 'boolean',
+    smallScreens: 'boolean',
     apiData: 'boolean',
 } as const satisfies Record<keyof IUiOptions, 'boolean' | 'string'>;
 

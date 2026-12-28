@@ -254,6 +254,11 @@ export interface IUiOptions {
      */
     readonly lighthouse?: boolean | undefined;
     /**
+     * Whether to write tests that a page does not scroll sideways on a screen of 320 pixels wide, as
+     * WCAG 1.4.10 asks. Defaults to `true`.
+     */
+    readonly smallScreens?: boolean | undefined;
+    /**
      * Whether to write tests of what a page does with its API, for pages that name an `endpoint`, or
      * have `dataFrom` in `page-data.ts`. Defaults to `true`.
      */

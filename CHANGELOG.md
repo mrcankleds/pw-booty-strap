@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A switch for each kind of generated API test.** `generateTests: { brokenValues: false }` leaves one
   out, for every API or for one. `true` still writes them all. See
   [Leave Out Kinds of Tests](docs/generated-tests.md#leave-out-kinds-of-tests).
+- **Tests of small screens.** `generate-ui` writes a test for each page that it does not scroll sideways
+  when it is 320 pixels wide, as WCAG 1.4.10 asks. **After you generate again, it may find a real problem
+  on your pages.** Turn it off for one page with `smallScreens: false` in `page-data.ts`, or for all with
+  `ui: { smallScreens: false }`. See [Small Screens](docs/generated-ui-tests.md#small-screens).
 - **Data tests for pages without a typed API.** Give a page `dataFrom: '/api/products'` in `page-data.ts`,
   and `generate-ui` writes tests of what it shows when there is nothing to show and when its API fails.
   It works with your own classes too. See

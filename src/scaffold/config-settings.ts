@@ -179,6 +179,7 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
         usesLighthouse(options)
             ? '    lighthouse: true,'
             : '    lighthouse: false, // Lighthouse needs Chromium',
+        '    smallScreens: true,',
         '  },',
     ];
 }
