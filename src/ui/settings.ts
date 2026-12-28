@@ -4,15 +4,55 @@ import type { IUiOptions } from '../define-config.ts';
 import { isRecord } from '../lib/is-record.ts';
 import { nearestMatch } from '../lib/nearest-match.ts';
 
-/** The settings, each with the type that it must have. */
+/** What a setting can be, and how a message says that. */
+const KINDS = {
+    path: 'a path',
+    switch: 'a boolean',
+    links: "a boolean, or an object such as `{ ignore: ['/old/*'] }` with paths that start with `/`",
+} as const;
+
+/** The settings, each with what it must be. */
 const TYPES = {
-    pages: 'string',
-    fixtures: 'string',
-    accessibility: 'boolean',
-    lighthouse: 'boolean',
-    smallScreens: 'boolean',
-    apiData: 'boolean',
-} as const satisfies Record<keyof IUiOptions, 'boolean' | 'string'>;
+    pages: 'path',
+    fixtures: 'path',
+    accessibility: 'switch',
+    lighthouse: 'switch',
+    smallScreens: 'switch',
+    links: 'links',
+    apiData: 'switch',
+} as const satisfies Record<keyof IUiOptions, keyof typeof KINDS>;
+
+/**
+ * Whether a value says which links to leave alone.
+ *
+ * @param value - The value.
+ * @returns `true` for an object with only a list of paths.
+ */
+function isLinkOptions(value: unknown): boolean {
+    if (!isRecord(value)) {
+        return false;
+    }
+    const { ignore = [], ...others } = value;
+    return (
+        Object.keys(others).length === 0 &&
+        Array.isArray(ignore) &&
+        ignore.every((path) => typeof path === 'string' && path.startsWith('/'))
+    );
+}
+
+/**
+ * Whether a value is what a setting must be.
+ *
+ * @param kind - What it must be.
+ * @param value - The value.
+ * @returns `true` when it is.
+ */
+function isKind(kind: keyof typeof KINDS, value: unknown): boolean {
+    if (kind === 'path') {
+        return typeof value === 'string' && value !== '';
+    }
+    return typeof value === 'boolean' || (kind === 'links' && isLinkOptions(value));
+}
 
 /**
  * Whether a name is one of the settings.
@@ -36,10 +76,10 @@ function problemOf(name: string, value: unknown): string | undefined {
         const meant = nearestMatch(name, Object.keys(TYPES), 1);
         return `\`ui.${name}\` is not a setting.${meant === undefined ? '' : ` Did you mean \`${meant}\`?`}`;
     }
-    const type = TYPES[name];
-    return value === undefined || (typeof value === type && value !== '')
+    const kind = TYPES[name];
+    return value === undefined || isKind(kind, value)
         ? undefined
-        : `\`ui.${name}\` must be a ${type === 'string' ? 'path' : 'boolean'}.`;
+        : `\`ui.${name}\` must be ${KINDS[kind]}.`;
 }
 
 /**

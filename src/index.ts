@@ -20,6 +20,7 @@ export {
     type IRefusalStatuses,
     type IResourceOverride,
     type ISchemaSource,
+    type IUiLinkOptions,
     type IUiOptions,
     type IUiSettings,
     type TSchemaSetting,

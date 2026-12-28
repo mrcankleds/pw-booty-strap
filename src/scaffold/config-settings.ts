@@ -180,6 +180,7 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
             ? '    lighthouse: true,'
             : '    lighthouse: false, // Lighthouse needs Chromium',
         '    smallScreens: true,',
+        "    links: true, // or `{ ignore: ['/old/*'] }` for paths to leave alone",
         '  },',
     ];
 }

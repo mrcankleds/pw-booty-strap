@@ -9,6 +9,7 @@ describe('parseUiSettings', () => {
             accessibility: false,
             lighthouse: false,
             smallScreens: true,
+            links: { ignore: ['/old/*'] },
             apiData: true,
         };
 
@@ -29,6 +30,24 @@ describe('parseUiSettings', () => {
                 '  `ui.apiData` must be a boolean.',
             ].join('\n'),
         );
+    });
+
+    test('takes a list of paths for `links`, and nothing else', () => {
+        const wrong = [
+            'no',
+            { ignored: ['/old'] },
+            { ignore: '/old' },
+            { ignore: ['old'] },
+            { ignore: [1] },
+        ];
+
+        for (const links of wrong) {
+            expect(() => parseUiSettings({ links }, 'c.ts')).toThrow(
+                "`ui.links` must be a boolean, or an object such as `{ ignore: ['/old/*'] }`",
+            );
+        }
+        expect(parseUiSettings({ links: {} }, 'c.ts')).toEqual({ links: {} });
+        expect(parseUiSettings({ links: false }, 'c.ts')).toEqual({ links: false });
     });
 
     test('rejects anything but an object', () => {

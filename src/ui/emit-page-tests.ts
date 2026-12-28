@@ -254,7 +254,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         `// Regenerate with \`pw-booty-strap generate-ui\`. Change what it expects in ${shownPath(cwd, pageData)}.`,
         '',
         "import { TAGS } from 'pw-booty-strap';",
-        ...testImports(output, fixtures),
+        ...testImports('PageTests', output, fixtures),
         `import { ${name} } from ${quote(importPath(output, pages))};`,
         `import { PAGE_DATA } from ${quote(importPath(output, pageData))};`,
         ...(record.length === 0 || apiValues === undefined
@@ -284,17 +284,24 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
 }
 
 /**
- * Renders the imports of `PageTests` and `test`.
+ * Renders the imports of the class that a file calls and of `test`.
  *
+ * @param className - The class.
  * @param output - The folder of the generated tests.
  * @param fixtures - The file with the project's `test`, or `undefined` for that of this package.
  * @returns The lines.
+ *
+ * @internal
  */
-function testImports(output: string, fixtures: string | undefined): readonly string[] {
+export function testImports(
+    className: 'LinkTests' | 'PageTests',
+    output: string,
+    fixtures: string | undefined,
+): readonly string[] {
     return fixtures === undefined
-        ? [`import { PageTests, test } from ${quote(PACKAGE_FIXTURES)};`]
+        ? [`import { ${className}, test } from ${quote(PACKAGE_FIXTURES)};`]
         : [
-              `import { PageTests } from ${quote(PACKAGE_FIXTURES)};`,
+              `import { ${className} } from ${quote(PACKAGE_FIXTURES)};`,
               `import { test } from ${quote(importPath(output, fixtures))};`,
           ];
 }

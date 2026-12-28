@@ -54,6 +54,7 @@ async function read(playwrightProject?: string) {
         accessibility: true,
         lighthouse: true,
         smallScreens: true,
+        ignoredLinks: [],
         apiData: true,
     };
     return readPages(project, 'playwright.config.ts', playwrightProject);

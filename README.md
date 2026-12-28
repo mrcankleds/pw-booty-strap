@@ -108,8 +108,8 @@ npm run ui:generate
 npm test
 ```
 
-They check that the page opens, shows its parts and fits on a small screen, and its accessibility,
-speed and SEO. If one fails, it may have found something to improve on your page.
+They check that the page opens, shows its parts and fits on a small screen, that its links work, and
+its accessibility, speed and SEO. If one fails, it may have found something to improve on your page.
 
 Next, [write a test yourself](docs/getting-started.md#write-a-test-of-your-own-site), or look up a
 command in the [command reference](docs/getting-started.md#options).

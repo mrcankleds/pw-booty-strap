@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import type { IUiOptions } from '../define-config.ts';
 import type { ILoadedUiSettings } from '../generate/index.ts';
 import { GENERATED_TESTS } from '../lib/api-files.ts';
 import { DEFAULT_PAGES, GENERATED_UI_TESTS, PAGE_DATA_FILE } from '../lib/ui-files.ts';
@@ -33,6 +34,8 @@ export interface IUiProject {
     readonly lighthouse: boolean;
     /** Whether to write tests of a small screen. */
     readonly smallScreens: boolean;
+    /** The paths that the test of links and images leaves alone, or `undefined` for no such test. */
+    readonly ignoredLinks: readonly string[] | undefined;
     /** Whether to write tests of what a page does with its API. */
     readonly apiData: boolean;
 }
@@ -55,6 +58,19 @@ function writesLighthouse(wanted: boolean | undefined, cwd: string): boolean {
     } catch {
         return false;
     }
+}
+
+/**
+ * Reads which paths the test of links and images leaves alone.
+ *
+ * @param links - What the settings say, if anything.
+ * @returns The paths, or `undefined` when there is to be no such test.
+ */
+function ignoredLinksOf(links: IUiOptions['links'] = true): readonly string[] | undefined {
+    if (typeof links === 'object') {
+        return links.ignore ?? [];
+    }
+    return links ? [] : undefined;
 }
 
 /**
@@ -98,6 +114,7 @@ export function findUiFiles(
         accessibility: ui.accessibility ?? true,
         lighthouse: writesLighthouse(ui.lighthouse, cwd),
         smallScreens: ui.smallScreens ?? true,
+        ignoredLinks: ignoredLinksOf(ui.links),
         apiData: ui.apiData ?? true,
     };
 }

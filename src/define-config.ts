@@ -224,6 +224,16 @@ export interface IApiSettings {
 }
 
 /**
+ * What to leave alone when `generate-ui` writes its test of links and images.
+ *
+ * @public
+ */
+export interface IUiLinkOptions {
+    /** Paths that are not asked for, such as `/old/*`. A `*` stands for any text. */
+    readonly ignore?: readonly string[] | undefined;
+}
+
+/**
  * The settings of `generate-ui`, which writes tests for your page objects.
  *
  * @public
@@ -258,6 +268,12 @@ export interface IUiOptions {
      * WCAG 1.4.10 asks. Defaults to `true`.
      */
     readonly smallScreens?: boolean | undefined;
+    /**
+     * Whether to write a test that the links and images on your pages work. It asks for each address on
+     * the same site once, without a sign-in. List paths to leave alone as `{ ignore: ['/old/*'] }`, in
+     * which a `*` stands for any text. Defaults to `true`.
+     */
+    readonly links?: boolean | IUiLinkOptions | undefined;
     /**
      * Whether to write tests of what a page does with its API, for pages that name an `endpoint`, or
      * have `dataFrom` in `page-data.ts`. Defaults to `true`.

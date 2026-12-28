@@ -152,11 +152,19 @@ const OTHER_PAGES: readonly IPageDefinition[] = [
         module: 'pom',
         label: 'Page Data',
         introduction:
-            'What you can say about a page in `page-data.ts`, and the class that runs the generated UI tests.',
-        names: ['PageTests', 'TPageData', 'TPageSettings', 'IPageDataSource', 'IPageApiData'],
+            'What you can say about a page in `page-data.ts`, and the classes that run the generated UI tests.',
+        names: [
+            'PageTests',
+            'LinkTests',
+            'TPageData',
+            'TPageSettings',
+            'IPageDataSource',
+            'IPageApiData',
+        ],
         sources: ['src/pom/page-tests/'],
         supporting: [
             'IAnyPageSettings',
+            'ILink',
             'IPageTestFixtures',
             'TFixturesOf',
             'TPageFixtures',

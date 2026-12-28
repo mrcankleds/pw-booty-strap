@@ -5,6 +5,7 @@ import { basename, join } from 'node:path';
 import { FileWriter, loadUiSettings } from '../generate/index.ts';
 import { assertWritablePath } from '../lib/write-path.ts';
 import { LOGGER } from '../log/index.ts';
+import { LINK_TESTS_FILE, renderLinkTests } from './emit-link-tests.ts';
 import { renderPageData } from './emit-page-data.ts';
 import { pageSettings, renderPageTests } from './emit-page-tests.ts';
 import { findUiProject, shownPath, type IUiProject } from './project-files.ts';
@@ -98,13 +99,18 @@ function noAddressWarning(classes: readonly IReadPage[]): readonly string[] {
  * @param project - The project's files.
  * @param writer - Writes the files.
  * @param page - The page object.
+ * @returns Whether it has tests: one that could not be created has none.
  */
-async function writeTests(project: IUiProject, writer: FileWriter, page: IReadPage): Promise<void> {
+async function writeTests(
+    project: IUiProject,
+    writer: FileWriter,
+    page: IReadPage,
+): Promise<boolean> {
     const { name, description, visit } = page;
     // A page object that only its own `open` can create is known from the visit.
     const found = visit.parts === undefined ? description : { ...visit, parts: visit.parts };
     if (found === undefined || ('problem' in found && found === description)) {
-        return;
+        return false;
     }
     const values =
         found.api === undefined ? undefined : join(project.apiTests, found.api.slug, 'index.ts');
@@ -121,6 +127,30 @@ async function writeTests(project: IUiProject, writer: FileWriter, page: IReadPa
             apiValues: values !== undefined && existsSync(values) ? values : undefined,
         }),
     );
+    return true;
+}
+
+/**
+ * Writes the test of links and images, unless the settings leave it out.
+ *
+ * @param project - The project's files.
+ * @param writer - Writes the file.
+ * @param names - The names of the page objects that have tests.
+ * @returns The name of the file, or none when there is nothing to test.
+ */
+async function writeLinkTests(
+    project: IUiProject,
+    writer: FileWriter,
+    names: readonly string[],
+): Promise<readonly string[]> {
+    const { cwd, ignoredLinks, output } = project;
+    if (ignoredLinks === undefined || names.length === 0) {
+        return [];
+    }
+    const file = join(output, LINK_TESTS_FILE);
+    await assertWritablePath(cwd, file);
+    await writer.writeGenerated(file, renderLinkTests(project, ignoredLinks, names));
+    return [LINK_TESTS_FILE];
 }
 
 /**
@@ -157,10 +187,16 @@ export async function generateUi(
         await assertWritablePath(cwd, project.pageData);
     }
     await writer.writeOnce(project.pageData, renderPageData(project, pages));
+    const tested: string[] = [];
     for (const page of pages) {
-        await writeTests(project, writer, page);
+        if (await writeTests(project, writer, page)) {
+            tested.push(page.name);
+        }
     }
-    const files = new Set(pages.map(({ name }) => `${name}.spec.ts`));
+    const files = new Set([
+        ...pages.map(({ name }) => `${name}.spec.ts`),
+        ...(await writeLinkTests(project, writer, tested)),
+    ]);
     await assertWritablePath(cwd, project.output);
     await writer.removeStale(project.output, (path) => files.has(basename(path)));
     return {

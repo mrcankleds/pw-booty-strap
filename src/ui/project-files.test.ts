@@ -43,6 +43,7 @@ test('a project without settings has the default files and every kind of test', 
         accessibility: true,
         lighthouse: false,
         smallScreens: true,
+        ignoredLinks: [],
         apiData: true,
     });
 });
@@ -83,4 +84,13 @@ test('a missing file is named, with what to do about it', () => {
 
 test('a path is shown from the project root', () => {
     expect(shownPath(root, join(root, 'tests', 'pages', 'index.ts'))).toBe('tests/pages/index.ts');
+});
+
+test('the test of links is on, off, or leaves paths alone', () => {
+    const ignoredBy = (links: unknown) => find({ ui: { links } }).ignoredLinks;
+
+    expect(ignoredBy(true)).toEqual([]);
+    expect(ignoredBy({})).toEqual([]);
+    expect(ignoredBy({ ignore: ['/old/*'] })).toEqual(['/old/*']);
+    expect(ignoredBy(false)).toBeUndefined();
 });

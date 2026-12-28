@@ -5,8 +5,8 @@ tests. [Back to the index](README.md).
 
 **On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
 [What Is Tested](#what-is-tested) · [Which Classes Count](#which-classes-count) ·
-[Small Screens](#small-screens) · [Pages Without a Typed API](#pages-without-a-typed-api) ·
-[Your Settings](#your-settings) ·
+[Small Screens](#small-screens) · [Links and Images](#links-and-images) ·
+[Pages Without a Typed API](#pages-without-a-typed-api) · [Your Settings](#your-settings) ·
 [Pages Behind a Sign-In](#pages-behind-a-sign-in) · [Skipped Tests](#skipped-tests) ·
 [Things to Know](#things-to-know)
 
@@ -28,14 +28,15 @@ export default defineConfig({
 });
 ```
 
-| Setting         | What it is                              | Default                                     |
-| --------------- | --------------------------------------- | ------------------------------------------- |
-| `pages`         | The file that exports your page objects | `tests/pages/index.ts`                      |
-| `fixtures`      | The file that exports your `test`       | The `test` of your APIs, or of this package |
-| `accessibility` | Whether to write accessibility tests    | `true`                                      |
-| `lighthouse`    | Whether to write Lighthouse tests       | `true` if `lighthouse` is installed         |
-| `smallScreens`  | Whether to write tests of small screens | `true`                                      |
-| `apiData`       | Whether to write tests that use the API | `true`                                      |
+| Setting         | What it is                                                                  | Default                                     |
+| --------------- | --------------------------------------------------------------------------- | ------------------------------------------- |
+| `pages`         | The file that exports your page objects                                     | `tests/pages/index.ts`                      |
+| `fixtures`      | The file that exports your `test`                                           | The `test` of your APIs, or of this package |
+| `accessibility` | Whether to write accessibility tests                                        | `true`                                      |
+| `lighthouse`    | Whether to write Lighthouse tests                                           | `true` if `lighthouse` is installed         |
+| `smallScreens`  | Whether to write tests of small screens                                     | `true`                                      |
+| `links`         | Whether to test [links and images](#links-and-images), or `{ ignore: […] }` | `true`                                      |
+| `apiData`       | Whether to write tests that use the API                                     | `true`                                      |
 
 The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it), and the Lighthouse
 tests need [`lighthouse`](lighthouse.md#install-it) and Chromium. Then run:
@@ -54,7 +55,8 @@ You get:
 tests/
 ├── pages/page-data.ts           yours: created once, never overwritten
 └── generated/ui/
-    └── CataloguePage.spec.ts    one file for each page object, written on every run
+    ├── CataloguePage.spec.ts    one file for each page object, written on every run
+    └── links-and-images.spec.ts one for all of them
 ```
 
 ## A Generated Test
@@ -88,8 +90,9 @@ test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negati
 | `shows a new record of /products`                        | A record that the test creates is visible on the page                            | The endpoint can `GET` and `POST` its list     |
 | `says when there is nothing to show`                     | With an empty list, the page says so and throws no error                         | The endpoint's `GET` answers a list of objects |
 | `says when its API fails`                                | With every `GET` of the endpoint answering `500`, the page shows the message     | The endpoint has a `GET`                       |
+| `Links and images work`                                  | Every link and image of your site [leads somewhere](#links-and-images)           | Once, for all page objects                     |
 
-The last three are for a page object that names an `api` and an `endpoint`. The last two also work
+The last three with a page's name are for a page object that names an `api` and an `endpoint`. The last two also work
 [without a typed API](#pages-without-a-typed-api).
 
 The new record test also needs the API's [`generateTests`](generated-tests.md), because it uses the
@@ -175,6 +178,44 @@ CheckoutPage should not scroll sideways on a screen of 320 pixels wide. Let its 
 - To leave it out for one page, set `smallScreens: false` in [`page-data.ts`](#your-settings). For all
   pages, set `ui: { smallScreens: false }` in your config and run `generate-ui` again.
 
+## Links and Images
+
+One test opens all your page objects, collects their links and images, and asks your site for each
+address once. A failure names the page, the address and the text of the link:
+
+```text
+CataloguePage (and 2 more) links to /offers (Old offers), which answers 404
+CataloguePage shows /cup.png (A blue cup), which answers 404
+```
+
+- `404`, `410`, and `500` and above fail. `401` and `403` are fine, because the address exists.
+- It only reads, and asks as somebody who is **not signed in**. So a link that signs out or deletes
+  something does nothing, unless your site lets strangers do that.
+- Only your own site is checked. Links to other sites and to a place on a page (`#team`) are left out.
+- It checks at most 200 addresses, and notes in the report how many it left out.
+- Pages that [somebody else opens](#pages-behind-a-sign-in) get a test of their own, such as
+  `Links and images work for courier`.
+- It has no tag for one browser, so it runs in each browser that runs your other `@ui` tests.
+
+**Single-page apps:** many servers answer every address with the same page, also one that does not
+exist. Links cannot be checked there, so only the images are. A site that sends every stranger to its
+sign-in page has the same problem. The report says so, and the test is skipped if there are no images.
+
+Some sites answer `404` to a stranger for a page that needs a sign-in. List such a path, or any other to
+leave alone, in your config, and run `generate-ui` again. A `*` stands for any text:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    ui: { links: { ignore: ['/admin/*', '/old-offers'] } },
+});
+```
+
+To leave out one page, set `links: false` for it in [`page-data.ts`](#your-settings). To leave out the
+test, set `ui: { links: false }`.
+
 ## Pages Without a Typed API
 
 Any page can have the tests for an empty list and a failing API. Say which address it asks for its data:
@@ -224,6 +265,7 @@ All settings are optional, for each page object:
 | `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it         |
 | `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it  |
 | `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                       |
+| `links`         | `false` to leave out the page's [links and images](#links-and-images)              |
 | `tags`          | [Your tags](tags.md), added to every test of the page                              |
 | `skip`          | Tests to skip, as their full title and the reason                                  |
 

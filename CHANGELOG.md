@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   when it is 320 pixels wide, as WCAG 1.4.10 asks. **After you generate again, it may find a real problem
   on your pages.** Turn it off for one page with `smallScreens: false` in `page-data.ts`, or for all with
   `ui: { smallScreens: false }`. See [Small Screens](docs/generated-ui-tests.md#small-screens).
+- **A test of links and images.** `generate-ui` writes one test for all your pages. It asks your site for
+  each address that they link to or show, without a sign-in, and names those that answer `404`, `410`, or
+  `500` and above. **After you generate again, it may find a real problem on your pages.** Leave paths
+  alone with `ui: { links: { ignore: ['/admin/*'] } }`, or turn it off with `ui: { links: false }`. See
+  [Links and Images](docs/generated-ui-tests.md#links-and-images).
 - **Data tests for pages without a typed API.** Give a page `dataFrom: '/api/products'` in `page-data.ts`,
   and `generate-ui` writes tests of what it shows when there is nothing to show and when its API fails.
   It works with your own classes too. See

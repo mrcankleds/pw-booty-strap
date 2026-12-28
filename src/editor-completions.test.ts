@@ -157,6 +157,7 @@ test.each([
             'findRecord',
             'hiddenAtFirst',
             'lighthouse',
+            'links',
             'open',
             'skip',
             'smallScreens',

@@ -264,10 +264,11 @@ export type {
     IWaitForResponseOptions,
     TPageApi,
 } from './utilities/index.ts';
-export { PageReader, PageTests } from './page-tests/index.ts';
+export { LinkTests, PageReader, PageTests } from './page-tests/index.ts';
 export type {
     IAnyPageSettings,
     IPageApiData,
+    ILink,
     IPageDataSource,
     IPageTestFixtures,
     TElementName,

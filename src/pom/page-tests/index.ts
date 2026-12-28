@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 
+export { LinkTests, type ILink } from './links/index.ts';
 export { PageReader } from './PageReader.ts';
 export { PageTests, type TPageUse } from './PageTests.ts';
 export type { TPageClass } from './page-class.ts';
