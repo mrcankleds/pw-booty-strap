@@ -6,7 +6,15 @@ import ts from 'typescript6';
 const ROOT = path.resolve(import.meta.dir, '..');
 /** Root Markdown files that git tracks. Other root Markdown is ignored by `.gitignore`. */
 const ROOT_PAGES = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md'];
-const PAGES = ['*.md', 'docs/*.md', 'examples/*.md', 'tools/*/README.md', 'tests/targets/NOTICE.md']
+const PAGES = [
+    '*.md',
+    '.github/MAINTAINING.md',
+    'docs/*.md',
+    'examples/*.md',
+    'src/*/README.md',
+    'tools/*/README.md',
+    'tests/targets/NOTICE.md',
+]
     .flatMap((pattern) => globSync(pattern, { cwd: ROOT }))
     .map((file) => file.replaceAll('\\', '/'))
     // Other Markdown in the root is a contributor's own notes, which git ignores.
@@ -14,7 +22,9 @@ const PAGES = ['*.md', 'docs/*.md', 'examples/*.md', 'tools/*/README.md', 'tests
     .sort((a, b) => a.localeCompare(b));
 
 /** Pages whose `bun run` commands belong to this repository, not to a generated project. */
-const CONTRIBUTOR_PAGES = PAGES.filter((file) => /^(?:CONTRIBUTING|tools|examples)/.test(file));
+const CONTRIBUTOR_PAGES = PAGES.filter((file) =>
+    /^(?:CONTRIBUTING|\.github|src|tools|examples)/.test(file),
+);
 
 interface IFence {
     readonly language: string;
@@ -164,6 +174,45 @@ test.each(CONTRIBUTOR_PAGES)('%s only mentions scripts that exist', (file) => {
     expect(mentioned.filter((name) => !(name in SCRIPTS))).toEqual([]);
 });
 
+/** The code and workflows in which a name has to occur. Unit tests, such as this one, do not count. */
+const SOURCE = [
+    'src/**/*.ts',
+    'tests/**/*.ts',
+    'tools/docs/typedoc/**/*.ts',
+    '.github/workflows/*.yml',
+]
+    .flatMap((pattern) => globSync(pattern, { cwd: ROOT }))
+    .filter((file) => !file.endsWith('.test.ts'))
+    .map((file) => read(file))
+    .join('\n');
+
+/**
+ * Whether the repository has what a code span names. Only paths to a file from the root and names such
+ * as `resolveOptions` or `OPTIONAL_LAYERS` are checked; anything else counts as known.
+ */
+function isKnownName(span: string): boolean {
+    if (/^(?:src|tests|tools|docs|config|templates)\/[\w./-]+\.\w+$/.test(span)) {
+        return existsSync(path.join(ROOT, span));
+    }
+    const isName = /^[A-Za-z]+[a-z][A-Z]\w*$|^[A-Z]+_[A-Z_]+$/.test(span);
+    return !isName || new RegExp(`\\b${span}\\b`).test(SOURCE);
+}
+
+test('the check of names in the contributor pages finds a file and a function that are gone', () => {
+    expect(isKnownName('src/cli.ts')).toBe(true);
+    expect(isKnownName('src/gone.ts')).toBe(false);
+    expect(isKnownName('resolveOptions')).toBe(true);
+    expect(isKnownName('resolveNothing')).toBe(false);
+});
+
+// The pages in `examples/` name files of a user's project instead.
+const REPOSITORY_PAGES = CONTRIBUTOR_PAGES.filter((file) => !file.startsWith('examples/'));
+
+test.each(REPOSITORY_PAGES)('%s only names files and code that exist', (file) => {
+    const spans = [...parse(file).prose.matchAll(/`([^`\n]+)`/g)].map((match) => match[1] ?? '');
+    expect(spans.filter((span) => !isKnownName(span))).toEqual([]);
+});
+
 test('the changelog has a section for the version in package.json', () => {
     const { version } = JSON.parse(read('package.json')) as { version: string };
     const versions = [
@@ -308,7 +357,10 @@ test('TypeScript samples in the guides compile against the package', () => {
         parse(file)
             .fences.filter((fence) => fence.language === 'ts')
             .map((fence): [string, string] => [
-                sampleName(`${path.posix.basename(file, '.md')}.line-${fence.line}`),
+                // The whole path, because several folders have a README.md.
+                sampleName(
+                    `${file.slice(0, -'.md'.length).replaceAll('/', '-')}.line-${fence.line}`,
+                ),
                 fence.code,
             ]),
     );

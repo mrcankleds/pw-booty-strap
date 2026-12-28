@@ -77,6 +77,8 @@ describe('planJobs', () => {
     test.each([
         'CONTRIBUTING.md',
         'src/pom/README.md',
+        'src/scaffold/README.md',
+        '.github/MAINTAINING.md',
         '.github/dependabot.yml',
         'tools/lint/x.mjs',
     ])('checks %s on Linux only, without a suite', (file) => {

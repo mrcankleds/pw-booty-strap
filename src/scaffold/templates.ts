@@ -1,6 +1,7 @@
 // Renders the starter project from the files in `templates/` at the repository root. Each
 // template is copied as it is, apart from `{{placeholder}}` markers, which are filled in from the
-// chosen options. To change what gets generated, edit the template files rather than this module.
+// chosen options and listed in `placeholders.ts`. To change what gets generated, edit the template
+// files rather than this module.
 //
 // `templates/base/` is always used. Every other folder is an optional layer named after the
 // option that turns it on (for example `templates/pom/` for `--pom`), and only adds files.
@@ -30,6 +31,7 @@ import {
     type IScaffoldOptions,
     type TPackageManager,
 } from './options.ts';
+import type { IPlaceholders } from './placeholders.ts';
 
 /**
  * A file in a generated project.
@@ -368,9 +370,7 @@ export async function localPackageFor(
  * @param options - Validated options.
  * @returns Placeholder values, keyed by the name written between `{{` and `}}`.
  */
-async function placeholderValues(
-    options: IScaffoldOptions,
-): Promise<Readonly<Record<string, string>>> {
+async function placeholderValues(options: IScaffoldOptions): Promise<IPlaceholders> {
     const manifest = await ownManifest();
     const { nodeEngine, playwrightRange } = manifest;
     const { exec } = PACKAGE_MANAGER_COMMANDS[options.packageManager];
@@ -418,20 +418,15 @@ async function placeholderValues(
  * @param values - Placeholder values, from {@link placeholderValues}.
  * @param file - The template's path, used in the error message.
  * @returns The filled-in contents.
- * @throws `Error` If the template uses a placeholder that has no value. That means a template and
- * {@link placeholderValues} have drifted apart.
+ * @throws `Error` If the template uses a placeholder that is not in {@link IPlaceholders}.
  */
-function fillPlaceholders(
-    template: string,
-    values: Readonly<Record<string, string>>,
-    file: string,
-): string {
+function fillPlaceholders(template: string, values: IPlaceholders, file: string): string {
+    const isKnown = (key: string): key is keyof IPlaceholders => Object.hasOwn(values, key);
     return template.replace(/\{\{(\w+)\}\}/g, (_marker, key: string) => {
-        const value = values[key];
-        if (value === undefined) {
+        if (!isKnown(key)) {
             throw new Error(`Unknown placeholder {{${key}}} in ${file}.`);
         }
-        return value;
+        return values[key];
     });
 }
 
