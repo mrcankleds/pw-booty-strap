@@ -267,12 +267,11 @@ test('the generated tests open a page by its own goto(), else by its path', asyn
 
 test('a private part that is missing is named', async ({ page, web }) => {
     await serve(page);
-    const tests = new PageTests('HomePage', HomePage, { hiddenAtFirst: ['buttons.save'] });
+    const testsWith = (...hiddenAtFirst: readonly string[]) =>
+        new PageTests('HomePage', HomePage, { hiddenAtFirst });
 
-    const home = await tests.open({ web });
-
-    await tests.expectShown(home, ['search', 'buttons.save', 'heading']);
-    await expect(tests.expectShown(home, ['heading', 'error'])).rejects.toThrow('"error"');
+    await testsWith('buttons.save', 'error').open({ web });
+    await expect(testsWith('buttons.save').open({ web })).rejects.toThrow('"error"');
 });
 
 test('a page without a path still notices that the visitor was sent elsewhere', async ({

@@ -102,16 +102,16 @@ describe('renderProject with pom', () => {
         const config = contentOf(withChromium, 'playwright.config.ts');
         expect(config).toMatch(/^ {4}lighthouse: true,$/mu);
         expect(config).toMatch(/^ {4}lighthouseOptions: \{$/mu);
-        for (const name of [
-            'desktop',
-            'mobile',
-            'performance',
-            'accessibility',
-            'bestPractices',
-            'seo',
-            'agenticBrowsing',
+        for (const line of [
+            'performance: 50,',
+            'accessibility: 0, //',
+            'bestPractices: 80,',
+            'seo: 80,',
+            'agenticBrowsing: 0, //',
+            'desktop: true,',
+            'mobile: true, //',
         ]) {
-            expect(config).toContain(`      ${name}: true,`);
+            expect(config).toContain(`\n      ${line}`);
         }
         expect(config).toContain(
             "      name: 'lighthouse',\n      grep: withTag(TAGS.check.performance),\n      use: { ...devices['Desktop Chrome'] },",

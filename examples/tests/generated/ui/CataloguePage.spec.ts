@@ -10,76 +10,53 @@ import { DATA } from '../api/shop/index.js';
 
 const PAGE = new PageTests('CataloguePage', CataloguePage, PAGE_DATA.CataloguePage);
 
-const PARTS = [
-    'header.greeting',
-    'header.basketButton',
-    'catalogue.search',
-    'catalogue.products',
-    'catalogue.noMatches',
-    'catalogue.loadError',
-    'basket',
-] as const;
-
 test.use(PAGE.use());
 
 test.beforeEach(() => {
     PAGE.skipListed();
 });
 
-test('CataloguePage opens and shows its parts', { tag: PAGE.tags(TAGS.run.smoke, TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.open({ web, api });
+test.describe('CataloguePage', { tag: PAGE.tags() }, () => {
+    test('opens and shows its parts', { tag: [TAGS.run.smoke, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.open({ web, api });
+    });
 
-    await PAGE.expectShown(page, PARTS);
-});
+    test('has no accessibility problems', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api, accessibility }) => {
+        const options = PAGE.accessibilityOptions();
+        await PAGE.open({ web, api });
 
-test('CataloguePage is accessible', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api, accessibility }) => {
-    const options = PAGE.accessibilityOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+        await accessibility.check(undefined, options);
+    });
 
-    await accessibility.check(undefined, options);
-});
+    test('fits on a screen 320 pixels wide', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectFitsSmallScreen({ web, api });
+    });
 
-test('CataloguePage fits on a small screen', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api }) => {
-    PAGE.skipWithoutSmallScreens();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+    for (const device of ['desktop', 'mobile'] as const) {
+        test(`meets its minimum Lighthouse scores on ${device}`, { tag: [TAGS.check.performance, TAGS.run.noChanges] }, async ({ web, api, lighthouse }) => {
+            const options = PAGE.lighthouseOptions();
+            await PAGE.open({ web, api });
 
-    await PAGE.expectFitsSmallScreen(page);
-});
+            await lighthouse.check(options, device);
+        });
+    }
 
-test('CataloguePage has good Lighthouse scores on desktop', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
-    const options = PAGE.lighthouseOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+    test('shows a new record of /products', async ({ web, api }) => {
+        const record = await DATA.createItem('/products', { api });
+        const page = await PAGE.open({ web, api });
 
-    await lighthouse.check(options, 'desktop');
-});
+        await PAGE.expectRecord(page, record);
+    });
 
-test('CataloguePage has good Lighthouse scores on mobile', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
-    const options = PAGE.lighthouseOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+    test('shows a message when its list is empty', { tag: TAGS.run.noChanges }, async ({ web, api }) => {
+        const page = await PAGE.openWithEmptyApi({ web, api });
 
-    await lighthouse.check(options, 'mobile');
-});
+        await PAGE.expectEmptyShown(page);
+    });
 
-test('CataloguePage shows a new record of /products', { tag: PAGE.tags() }, async ({ web, api }) => {
-    const record = await DATA.createItem('/products', { api });
+    test('shows a message when its API fails', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {
+        const page = await PAGE.openWithFailingApi({ web, api });
 
-    const page = await PAGE.open({ web, api });
-
-    await PAGE.expectRecord(page, record);
-});
-
-test('CataloguePage says when there is nothing to show', { tag: PAGE.tags(TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.openWithEmptyApi({ web, api });
-
-    await PAGE.expectEmptyShown(page);
-});
-
-test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negative, TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.openWithFailingApi({ web, api });
-
-    await PAGE.expectFailureShown(page);
+        await PAGE.expectFailureShown(page);
+    });
 });

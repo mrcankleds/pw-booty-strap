@@ -157,10 +157,14 @@ test('checks on the other device when the test asks for it', async ({
     await page.goto(site);
     REQUESTS.length = 0;
 
-    await lighthouse.check({ performance: 0, seo: false }, 'mobile');
+    await lighthouse.check({ mobile: { performance: 0, seo: false } }, 'mobile');
 
     expect(REQUESTS[0]?.headers['user-agent']).toContain('Mobile');
+    expect(Object.keys(attachedScores(testInfo))).not.toContain('SEO');
     expect(String(testInfo.attachments[0]?.body)).toContain('"device": "mobile"');
+    expect(testInfo.annotations.map(({ description }) => description)).toEqual([
+        expect.stringMatching(/^mobile: Performance \d+, .+Best Practices \d+ \(at least 80\)/u),
+    ]);
 });
 
 test.describe('with one device', () => {

@@ -37,9 +37,6 @@ class UsersPage extends definePage({
 /** What `page-data.ts` would say about it. */
 const SETTINGS = { hiddenAtFirst: ['list.error', 'help'], whenApiFails: 'list.error' } as const;
 
-/** Every part of the page, as a generated test lists them. */
-const PARTS = ['list.search', 'list.rows', 'list.error', 'help'] as const;
-
 /** What the users page is made of, each piece replaceable with a faulty one. */
 interface ISite {
     /** The search field. */
@@ -100,15 +97,13 @@ test('a page that works passes every step', async ({ page, web }) => {
 
     const users = await PAGE.open({ web });
 
-    await PAGE.expectShown(users, PARTS);
     await PAGE.expectRecord(users, { id: 7, name: 'Ada-0a1b2c3d' });
 });
 
 test('a missing part is named, with what to do if it only appears later', async ({ page, web }) => {
     await serve(page, { search: '' });
 
-    const users = await PAGE.open({ web });
-    const message = await messageOf(PAGE.expectShown(users, PARTS));
+    const message = await messageOf(PAGE.open({ web }));
 
     expect(message).toContain('add it to `hiddenAtFirst` of UsersPage in page-data.ts');
     expect(message).toContain('"list.search"');
@@ -118,8 +113,7 @@ test('a missing part is named, with what to do if it only appears later', async 
 test('an error that the page throws fails the test', async ({ page, web }) => {
     await serve(page, { script: "throw new Error('basket is undefined');" });
 
-    const users = await PAGE.open({ web });
-    const message = await messageOf(PAGE.expectShown(users, PARTS));
+    const message = await messageOf(PAGE.open({ web }));
 
     expect(message).toContain('UsersPage should throw no errors');
     expect(message).toContain('basket is undefined');
@@ -185,7 +179,8 @@ test.describe('a site whose address has a path', () => {
                 return super.goto();
             }
         }
-        await serve(page);
+        // Firefox reports a request that the next page cuts off as an error.
+        await serve(page, { asksApi: false });
         await new PageTests('ShallowPage', ShallowPage).open({ web });
         expect(page.url()).toBe(`${SITE}/app/users`);
         // How deep the first page is does not matter.
@@ -385,7 +380,9 @@ test('open replaces how the page is opened, and may end at another address', asy
     };
     const tests = new PageTests('UsersPage', UsersPage, settings);
 
-    await tests.expectShown(await tests.open({ web }), PARTS);
+    await tests.open({ web });
+
+    expect(page.url()).toBe(`${SITE}/teams/4/users`);
 });
 
 for (const [step, settings] of [
@@ -427,10 +424,10 @@ for (const [step, settings] of [
     });
 }
 
-test('tags hold the layer, the test, the origin and the page', () => {
+test('tags hold the layer, the origin and those of the page', () => {
     const tests = new PageTests('UsersPage', UsersPage, { tags: ['@people', '@smoke'] });
 
-    expect(tests.tags('@smoke')).toEqual(['@ui', '@smoke', '@generated', '@people']);
+    expect(tests.tags()).toEqual(['@ui', '@generated', '@people', '@smoke']);
 });
 
 test('use gives the identity only when there is one', () => {

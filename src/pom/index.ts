@@ -249,6 +249,7 @@ export {
 export {
     LighthouseFixture,
     type ILighthouseOptions,
+    type ILighthouseScores,
     type TLighthouseCheck,
     type TLighthouseDevice,
 } from './lighthouse/index.ts';
@@ -270,6 +271,7 @@ export type {
     IPageApiData,
     ILink,
     IPageDataSource,
+    IPageOptions,
     IPageTestFixtures,
     TElementName,
     TFieldPartName,
@@ -284,6 +286,7 @@ export type {
     TPagePartName,
     TPageRecord,
     TPageSettings,
+    TPageTestTitle,
     TPageUse,
     TSectionPartName,
 } from './page-tests/index.ts';

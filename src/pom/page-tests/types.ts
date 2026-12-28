@@ -4,7 +4,7 @@ import type { Locator, TestType } from '@playwright/test';
 import type { TTag } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { WebFixture } from '../fixtures/index.ts';
-import type { ILighthouseOptions } from '../lighthouse/index.ts';
+import type { ILighthouseOptions, TLighthouseDevice } from '../lighthouse/index.ts';
 import type { BasePage } from '../templates/BasePage.ts';
 import type { TIsDefinedPage } from '../templates/types.ts';
 import type { TPageClass } from './page-class.ts';
@@ -197,6 +197,42 @@ export interface IPageApiData<TPage extends object> extends IPageDataSource<TPag
 }
 
 /**
+ * The title of a generated test of a page. A report shows it after the name of the page object.
+ *
+ * @public
+ */
+export type TPageTestTitle =
+    | 'fits on a screen 320 pixels wide'
+    | 'has no accessibility problems'
+    | 'needs a sign-in'
+    | 'opens and shows its parts'
+    | 'opens'
+    | 'shows a message when its API fails'
+    | 'shows a message when its list is empty'
+    | `meets its minimum Lighthouse scores on ${TLighthouseDevice}`
+    | `shows a new record of ${string}`;
+
+/**
+ * What `page-data.ts` can say about any page object, whatever parts and data it has.
+ *
+ * @public
+ */
+export interface IPageOptions {
+    /** Settings for the accessibility test of this page, or `false` to skip it. */
+    readonly accessibility?: IAccessibilityOptions | false;
+    /** Settings for the Lighthouse tests of this page, or `false` to skip them. */
+    readonly lighthouse?: ILighthouseOptions | false;
+    /** Whether to test that this page does not scroll sideways on a small screen. Defaults to `true`. */
+    readonly smallScreens?: boolean;
+    /** Whether to check the links and images of this page. Defaults to `true`. */
+    readonly links?: boolean;
+    /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */
+    readonly tags?: readonly TTag[];
+    /** Tests to skip, as their title and the reason. */
+    readonly skip?: Readonly<Partial<Record<TPageTestTitle, string>>>;
+}
+
+/**
  * What `page-data.ts` can say about one page object.
  *
  * @typeParam TPage - The page object.
@@ -211,29 +247,18 @@ export type TPageSettings<TPage extends object, TTest> = {
     readonly hiddenAtFirst?: readonly TPagePartName<TPage>[];
     /** Opens the page, when its address alone is not enough. */
     readonly open?: (fixtures: TPageFixtures<TTest>) => Promise<TPage>;
-    /** Settings for the accessibility test of this page, or `false` to skip it. */
-    readonly accessibility?: IAccessibilityOptions | false;
-    /** Settings for the Lighthouse test of this page, or `false` to skip it. */
-    readonly lighthouse?: ILighthouseOptions | false;
-    /** Whether to test that this page does not scroll sideways on a small screen. Defaults to `true`. */
-    readonly smallScreens?: boolean;
-    /** Whether to check the links and images of this page. Defaults to `true`. */
-    readonly links?: boolean;
     /**
      * What somebody without a sign-in must not see: `true` for the whole page, or a list of its parts.
      * `false` says that the page is meant for everybody.
      */
     readonly needsSignIn?: boolean | readonly TPagePartName<TPage>[];
-    /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */
-    readonly tags?: readonly TTag[];
-    /** Tests to skip, as their full title and the reason. */
-    readonly skip?: Readonly<Record<string, string>>;
-} & ('identity' extends keyof TFixturesOf<TTest>
-    ? {
-          /** Who opens the page, when that is not the default. They sign in once for all tests. */
-          readonly identity?: TFixturesOf<TTest>['identity'];
-      }
-    : object) &
+} & IPageOptions &
+    ('identity' extends keyof TFixturesOf<TTest>
+        ? {
+              /** Who opens the page, when that is not the default. They sign in once for all tests. */
+              readonly identity?: TFixturesOf<TTest>['identity'];
+          }
+        : object) &
     ([TPageRecord<TPage>] extends [never] ? IPageDataSource<TPage> : IPageApiData<TPage>);
 
 /**
@@ -267,7 +292,7 @@ export type TPageData<TPages, TTest> = {
  *
  * @public
  */
-export interface IAnyPageSettings<TIdentity = unknown> {
+export interface IAnyPageSettings<TIdentity = unknown> extends IPageOptions {
     /** The parts that are not visible at first. */
     readonly hiddenAtFirst?: readonly string[];
     /** The address that the page asks for its data. */
@@ -280,22 +305,10 @@ export interface IAnyPageSettings<TIdentity = unknown> {
     readonly findRecord?: (page: never, record: never) => Locator | Promise<Locator>;
     /** Opens the page. */
     readonly open?: (fixtures: never) => Promise<object>;
-    /** Settings for the accessibility test. */
-    readonly accessibility?: IAccessibilityOptions | false;
-    /** Settings for the Lighthouse test. */
-    readonly lighthouse?: ILighthouseOptions | false;
-    /** Whether to test a small screen. */
-    readonly smallScreens?: boolean;
-    /** Whether to check its links and images. */
-    readonly links?: boolean;
     /** What somebody without a sign-in must not see. */
     readonly needsSignIn?: boolean | readonly string[];
     /** Who opens the page. */
     readonly identity?: TIdentity;
-    /** Tags to add. */
-    readonly tags?: readonly TTag[];
-    /** Tests to skip. */
-    readonly skip?: Readonly<Record<string, string>>;
 }
 
 /**

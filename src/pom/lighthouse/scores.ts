@@ -1,12 +1,17 @@
 // Reads the scores in a Lighthouse result, and words the message of a check that fails.
 
-import type { ILighthouseOptions, TLighthouseDevice } from './types.ts';
+import type { ILighthouseOptions, ILighthouseScores, TLighthouseDevice } from './types.ts';
 
-/** The scores that can be checked. */
-type TScoreName = Exclude<keyof ILighthouseOptions, TLighthouseDevice | 'fullReport'>;
-
-/** Each score: its option, Lighthouse's name for it, and the lowest value that passes by default. */
-const SCORES: readonly (readonly [option: TScoreName, id: string, minimum: number])[] = [
+/**
+ * Each score: its option, Lighthouse's name for it, and the lowest value that passes by default.
+ *
+ * @internal
+ */
+export const SCORES: readonly (readonly [
+    option: keyof ILighthouseScores,
+    id: string,
+    minimum: number,
+])[] = [
     ['performance', 'performance', 50],
     // The `accessibility` fixture checks more, and a problem should not fail two tests.
     ['accessibility', 'accessibility', 0],
@@ -90,19 +95,46 @@ export interface IScore {
 }
 
 /**
+ * Combines settings for a device. Later ones win, also from what an earlier one says about the device.
+ *
+ * @param device - How to look at the page.
+ * @param all - The settings: those of the config, then those of the check.
+ * @returns The scores to check, or `undefined` when the device is turned off.
+ *
+ * @internal
+ */
+export function scoresFor(
+    device: TLighthouseDevice,
+    ...all: readonly ILighthouseOptions[]
+): ILighthouseScores | undefined {
+    const isOff =
+        all.map(({ [device]: own }) => own).findLast((own) => own !== undefined) === false;
+    return isOff
+        ? undefined
+        : all.reduce<ILighthouseScores>(
+              (scores, { [device]: own, ...shared }) => ({
+                  ...scores,
+                  ...shared,
+                  ...(typeof own === 'object' ? own : {}),
+              }),
+              {},
+          );
+}
+
+/**
  * Finds the lowest scores that pass.
  *
- * @param options - The settings of the check.
+ * @param scores - The settings of the check, as {@link scoresFor} gives them.
  * @returns Lighthouse's name for each score to check, and its lowest value.
  * @throws A `RangeError` for a value that is not a whole number from 0 to 100, because Lighthouse's own
  *   scores go from 0 to 1, and with `0.9` every page would pass.
  *
  * @internal
  */
-export function minimumScores(options: ILighthouseOptions): ReadonlyMap<string, number> {
+export function minimumScores(scores: ILighthouseScores): ReadonlyMap<string, number> {
     const minimums = new Map<string, number>();
     for (const [option, id, usual] of SCORES) {
-        const { [option]: wanted = true } = options;
+        const { [option]: wanted = true } = scores;
         if (
             typeof wanted === 'number' &&
             !(Number.isInteger(wanted) && wanted >= 0 && wanted <= 100)
@@ -182,6 +214,23 @@ export function readScores(
 export function isTooLow(score: IScore): boolean {
     const { score: value, minimum } = score;
     return minimum > 0 && (value === null || value < minimum);
+}
+
+/**
+ * Sums up a check in one line, so that a report also says what a test that passed has compared.
+ *
+ * @param scores - The scores.
+ * @param device - How the page was looked at.
+ * @returns The line, such as `mobile: Performance 62 (at least 40), Accessibility 100`.
+ *
+ * @internal
+ */
+export function scoreSummary(scores: readonly IScore[], device: TLighthouseDevice): string {
+    const described = scores.map(({ title, score, minimum }) => {
+        const needed = minimum > 0 ? ` (at least ${String(minimum)})` : '';
+        return `${title} ${score === null ? 'unknown' : String(score)}${needed}`;
+    });
+    return `${device}: ${described.join(', ')}`;
 }
 
 /**

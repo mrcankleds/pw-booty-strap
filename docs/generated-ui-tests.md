@@ -74,26 +74,31 @@ import { PageTests } from 'pw-booty-strap/pom';
 
 const PAGE = new PageTests('CataloguePage', CataloguePage, PAGE_DATA.CataloguePage);
 
-test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negative, TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.openWithFailingApi({ web, api });
+test.describe('CataloguePage', { tag: PAGE.tags() }, () => {
+    test('shows a message when its API fails', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {
+        const page = await PAGE.openWithFailingApi({ web, api });
 
-    await PAGE.expectFailureShown(page);
+        await PAGE.expectFailureShown(page);
+    });
 });
 ```
 
+A report shows it as `CataloguePage › shows a message when its API fails`. The file lists none of the page's
+parts: each test reads them from your page object, so a new part is checked without generating again.
+
 ## What Is Tested
 
-| Test                                                     | What passes                                                                                 | When it is written                             |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `opens and shows its parts`                              | No redirect or error status, the parts are visible, and no error is thrown                  | For every page object                          |
-| `is accessible`                                          | The parts are visible and the [accessibility check](accessibility.md) passes                | For every page object                          |
-| `fits on a small screen`                                 | The page does not scroll sideways when it is 320 pixels wide                                | For every page object                          |
-| `needs a sign-in`                                        | Without a sign-in, the page stays closed, or [hides some parts](#pages-that-need-a-sign-in) | The page differs without your saved login      |
-| `has good Lighthouse scores on desktop`, and `on mobile` | The parts are visible and the [Lighthouse scores](lighthouse.md) are high enough            | For every page object, with `lighthouse`       |
-| `shows a new record of /products`                        | A record that the test creates is visible on the page                                       | The endpoint can `GET` and `POST` its list     |
-| `says when there is nothing to show`                     | With an empty list, the page says so and throws no error                                    | The endpoint's `GET` answers a list of objects |
-| `says when its API fails`                                | With every `GET` of the endpoint answering `500`, the page shows the message                | The endpoint has a `GET`                       |
-| `Links and images work`                                  | Every link and image of your site [leads somewhere](#links-and-images)                      | Once, for all page objects                     |
+| Test                                                              | What passes                                                                                    | When it is written                             |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `opens and shows its parts`                                       | No redirect or error status, the parts are visible, and no error is thrown                     | For every page object                          |
+| `has no accessibility problems`                                   | The parts are visible and the [accessibility check](accessibility.md) passes                   | For every page object                          |
+| `fits on a screen 320 pixels wide`                                | The page does not scroll sideways when it is 320 pixels wide                                   | For every page object                          |
+| `needs a sign-in`                                                 | Without a sign-in, the page stays closed, or [hides some parts](#pages-that-need-a-sign-in)    | The page differs without your saved login      |
+| `meets its minimum Lighthouse scores on desktop`, and `on mobile` | The parts are visible and no [Lighthouse score](lighthouse.md) is lower than your settings say | For every page object, with `lighthouse`       |
+| `shows a new record of /products`                                 | A record that the test creates is visible on the page                                          | The endpoint can `GET` and `POST` its list     |
+| `shows a message when its list is empty`                          | With an empty list, the page says so and throws no error                                       | The endpoint's `GET` answers a list of objects |
+| `shows a message when its API fails`                              | With every `GET` of the endpoint answering `500`, the page shows the message                   | The endpoint has a `GET`                       |
+| `Links and images work`                                           | Every link and image of your site [leads somewhere](#links-and-images)                         | Once, for all page objects                     |
 
 The last three with a page's name are for a page object that names an `api` and an `endpoint`. The last two also work
 [without a typed API](#pages-without-a-typed-api).
@@ -271,7 +276,7 @@ All settings are optional, for each page object:
 | `links`         | `false` to leave out the page's [links and images](#links-and-images)                  |
 | `needsSignIn`   | What a stranger must not see: `true`, or [a list of parts](#pages-that-need-a-sign-in) |
 | `tags`          | [Your tags](tags.md), added to every test of the page                                  |
-| `skip`          | Tests to skip, as their full title and the reason                                      |
+| `skip`          | Tests to skip, as their title and the reason. Your editor completes the titles         |
 
 ```ts
 // tests/pages/page-data.ts
@@ -288,7 +293,7 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     CheckoutPage: {
         hiddenAtFirst: ['confirmation'],
         tags: [TAGS.checkout],
-        skip: { 'CheckoutPage is accessible': 'Known bug 123' },
+        skip: { 'has no accessibility problems': 'Known bug 123' },
     },
 };
 ```

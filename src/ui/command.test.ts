@@ -122,7 +122,7 @@ test('writes tests, says what it could not see, and then only suggests additions
     const data = await readFile(join(folder, 'tests/pages/page-data.ts'), 'utf8');
     expect(data).toContain("hiddenAtFirst: ['menu'],");
     const down = await readFile(join(folder, 'tests/generated/ui/DownPage.spec.ts'), 'utf8');
-    expect(down).toContain("'form.save',");
+    expect(down).toContain("'opens and shows its parts'");
     expect(existsSync(join(folder, 'tests/generated/ui/OptionsPage.spec.ts'))).toBe(false);
     expect(await readersLeft()).toEqual([]);
 
@@ -176,9 +176,9 @@ test('says why a page with `dataFrom` has no test of an empty page, or skips its
     expect(text).toContain('EmptyPage had nothing to show');
     const tests = async (name: string): Promise<string> =>
         readFile(join(folder, `tests/generated/ui/${name}.spec.ts`), 'utf8');
-    expect(await tests('OnePage')).not.toContain('nothing to show');
-    expect(await tests('OnePage')).toContain('says when its API fails');
-    expect(await tests('WrongPage')).toContain('nothing to show');
+    expect(await tests('OnePage')).not.toContain('when its list is empty');
+    expect(await tests('OnePage')).toContain('shows a message when its API fails');
+    expect(await tests('WrongPage')).toContain('when its list is empty');
 });
 
 test('tests the pages that need a sign-in, and names those that are open to everybody', async () => {

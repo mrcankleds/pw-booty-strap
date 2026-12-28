@@ -13,6 +13,7 @@ export type {
     IAnyPageSettings,
     IPageApiData,
     IPageDataSource,
+    IPageOptions,
     IPageTestFixtures,
     TElementName,
     TFieldPartName,
@@ -26,5 +27,6 @@ export type {
     TPagePartName,
     TPageRecord,
     TPageSettings,
+    TPageTestTitle,
     TSectionPartName,
 } from './types.ts';

@@ -4,7 +4,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { isRecord } from '../../lib/is-record.ts';
 import { skipTest } from '../../lib/skip-test.ts';
 import { hasUniqueEnding } from '../../lib/unique-ending.ts';
-import { TAGS, type TTag } from '../../tags.ts';
+import { TAGS } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { ILighthouseOptions } from '../lighthouse/index.ts';
 import { emptyListsOf } from './empty-api.ts';
@@ -15,7 +15,7 @@ import { endpointOf, listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
 import { lookSignedOut, signedOutProblems } from './sign-in/index.ts';
 import { findSidewaysScroll, makeScreenSmall, SMALL_SCREEN_WIDTH } from './small-screen.ts';
-import type { IAnyPageSettings, IPageTestFixtures, TPagePartName } from './types.ts';
+import type { IAnyPageSettings, IPageTestFixtures } from './types.ts';
 
 /**
  * What `test.use` receives: who opens the page, in a project that has identities.
@@ -82,54 +82,46 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
     }
 
     /**
-     * Lists the tags of a test: those that every generated UI test has, its own, and those that
-     * `page-data.ts` gives the page.
+     * Lists the tags of every test of the page: those that all generated UI tests have, and those that
+     * `page-data.ts` gives it.
      *
-     * @param own - The tags of this test.
      * @returns The tags, each once.
      */
-    public tags(...own: readonly TTag[]): string[] {
-        return [
-            ...new Set([TAGS.layer.ui, ...own, TAGS.generated, ...(this.#settings.tags ?? [])]),
-        ];
+    public tags(): string[] {
+        return [...new Set([TAGS.layer.ui, TAGS.generated, ...(this.#settings.tags ?? [])])];
     }
 
     /** Skips a test that `page-data.ts` lists under `skip`. Call it before each test. */
     public skipListed(): void {
-        const reason = this.#settings.skip?.[test.info().title];
+        const skip: Readonly<Partial<Record<string, string>>> = this.#settings.skip ?? {};
+        const { [test.info().title]: reason } = skip;
         if (reason !== undefined) {
             skipTest(reason);
         }
     }
 
     /**
-     * Opens the page as a visitor would, and waits until it shows its parts.
+     * Opens the page as a visitor would, and checks that it shows its parts and throws no error. The
+     * parts that `page-data.ts` lists as hidden at first are left out.
      *
      * @param fixtures - The fixtures of the test.
      * @returns The page object.
-     * @throws An `Error` when the visitor ends up elsewhere, or the server answers with an error.
+     * @throws An `Error` when the visitor ends up elsewhere, the server answers with an error, or a part
+     *   is missing.
      */
     public async open(fixtures: IPageTestFixtures): Promise<TPage> {
         const hidden = this.#settings.hiddenAtFirst ?? [];
-        return this.#open(fixtures, (all) => all.filter((name) => !hidden.includes(name)));
-    }
-
-    /**
-     * Checks that the page shows its parts and has thrown no error.
-     *
-     * @param page - The page object, as {@link PageTests.open} gave it.
-     * @param parts - The names of all its parts. Those that `page-data.ts` lists as hidden at first
-     *   are left out.
-     */
-    public async expectShown(page: TPage, parts: readonly TPagePartName<TPage>[]): Promise<void> {
-        const hidden = this.#settings.hiddenAtFirst ?? [];
-        const expected = parts.filter((name) => !hidden.includes(name));
+        const notHidden = (all: readonly string[]): readonly string[] =>
+            all.filter((name) => !hidden.includes(name));
+        const page = await this.#open(fixtures, notHidden);
+        const expected = notHidden([...partsOf(page).keys()]);
         await expect
             .poll(async () => this.#missing(page, expected), {
                 message: `These parts of ${this.#name} should be visible. If one appears only later, add it to \`hiddenAtFirst\` of ${this.#name} in page-data.ts.`,
             })
             .toEqual([]);
         this.#expectNoErrors(page);
+        return page;
     }
 
     /**
@@ -158,26 +150,23 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
             : lighthouse;
     }
 
-    /** Skips the test of a small screen when `page-data.ts` says `smallScreens: false`. */
-    public skipWithoutSmallScreens(): void {
-        if (this.#settings.smallScreens === false) {
-            skipTest(`page-data.ts turns the test of a small screen off for ${this.#name}.`);
-        }
-    }
-
     /**
-     * Makes the screen 320 pixels wide, and checks that the page cannot be scrolled sideways then. A
-     * part that scrolls in a box of its own, such as a wide table, is fine.
+     * Opens the page, makes the screen 320 pixels wide, and checks that the page cannot be scrolled
+     * sideways then. A part that scrolls in a box of its own, such as a wide table, is fine. The test is
+     * skipped when `page-data.ts` says `smallScreens: false`.
      *
      * @remarks
      * WCAG 1.4.10 asks for this. The page is as wide on a small phone, and on a laptop for somebody who
      * zooms in to 400%.
      *
-     * @param page - The page object, as {@link PageTests.open} gave it.
-     * @throws An `Error` when the page object was not opened by {@link PageTests.open}.
+     * @param fixtures - The fixtures of the test.
+     * @throws Whatever {@link PageTests.open} throws, and an `Error` that names what is too wide.
      */
-    public async expectFitsSmallScreen(page: TPage): Promise<void> {
-        const { browser } = this.#openedPage(page);
+    public async expectFitsSmallScreen(fixtures: IPageTestFixtures): Promise<void> {
+        if (this.#settings.smallScreens === false) {
+            skipTest(`page-data.ts turns the test of a small screen off for ${this.#name}.`);
+        }
+        const { browser } = this.#openedPage(await this.open(fixtures));
         await makeScreenSmall(browser);
         await expect
             .poll(async () => findSidewaysScroll(browser), {

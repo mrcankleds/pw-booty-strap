@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+Shorter generated tests with clearer names. **After you upgrade, run `npx pw-booty-strap generate` once.** The
+page tests that 0.5.0 wrote do not work with this version.
+
+### Added
+
+- **Lighthouse scores for each device.** `desktop` and `mobile` in `lighthouseOptions` also take scores of their
+  own, such as `mobile: { performance: 40 }`. The report shows each score beside the lowest that passes, also
+  when the test passes. New projects have every limit as a number in their config. See
+  [Choose Your Checks](docs/lighthouse.md#choose-your-checks).
+
+### Changed
+
+- **Generated page tests are shorter, and their names say what is checked.** Both Lighthouse tests come from one
+  loop, the tests of a page are grouped under its name, and `has good Lighthouse scores` is now
+  `meets its minimum Lighthouse scores`. The files no longer list the parts of a page: they are read from your
+  page object, so a new part is checked without generating again.
+- **`skip` in `page-data.ts` takes the title without the page's name**, such as
+  `{ 'has no accessibility problems': 'Known bug 123' }`. Your editor completes the titles, and a wrong one is
+  a type error.
+- **Changed methods of `PageTests`**, which only generated tests call. `open` also checks that the page shows its
+  parts, in place of `expectShown`. `expectFitsSmallScreen` opens the page itself, in place of
+  `skipWithoutSmallScreens`. `tags` takes no arguments.
+
 ## 0.5.0 - 2026-12-28
 
 More tests written for you. The new kinds are on when you generate again, and each has a switch to turn it

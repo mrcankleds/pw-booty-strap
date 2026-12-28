@@ -4,9 +4,12 @@ import {
     minimumScores,
     readScores,
     scoreMessage,
+    scoresFor,
+    scoreSummary,
     type ILighthouseResult,
     type IScore,
 } from './scores.ts';
+import type { ILighthouseOptions } from './types.ts';
 
 /** A result with one score, made of these audits. */
 function resultOf(
@@ -64,6 +67,42 @@ describe('minimumScores', () => {
         expect(() => minimumScores({ bestPractices: score })).toThrow(
             '`bestPractices` in the Lighthouse settings must be `true`, `false` or a whole number from 0 to 100',
         );
+    });
+});
+
+describe('scoresFor', () => {
+    test.each<[string, ILighthouseOptions[], number | undefined]>([
+        [
+            'a score for one device wins over the one for both',
+            [{ performance: 70, mobile: { performance: 40 } }],
+            40,
+        ],
+        [
+            'the other device keeps the one for both',
+            [{ performance: 70, desktop: { performance: 90 } }],
+            70,
+        ],
+        ['a check wins over the config', [{ performance: 70 }, { performance: 60 }], 60],
+        [
+            'also over what the config says about the device',
+            [{ mobile: { performance: 40 } }, { performance: 60 }],
+            60,
+        ],
+        [
+            'a check keeps what it does not name',
+            [{ performance: 70, mobile: { seo: 90 } }, { mobile: { seo: 95 } }],
+            70,
+        ],
+    ])('%s', (_what, settings, performance) => {
+        expect(scoresFor('mobile', ...settings)?.performance).toBe(performance);
+    });
+
+    test('a device can be turned off, and on again by a check', () => {
+        expect(scoresFor('mobile', { mobile: false })).toBeUndefined();
+        expect(scoresFor('mobile', { mobile: false }, { performance: 60 })).toBeUndefined();
+        expect(scoresFor('mobile', { mobile: true }, { mobile: false })).toBeUndefined();
+        expect(scoresFor('desktop', { mobile: false })).toBeDefined();
+        expect(scoresFor('mobile', { mobile: false }, { mobile: { seo: 90 } })?.seo).toBe(90);
     });
 });
 
@@ -145,4 +184,16 @@ describe('scoreMessage', () => {
         expect(message).toStartWith('2 Lighthouse scores are too low on');
         expect(message).toEndWith('\n\nSEO: no score, and at least 80 is needed');
     });
+});
+
+test('a summary names every score, and the lowest that passes where there is one', () => {
+    const scores: IScore[] = [
+        { title: 'Performance', score: 62, minimum: 40, findings: [] },
+        { title: 'Accessibility', score: 100, minimum: 0, findings: [] },
+        { title: 'SEO', score: null, minimum: 80, findings: [] },
+    ];
+
+    expect(scoreSummary(scores, 'mobile')).toBe(
+        'mobile: Performance 62 (at least 40), Accessibility 100, SEO unknown (at least 80)',
+    );
 });

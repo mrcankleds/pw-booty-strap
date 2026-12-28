@@ -317,7 +317,7 @@ pages, such as which parts appear only later.
 
 ```ts
 // What the generated UI tests cannot know about your pages. It is written once, and is yours to edit.
-// Changes count at once. Run `pw-booty-strap generate-ui` again only after changing a page object.
+// Changes count at once. Run `pw-booty-strap generate-ui` again after adding a page object or changing its API.
 
 import type { TPageData } from 'pw-booty-strap/pom';
 import type { test } from '../fixtures.js';
@@ -606,7 +606,7 @@ In a report, the tests have titles like these:
 /products access tests › POST /products without a sign-in is refused
 /products tests that change nothing › GET /products lists products
 /parcels permission tests › DELETE /parcels/{id} as courier is refused
-CataloguePage says when there is nothing to show
+CataloguePage › shows a message when its list is empty
 ```
 
 This test from `tests/generated/ui/CataloguePage.spec.ts` checks the page when the API has no
@@ -614,7 +614,7 @@ products:
 
 <!-- prettier-ignore -->
 ```ts
-test('CataloguePage says when there is nothing to show', { tag: PAGE.tags(TAGS.run.noChanges) }, async ({ web, api }) => {
+test('shows a message when its list is empty', { tag: TAGS.run.noChanges }, async ({ web, api }) => {
     const page = await PAGE.openWithEmptyApi({ web, api });
 
     await PAGE.expectEmptyShown(page);

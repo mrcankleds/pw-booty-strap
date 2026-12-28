@@ -10,76 +10,57 @@ import { DATA } from '../api/delivery/index.js';
 
 const PAGE = new PageTests('ParcelsPage', ParcelsPage, PAGE_DATA.ParcelsPage);
 
-const PARTS = [
-    'list',
-    'messages.loadError',
-    'messages.noParcels',
-] as const;
-
 test.use(PAGE.use());
 
 test.beforeEach(() => {
     PAGE.skipListed();
 });
 
-test('ParcelsPage opens and shows its parts', { tag: PAGE.tags(TAGS.run.smoke, TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.open({ web, api });
+test.describe('ParcelsPage', { tag: PAGE.tags() }, () => {
+    test('opens and shows its parts', { tag: [TAGS.run.smoke, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.open({ web, api });
+    });
 
-    await PAGE.expectShown(page, PARTS);
-});
+    test('has no accessibility problems', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api, accessibility }) => {
+        const options = PAGE.accessibilityOptions();
+        await PAGE.open({ web, api });
 
-test('ParcelsPage is accessible', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api, accessibility }) => {
-    const options = PAGE.accessibilityOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+        await accessibility.check(undefined, options);
+    });
 
-    await accessibility.check(undefined, options);
-});
+    test('fits on a screen 320 pixels wide', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectFitsSmallScreen({ web, api });
+    });
 
-test('ParcelsPage fits on a small screen', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api }) => {
-    PAGE.skipWithoutSmallScreens();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+    test('needs a sign-in', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectNeedsSignIn({ web, api });
+    });
 
-    await PAGE.expectFitsSmallScreen(page);
-});
+    for (const device of ['desktop', 'mobile'] as const) {
+        test(`meets its minimum Lighthouse scores on ${device}`, { tag: [TAGS.check.performance, TAGS.run.noChanges] }, async ({ web, api, lighthouse }) => {
+            const options = PAGE.lighthouseOptions();
+            await PAGE.open({ web, api });
 
-test('ParcelsPage needs a sign-in', { tag: PAGE.tags(TAGS.check.negative, TAGS.run.noChanges) }, async ({ web, api }) => {
-    await PAGE.expectNeedsSignIn({ web, api });
-});
+            await lighthouse.check(options, device);
+        });
+    }
 
-test('ParcelsPage has good Lighthouse scores on desktop', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
-    const options = PAGE.lighthouseOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+    test('shows a new record of /parcels', async ({ web, api }) => {
+        const record = await DATA.createItem('/parcels', { api });
+        const page = await PAGE.open({ web, api });
 
-    await lighthouse.check(options, 'desktop');
-});
+        await PAGE.expectRecord(page, record);
+    });
 
-test('ParcelsPage has good Lighthouse scores on mobile', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
-    const options = PAGE.lighthouseOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+    test('shows a message when its list is empty', { tag: TAGS.run.noChanges }, async ({ web, api }) => {
+        const page = await PAGE.openWithEmptyApi({ web, api });
 
-    await lighthouse.check(options, 'mobile');
-});
+        await PAGE.expectEmptyShown(page);
+    });
 
-test('ParcelsPage shows a new record of /parcels', { tag: PAGE.tags() }, async ({ web, api }) => {
-    const record = await DATA.createItem('/parcels', { api });
+    test('shows a message when its API fails', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {
+        const page = await PAGE.openWithFailingApi({ web, api });
 
-    const page = await PAGE.open({ web, api });
-
-    await PAGE.expectRecord(page, record);
-});
-
-test('ParcelsPage says when there is nothing to show', { tag: PAGE.tags(TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.openWithEmptyApi({ web, api });
-
-    await PAGE.expectEmptyShown(page);
-});
-
-test('ParcelsPage says when its API fails', { tag: PAGE.tags(TAGS.check.negative, TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.openWithFailingApi({ web, api });
-
-    await PAGE.expectFailureShown(page);
+        await PAGE.expectFailureShown(page);
+    });
 });

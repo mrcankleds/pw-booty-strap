@@ -9,58 +9,38 @@ import { PAGE_DATA } from '../../pages/page-data.js';
 
 const PAGE = new PageTests('CheckoutPage', CheckoutPage, PAGE_DATA.CheckoutPage);
 
-const PARTS = [
-    'form.postcode',
-    'form.delivery',
-    'form.total',
-    'form.placeOrder',
-    'confirmation',
-] as const;
-
 test.use(PAGE.use());
 
 test.beforeEach(() => {
     PAGE.skipListed();
 });
 
-test('CheckoutPage opens and shows its parts', { tag: PAGE.tags(TAGS.run.smoke, TAGS.run.noChanges) }, async ({ web, api }) => {
-    const page = await PAGE.open({ web, api });
+test.describe('CheckoutPage', { tag: PAGE.tags() }, () => {
+    test('opens and shows its parts', { tag: [TAGS.run.smoke, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.open({ web, api });
+    });
 
-    await PAGE.expectShown(page, PARTS);
-});
+    test('has no accessibility problems', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api, accessibility }) => {
+        const options = PAGE.accessibilityOptions();
+        await PAGE.open({ web, api });
 
-test('CheckoutPage is accessible', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api, accessibility }) => {
-    const options = PAGE.accessibilityOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+        await accessibility.check(undefined, options);
+    });
 
-    await accessibility.check(undefined, options);
-});
+    test('fits on a screen 320 pixels wide', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectFitsSmallScreen({ web, api });
+    });
 
-test('CheckoutPage fits on a small screen', { tag: PAGE.tags(TAGS.check.accessibility, TAGS.run.noChanges) }, async ({ web, api }) => {
-    PAGE.skipWithoutSmallScreens();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
+    test('needs a sign-in', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectNeedsSignIn({ web, api });
+    });
 
-    await PAGE.expectFitsSmallScreen(page);
-});
+    for (const device of ['desktop', 'mobile'] as const) {
+        test(`meets its minimum Lighthouse scores on ${device}`, { tag: [TAGS.check.performance, TAGS.run.noChanges] }, async ({ web, api, lighthouse }) => {
+            const options = PAGE.lighthouseOptions();
+            await PAGE.open({ web, api });
 
-test('CheckoutPage needs a sign-in', { tag: PAGE.tags(TAGS.check.negative, TAGS.run.noChanges) }, async ({ web, api }) => {
-    await PAGE.expectNeedsSignIn({ web, api });
-});
-
-test('CheckoutPage has good Lighthouse scores on desktop', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
-    const options = PAGE.lighthouseOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
-
-    await lighthouse.check(options, 'desktop');
-});
-
-test('CheckoutPage has good Lighthouse scores on mobile', { tag: PAGE.tags(TAGS.check.performance, TAGS.run.noChanges) }, async ({ web, api, lighthouse }) => {
-    const options = PAGE.lighthouseOptions();
-    const page = await PAGE.open({ web, api });
-    await PAGE.expectShown(page, PARTS);
-
-    await lighthouse.check(options, 'mobile');
+            await lighthouse.check(options, device);
+        });
+    }
 });

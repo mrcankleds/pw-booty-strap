@@ -3,8 +3,12 @@
 import { GENERATED_MARKER, importPath, keyOf, literal, quote } from '../generate/index.ts';
 import type { IPageApi, IPageVisit, ISignedOutVisit } from '../lib/ui-files.ts';
 import type { TLighthouseDevice } from '../pom/lighthouse/index.ts';
+import type { TPageTestTitle } from '../pom/page-tests/index.ts';
 import type { TTagPath } from '../tags.ts';
 import { PACKAGE_FIXTURES, shownPath, type IUiProject } from './project-files.ts';
+
+/** What creates the record of a test, from the generated values of the API. */
+const RECORD_MAKER = 'DATA.createItem';
 
 /** What the tests of a page object are rendered from. */
 export interface IPageTestInput {
@@ -24,254 +28,193 @@ export interface IPageTestInput {
     readonly apiValues: string | undefined;
 }
 
+/** The start of a title that ends with a device. */
+type TStartOf<TTitle> = TTitle extends `${infer TStart} ${TLighthouseDevice}` ? TStart : never;
+
+/** One test of a page, before it is known whether the page gets it. */
+interface IPageTest {
+    /** Whether to write it. */
+    readonly isWanted: boolean;
+    /** Its title, or the start of it when it runs `on` several devices. */
+    readonly title: TPageTestTitle | TStartOf<TPageTestTitle>;
+    /** Where its own tags are in `TAGS`. */
+    readonly tags: readonly TTagPath[];
+    /** The fixture that it needs besides those that open the page. */
+    readonly fixture?: 'accessibility' | 'lighthouse';
+    /** The devices that it runs on, once for each, as `device`. */
+    readonly on?: readonly TLighthouseDevice[];
+    /** Its lines. */
+    readonly steps: readonly string[];
+}
+
+/** Where one level of a block starts. */
+const INDENT = '    ';
+
 /**
- * Renders one test.
+ * Moves lines into a block.
  *
- * @param title - Its title.
- * @param tags - Where its own tags are in `TAGS`.
- * @param fixtures - The names of its fixtures.
- * @param steps - Its lines.
- * @returns The lines.
+ * @param lines - The lines.
+ * @returns The lines, indented by one level.
  */
-function testLines(
-    title: string,
-    tags: readonly TTagPath[],
-    fixtures: readonly string[],
-    steps: readonly string[],
-): readonly string[] {
+function indented(lines: readonly string[]): readonly string[] {
+    return lines.map((line) => (line === '' ? '' : `${INDENT}${line}`));
+}
+
+/**
+ * Renders one test, or the loop that runs it for each device.
+ *
+ * @param test - The test.
+ * @param openedWith - The names of the fixtures that open the page.
+ * @returns The lines, with an empty one before them.
+ */
+function testLines(test: IPageTest, openedWith: readonly string[]): readonly string[] {
+    const { title, tags, fixture, on, steps } = test;
+    const names = [...openedWith, ...(fixture === undefined ? [] : [fixture])].join(', ');
     const own = tags.map((tag) => `TAGS.${tag}`).join(', ');
-    return [
-        '',
-        `test(${quote(title)}, { tag: PAGE.tags(${own}) }, async ({ ${fixtures.join(', ')} }) => {`,
-        ...steps.map((line) => (line === '' ? '' : `    ${line}`)),
-        '});',
-    ];
+    const details = tags.length === 0 ? '' : ` { tag: ${tags.length === 1 ? own : `[${own}]`} },`;
+    const shown = on === undefined ? quote(title) : `\`${title} \${device}\``;
+    const lines = [`test(${shown},${details} async ({ ${names} }) => {`, ...indented(steps), '});'];
+    return on === undefined
+        ? ['', ...lines]
+        : ['', `for (const device of ${literal(on)} as const) {`, ...indented(lines), '}'];
 }
 
 /**
- * Renders the test that creates a record and looks for it on the page.
+ * Whether the test of a new record can be written: the page's API can both add and list, its path needs
+ * no identifier, and there are values to create a record with.
  *
  * @param input - The page object.
- * @returns The lines, or none when its API cannot create one.
+ * @returns `true` when it can.
  */
-function recordTest(input: IPageTestInput): readonly string[] {
-    const { name, api, apiValues } = input;
-    if (api === undefined || apiValues === undefined || !canCreate(api)) {
-        return [];
-    }
-    const endpoint = quote(api.endpoint);
-    return testLines(
-        `${name} shows a new record of ${api.endpoint}`,
-        [],
-        ['web', 'api'],
-        [
-            `const record = await DATA.createItem(${endpoint}, { api });`,
-            '',
-            `const page = await PAGE.open({ web, api });`,
-            '',
-            'await PAGE.expectRecord(page, record);',
-        ],
+function canCreate(input: IPageTestInput): boolean {
+    const { api, apiValues } = input;
+    return (
+        apiValues !== undefined &&
+        api?.endpoint.includes('{') === false &&
+        ['post', 'get'].every((method) => api.methods.includes(method))
     );
 }
 
 /**
- * Whether a page's API can create a record for its list.
- *
- * @param api - The endpoint that the page uses.
- * @returns `true` when it can both add and list, and the path needs no identifier.
- */
-function canCreate(api: IPageApi): boolean {
-    const { endpoint, methods } = api;
-    return !endpoint.includes('{') && methods.includes('post') && methods.includes('get');
-}
-
-/**
- * Renders the names of the parts that more than one test looks for.
- *
- * @param parts - The names.
- * @returns The lines.
- */
-function partLines(parts: readonly string[]): readonly string[] {
-    return parts.length === 0
-        ? ['const PARTS = [] as const;']
-        : ['const PARTS = [', ...parts.map((part) => `    ${quote(part)},`), '] as const;'];
-}
-
-/**
- * Renders the test that opens the page and looks for its parts.
+ * Whether a page shows a list that can be emptied.
  *
  * @param input - The page object.
- * @param names - The names of the fixtures.
- * @returns The lines.
+ * @returns `true` when it does.
  */
-function openingTest(input: IPageTestInput, names: readonly string[]): readonly string[] {
-    const { name, parts } = input;
-    return testLines(
-        parts.length > 0 ? `${name} opens and shows its parts` : `${name} opens`,
-        ['run.smoke', 'run.noChanges'],
-        names,
-        [
-            `const page = await PAGE.open({ ${names.join(', ')} });`,
-            '',
-            'await PAGE.expectShown(page, PARTS);',
-        ],
-    );
+function hasList(input: IPageTestInput): boolean {
+    const { api, dataFrom, hadNoList } = input;
+    return dataFrom === undefined
+        ? // Only the client of a list has it.
+          api?.methods.includes('filterBy') === true
+        : hadNoList !== true;
 }
 
 /**
- * Renders the test that checks the page for accessibility problems. It looks for the parts first,
- * because a page that is still loading, or that shows nothing, has few problems to find.
- *
- * @param name - The name of the page object.
- * @param names - The names of the fixtures.
- * @returns The lines.
- */
-function accessibilityTest(name: string, names: readonly string[]): readonly string[] {
-    return testLines(
-        `${name} is accessible`,
-        ['check.accessibility', 'run.noChanges'],
-        [...names, 'accessibility'],
-        [
-            'const options = PAGE.accessibilityOptions();',
-            `const page = await PAGE.open({ ${names.join(', ')} });`,
-            'await PAGE.expectShown(page, PARTS);',
-            '',
-            'await accessibility.check(undefined, options);',
-        ],
-    );
-}
-
-/**
- * Renders the test that the page does not scroll sideways on a small screen. It has the tag of the
- * accessibility tests, because it is one of their rules and needs only one browser as well.
- *
- * @param name - The name of the page object.
- * @param names - The names of the fixtures.
- * @returns The lines.
- */
-function smallScreenTest(name: string, names: readonly string[]): readonly string[] {
-    return testLines(
-        `${name} fits on a small screen`,
-        ['check.accessibility', 'run.noChanges'],
-        names,
-        [
-            'PAGE.skipWithoutSmallScreens();',
-            `const page = await PAGE.open({ ${names.join(', ')} });`,
-            'await PAGE.expectShown(page, PARTS);',
-            '',
-            'await PAGE.expectFitsSmallScreen(page);',
-        ],
-    );
-}
-
-/**
- * Renders the test that somebody without a sign-in does not see the page, or some of its parts. One
- * title covers both, because `page-data.ts` says which, and may change.
- *
- * @param name - The name of the page object.
- * @param names - The names of the fixtures.
- * @returns The lines.
- */
-function signInTest(name: string, names: readonly string[]): readonly string[] {
-    return testLines(`${name} needs a sign-in`, ['check.negative', 'run.noChanges'], names, [
-        `await PAGE.expectNeedsSignIn({ ${names.join(', ')} });`,
-    ]);
-}
-
-/** The devices that a page is checked on, with a test for each. */
-const LIGHTHOUSE_DEVICES: readonly TLighthouseDevice[] = ['desktop', 'mobile'];
-
-/**
- * Renders the test that checks the page with Lighthouse on a device. It opens the page first, because
- * Lighthouse needs its address, and would score an error page as well.
- *
- * @param name - The name of the page object.
- * @param names - The names of the fixtures.
- * @param device - The device.
- * @returns The lines.
- */
-function lighthouseTest(
-    name: string,
-    names: readonly string[],
-    device: TLighthouseDevice,
-): readonly string[] {
-    return testLines(
-        `${name} has good Lighthouse scores on ${device}`,
-        ['check.performance', 'run.noChanges'],
-        [...names, 'lighthouse'],
-        [
-            'const options = PAGE.lighthouseOptions();',
-            `const page = await PAGE.open({ ${names.join(', ')} });`,
-            'await PAGE.expectShown(page, PARTS);',
-            '',
-            `await lighthouse.check(options, ${quote(device)});`,
-        ],
-    );
-}
-
-/**
- * Renders the tests of the page itself that the settings can turn off.
+ * Lists every test that a page can have. Those that need the page as a visitor sees it open it with
+ * `PAGE.open`, which also checks that it shows its parts: a page that is still loading, or that shows
+ * nothing, has few problems to find.
  *
  * @param project - The project's files.
  * @param input - The page object.
- * @param names - The names of the fixtures.
- * @returns The lines.
+ * @param fixtures - The fixtures that open the page, as source text.
+ * @returns The tests, in the order of the file.
  */
-function checkTests(
+function testsOf(
     project: IUiProject,
     input: IPageTestInput,
-    names: readonly string[],
-): readonly string[] {
-    const { name, needsSignIn } = input;
+    fixtures: string,
+): readonly IPageTest[] {
+    const { api, dataFrom, needsSignIn, parts } = input;
+    const endpoint = api?.endpoint ?? '';
     return [
-        ...(project.accessibility ? accessibilityTest(name, names) : []),
-        ...(project.smallScreens ? smallScreenTest(name, names) : []),
-        ...(project.signIn && needsSignIn === true ? signInTest(name, names) : []),
-        ...(project.lighthouse
-            ? LIGHTHOUSE_DEVICES.flatMap((device) => lighthouseTest(name, names, device))
-            : []),
+        {
+            isWanted: true,
+            title: parts.length > 0 ? 'opens and shows its parts' : 'opens',
+            tags: ['run.smoke', 'run.noChanges'],
+            steps: [`await PAGE.open(${fixtures});`],
+        },
+        {
+            isWanted: project.accessibility,
+            title: 'has no accessibility problems',
+            tags: ['check.accessibility', 'run.noChanges'],
+            fixture: 'accessibility',
+            steps: [
+                'const options = PAGE.accessibilityOptions();',
+                `await PAGE.open(${fixtures});`,
+                '',
+                'await accessibility.check(undefined, options);',
+            ],
+        },
+        {
+            // One of the accessibility rules, which needs only one browser as well.
+            isWanted: project.smallScreens,
+            title: 'fits on a screen 320 pixels wide',
+            tags: ['check.accessibility', 'run.noChanges'],
+            steps: [`await PAGE.expectFitsSmallScreen(${fixtures});`],
+        },
+        {
+            // One title for the whole page and for some parts: `page-data.ts` says which, and may change.
+            isWanted: project.signIn && needsSignIn === true,
+            title: 'needs a sign-in',
+            tags: ['check.negative', 'run.noChanges'],
+            steps: [`await PAGE.expectNeedsSignIn(${fixtures});`],
+        },
+        {
+            isWanted: project.lighthouse,
+            title: 'meets its minimum Lighthouse scores on',
+            tags: ['check.performance', 'run.noChanges'],
+            fixture: 'lighthouse',
+            on: ['desktop', 'mobile'],
+            steps: [
+                'const options = PAGE.lighthouseOptions();',
+                `await PAGE.open(${fixtures});`,
+                '',
+                'await lighthouse.check(options, device);',
+            ],
+        },
+        {
+            isWanted: project.apiData && canCreate(input),
+            title: `shows a new record of ${endpoint}`,
+            tags: [],
+            steps: [
+                `const record = await ${RECORD_MAKER}(${quote(endpoint)}, { api });`,
+                `const page = await PAGE.open(${fixtures});`,
+                '',
+                'await PAGE.expectRecord(page, record);',
+            ],
+        },
+        {
+            isWanted: project.apiData && hasList(input),
+            title: 'shows a message when its list is empty',
+            tags: ['run.noChanges'],
+            steps: [
+                `const page = await PAGE.openWithEmptyApi(${fixtures});`,
+                '',
+                'await PAGE.expectEmptyShown(page);',
+            ],
+        },
+        {
+            isWanted: project.apiData && readsData(api, dataFrom),
+            title: 'shows a message when its API fails',
+            tags: ['check.negative', 'run.noChanges'],
+            steps: [
+                `const page = await PAGE.openWithFailingApi(${fixtures});`,
+                '',
+                'await PAGE.expectFailureShown(page);',
+            ],
+        },
     ];
 }
 
 /**
- * Renders the test that opens the page while its list is empty.
+ * Whether it is known where a page reads its data.
  *
- * @param input - The page object.
- * @param names - The names of the fixtures.
- * @returns The lines, or none when there is no list to empty.
+ * @param api - The endpoint that it uses.
+ * @param dataFrom - The address that `page-data.ts` gives.
+ * @returns `true` when either says so.
  */
-function emptyApiTest(input: IPageTestInput, names: readonly string[]): readonly string[] {
-    const { name, api, dataFrom, hadNoList } = input;
-    const hasList =
-        dataFrom === undefined
-            ? // Only the client of a list has it.
-              api?.methods.includes('filterBy') === true
-            : hadNoList !== true;
-    return hasList
-        ? testLines(`${name} says when there is nothing to show`, ['run.noChanges'], names, [
-              `const page = await PAGE.openWithEmptyApi({ ${names.join(', ')} });`,
-              '',
-              'await PAGE.expectEmptyShown(page);',
-          ])
-        : [];
-}
-
-/**
- * Renders the test that opens the page while its API fails.
- *
- * @param input - The page object.
- * @param names - The names of the fixtures.
- * @returns The lines, or none when it is not known to read anything.
- */
-function failingApiTest(input: IPageTestInput, names: readonly string[]): readonly string[] {
-    const { name, api, dataFrom } = input;
-    return dataFrom !== undefined || api?.methods.includes('get') === true
-        ? testLines(`${name} says when its API fails`, ['check.negative', 'run.noChanges'], names, [
-              `const page = await PAGE.openWithFailingApi({ ${names.join(', ')} });`,
-              '',
-              'await PAGE.expectFailureShown(page);',
-          ])
-        : [];
+function readsData(api: IPageApi | undefined, dataFrom: string | undefined): boolean {
+    return dataFrom !== undefined || api?.methods.includes('get') === true;
 }
 
 /**
@@ -286,8 +229,11 @@ function failingApiTest(input: IPageTestInput, names: readonly string[]): readon
 export function renderPageTests(project: IUiProject, input: IPageTestInput): string {
     const { name, apiValues } = input;
     const { cwd, output, pages, pageData, fixtures } = project;
-    const names = project.hasApi ? ['web', 'api'] : ['web'];
-    const record = project.apiData ? recordTest(input) : [];
+    const openedWith = project.hasApi ? ['web', 'api'] : ['web'];
+    const tests = testsOf(project, input, `{ ${openedWith.join(', ')} }`)
+        .filter(({ isWanted }) => isWanted)
+        .flatMap((test) => testLines(test, openedWith));
+    const usesValues = tests.some((line) => line.includes(RECORD_MAKER));
 
     return [
         GENERATED_MARKER,
@@ -297,24 +243,22 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         ...testImports('PageTests', output, fixtures),
         `import { ${name} } from ${quote(importPath(output, pages))};`,
         `import { PAGE_DATA } from ${quote(importPath(output, pageData))};`,
-        ...(record.length === 0 || apiValues === undefined
-            ? []
-            : [`import { DATA } from ${quote(importPath(output, apiValues))};`]),
+        ...(usesValues && apiValues !== undefined
+            ? [`import { DATA } from ${quote(importPath(output, apiValues))};`]
+            : []),
         '',
         `const PAGE = new PageTests(${quote(name)}, ${name}, PAGE_DATA.${name});`,
-        '',
-        ...partLines(input.parts),
         '',
         'test.use(PAGE.use());',
         '',
         'test.beforeEach(() => {',
-        '    PAGE.skipListed();',
+        `${INDENT}PAGE.skipListed();`,
         '});',
-        ...openingTest(input, names),
-        ...checkTests(project, input, names),
-        ...record,
-        ...(project.apiData ? emptyApiTest(input, names) : []),
-        ...(project.apiData ? failingApiTest(input, names) : []),
+        '',
+        `test.describe(${quote(name)}, { tag: PAGE.tags() }, () => {`,
+        // Without the empty line before the first test.
+        ...indented(tests.slice(1)),
+        '});',
         '',
     ].join('\n');
 }

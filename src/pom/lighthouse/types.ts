@@ -17,30 +17,11 @@ export type TLighthouseCheck = boolean | number;
 export type TLighthouseDevice = 'desktop' | 'mobile';
 
 /**
- * The settings of Lighthouse checks: `lighthouseOptions` under `use` in `playwright.config.ts`, in
- * `test.use()`, or for one call of `lighthouse.check()`. Every check is on unless you turn it off.
- *
- * @example
- * ```ts
- * // playwright.config.ts
- * use: { lighthouseOptions: { performance: 70, seo: false } },
- * ```
+ * The scores that Lighthouse gives a page, each from 0 to 100, and what to do with them.
  *
  * @public
  */
-export interface ILighthouseOptions {
-    /**
-     * Whether to check pages on a computer. With `false`, those checks are skipped.
-     *
-     * @defaultValue `true`
-     */
-    readonly desktop?: boolean;
-    /**
-     * Whether to check pages on a phone. With `false`, those checks are skipped.
-     *
-     * @defaultValue `true`
-     */
-    readonly mobile?: boolean;
+export interface ILighthouseScores {
     /**
      * How fast the page loads. It depends on the computer and on what else runs, so leave some room.
      *
@@ -73,6 +54,35 @@ export interface ILighthouseOptions {
      * @defaultValue `true`, which only reports the score.
      */
     readonly agenticBrowsing?: TLighthouseCheck;
+}
+
+/**
+ * The settings of Lighthouse checks: `lighthouseOptions` under `use` in `playwright.config.ts`, in
+ * `test.use()`, or for one call of `lighthouse.check()`. Every check is on unless you turn it off.
+ *
+ * @example
+ * ```ts
+ * // playwright.config.ts
+ * use: { lighthouseOptions: { performance: 70, seo: false, mobile: { performance: 40 } } },
+ * ```
+ *
+ * @public
+ */
+export interface ILighthouseOptions extends ILighthouseScores {
+    /**
+     * Whether to check pages on a computer, or the scores that only count there. With `false`, those
+     * checks are skipped.
+     *
+     * @defaultValue `true`
+     */
+    readonly desktop?: boolean | ILighthouseScores;
+    /**
+     * Whether to check pages on a phone, or the scores that only count there. With `false`, those checks
+     * are skipped.
+     *
+     * @defaultValue `true`
+     */
+    readonly mobile?: boolean | ILighthouseScores;
     /**
      * Whether to attach Lighthouse's own report as `lighthouse.html`. It shows the page and every
      * address that it loads, so do not share it when those are private.

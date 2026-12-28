@@ -15,8 +15,8 @@ class ShopPage extends definePage({
 
 const TESTS = new PageTests('ShopPage', ShopPage);
 
-/** Serves a page with this content, and opens it. */
-async function open(page: Page, web: Parameters<typeof TESTS.open>[0]['web'], content: string) {
+/** Serves a page with this content. */
+async function serve(page: Page, content: string): Promise<void> {
     await page.route(`${SITE}/**`, async (route) =>
         route.fulfill({
             contentType: 'text/html',
@@ -24,7 +24,6 @@ async function open(page: Page, web: Parameters<typeof TESTS.open>[0]['web'], co
                 <title>Shop</title><style>body { margin: 0 }</style><h1>Shop</h1>${content}</html>`,
         }),
     );
-    return TESTS.open({ web });
 }
 
 /** Why the page does not fit. */
@@ -64,9 +63,9 @@ for (const [what, content] of [
     ],
 ] as const) {
     test(`a page that ${what} fits`, async ({ page, web }) => {
-        const shop = await open(page, web, content);
+        await serve(page, content);
 
-        await TESTS.expectFitsSmallScreen(shop);
+        await TESTS.expectFitsSmallScreen({ web });
     });
 }
 
@@ -98,9 +97,9 @@ for (const [what, content, expected] of [
     ],
 ] as const) {
     test(`a page that ${what} does not fit, and the reason is named`, async ({ page, web }) => {
-        const shop = await open(page, web, content);
+        await serve(page, content);
 
-        const problem = await problemOf(TESTS.expectFitsSmallScreen(shop));
+        const problem = await problemOf(TESTS.expectFitsSmallScreen({ web }));
 
         expect(problem).toContain('ShopPage should not scroll sideways on a screen of 320 pixels');
         expect(problem).toContain(`"${expected}`);
@@ -113,20 +112,22 @@ test('at most three elements are named, the widest first', async ({ page, web })
     const items = [400, 700, 500, 600].map(
         (width) => `<p id="w${width}" style="width: ${width}px">A</p>`,
     );
-    const shop = await open(page, web, items.join(''));
+    await serve(page, items.join(''));
 
-    const problem = await problemOf(TESTS.expectFitsSmallScreen(shop));
+    const problem = await problemOf(TESTS.expectFitsSmallScreen({ web }));
 
     expect(problem.match(/p#w\d+/gu)).toEqual(['p#w700', 'p#w600', 'p#w500']);
 });
 
-test('`smallScreens: false` skips the test, and nothing else does', () => {
-    new PageTests('ShopPage', ShopPage, { smallScreens: true }).skipWithoutSmallScreens();
-    TESTS.skipWithoutSmallScreens();
+test('`smallScreens: false` skips the test, and nothing else does', async ({ page, web }) => {
+    await serve(page, '');
+    const testsWith = (smallScreens: boolean) =>
+        new PageTests('ShopPage', ShopPage, { smallScreens });
 
-    expect(() => {
-        new PageTests('ShopPage', ShopPage, { smallScreens: false }).skipWithoutSmallScreens();
-    }).toThrow('page-data.ts turns the test of a small screen off for ShopPage.');
+    await testsWith(true).expectFitsSmallScreen({ web });
+    await expect(testsWith(false).expectFitsSmallScreen({ web })).rejects.toThrow(
+        'page-data.ts turns the test of a small screen off for ShopPage.',
+    );
     // Skipping marked this test as skipped too.
     test.info().expectedStatus = 'passed';
 });

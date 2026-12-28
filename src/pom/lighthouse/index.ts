@@ -5,4 +5,9 @@
  */
 
 export { LighthouseFixture } from './LighthouseFixture.ts';
-export type { ILighthouseOptions, TLighthouseCheck, TLighthouseDevice } from './types.ts';
+export type {
+    ILighthouseOptions,
+    ILighthouseScores,
+    TLighthouseCheck,
+    TLighthouseDevice,
+} from './types.ts';

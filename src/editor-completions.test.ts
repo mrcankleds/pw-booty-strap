@@ -168,6 +168,28 @@ test.each([
         ],
     ],
     [
+        'the tests to skip in page-data.ts',
+        `${PAGE_DATA}{ ShopPage: { skip: { | } } };`,
+        [
+            'fits on a screen 320 pixels wide',
+            'has no accessibility problems',
+            'meets its minimum Lighthouse scores on desktop',
+            'meets its minimum Lighthouse scores on mobile',
+            'needs a sign-in',
+            'opens',
+            'opens and shows its parts',
+            'shows a message when its API fails',
+            'shows a message when its list is empty',
+        ]
+            .map((title) => (title.includes(' ') ? `"${title}"` : title))
+            .sort(),
+    ],
+    [
+        'the scores of one device in the config',
+        'defineConfig({ use: { lighthouseOptions: { mobile: { | } } } });',
+        ['accessibility', 'agenticBrowsing', 'bestPractices', 'performance', 'seo'],
+    ],
+    [
         'the parts of a page in page-data.ts',
         `${PAGE_DATA}{ ShopPage: { hiddenAtFirst: ['|'] } };`,
         ['error', 'form.email'],

@@ -16,9 +16,7 @@ test.describe('small screens', () => {
         libraryPage('mui'),
     ]) {
         test(`${path} fits, although it is a crowded page`, async ({ web }) => {
-            const tests = testsOf(path);
-
-            await tests.expectFitsSmallScreen(await tests.open({ web }));
+            await testsOf(path).expectFitsSmallScreen({ web });
         });
     }
 
@@ -27,10 +25,7 @@ test.describe('small screens', () => {
         [libraryPage('ag-grid'), 'div#stock sticks out by'],
     ] as const) {
         test(`${path} scrolls sideways, because of its table`, async ({ web }) => {
-            const tests = testsOf(path);
-            const page = await tests.open({ web });
-
-            await expect(tests.expectFitsSmallScreen(page)).rejects.toThrow(reason);
+            await expect(testsOf(path).expectFitsSmallScreen({ web })).rejects.toThrow(reason);
         });
     }
 });

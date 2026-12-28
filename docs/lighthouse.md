@@ -31,19 +31,21 @@ import { defineConfig } from 'pw-booty-strap';
 export default defineConfig({
     testDir: './tests',
     use: {
-        lighthouseOptions: { performance: 70, seo: false },
+        lighthouseOptions: { performance: 70, seo: false, mobile: { performance: 40 } },
     },
 });
 ```
 
-Two settings choose the device, and each is `true` or `false`:
+Here a page needs 70 for speed on a computer and 40 on a phone, and SEO is not checked.
+
+Two settings choose the device. Each is `true`, `false`, or the scores that only count there:
 
 | Setting   | Where pages are checked                                   | Default |
 | --------- | --------------------------------------------------------- | ------- |
 | `desktop` | On a computer                                             | `true`  |
 | `mobile`  | On a small screen, with a slower connection and processor | `true`  |
 
-The others choose what is checked, on both devices:
+The others choose what is checked, on both devices unless a device has its own:
 
 | Setting           | What it checks                                                 | Lowest score that passes |
 | ----------------- | -------------------------------------------------------------- | ------------------------ |
@@ -65,7 +67,8 @@ Changes apply on the next test run. There is no need to generate tests again.
 You can also give these settings elsewhere, and the two ways differ:
 
 - `test.use({ lighthouseOptions })` **replaces** the whole value. Settings from your config are not kept.
-- An option passed to `check()` is **merged** over the config, for that check only.
+- An option passed to `check()`, or set for a page in `page-data.ts`, is **merged** over the config. It also wins
+  over what the config says about one device.
 
 Two checks only report their score, unless you give them a number:
 
@@ -128,7 +131,13 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 
 ## In the Report
 
-Each check attaches `lighthouse.json` to the test. It holds the device, the scores, and what lowers them.
+Each check adds a line to the test with every score and the lowest that passes, also when it passes:
+
+```text
+lighthouse: mobile: Performance 62 (at least 40), Accessibility 100, Best Practices 96 (at least 80)
+```
+
+It also attaches `lighthouse.json`. It holds the device, the scores, and what lowers them.
 The query of the page's address is left out, because it can be private.
 
 With `fullReport: true`, Lighthouse's own report is attached too, as `lighthouse.html`. It shows a picture
@@ -142,7 +151,7 @@ of the page and every address that it loads. Do not share it if those are privat
 - **Run them in one project.** The generated tests check both devices themselves, whatever the project
   tests. A second project for phones would check everything twice.
 - **Phones score lower on speed.** Lighthouse slows the connection and the processor down, as on an average
-  phone. A `performance` that suits a computer can be too high for a phone.
+  phone. Give phones a limit of their own, such as `mobile: { performance: 40 }`.
 - **Speed changes from run to run.** It depends on the computer and on what else is running. Set
   `performance` a little below what you usually get.
 - **Time.** A check takes a few seconds or more, so run these tests once and not in every browser. New

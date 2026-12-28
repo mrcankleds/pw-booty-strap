@@ -159,6 +159,8 @@ const OTHER_PAGES: readonly IPageDefinition[] = [
             'TPageData',
             'TPageSettings',
             'IPageDataSource',
+            'IPageOptions',
+            'TPageTestTitle',
             'IPageApiData',
         ],
         sources: ['src/pom/page-tests/'],

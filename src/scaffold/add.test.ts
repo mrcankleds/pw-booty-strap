@@ -86,7 +86,9 @@ describe('add', () => {
         expect(stdout).toContain("    pages: 'tests/pages/index.ts',");
         expect(stdout).toContain('      grep: withTag(TAGS.check.accessibility),');
         expect(stdout).toContain('      grep: withTag(TAGS.check.performance),');
-        expect(stdout).toContain('And to its `use`:\n    // What Lighthouse checks');
+        expect(stdout).toContain(
+            'And to its `use`:\n    // The lowest Lighthouse scores that pass',
+        );
         expect(stdout).toContain('"@axe-core/playwright@^4.14.1"');
         expect(stdout).toContain('"lighthouse@^13.9.1"');
         expect(stdout).toContain('npm run ui:generate');

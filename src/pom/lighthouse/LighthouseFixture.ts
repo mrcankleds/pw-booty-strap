@@ -2,7 +2,14 @@ import type { LaunchOptions, Page, TestInfo } from '@playwright/test';
 import { skipTest } from '../../lib/skip-test.ts';
 import { safePageUrl } from '../accessibility/problems.ts';
 import { runLighthouse } from './run-lighthouse.ts';
-import { isTooLow, minimumScores, readScores, scoreMessage } from './scores.ts';
+import {
+    isTooLow,
+    minimumScores,
+    readScores,
+    scoreMessage,
+    scoresFor,
+    scoreSummary,
+} from './scores.ts';
 import type { ILighthouseOptions, TLighthouseDevice } from './types.ts';
 
 /** How much longer a test may take for each check, in milliseconds. */
@@ -38,18 +45,19 @@ function placeOf(url: string): string {
 /**
  * Finds the lowest scores that pass on a device. Skips the test when there is nothing to check.
  *
- * @param settings - The settings of the check.
  * @param device - How to look at the page.
+ * @param settings - The settings of the config, then those of the check.
  * @returns Lighthouse's name for each score to check, and its lowest value.
  */
 function minimumsFor(
-    settings: ILighthouseOptions,
     device: TLighthouseDevice,
+    ...settings: readonly ILighthouseOptions[]
 ): ReadonlyMap<string, number> {
-    if (settings[device] === false) {
+    const scores = scoresFor(device, ...settings);
+    if (scores === undefined) {
         skipTest(`The Lighthouse settings turn \`${device}\` off.`);
     }
-    const minimums = minimumScores(settings);
+    const minimums = minimumScores(scores);
     return minimums.size === 0
         ? skipTest('The Lighthouse settings turn every check off.')
         : minimums;
@@ -103,8 +111,8 @@ export class LighthouseFixture {
      * Lighthouse opens the address again in a browser of its own, with the cookies and the local storage
      * of the test. So it does not see what the test clicked, typed or mocked.
      *
-     * The scores and what lowers them are attached to the report as `lighthouse.json`. The test gets a
-     * minute more for each check.
+     * The report shows each score and the lowest that passes. What lowers them is attached as
+     * `lighthouse.json`. The test gets a minute more for each check.
      *
      * @param options - Settings for this check, over those of the config.
      * @param device - `'desktop'` or `'mobile'`. Defaults to what the project tests: `'mobile'` when it
@@ -118,8 +126,8 @@ export class LighthouseFixture {
         device: TLighthouseDevice = this.#setup.isMobile ? 'mobile' : 'desktop',
     ): Promise<void> {
         const { testInfo, launchOptions, options: configured } = this.#setup;
-        const settings = { ...configured, ...options };
-        const minimums = minimumsFor(settings, device);
+        const minimums = minimumsFor(device, configured, options);
+        const { fullReport } = { ...configured, ...options };
         const url = this.#page.url();
         const shownUrl = safePageUrl(url);
         if (shownUrl === undefined) {
@@ -143,11 +151,15 @@ export class LighthouseFixture {
             );
         }
         const scores = readScores(result, minimums);
+        testInfo.annotations.push({
+            type: 'lighthouse',
+            description: scoreSummary(scores, device),
+        });
         await testInfo.attach('lighthouse.json', {
             body: JSON.stringify({ url: shownUrl, device, scores }, null, 2),
             contentType: 'application/json',
         });
-        if (settings.fullReport === true) {
+        if (fullReport === true) {
             await testInfo.attach('lighthouse.html', { body: report, contentType: 'text/html' });
         }
         const failing = scores.filter(isTooLow);

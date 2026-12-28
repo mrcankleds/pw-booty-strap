@@ -1,5 +1,5 @@
 // What the generated UI tests cannot know about your pages. It is written once, and is yours to edit.
-// Changes count at once. Run `pw-booty-strap generate-ui` again only after changing a page object.
+// Changes count at once. Run `pw-booty-strap generate-ui` again after adding a page object or changing its API.
 
 import type { TPageData } from 'pw-booty-strap/pom';
 import type { test } from '../fixtures.js';

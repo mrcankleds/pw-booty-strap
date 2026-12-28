@@ -2,6 +2,7 @@
 // same lines for a project that already has a config.
 
 import { quote } from '../generate/index.ts';
+import { SCORES } from '../pom/lighthouse/scores.ts';
 import { DEFAULT_TESTS_DIR, type IScaffoldOptions, type TBrowser } from './options.ts';
 
 /** Playwright device descriptor used for each browser project in the generated config. */
@@ -186,8 +187,15 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
     ];
 }
 
+/** What to know about a score that only gets reported, in the config. */
+const REPORTED_SCORES: Readonly<Partial<Record<string, string>>> = {
+    accessibility: ' // only reported: the accessibility tests check it',
+    agenticBrowsing: ' // only reported: how well AI agents can use the page',
+};
+
 /**
- * Writes the switches of the Lighthouse checks, which belong under `use`.
+ * Writes the settings of the Lighthouse checks, which belong under `use`: every score with its default,
+ * so that nobody has to look it up.
  *
  * @param options - The browsers and layers.
  * @returns The lines, or none for a project without Lighthouse tests.
@@ -197,15 +205,14 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
 export function lighthouseLines(options: TProjectOptions): readonly string[] {
     return usesLighthouse(options)
         ? [
-              '    // What Lighthouse checks: `true`, `false`, or the lowest score that passes, such as 80.',
+              '    // The lowest Lighthouse scores that pass, from 0 to 100. `false` leaves one out.',
               '    lighthouseOptions: {',
+              ...SCORES.map(
+                  ([option, , minimum]) =>
+                      `      ${option}: ${String(minimum)},${REPORTED_SCORES[option] ?? ''}`,
+              ),
               '      desktop: true,',
-              '      mobile: true,',
-              '      performance: true,',
-              '      accessibility: true, // only reports its score: the accessibility tests check it',
-              '      bestPractices: true,',
-              '      seo: true,',
-              '      agenticBrowsing: true, // AI agents: only reports its score, unless you give a number',
+              '      mobile: true, // or scores of its own, such as `{ performance: 40 }`',
               '    },',
           ]
         : [];
