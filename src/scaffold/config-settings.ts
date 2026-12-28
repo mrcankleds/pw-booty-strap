@@ -3,6 +3,7 @@
 
 import { quote } from '../generate/index.ts';
 import { SCORES } from '../pom/lighthouse/scores.ts';
+import { UI_SETTINGS, UI_TEST_KINDS } from '../ui/settings.ts';
 import { DEFAULT_TESTS_DIR, type IScaffoldOptions, type TBrowser } from './options.ts';
 
 /** Playwright device descriptor used for each browser project in the generated config. */
@@ -160,7 +161,8 @@ export function usesLighthouse(options: TProjectOptions): boolean {
 }
 
 /**
- * Writes the `ui` setting that a config starts with, for new projects and for `add` to print.
+ * Writes the `ui` setting that a config starts with, for new projects and for `add` to print: every
+ * kind of test, so that nobody has to look up what can be turned off.
  *
  * @param options - The browsers, layers and folder of the tests.
  * @returns The lines, or none without page objects.
@@ -176,13 +178,12 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
         '  ui: {',
         `    pages: ${quote(`${options.testsDir}/pages/index.ts`)},`,
         `    // fixtures: ${quote(`${options.testsDir}/fixtures.ts`)}, // your own \`test\`, once you have one`,
-        '    accessibility: true,',
-        usesLighthouse(options)
-            ? '    lighthouse: true,'
-            : '    lighthouse: false, // Lighthouse needs Chromium',
-        '    smallScreens: true,',
-        "    links: true, // or `{ ignore: ['/old/*'] }` for paths to leave alone",
-        '    signIn: true, // pages that need a sign-in stay closed without one',
+        '    // The kinds of tests to write. `false` leaves one out.',
+        ...UI_TEST_KINDS.map((kind) =>
+            kind === 'lighthouse' && !usesLighthouse(options)
+                ? '    lighthouse: false, // Lighthouse needs Chromium'
+                : `    ${kind}: true, // ${UI_SETTINGS[kind].note}`,
+        ),
         '  },',
     ];
 }

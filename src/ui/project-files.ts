@@ -5,7 +5,7 @@ import type { IUiOptions } from '../define-config.ts';
 import type { ILoadedUiSettings } from '../generate/index.ts';
 import { GENERATED_TESTS } from '../lib/api-files.ts';
 import { DEFAULT_PAGES, GENERATED_UI_TESTS, PAGE_DATA_FILE } from '../lib/ui-files.ts';
-import { parseUiSettings } from './settings.ts';
+import { parseUiSettings, UI_TEST_KINDS, type TUiTestKind } from './settings.ts';
 
 /** The entry point of this package with the `test` that every project has. */
 export const PACKAGE_FIXTURES = 'pw-booty-strap/pom';
@@ -28,32 +28,20 @@ export interface IUiProject {
     readonly apiTests: string;
     /** Whether the `test` has an `api` fixture. */
     readonly hasApi: boolean;
-    /** Whether to write accessibility tests. */
-    readonly accessibility: boolean;
-    /** Whether to write Lighthouse tests. */
-    readonly lighthouse: boolean;
-    /** Whether to write tests of a small screen. */
-    readonly smallScreens: boolean;
-    /** The paths that the test of links and images leaves alone, or `undefined` for no such test. */
-    readonly ignoredLinks: readonly string[] | undefined;
-    /** Whether to write tests that pages need a sign-in. */
-    readonly signIn: boolean;
-    /** Whether to write tests of what a page does with its API. */
-    readonly apiData: boolean;
+    /** The kinds of tests to write. */
+    readonly kinds: ReadonlySet<TUiTestKind>;
+    /** The paths that the test of links and images leaves alone. */
+    readonly ignoredLinks: readonly string[];
 }
 
 /**
- * Whether to write Lighthouse tests. A project from before these tests, which does not have the
- * package, gets none until it asks for them.
+ * Whether a project has Lighthouse. One from before these tests does not, and gets none until it asks
+ * for them.
  *
- * @param wanted - What the settings say, if anything.
  * @param cwd - The project root.
- * @returns What the settings say, or else whether the package is installed.
+ * @returns `true` when the package is installed.
  */
-function writesLighthouse(wanted: boolean | undefined, cwd: string): boolean {
-    if (wanted !== undefined) {
-        return wanted;
-    }
+function hasLighthouse(cwd: string): boolean {
     try {
         createRequire(join(cwd, 'package.json')).resolve('lighthouse');
         return true;
@@ -63,41 +51,18 @@ function writesLighthouse(wanted: boolean | undefined, cwd: string): boolean {
 }
 
 /**
- * Reads which paths the test of links and images leaves alone.
- *
- * @param links - What the settings say, if anything.
- * @returns The paths, or `undefined` when there is to be no such test.
- */
-function ignoredLinksOf(links: IUiOptions['links'] = true): readonly string[] | undefined {
-    if (typeof links === 'object') {
-        return links.ignore ?? [];
-    }
-    return links ? [] : undefined;
-}
-
-/**
- * Reads which kinds of tests to write.
+ * Reads which kinds of tests to write. Each is on unless the settings say otherwise.
  *
  * @param ui - The settings.
  * @param cwd - The project root.
- * @returns Each kind, on unless the settings say otherwise.
+ * @returns The kinds that are on.
  */
-function testKinds(
-    ui: IUiOptions,
-    cwd: string,
-): Pick<
-    IUiProject,
-    'accessibility' | 'apiData' | 'ignoredLinks' | 'lighthouse' | 'signIn' | 'smallScreens'
-> {
-    const { accessibility = true, smallScreens = true, signIn = true, apiData = true } = ui;
-    return {
-        accessibility,
-        lighthouse: writesLighthouse(ui.lighthouse, cwd),
-        smallScreens,
-        ignoredLinks: ignoredLinksOf(ui.links),
-        signIn,
-        apiData,
-    };
+function wantedKinds(ui: IUiOptions, cwd: string): ReadonlySet<TUiTestKind> {
+    return new Set(
+        UI_TEST_KINDS.filter((kind) =>
+            kind === 'lighthouse' ? (ui[kind] ?? hasLighthouse(cwd)) : ui[kind] !== false,
+        ),
+    );
 }
 
 /**
@@ -138,7 +103,8 @@ export function findUiFiles(
         output: join(testDir, GENERATED_UI_TESTS),
         apiTests: join(testDir, GENERATED_TESTS),
         hasApi: apis.length > 0,
-        ...testKinds(ui, cwd),
+        kinds: wantedKinds(ui, cwd),
+        ignoredLinks: (typeof ui.links === 'object' ? ui.links.ignore : undefined) ?? [],
     };
 }
 

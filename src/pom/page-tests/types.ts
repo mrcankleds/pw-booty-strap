@@ -165,20 +165,20 @@ export type TPageFixtures<TTest> = Pick<
 /**
  * What `page-data.ts` can say about the data that a page shows.
  *
- * @typeParam TPage - The page object.
+ * @typeParam TPart - The names of the page's parts. Any name, until it is known for which page.
  *
  * @public
  */
-export interface IPageDataSource<TPage extends object> {
+export interface IPageDataSource<TPart extends string = string> {
     /**
      * The address that the page asks for its data, such as `/api/products`, when its page object
      * names no `endpoint`, or when the browser asks somewhere else. A `{name}` stands for any value.
      */
     readonly dataFrom?: string;
     /** The part that tells the visitor that the page's data could not be loaded. */
-    readonly whenApiFails?: TPagePartName<TPage>;
+    readonly whenApiFails?: TPart;
     /** The part that tells the visitor that there is nothing to show, when the list is empty. */
-    readonly whenEmpty?: TPagePartName<TPage>;
+    readonly whenEmpty?: TPart;
 }
 
 /**
@@ -188,7 +188,7 @@ export interface IPageDataSource<TPage extends object> {
  *
  * @public
  */
-export interface IPageApiData<TPage extends object> extends IPageDataSource<TPage> {
+export interface IPageApiData<TPage extends object> extends IPageDataSource<TPagePartName<TPage>> {
     /**
      * Finds a record that was just created on the page, for instance by searching for it. Without
      * it, the test looks for the first text of the record that is unique, such as its name.
@@ -213,11 +213,23 @@ export type TPageTestTitle =
     | `shows a new record of ${string}`;
 
 /**
- * What `page-data.ts` can say about any page object, whatever parts and data it has.
+ * What `page-data.ts` can say about any page object, whatever data it has. A new setting goes here:
+ * {@link TPageSettings} and {@link IAnyPageSettings} both have it from here.
+ *
+ * @typeParam TPart - The names of the page's parts. Any name, until it is known for which page.
  *
  * @public
  */
-export interface IPageOptions {
+export interface IPageOptions<TPart extends string = string> {
+    /**
+     * The parts that are not visible when the page has just opened, such as dialogs and messages.
+     */
+    readonly hiddenAtFirst?: readonly TPart[];
+    /**
+     * What somebody without a sign-in must not see: `true` for the whole page, or a list of its parts.
+     * `false` says that the page is meant for everybody.
+     */
+    readonly needsSignIn?: boolean | readonly TPart[];
     /** Settings for the accessibility test of this page, or `false` to skip it. */
     readonly accessibility?: IAccessibilityOptions | false;
     /** Settings for the Lighthouse tests of this page, or `false` to skip them. */
@@ -241,25 +253,18 @@ export interface IPageOptions {
  * @public
  */
 export type TPageSettings<TPage extends object, TTest> = {
-    /**
-     * The parts that are not visible when the page has just opened, such as dialogs and messages.
-     */
-    readonly hiddenAtFirst?: readonly TPagePartName<TPage>[];
     /** Opens the page, when its address alone is not enough. */
     readonly open?: (fixtures: TPageFixtures<TTest>) => Promise<TPage>;
-    /**
-     * What somebody without a sign-in must not see: `true` for the whole page, or a list of its parts.
-     * `false` says that the page is meant for everybody.
-     */
-    readonly needsSignIn?: boolean | readonly TPagePartName<TPage>[];
-} & IPageOptions &
+} & IPageOptions<TPagePartName<TPage>> &
     ('identity' extends keyof TFixturesOf<TTest>
         ? {
               /** Who opens the page, when that is not the default. They sign in once for all tests. */
               readonly identity?: TFixturesOf<TTest>['identity'];
           }
         : object) &
-    ([TPageRecord<TPage>] extends [never] ? IPageDataSource<TPage> : IPageApiData<TPage>);
+    ([TPageRecord<TPage>] extends [never]
+        ? IPageDataSource<TPagePartName<TPage>>
+        : IPageApiData<TPage>);
 
 /**
  * What generated UI tests cannot know, by page object. The type of `PAGE_DATA` in `page-data.ts`.
@@ -292,21 +297,11 @@ export type TPageData<TPages, TTest> = {
  *
  * @public
  */
-export interface IAnyPageSettings<TIdentity = unknown> extends IPageOptions {
-    /** The parts that are not visible at first. */
-    readonly hiddenAtFirst?: readonly string[];
-    /** The address that the page asks for its data. */
-    readonly dataFrom?: string;
-    /** The part that reports a failure of the API. */
-    readonly whenApiFails?: string;
-    /** The part that says that there is nothing to show. */
-    readonly whenEmpty?: string;
+export interface IAnyPageSettings<TIdentity = unknown> extends IPageOptions, IPageDataSource {
     /** Finds a record on the page. */
     readonly findRecord?: (page: never, record: never) => Locator | Promise<Locator>;
     /** Opens the page. */
     readonly open?: (fixtures: never) => Promise<object>;
-    /** What somebody without a sign-in must not see. */
-    readonly needsSignIn?: boolean | readonly string[];
     /** Who opens the page. */
     readonly identity?: TIdentity;
 }

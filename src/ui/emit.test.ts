@@ -10,6 +10,7 @@ import { renderPageData } from './emit-page-data.ts';
 import { renderPageTests, type IPageTestInput } from './emit-page-tests.ts';
 import type { IUiProject } from './project-files.ts';
 import { renderReader } from './read-pages.ts';
+import { UI_TEST_KINDS, type TUiTestKind } from './settings.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
 
 const ROOT = join('/', 'shop');
@@ -24,13 +25,14 @@ const PROJECT: IUiProject = {
     output: join(TESTS, 'generated', 'ui'),
     apiTests: join(TESTS, 'generated', 'api'),
     hasApi: true,
-    accessibility: true,
-    lighthouse: true,
-    smallScreens: true,
+    kinds: new Set(UI_TEST_KINDS),
     ignoredLinks: [],
-    signIn: true,
-    apiData: true,
 };
+
+/** The project with some kinds of tests turned off. */
+function without(...off: readonly TUiTestKind[]): IUiProject {
+    return { ...PROJECT, kinds: new Set(UI_TEST_KINDS.filter((kind) => !off.includes(kind))) };
+}
 
 const API: IPageApi = { slug: 'shop', endpoint: '/products', methods: ['get', 'post', 'filterBy'] };
 
@@ -79,16 +81,21 @@ describe('renderPageTests', () => {
         expect(content).toContain("import { DATA } from '../api/shop/index.js';");
     });
 
-    test('leaves out what the settings turn off', () => {
-        const project = {
-            ...PROJECT,
-            accessibility: false,
-            lighthouse: false,
-            smallScreens: false,
-            apiData: false,
-        };
+    // The links of all pages have one test together, in a file of their own.
+    test.each(UI_TEST_KINDS.filter((kind) => kind !== 'links'))(
+        '`%s: false` leaves out its tests',
+        (kind) => {
+            const page = { ...PAGE, needsSignIn: true };
+            const all = titlesOf(renderPageTests(PROJECT, page));
+            const others = titlesOf(renderPageTests(without(kind), page));
 
-        const content = renderPageTests(project, PAGE);
+            expect(others.length).toBeLessThan(all.length);
+            expect(others.filter((title) => !all.includes(title))).toEqual([]);
+        },
+    );
+
+    test('still writes that a page opens when every kind is off', () => {
+        const content = renderPageTests(without(...UI_TEST_KINDS), PAGE);
 
         expect(titlesOf(content)).toEqual(['opens and shows its parts']);
         expect(content).not.toContain('../api/');
@@ -129,11 +136,8 @@ describe('renderPageTests', () => {
         ['no test of an empty page when its answer has no list', true, []],
     ])('writes %s for a page that only has an address for its data', (_what, hadNoList, empty) => {
         const project = {
-            ...PROJECT,
+            ...without('accessibility', 'lighthouse', 'smallScreens'),
             hasApi: false,
-            accessibility: false,
-            lighthouse: false,
-            smallScreens: false,
         };
 
         const content = renderPageTests(project, {
@@ -162,7 +166,7 @@ describe('renderPageTests', () => {
         expect(titlesOf(content)).toContain(title);
         expect(content).toContain('await PAGE.expectNeedsSignIn({ web, api });');
         for (const other of [
-            renderPageTests({ ...PROJECT, signIn: false }, closed),
+            renderPageTests(without('signIn'), closed),
             renderPageTests(PROJECT, { ...PAGE, needsSignIn: false }),
         ]) {
             expect(titlesOf(other)).not.toContain(title);
@@ -263,7 +267,7 @@ test('the reader imports page-data.ts only when it is there', async () => {
         const project = { ...PROJECT, pageData: join(folder, 'page-data.ts') };
         expect(renderReader(project, '/results')).toContain('const PAGE_DATA = {};');
         expect(renderReader(project, '/results')).toContain('await reader.visitSignedOut(');
-        expect(renderReader({ ...project, signIn: false }, '/results')).not.toContain('SignedOut');
+        expect(renderReader(without('signIn'), '/results')).not.toContain('SignedOut');
 
         await writeFile(project.pageData, '');
         expect(renderReader(project, '/results')).toContain('import { PAGE_DATA } from');

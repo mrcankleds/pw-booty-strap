@@ -15,6 +15,8 @@ page tests that 0.5.0 wrote do not work with this version.
   own, such as `mobile: { performance: 40 }`. The report shows each score beside the lowest that passes, also
   when the test passes. New projects have every limit as a number in their config. See
   [Choose Your Checks](docs/lighthouse.md#choose-your-checks).
+- **New projects list every kind of page test in their config**, each with what it checks, so you can see what
+  there is to turn off. `apiData` was missing.
 
 ### Changed
 

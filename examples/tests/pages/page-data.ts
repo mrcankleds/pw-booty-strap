@@ -7,9 +7,10 @@ import { TAGS } from '../tags.js';
 import type * as pages from './index.js';
 
 /**
- * Settings for each page object, all optional: `hiddenAtFirst`, `open`, `identity`, `dataFrom`,
- * `whenApiFails`, `whenEmpty`, `findRecord`, `accessibility`, `lighthouse`, `smallScreens`, `links`,
- * `needsSignIn`, `tags` and `skip`. Your editor completes the names of pages and parts.
+ * Settings for each page object, all optional: which parts are hidden at first, who opens the page,
+ * where its data comes from, which tests to skip, and more. Your editor lists every setting with what it
+ * does, and completes the names of pages and parts. They are also in the guide:
+ * https://mrcankleds.github.io/pw-booty-strap/docs/generated-ui-tests#your-settings
  */
 export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     CataloguePage: {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
+import { UI_TEST_KINDS } from '../ui/settings.ts';
 import { resolveOptions } from './options.ts';
 import {
     GENERATOR_PACKAGES,
@@ -100,7 +101,9 @@ describe('renderProject with pom', () => {
             renderProject(resolveOptions({ targetDir: 'demo', pom: true, browsers }));
         const withChromium = await filesOf('firefox,chromium');
         const config = contentOf(withChromium, 'playwright.config.ts');
-        expect(config).toMatch(/^ {4}lighthouse: true,$/mu);
+        for (const kind of UI_TEST_KINDS) {
+            expect(config).toContain(`\n    ${kind}: true, // `);
+        }
         expect(config).toMatch(/^ {4}lighthouseOptions: \{$/mu);
         for (const line of [
             'performance: 50,',

@@ -40,12 +40,9 @@ test('a project without settings has the default files and every kind of test', 
         output: join(root, 'tests/generated/ui'),
         apiTests: join(root, 'tests/generated/api'),
         hasApi: false,
-        accessibility: true,
-        lighthouse: false,
-        smallScreens: true,
+        // Not `lighthouse`, which this project does not have.
+        kinds: new Set(['accessibility', 'smallScreens', 'links', 'signIn', 'apiData']),
         ignoredLinks: [],
-        signIn: true,
-        apiData: true,
     });
 });
 
@@ -54,22 +51,31 @@ test('the `test` is that of the APIs, unless the settings name one', () => {
         hasApi: true,
         fixtures: join(root, 'tests/api/index.ts'),
     });
-    expect(
-        find({ apis: ['shop'], ui: { fixtures: 'tests/fixtures.ts', accessibility: false } }),
-    ).toMatchObject({ fixtures: join(root, 'tests/fixtures.ts'), accessibility: false });
+    expect(find({ apis: ['shop'], ui: { fixtures: 'tests/fixtures.ts' } })).toMatchObject({
+        fixtures: join(root, 'tests/fixtures.ts'),
+    });
+});
+
+test('a kind of test that the settings turn off is left out, and no other', () => {
+    expect([...find({ ui: { accessibility: false, signIn: false } }).kinds]).toEqual([
+        'smallScreens',
+        'links',
+        'apiData',
+    ]);
 });
 
 test('Lighthouse tests are on once the project has Lighthouse, or when the settings say so', async () => {
-    expect(find()).toMatchObject({ lighthouse: false });
-    expect(find({ ui: { lighthouse: true } })).toMatchObject({ lighthouse: true });
+    const hasLighthouse = (ui?: unknown) => find({ ui }).kinds.has('lighthouse');
+    expect(hasLighthouse()).toBe(false);
+    expect(hasLighthouse({ lighthouse: true })).toBe(true);
 
     const folder = join(root, 'node_modules/lighthouse');
     await mkdir(folder, { recursive: true });
     await writeFile(join(folder, 'package.json'), '{ "name": "lighthouse", "main": "index.js" }');
     await writeFile(join(folder, 'index.js'), '');
 
-    expect(find()).toMatchObject({ lighthouse: true });
-    expect(find({ ui: { lighthouse: false } })).toMatchObject({ lighthouse: false });
+    expect(hasLighthouse()).toBe(true);
+    expect(hasLighthouse({ lighthouse: false })).toBe(false);
     await removeFolder(join(root, 'node_modules'));
 });
 
@@ -88,10 +94,13 @@ test('a path is shown from the project root', () => {
 });
 
 test('the test of links is on, off, or leaves paths alone', () => {
-    const ignoredBy = (links: unknown) => find({ ui: { links } }).ignoredLinks;
+    const read = (links: unknown) => {
+        const { ignoredLinks, kinds } = find({ ui: { links } });
+        return { ignoredLinks, isOn: kinds.has('links') };
+    };
 
-    expect(ignoredBy(true)).toEqual([]);
-    expect(ignoredBy({})).toEqual([]);
-    expect(ignoredBy({ ignore: ['/old/*'] })).toEqual(['/old/*']);
-    expect(ignoredBy(false)).toBeUndefined();
+    expect(read(true)).toEqual({ ignoredLinks: [], isOn: true });
+    expect(read({})).toEqual({ ignoredLinks: [], isOn: true });
+    expect(read({ ignore: ['/old/*'] })).toEqual({ ignoredLinks: ['/old/*'], isOn: true });
+    expect(read(false)).toEqual({ ignoredLinks: [], isOn: false });
 });

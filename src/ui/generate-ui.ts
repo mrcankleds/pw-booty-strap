@@ -190,8 +190,8 @@ async function writeLinkTests(
     writer: FileWriter,
     names: readonly string[],
 ): Promise<readonly string[]> {
-    const { cwd, ignoredLinks, output } = project;
-    if (ignoredLinks === undefined || names.length === 0) {
+    const { cwd, ignoredLinks, kinds, output } = project;
+    if (!kinds.has('links') || names.length === 0) {
         return [];
     }
     const file = join(output, LINK_TESTS_FILE);
@@ -252,7 +252,7 @@ export async function generateUi(
         warnings: [
             ...writer.warnings,
             ...pages.flatMap(warningsOf),
-            ...(project.apiData ? pages.flatMap(dataWarningsOf) : []),
+            ...(project.kinds.has('apiData') ? pages.flatMap(dataWarningsOf) : []),
             ...pages.flatMap(signInWarningsOf),
             ...noAddressWarning(others),
         ],

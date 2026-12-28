@@ -6,6 +6,7 @@ import type { TLighthouseDevice } from '../pom/lighthouse/index.ts';
 import type { TPageTestTitle } from '../pom/page-tests/index.ts';
 import type { TTagPath } from '../tags.ts';
 import { PACKAGE_FIXTURES, shownPath, type IUiProject } from './project-files.ts';
+import type { TUiTestKind } from './settings.ts';
 
 /** What creates the record of a test, from the generated values of the API. */
 const RECORD_MAKER = 'DATA.createItem';
@@ -33,8 +34,10 @@ type TStartOf<TTitle> = TTitle extends `${infer TStart} ${TLighthouseDevice}` ? 
 
 /** One test of a page, before it is known whether the page gets it. */
 interface IPageTest {
-    /** Whether to write it. */
-    readonly isWanted: boolean;
+    /** The setting that turns it off. Without one, every page gets it. */
+    readonly kind?: TUiTestKind;
+    /** Whether it makes sense for this page. Defaults to `true`. */
+    readonly suits?: boolean;
     /** Its title, or the start of it when it runs `on` several devices. */
     readonly title: TPageTestTitle | TStartOf<TPageTestTitle>;
     /** Where its own tags are in `TAGS`. */
@@ -114,27 +117,21 @@ function hasList(input: IPageTestInput): boolean {
  * `PAGE.open`, which also checks that it shows its parts: a page that is still loading, or that shows
  * nothing, has few problems to find.
  *
- * @param project - The project's files.
  * @param input - The page object.
  * @param fixtures - The fixtures that open the page, as source text.
  * @returns The tests, in the order of the file.
  */
-function testsOf(
-    project: IUiProject,
-    input: IPageTestInput,
-    fixtures: string,
-): readonly IPageTest[] {
+function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] {
     const { api, dataFrom, needsSignIn, parts } = input;
     const endpoint = api?.endpoint ?? '';
     return [
         {
-            isWanted: true,
             title: parts.length > 0 ? 'opens and shows its parts' : 'opens',
             tags: ['run.smoke', 'run.noChanges'],
             steps: [`await PAGE.open(${fixtures});`],
         },
         {
-            isWanted: project.accessibility,
+            kind: 'accessibility',
             title: 'has no accessibility problems',
             tags: ['check.accessibility', 'run.noChanges'],
             fixture: 'accessibility',
@@ -147,20 +144,21 @@ function testsOf(
         },
         {
             // One of the accessibility rules, which needs only one browser as well.
-            isWanted: project.smallScreens,
+            kind: 'smallScreens',
             title: 'fits on a screen 320 pixels wide',
             tags: ['check.accessibility', 'run.noChanges'],
             steps: [`await PAGE.expectFitsSmallScreen(${fixtures});`],
         },
         {
             // One title for the whole page and for some parts: `page-data.ts` says which, and may change.
-            isWanted: project.signIn && needsSignIn === true,
+            kind: 'signIn',
+            suits: needsSignIn === true,
             title: 'needs a sign-in',
             tags: ['check.negative', 'run.noChanges'],
             steps: [`await PAGE.expectNeedsSignIn(${fixtures});`],
         },
         {
-            isWanted: project.lighthouse,
+            kind: 'lighthouse',
             title: 'meets its minimum Lighthouse scores on',
             tags: ['check.performance', 'run.noChanges'],
             fixture: 'lighthouse',
@@ -173,7 +171,8 @@ function testsOf(
             ],
         },
         {
-            isWanted: project.apiData && canCreate(input),
+            kind: 'apiData',
+            suits: canCreate(input),
             title: `shows a new record of ${endpoint}`,
             tags: [],
             steps: [
@@ -184,7 +183,8 @@ function testsOf(
             ],
         },
         {
-            isWanted: project.apiData && hasList(input),
+            kind: 'apiData',
+            suits: hasList(input),
             title: 'shows a message when its list is empty',
             tags: ['run.noChanges'],
             steps: [
@@ -194,7 +194,8 @@ function testsOf(
             ],
         },
         {
-            isWanted: project.apiData && readsData(api, dataFrom),
+            kind: 'apiData',
+            suits: readsData(api, dataFrom),
             title: 'shows a message when its API fails',
             tags: ['check.negative', 'run.noChanges'],
             steps: [
@@ -228,10 +229,10 @@ function readsData(api: IPageApi | undefined, dataFrom: string | undefined): boo
  */
 export function renderPageTests(project: IUiProject, input: IPageTestInput): string {
     const { name, apiValues } = input;
-    const { cwd, output, pages, pageData, fixtures } = project;
+    const { cwd, output, pages, pageData, fixtures, kinds } = project;
     const openedWith = project.hasApi ? ['web', 'api'] : ['web'];
-    const tests = testsOf(project, input, `{ ${openedWith.join(', ')} }`)
-        .filter(({ isWanted }) => isWanted)
+    const tests = testsOf(input, `{ ${openedWith.join(', ')} }`)
+        .filter(({ kind, suits = true }) => suits && (kind === undefined || kinds.has(kind)))
         .flatMap((test) => testLines(test, openedWith));
     const usesValues = tests.some((line) => line.includes(RECORD_MAKER));
 

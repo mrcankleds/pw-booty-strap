@@ -34,7 +34,7 @@ export interface IReadPage {
  * @internal
  */
 export function renderReader(project: IUiProject, results: string): string {
-    const { output, pages, pageData, fixtures, hasApi, signIn } = project;
+    const { output, pages, pageData, fixtures, hasApi, kinds } = project;
     const test = fixtures === undefined ? PACKAGE_FIXTURES : importPath(output, fixtures);
     const hasData = existsSync(pageData);
     const names = hasApi ? '{ web, api }' : '{ web }';
@@ -59,7 +59,7 @@ export function renderReader(project: IUiProject, results: string): string {
         '        test.use(reader.use());',
         `        test('is opened', async (${names}) => {`,
         `            await reader.visit(${names});`,
-        ...(signIn ? [`            await reader.visitSignedOut(${names});`] : []),
+        ...(kinds.has('signIn') ? [`            await reader.visitSignedOut(${names});`] : []),
         '        });',
         '    });',
         '}',

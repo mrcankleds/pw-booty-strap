@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { IUiProject } from './project-files.ts';
+import { findUiFiles } from './project-files.ts';
 import { readPages } from './read-pages.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
 
@@ -42,23 +42,14 @@ const outputFiles = async (): Promise<string[]> =>
 
 /** Reads the page objects. */
 async function read(playwrightProject?: string) {
-    const project: IUiProject = {
-        cwd: root,
+    const configFile = 'playwright.config.ts';
+    const loaded = {
+        ui: undefined,
+        apis: [],
+        apiOutput: 'tests/api',
         testDir: join(root, 'tests'),
-        pages: join(root, 'tests/pages/index.ts'),
-        pageData: join(root, 'tests/pages/page-data.ts'),
-        fixtures: undefined,
-        output: outputFolder(),
-        apiTests: join(root, 'tests/generated/api'),
-        hasApi: false,
-        accessibility: true,
-        lighthouse: true,
-        smallScreens: true,
-        ignoredLinks: [],
-        signIn: true,
-        apiData: true,
     };
-    return readPages(project, 'playwright.config.ts', playwrightProject);
+    return readPages(findUiFiles(loaded, configFile, root), configFile, playwrightProject);
 }
 
 test('gives what Playwright found, in the order of the exports', async () => {
