@@ -14,9 +14,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A switch for each kind of generated API test.** `generateTests: { brokenValues: false }` leaves one
   out, for every API or for one. `true` still writes them all. See
   [Leave Out Kinds of Tests](docs/generated-tests.md#leave-out-kinds-of-tests).
+- **Data tests for pages without a typed API.** Give a page `dataFrom: '/api/products'` in `page-data.ts`,
+  and `generate-ui` writes tests of what it shows when there is nothing to show and when its API fails.
+  It works with your own classes too. See
+  [Pages Without a Typed API](docs/generated-ui-tests.md#pages-without-a-typed-api).
 - **A warning about YAML merge keys.** `generate-api` does not support `<<: *name` in a schema, and used to
   leave out what it stands for without a word. Now it names the places. See
   [YAML Merge Keys](docs/backends.md#yaml-merge-keys).
+
+### Fixed
+
+- `page-data.ts` accepts `whenApiFails` for a page whose `endpoint` answers one record. Before, the types
+  refused it, although `generate-ui` could suggest it.
 
 ## 0.4.0 - 2026-12-27
 

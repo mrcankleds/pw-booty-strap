@@ -325,9 +325,9 @@ import { TAGS } from '../tags.js';
 import type * as pages from './index.js';
 
 /**
- * Settings for each page object, all optional: `hiddenAtFirst`, `open`, `identity`, `whenApiFails`,
- * `whenEmpty`, `findRecord`, `accessibility`, `lighthouse`, `tags` and `skip`. Your editor completes
- * the names of pages and parts.
+ * Settings for each page object, all optional: `hiddenAtFirst`, `open`, `identity`, `dataFrom`,
+ * `whenApiFails`, `whenEmpty`, `findRecord`, `accessibility`, `lighthouse`, `tags` and `skip`. Your
+ * editor completes the names of pages and parts.
  */
 export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     CataloguePage: {

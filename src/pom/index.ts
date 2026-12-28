@@ -268,6 +268,7 @@ export { PageReader, PageTests } from './page-tests/index.ts';
 export type {
     IAnyPageSettings,
     IPageApiData,
+    IPageDataSource,
     IPageTestFixtures,
     TElementName,
     TFieldPartName,

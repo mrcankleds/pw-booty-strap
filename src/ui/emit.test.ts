@@ -112,6 +112,27 @@ describe('renderPageTests', () => {
         ]);
     });
 
+    test.each([
+        ['both data tests', undefined, ['says when there is nothing to show']],
+        ['no test of an empty page when its answer has no list', true, []],
+    ])('writes %s for a page that only has an address for its data', (_what, hadNoList, empty) => {
+        const project = { ...PROJECT, hasApi: false, accessibility: false, lighthouse: false };
+
+        const content = renderPageTests(project, {
+            name: 'ShopPage',
+            parts: [],
+            api: undefined,
+            apiValues: undefined,
+            dataFrom: '/api/goods',
+            hadNoList,
+        });
+
+        expect(titlesOf(content)).toEqual(
+            ['opens', ...empty, 'says when its API fails'].map((title) => `ShopPage ${title}`),
+        );
+        expect(content).toContain('PAGE.openWithFailingApi({ web })');
+    });
+
     test('needs neither an API, nor parts, nor fixtures of the project', () => {
         const project = { ...PROJECT, hasApi: false, fixtures: undefined };
 

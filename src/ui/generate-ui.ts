@@ -41,15 +41,40 @@ function warningsOf(page: IReadPage): readonly string[] {
         ];
     }
     if (problem === undefined) {
-        return visit.hadNothing === true
-            ? [
-                  `${name} had nothing to show, so it is not known which part says so. Set \`whenEmpty\` for it in page-data.ts, or run this again when there is something.`,
-              ]
-            : [];
+        return [];
     }
     return visit.sentTo === undefined
         ? [`${name} could not be opened, so its tests may need settings: ${problem}`]
         : [problem];
+}
+
+/**
+ * Says what the user should know about the data that a page shows.
+ *
+ * @param page - The page object.
+ * @returns The messages.
+ */
+function dataWarningsOf(page: IReadPage): readonly string[] {
+    const { name, visit } = page;
+    const { dataFrom, hadNoList, hadNothing, wasNotAsked } = visit;
+    if (hadNothing === true) {
+        return [
+            `${name} had nothing to show, so it is not known which part says so. Set \`whenEmpty\` for it in page-data.ts, or run this again when there is something.`,
+        ];
+    }
+    if (dataFrom === undefined) {
+        return [];
+    }
+    if (wasNotAsked === true) {
+        return [
+            `${name} never asked for ${dataFrom} while it opened, so its data tests will be skipped. Check \`dataFrom\` in page-data.ts. Only a \`GET\` that the browser sends counts.`,
+        ];
+    }
+    return hadNoList === true
+        ? [
+              `${name} has no test for when there is nothing to show, because the answer from ${dataFrom} does not hold exactly one list.`,
+          ]
+        : [];
 }
 
 /**
@@ -91,6 +116,8 @@ async function writeTests(project: IUiProject, writer: FileWriter, page: IReadPa
             name,
             parts: found.parts,
             api: found.api,
+            dataFrom: found.dataFrom,
+            hadNoList: visit.hadNoList,
             apiValues: values !== undefined && existsSync(values) ? values : undefined,
         }),
     );
@@ -139,7 +166,12 @@ export async function generateUi(
     return {
         written: writer.written,
         deleted: writer.deleted,
-        warnings: [...writer.warnings, ...pages.flatMap(warningsOf), ...noAddressWarning(others)],
+        warnings: [
+            ...writer.warnings,
+            ...pages.flatMap(warningsOf),
+            ...(project.apiData ? pages.flatMap(dataWarningsOf) : []),
+            ...noAddressWarning(others),
+        ],
         additions: hadPageData ? pages.flatMap(({ name, visit }) => pageSettings(name, visit)) : [],
         pageData: shownPath(cwd, project.pageData),
     };

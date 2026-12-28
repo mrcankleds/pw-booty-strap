@@ -90,6 +90,8 @@ export interface IPageDescription {
     readonly parts: readonly string[];
     /** The endpoint that it uses. */
     readonly api?: IPageApi | undefined;
+    /** The address that it gets its data from, when `page-data.ts` says so. */
+    readonly dataFrom?: string | undefined;
     /** Whether it does not say where it is, so that it cannot be opened, or is no page at all. */
     readonly hasNoAddress?: boolean;
     /** Why it could not be created. */
@@ -106,6 +108,8 @@ export interface IPageVisit {
     readonly parts?: readonly string[];
     /** The endpoint that it uses. */
     readonly api?: IPageApi | undefined;
+    /** The address that it gets its data from, when `page-data.ts` says so. */
+    readonly dataFrom?: string | undefined;
     /** The parts that were not visible, without those that `page-data.ts` lists already. */
     readonly hidden?: readonly string[];
     /** The part that appeared when the API failed. */
@@ -114,6 +118,10 @@ export interface IPageVisit {
     readonly whenEmpty?: string | undefined;
     /** Whether the list was empty to begin with, so that no part could appear. */
     readonly hadNothing?: boolean;
+    /** Whether the answer did not hold one list, so that there was nothing to empty. */
+    readonly hadNoList?: boolean;
+    /** Whether the browser never asked for the page's data. */
+    readonly wasNotAsked?: boolean;
     /** Where the visitor was sent instead. */
     readonly sentTo?: string | undefined;
     /** Why the page could not be opened. */

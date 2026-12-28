@@ -7,12 +7,11 @@ import { hasUniqueEnding } from '../../lib/unique-ending.ts';
 import { TAGS, type TTag } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { ILighthouseOptions } from '../lighthouse/index.ts';
-import { pageConfigOf } from '../templates/define-page.ts';
 import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
 import type { TPageClass } from './page-class.ts';
-import { listOf } from './page-list.ts';
+import { endpointOf, listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPagePartName } from './types.ts';
 
@@ -196,9 +195,12 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
      * @returns The page object.
      */
     public async openWithFailingApi(fixtures: IPageTestFixtures): Promise<TPage> {
-        const { whenApiFails } = this.#settings;
-        const endpoint = pageConfigOf(this.#pageClass)?.endpoint;
-        if (whenApiFails === undefined || endpoint === undefined) {
+        const { dataFrom, whenApiFails } = this.#settings;
+        const endpoint = endpointOf(this.#pageClass, dataFrom);
+        if (endpoint === undefined) {
+            return this.#skipWithoutSource();
+        }
+        if (whenApiFails === undefined) {
             return this.#skipWithout(
                 "whenApiFails: '…'",
                 'It is not known which part tells the visitor that the API failed.',
@@ -240,9 +242,12 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
      * @returns The page object.
      */
     public async openWithEmptyApi(fixtures: IPageTestFixtures): Promise<TPage> {
-        const { whenEmpty } = this.#settings;
-        const found = listOf(fixtures.web.page, this.#pageClass);
-        if (whenEmpty === undefined || found === undefined) {
+        const { dataFrom, whenEmpty } = this.#settings;
+        const found = listOf(fixtures.web.page, this.#pageClass, dataFrom);
+        if (found === undefined) {
+            return this.#skipWithoutSource();
+        }
+        if (whenEmpty === undefined) {
             return this.#skipWithout(
                 "whenEmpty: '…'",
                 'It is not known which part tells the visitor that there is nothing to show.',
@@ -260,8 +265,9 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
             this.#skipUncalled(endpoint, 'its list cannot be emptied');
         }
         if (!wasEmptied) {
+            const what = list === undefined ? 'did not hold exactly one list' : 'held no list';
             skipTest(
-                `The answer to GET ${endpoint} held no list while ${this.#name} opened, so there was nothing to empty.`,
+                `The answer to GET ${endpoint} ${what} while ${this.#name} opened, so there was nothing to empty.`,
             );
         }
         return page;
@@ -376,6 +382,11 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
         skipTest(
             `The browser never asked for ${endpoint} while it opened ${this.#name}, so ${consequence}. The server may have built the page.`,
         );
+    }
+
+    /** Skips the running test because nothing says where the page gets its data. */
+    #skipWithoutSource(): never {
+        this.#skipWithout("dataFrom: '/…'", 'It is not known where the page gets its data.');
     }
 
     /**

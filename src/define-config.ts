@@ -254,8 +254,8 @@ export interface IUiOptions {
      */
     readonly lighthouse?: boolean | undefined;
     /**
-     * Whether to write tests of what a page does with its API, for pages that name an `endpoint`.
-     * Defaults to `true`.
+     * Whether to write tests of what a page does with its API, for pages that name an `endpoint`, or
+     * have `dataFrom` in `page-data.ts`. Defaults to `true`.
      */
     readonly apiData?: boolean | undefined;
 }

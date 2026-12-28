@@ -153,7 +153,7 @@ const OTHER_PAGES: readonly IPageDefinition[] = [
         label: 'Page Data',
         introduction:
             'What you can say about a page in `page-data.ts`, and the class that runs the generated UI tests.',
-        names: ['PageTests', 'TPageData', 'TPageSettings', 'IPageApiData'],
+        names: ['PageTests', 'TPageData', 'TPageSettings', 'IPageDataSource', 'IPageApiData'],
         sources: ['src/pom/page-tests/'],
         supporting: [
             'IAnyPageSettings',

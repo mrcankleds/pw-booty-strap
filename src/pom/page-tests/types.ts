@@ -163,17 +163,32 @@ export type TPageFixtures<TTest> = Pick<
 >;
 
 /**
- * What a page object can say about its API in `page-data.ts`.
+ * What `page-data.ts` can say about the data that a page shows.
  *
  * @typeParam TPage - The page object.
  *
  * @public
  */
-export interface IPageApiData<TPage extends object> {
+export interface IPageDataSource<TPage extends object> {
+    /**
+     * The address that the page asks for its data, such as `/api/products`, when its page object
+     * names no `endpoint`, or when the browser asks somewhere else. A `{name}` stands for any value.
+     */
+    readonly dataFrom?: string;
     /** The part that tells the visitor that the page's data could not be loaded. */
     readonly whenApiFails?: TPagePartName<TPage>;
     /** The part that tells the visitor that there is nothing to show, when the list is empty. */
     readonly whenEmpty?: TPagePartName<TPage>;
+}
+
+/**
+ * What a page object with a typed API can say about it in `page-data.ts`.
+ *
+ * @typeParam TPage - The page object.
+ *
+ * @public
+ */
+export interface IPageApiData<TPage extends object> extends IPageDataSource<TPage> {
     /**
      * Finds a record that was just created on the page, for instance by searching for it. Without
      * it, the test looks for the first text of the record that is unique, such as its name.
@@ -210,7 +225,7 @@ export type TPageSettings<TPage extends object, TTest> = {
           readonly identity?: TFixturesOf<TTest>['identity'];
       }
     : object) &
-    ([TPageRecord<TPage>] extends [never] ? object : IPageApiData<TPage>);
+    ([TPageRecord<TPage>] extends [never] ? IPageDataSource<TPage> : IPageApiData<TPage>);
 
 /**
  * What generated UI tests cannot know, by page object. The type of `PAGE_DATA` in `page-data.ts`.
@@ -246,6 +261,8 @@ export type TPageData<TPages, TTest> = {
 export interface IAnyPageSettings<TIdentity = unknown> {
     /** The parts that are not visible at first. */
     readonly hiddenAtFirst?: readonly string[];
+    /** The address that the page asks for its data. */
+    readonly dataFrom?: string;
     /** The part that reports a failure of the API. */
     readonly whenApiFails?: string;
     /** The part that says that there is nothing to show. */

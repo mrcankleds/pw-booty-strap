@@ -14,6 +14,10 @@ export interface IPageTestInput {
     readonly parts: readonly string[];
     /** The endpoint that it uses. */
     readonly api: IPageApi | undefined;
+    /** The address that it gets its data from, when `page-data.ts` says so. */
+    readonly dataFrom?: string | undefined;
+    /** Whether the answer from that address was seen not to hold one list. */
+    readonly hadNoList?: boolean | undefined;
     /** The file with the generated values of that API, when there is one. */
     readonly apiValues: string | undefined;
 }
@@ -171,12 +175,16 @@ function lighthouseTest(
  *
  * @param input - The page object.
  * @param names - The names of the fixtures.
- * @returns The lines, or none when its endpoint does not list objects.
+ * @returns The lines, or none when there is no list to empty.
  */
 function emptyApiTest(input: IPageTestInput, names: readonly string[]): readonly string[] {
-    const { name, api } = input;
-    // Only the client of a list has it.
-    return api?.methods.includes('filterBy') === true
+    const { name, api, dataFrom, hadNoList } = input;
+    const hasList =
+        dataFrom === undefined
+            ? // Only the client of a list has it.
+              api?.methods.includes('filterBy') === true
+            : hadNoList !== true;
+    return hasList
         ? testLines(`${name} says when there is nothing to show`, ['run.noChanges'], names, [
               `const page = await PAGE.openWithEmptyApi({ ${names.join(', ')} });`,
               '',
@@ -190,11 +198,11 @@ function emptyApiTest(input: IPageTestInput, names: readonly string[]): readonly
  *
  * @param input - The page object.
  * @param names - The names of the fixtures.
- * @returns The lines, or none when it reads nothing from an endpoint.
+ * @returns The lines, or none when it is not known to read anything.
  */
 function failingApiTest(input: IPageTestInput, names: readonly string[]): readonly string[] {
-    const { name, api } = input;
-    return api?.methods.includes('get') === true
+    const { name, api, dataFrom } = input;
+    return dataFrom !== undefined || api?.methods.includes('get') === true
         ? testLines(`${name} says when its API fails`, ['check.negative', 'run.noChanges'], names, [
               `const page = await PAGE.openWithFailingApi({ ${names.join(', ')} });`,
               '',

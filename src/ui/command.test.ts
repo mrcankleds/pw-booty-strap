@@ -159,6 +159,28 @@ test('names the classes that do not say where they are, and still writes page-da
     expect(data).not.toContain('AppPage');
 });
 
+test('says why a page with `dataFrom` has no test of an empty page, or skips its tests', async () => {
+    const seen = { parts: ['title'], hidden: [], dataFrom: '/api/goods' };
+    await answer({
+        'pages.json': ['OnePage', 'WrongPage', 'EmptyPage'],
+        'OnePage.visit.json': { ...seen, hadNoList: true },
+        'OnePage.description.json': { parts: ['title'] },
+        'WrongPage.visit.json': { ...seen, wasNotAsked: true },
+        'EmptyPage.visit.json': { ...seen, hadNothing: true },
+    });
+
+    const text = runCommand(0, '--config', 'on.mjs');
+
+    expect(text).toContain('the answer from /api/goods does not hold exactly one list.');
+    expect(text).toContain('WrongPage never asked for /api/goods while it opened');
+    expect(text).toContain('EmptyPage had nothing to show');
+    const tests = async (name: string): Promise<string> =>
+        readFile(join(folder, `tests/generated/ui/${name}.spec.ts`), 'utf8');
+    expect(await tests('OnePage')).not.toContain('nothing to show');
+    expect(await tests('OnePage')).toContain('says when its API fails');
+    expect(await tests('WrongPage')).toContain('nothing to show');
+});
+
 test('refuses to write the page data through a symbolic link', async () => {
     const data = join(folder, 'tests/pages/page-data.ts');
     // A link to nothing, which would otherwise count as a missing file.

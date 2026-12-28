@@ -1,6 +1,6 @@
 // Empties the list that a page asks its API for, to see what the page shows its visitor then.
 
-import type { APIResponse, Page, Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import type { IEndpointList } from '../../api/types/index.ts';
 import { isRecord, isUnknownArray } from '../../lib/is-record.ts';
 import { routeReads } from './failing-api.ts';
@@ -20,6 +20,8 @@ export interface IEmptiedRequests {
     readonly wasEmptied: boolean;
     /** Whether every list was empty already. */
     readonly wasEmptyBefore: boolean;
+    /** Whether the API did answer, but never with a list that could be emptied. */
+    readonly hadNoList: boolean;
 }
 
 /**
@@ -51,43 +53,86 @@ function withoutTotals(fields: Readonly<Record<string, unknown>>): Record<string
 }
 
 /**
+ * Lists where an answer holds lists. It does not look inside the items of a list.
+ *
+ * @param body - The answer.
+ * @param path - The properties that lead to it.
+ * @returns The properties that lead to each list.
+ */
+function listPaths(body: unknown, path: readonly string[] = []): readonly (readonly string[])[] {
+    if (isUnknownArray(body)) {
+        return [path];
+    }
+    return Object.entries(isRecord(body) ? body : {}).flatMap(([name, value]) =>
+        listPaths(value, [...path, name]),
+    );
+}
+
+/**
+ * Finds the list in an answer that no API definition describes.
+ *
+ * @param body - The answer.
+ * @returns The properties that lead to it, none when the answer is the list itself, or `undefined`
+ * when there is no list or more than one.
+ *
+ * @internal
+ */
+export function onlyListIn(body: unknown): readonly string[] | undefined {
+    const paths = listPaths(body);
+    return paths.length === 1 ? paths[0] : undefined;
+}
+
+/**
  * Takes the items out of an answer.
  *
  * @param body - The answer.
- * @param key - The property that holds the items, when the answer is not the list itself.
+ * @param path - The properties that lead to the items, none when the answer is the list itself.
  * @returns The answer without them and how many there were, or `undefined` when it has no list.
  *
  * @internal
  */
 export function withoutItems(
     body: unknown,
-    key: string | undefined,
+    path: readonly string[],
 ): { readonly body: unknown; readonly count: number } | undefined {
-    if (key === undefined) {
+    const [name, ...rest] = path;
+    if (name === undefined) {
         return isUnknownArray(body) ? { body: [], count: body.length } : undefined;
     }
-    const items = isRecord(body) ? body[key] : undefined;
-    return isRecord(body) && isUnknownArray(items)
-        ? { body: { ...withoutTotals(body), [key]: [] }, count: items.length }
-        : undefined;
+    if (!isRecord(body)) {
+        return undefined;
+    }
+    const inner = withoutItems(body[name], rest);
+    return inner === undefined
+        ? undefined
+        : { body: { ...withoutTotals(body), [name]: inner.body }, count: inner.count };
 }
 
+/** How many items the list in an answer had. Without a number, the API refused. */
+type TItemCount = number | 'no list' | undefined;
+
 /**
- * Reads the list in an answer.
+ * Answers a request with what the API says, but without the items of its list.
  *
- * @param response - The answer.
- * @param key - The property that holds the items.
- * @returns What {@link withoutItems} gives, or `undefined` when the API refused or sent no JSON.
+ * @param route - The request.
+ * @param list - Where the answer holds the items, or `undefined` to look for them.
+ * @returns How many there were.
  */
-async function emptied(
-    response: APIResponse,
-    key: string | undefined,
-): Promise<ReturnType<typeof withoutItems>> {
+async function answerWithoutItems(
+    route: Route,
+    list: IEndpointList | undefined,
+): Promise<TItemCount> {
+    const response = await route.fetch();
     if (!response.ok()) {
+        await route.fulfill({ response });
         return undefined;
     }
     const body: unknown = await response.json().catch(() => undefined);
-    return withoutItems(body, key);
+    const known = list?.key === undefined ? [] : [list.key];
+    const path = list === undefined ? onlyListIn(body) : known;
+    const found = path === undefined ? undefined : withoutItems(body, path);
+    await route.fulfill(found === undefined ? { response } : { response, json: found.body });
+    return found?.count ?? 'no list';
 }
 
 /**
@@ -96,7 +141,7 @@ async function emptied(
  *
  * @param page - The browser page.
  * @param endpoint - The endpoint.
- * @param list - Where its answer holds the items.
+ * @param list - Where its answer holds the items. Without it, the only list in the answer.
  * @returns A function that waits for the answers, and tells what became of them.
  *
  * @internal
@@ -104,23 +149,11 @@ async function emptied(
 export async function emptyListsOf(
     page: Page,
     endpoint: string,
-    list: IEndpointList,
+    list: IEndpointList | undefined,
 ): Promise<() => Promise<IEmptiedRequests>> {
-    const answers: Promise<number | undefined>[] = [];
-    /**
-     * Answers one request.
-     *
-     * @param route - The request.
-     * @returns How many items its list had, or `undefined` without a list.
-     */
-    const answer = async (route: Route): Promise<number | undefined> => {
-        const response = await route.fetch();
-        const found = await emptied(response, list.key);
-        await route.fulfill(found === undefined ? { response } : { response, json: found.body });
-        return found?.count;
-    };
+    const answers: Promise<TItemCount>[] = [];
     await routeReads(page, endpoint, async (route) => {
-        const count = answer(route).catch(() => {
+        const count = answerWithoutItems(route, list).catch(() => {
             // The page has moved on, or the API cannot be reached: then there is no list.
             return undefined;
         });
@@ -128,11 +161,13 @@ export async function emptyListsOf(
         await count;
     });
     return async () => {
-        const counts = (await Promise.all(answers)).filter((count) => count !== undefined);
+        const outcomes = await Promise.all(answers);
+        const counts = outcomes.filter((count) => typeof count === 'number');
         return {
             wasCalled: answers.length > 0,
             wasEmptied: counts.length > 0,
             wasEmptyBefore: counts.length > 0 && counts.every((count) => count === 0),
+            hadNoList: counts.length === 0 && outcomes.includes('no list'),
         };
     };
 }

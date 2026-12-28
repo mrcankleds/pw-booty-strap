@@ -18,7 +18,7 @@ import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
 import { addressOf, isPageClass, type TPageClass } from './page-class.ts';
-import { listOf } from './page-list.ts';
+import { endpointOf, listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPageModule } from './types.ts';
 
@@ -176,6 +176,7 @@ export class PageReader {
             description = {
                 parts: [...partsOf(pageObject).keys()],
                 api: apiOf(pageObject),
+                dataFrom: this.#settings.dataFrom,
                 hasNoAddress: this.#hasNoAddress(pageObject, page),
             };
         } catch (error: unknown) {
@@ -230,23 +231,24 @@ export class PageReader {
         const seen = await visibleParts(opened);
         const problem = opened.problem();
         const all = [...partsOf(page).keys()];
-        const found = { parts: all, api: apiOf(page) };
+        const { dataFrom, hiddenAtFirst = [] } = this.#settings;
+        const found = { parts: all, api: apiOf(page), dataFrom };
         if (problem !== undefined) {
             return { ...found, problem: problem.message, sentTo: problem.sentTo };
         }
         const unseen = all.filter((name) => !seen.includes(name));
-        const { hiddenAtFirst = [] } = this.#settings;
         // Only what `page-data.ts` does not say yet.
         const hidden = unseen.filter((name) => !hiddenAtFirst.includes(name));
-        const { endpoint, methods = [] } = found.api ?? {};
-        return endpoint === undefined || !methods.includes('get')
+        const isRead = dataFrom !== undefined || found.api?.methods.includes('get') === true;
+        const endpoint = isRead ? endpointOf(this.#pageClass, dataFrom) : undefined;
+        return endpoint === undefined
             ? { ...found, hidden }
             : {
                   ...found,
                   hidden,
                   ...(await this.#visitEmpty(fixtures, unseen)),
                   // Comes last, because its answers replace those before it.
-                  whenApiFails: await this.#visitFailing(fixtures, endpoint, unseen),
+                  ...(await this.#visitFailing(fixtures, endpoint, unseen)),
               };
     }
 
@@ -266,23 +268,26 @@ export class PageReader {
      *
      * @param fixtures - The fixtures of the test.
      * @param unseen - The parts that were not visible before.
-     * @returns The part that appeared, or that the list was empty to begin with.
+     * @returns The part that appeared, or why none could.
      */
     async #visitEmpty(
         fixtures: IPageTestFixtures,
         unseen: readonly string[],
-    ): Promise<Pick<IPageVisit, 'hadNothing' | 'whenEmpty'>> {
-        const found = listOf(fixtures.web.page, this.#pageClass);
-        if (found === undefined || this.#settings.whenEmpty !== undefined) {
+    ): Promise<Pick<IPageVisit, 'hadNoList' | 'hadNothing' | 'wasNotAsked' | 'whenEmpty'>> {
+        const { dataFrom, whenEmpty } = this.#settings;
+        const found = listOf(fixtures.web.page, this.#pageClass, dataFrom);
+        if (found === undefined || whenEmpty !== undefined) {
             return {};
         }
         const outcome = await emptyListsOf(fixtures.web.page, found.endpoint, found.list);
         const shown = await visibleParts(await this.#open(fixtures));
-        const { wasEmptied, wasEmptyBefore } = await outcome();
+        const { hadNoList, wasCalled, wasEmptied, wasEmptyBefore } = await outcome();
         if (wasEmptyBefore) {
             return { hadNothing: true };
         }
-        return { whenEmpty: wasEmptied ? shown.find((name) => unseen.includes(name)) : undefined };
+        return wasEmptied
+            ? { whenEmpty: shown.find((name) => unseen.includes(name)) }
+            : { hadNoList, wasNotAsked: !wasCalled };
     }
 
     /**
@@ -291,19 +296,21 @@ export class PageReader {
      * @param fixtures - The fixtures of the test.
      * @param endpoint - The endpoint.
      * @param unseen - The parts that were not visible before.
-     * @returns The part that appeared.
+     * @returns The part that appeared, or that the page did not ask for its data.
      */
     async #visitFailing(
         fixtures: IPageTestFixtures,
         endpoint: string,
         unseen: readonly string[],
-    ): Promise<string | undefined> {
+    ): Promise<Pick<IPageVisit, 'wasNotAsked' | 'whenApiFails'>> {
         if (this.#settings.whenApiFails !== undefined) {
-            return undefined;
+            return {};
         }
         const wasCalled = await failRequestsTo(fixtures.web.page, endpoint);
         const shown = await visibleParts(await this.#open(fixtures));
-        return wasCalled() ? shown.find((name) => unseen.includes(name)) : undefined;
+        return wasCalled()
+            ? { wasNotAsked: false, whenApiFails: shown.find((name) => unseen.includes(name)) }
+            : { wasNotAsked: true };
     }
 
     /**

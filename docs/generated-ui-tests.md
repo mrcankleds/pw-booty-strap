@@ -5,7 +5,7 @@ tests. [Back to the index](README.md).
 
 **On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
 [What Is Tested](#what-is-tested) · [Which Classes Count](#which-classes-count) ·
-[Your Settings](#your-settings) ·
+[Pages Without a Typed API](#pages-without-a-typed-api) · [Your Settings](#your-settings) ·
 [Pages Behind a Sign-In](#pages-behind-a-sign-in) · [Skipped Tests](#skipped-tests) ·
 [Things to Know](#things-to-know)
 
@@ -86,7 +86,8 @@ test('CataloguePage says when its API fails', { tag: PAGE.tags(TAGS.check.negati
 | `says when there is nothing to show`                     | With an empty list, the page says so and throws no error                         | The endpoint's `GET` answers a list of objects |
 | `says when its API fails`                                | With every `GET` of the endpoint answering `500`, the page shows the message     | The endpoint has a `GET`                       |
 
-The last three are only for a page object that names an `api` and an `endpoint`.
+The last three are for a page object that names an `api` and an `endpoint`. The last two also work
+[without a typed API](#pages-without-a-typed-api).
 
 The new record test also needs the API's [`generateTests`](generated-tests.md), because it uses the
 same values, and a list endpoint without a parameter such as `{id}`. It creates data, and
@@ -127,7 +128,8 @@ export class GuidePage {
 
 - Fields marked `private` or `protected` are parts too. Getters, methods and `#private` fields are not.
 - Components and base classes get no tests. To leave out a page, do not export it from that file.
-- Only a `definePage` class can name an `endpoint`, so only those get the last three tests above.
+- Only a `definePage` class can name an `endpoint`. For any other, say where its data comes from:
+  see [Pages Without a Typed API](#pages-without-a-typed-api).
 
 A class with neither a `path` nor such a `goto()`, or that needs more than a `page`, needs `open` in
 [`page-data.ts`](#your-settings). The command names each one:
@@ -149,6 +151,31 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 };
 ```
 
+## Pages Without a Typed API
+
+Any page can have the tests for an empty list and a failing API. Say which address it asks for its data:
+
+```ts
+// tests/pages/page-data.ts
+import type { TPageData } from 'pw-booty-strap/pom';
+import type * as pages from './index.js';
+// Also import the type of `test` from your fixtures.
+
+export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
+    ShopPage: { dataFrom: '/api/products' },
+};
+```
+
+Then run `generate-ui` again. It opens the page with an empty list and with a failing API, and prints
+the parts that appeared, for you to add as `whenEmpty` and `whenApiFails`.
+
+- To find the address, open the network tab of your browser. The page must ask for it with a `GET`.
+- Only the path counts, not the host or the query. A `{name}` stands for any value: `/api/shops/{id}`.
+- The empty list test needs an answer that is a list, or has exactly one list in it, such as
+  `{ "data": […], "total": 2 }`. Otherwise only the failing API test is written, and the command says so.
+- If the page object also names an `endpoint`, `dataFrom` is used for these two tests. That helps when
+  the browser asks another address than your API's own.
+
 ## Your Settings
 
 The first run writes `page-data.ts` beside your page objects, with what the command saw, such as the
@@ -161,18 +188,19 @@ to show before that, it cannot tell, and prints that.
 
 All settings are optional, for each page object:
 
-| Setting         | What it gives                                                                     |
-| --------------- | --------------------------------------------------------------------------------- |
-| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages      |
-| `whenApiFails`  | The part that says the data could not be loaded                                   |
-| `whenEmpty`     | The part that says there is nothing to show                                       |
-| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search     |
-| `open`          | How to open the page, when its address is not enough or its class needs options   |
-| `identity`      | Who opens the page, when it is not the default                                    |
-| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it        |
-| `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it |
-| `tags`          | [Your tags](tags.md), added to every test of the page                             |
-| `skip`          | Tests to skip, as their full title and the reason                                 |
+| Setting         | What it gives                                                                      |
+| --------------- | ---------------------------------------------------------------------------------- |
+| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages       |
+| `dataFrom`      | Where the page gets its data, if it has [no typed API](#pages-without-a-typed-api) |
+| `whenApiFails`  | The part that says the data could not be loaded                                    |
+| `whenEmpty`     | The part that says there is nothing to show                                        |
+| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search      |
+| `open`          | How to open the page, when its address is not enough or its class needs options    |
+| `identity`      | Who opens the page, when it is not the default                                     |
+| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it         |
+| `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it  |
+| `tags`          | [Your tags](tags.md), added to every test of the page                              |
+| `skip`          | Tests to skip, as their full title and the reason                                  |
 
 ```ts
 // tests/pages/page-data.ts
@@ -218,8 +246,8 @@ Without identities, the `storageState` in your config is used. See
 
 A test that cannot run is skipped, not failed. The reason in the report says why, or what to add to
 `page-data.ts`, such as `whenEmpty`, `whenApiFails` or `findRecord`. When the server builds the page,
-the browser never asks for the endpoint, so the empty list and failing API tests are skipped. The
-empty list test is also skipped when the answer has no list. `apiData: false` leaves out every test
+the browser never asks for the data, so the empty list and failing API tests are skipped. The empty
+list test is also skipped when the answer has no list. `apiData: false` leaves out every test
 that uses the API.
 
 ## Things to Know

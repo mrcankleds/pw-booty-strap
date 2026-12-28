@@ -11,6 +11,7 @@ export type { TPageClass } from './page-class.ts';
 export type {
     IAnyPageSettings,
     IPageApiData,
+    IPageDataSource,
     IPageTestFixtures,
     TElementName,
     TFieldPartName,

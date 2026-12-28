@@ -153,6 +153,7 @@ test.each([
         `${PAGE_DATA}{ ShopPage: { | } };`,
         [
             'accessibility',
+            'dataFrom',
             'findRecord',
             'hiddenAtFirst',
             'lighthouse',
