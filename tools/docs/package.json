@@ -2,8 +2,6 @@
     "name": "@pw-booty-strap/docs",
     "private": true,
     "devDependencies": {
-        "@biomejs/js-api": "6.1.0",
-        "@biomejs/wasm-nodejs": "2.6.2",
         "@docusaurus/core": "^3.10.2",
         "@docusaurus/module-type-aliases": "^3.10.2",
         "@docusaurus/plugin-content-docs": "^3.10.2",

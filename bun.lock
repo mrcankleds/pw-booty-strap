@@ -7,6 +7,8 @@
       "devDependencies": {
         "@axe-core/playwright": "4.14.1",
         "@biomejs/biome": "2.6.2",
+        "@biomejs/js-api": "6.1.0",
+        "@biomejs/wasm-nodejs": "2.6.2",
         "@hey-api/json-schema-ref-parser": "0.0.0-next-20260930190945",
         "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
         "@playwright/test": "1.66.1",
@@ -37,8 +39,6 @@
     "tools/docs": {
       "name": "@pw-booty-strap/docs",
       "devDependencies": {
-        "@biomejs/js-api": "6.1.0",
-        "@biomejs/wasm-nodejs": "2.6.2",
         "@docusaurus/core": "^3.10.2",
         "@docusaurus/module-type-aliases": "^3.10.2",
         "@docusaurus/plugin-content-docs": "^3.10.2",
