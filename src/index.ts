@@ -21,6 +21,7 @@ export {
     type IResourceOverride,
     type ISchemaSource,
     type IUiLinkOptions,
+    type IUiScreenOptions,
     type IUiOptions,
     type IUiSettings,
     type TSchemaSetting,

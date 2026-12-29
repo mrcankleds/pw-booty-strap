@@ -8,7 +8,7 @@ describe('parseUiSettings', () => {
             fixtures: 'fixtures.ts',
             accessibility: false,
             lighthouse: false,
-            smallScreens: true,
+            smallScreens: { width: 375 },
             links: { ignore: ['/old/*'] },
             signIn: false,
             apiData: true,
@@ -49,6 +49,23 @@ describe('parseUiSettings', () => {
         }
         expect(parseUiSettings({ links: {} }, 'c.ts')).toEqual({ links: {} });
         expect(parseUiSettings({ links: false }, 'c.ts')).toEqual({ links: false });
+    });
+
+    test('takes a width for `smallScreens`, and nothing else', () => {
+        for (const smallScreens of [
+            375,
+            { widths: 375 },
+            { width: 0 },
+            { width: 37.5 },
+            { width: '375' },
+        ]) {
+            expect(() => parseUiSettings({ smallScreens }, 'c.ts')).toThrow(
+                '`ui.smallScreens` must be a boolean, or an object such as `{ width: 375 }`',
+            );
+        }
+        for (const smallScreens of [true, false, {}, { width: 375 }]) {
+            expect(parseUiSettings({ smallScreens }, 'c.ts')).toEqual({ smallScreens });
+        }
     });
 
     test('rejects anything but an object', () => {

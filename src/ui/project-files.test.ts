@@ -43,6 +43,7 @@ test('a project without settings has the default files and every kind of test', 
         // Not `lighthouse`, which this project does not have.
         kinds: new Set(['accessibility', 'smallScreens', 'links', 'signIn', 'apiData']),
         ignoredLinks: [],
+        smallScreenWidth: 320,
     });
 });
 
@@ -62,6 +63,14 @@ test('a kind of test that the settings turn off is left out, and no other', () =
         'links',
         'apiData',
     ]);
+});
+
+test('a small screen is as wide as the settings say', () => {
+    expect(find({ ui: { smallScreens: { width: 375 } } }).smallScreenWidth).toBe(375);
+    for (const smallScreens of [true, false, {}]) {
+        expect(find({ ui: { smallScreens } }).smallScreenWidth).toBe(320);
+    }
+    expect(find({ ui: { smallScreens: { width: 375 } } }).kinds.has('smallScreens')).toBe(true);
 });
 
 test('Lighthouse tests are on once the project has Lighthouse, or when the settings say so', async () => {

@@ -3,7 +3,8 @@
 import type { ILighthouseOptions, ILighthouseScores, TLighthouseDevice } from './types.ts';
 
 /**
- * Each score: its option, Lighthouse's name for it, and the lowest value that passes by default.
+ * Each score: its option, Lighthouse's name for it, the lowest value that passes by default, and what
+ * the title of a test calls it.
  *
  * @internal
  */
@@ -11,14 +12,15 @@ export const SCORES: readonly (readonly [
     option: keyof ILighthouseScores,
     id: string,
     minimum: number,
+    name: string,
 ])[] = [
-    ['performance', 'performance', 50],
+    ['performance', 'performance', 50, 'performance'],
     // The `accessibility` fixture checks more, and a problem should not fail two tests.
-    ['accessibility', 'accessibility', 0],
-    ['bestPractices', 'best-practices', 80],
-    ['seo', 'seo', 80],
+    ['accessibility', 'accessibility', 0, 'accessibility'],
+    ['bestPractices', 'best-practices', 80, 'best practices'],
+    ['seo', 'seo', 80, 'SEO'],
     // Lighthouse calls it "still under development", so an update must not fail tests.
-    ['agenticBrowsing', 'agentic-browsing', 0],
+    ['agenticBrowsing', 'agentic-browsing', 0, 'agentic browsing'],
 ];
 
 /** The most findings that a message lists for one score. The attachment has them all. */
@@ -148,6 +150,31 @@ export function minimumScores(scores: ILighthouseScores): ReadonlyMap<string, nu
         }
     }
     return minimums;
+}
+
+/**
+ * Names the scores that a check needs, for the title of a test. Those that are only reported are left
+ * out. A value that is no score is not refused here but by the check, so that it fails only that test.
+ *
+ * @param device - How to look at the page.
+ * @param all - The settings, as for {@link scoresFor}.
+ * @returns The scores, such as `performance 50, SEO 80`. Empty when none can fail.
+ *
+ * @internal
+ */
+export function neededScores(
+    device: TLighthouseDevice,
+    ...all: readonly ILighthouseOptions[]
+): string {
+    const scores = scoresFor(device, ...all);
+    if (scores === undefined) {
+        return '';
+    }
+    return SCORES.flatMap(([option, , usual, name]) => {
+        const { [option]: wanted = true } = scores;
+        const minimum = wanted === true ? usual : Number(wanted);
+        return minimum === 0 ? [] : [`${name} ${String(minimum)}`];
+    }).join(', ');
 }
 
 /**

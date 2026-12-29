@@ -9,6 +9,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
 import { CLEAN_UP_ENV, CLEAN_UP_FILE, DEFAULT_API_OUTPUT } from './lib/api-files.ts';
+import { isRecord } from './lib/is-record.ts';
 import { keepRunningSettings } from './lib/running-settings.ts';
 import { PAGE_READING_ENV, UI_SETTINGS_KEY, type IPageReading } from './lib/ui-files.ts';
 import { TAGS } from './tags.ts';
@@ -234,6 +235,21 @@ export interface IUiLinkOptions {
 }
 
 /**
+ * How `generate-ui` writes its tests of small screens.
+ *
+ * @public
+ */
+export interface IUiScreenOptions {
+    /**
+     * How wide the screen is, in CSS pixels. WCAG 1.4.10 asks for 320, so a wider screen can miss
+     * problems.
+     *
+     * @defaultValue `320`
+     */
+    readonly width?: number | undefined;
+}
+
+/**
  * The settings of `generate-ui`, which writes tests for your page objects.
  *
  * @public
@@ -264,10 +280,11 @@ export interface IUiOptions {
      */
     readonly lighthouse?: boolean | undefined;
     /**
-     * Whether to write tests that a page does not scroll sideways on a screen of 320 pixels wide, as
-     * WCAG 1.4.10 asks. Defaults to `true`.
+     * Whether to write tests that a page does not scroll sideways on a small screen, as WCAG 1.4.10
+     * asks. It is 320 pixels wide, unless you give another width, as in `{ width: 375 }`. Defaults to
+     * `true`.
      */
-    readonly smallScreens?: boolean | undefined;
+    readonly smallScreens?: boolean | IUiScreenOptions | undefined;
     /**
      * Whether to write a test that the links and images on your pages work. It asks for each address on
      * the same site once, without a sign-in. List paths to leave alone as `{ ignore: ['/old/*'] }`, in
@@ -364,21 +381,47 @@ function cleanUpConfig<TTest, TWorker>(
 /** How long `generate-ui` may take to read one page, which it opens up to four times. */
 const READING_TIMEOUT = 90_000;
 
-/** What a generated UI test looks like to a project's `grep`. */
-const SAMPLE_UI_TEST = `A page opens ${TAGS.layer.ui} ${TAGS.run.smoke} ${TAGS.run.noChanges} ${TAGS.generated}`;
+/** What generated tests look like to a project's `grep`. */
+const SAMPLE_TESTS = {
+    ui: `A page opens ${TAGS.layer.ui} ${TAGS.run.smoke} ${TAGS.run.noChanges} ${TAGS.generated}`,
+    lighthouse: `A page is fast ${TAGS.layer.ui} ${TAGS.check.performance} ${TAGS.run.noChanges} ${TAGS.generated}`,
+};
 
 /**
- * Whether a project would run generated UI tests.
+ * Whether a project would run generated tests of a kind.
  *
  * @param project - The project.
+ * @param kind - The kind of test.
  * @returns `true` when its `grep` and `grepInvert` let them through.
  */
-function runsUiTests(project: Pick<Project, 'grep' | 'grepInvert'>): boolean {
+function runsTests(
+    project: Pick<Project, 'grep' | 'grepInvert'>,
+    kind: keyof typeof SAMPLE_TESTS,
+): boolean {
     const { grep, grepInvert } = project;
     // `match` starts from the beginning each time, unlike `test` with a global pattern.
     const matches = (patterns: Project['grep']): boolean =>
-        [patterns ?? []].flat().some((pattern) => SAMPLE_UI_TEST.search(pattern) !== -1);
+        [patterns ?? []].flat().some((pattern) => SAMPLE_TESTS[kind].search(pattern) !== -1);
     return (grep === undefined || matches(grep)) && !matches(grepInvert);
+}
+
+/**
+ * Lists how each project that runs Lighthouse tests sets them up: with its own `lighthouseOptions`, or
+ * else with those of the whole config.
+ *
+ * @typeParam TTest - The test-scoped options.
+ * @typeParam TWorker - The worker-scoped options.
+ * @param config - The project's config.
+ * @returns The settings, one for each of those projects.
+ */
+function lighthouseOptionsOf<TTest, TWorker>(
+    config: PlaywrightTestConfig<TTest, TWorker>,
+): readonly unknown[] {
+    const optionsOf = (use: unknown): unknown =>
+        isRecord(use) ? use['lighthouseOptions'] : undefined;
+    return (config.projects ?? [{}])
+        .filter((project) => runsTests(project, 'lighthouse'))
+        .map((project) => optionsOf(project.use) ?? optionsOf(config.use) ?? {});
 }
 
 /**
@@ -436,7 +479,7 @@ function pageReadingConfig<TTest, TWorker>(
     const helpers = new Set(projects.flatMap((entry) => helperNames(entry)));
     const chosen =
         project === undefined
-            ? projects.find((entry) => !helpers.has(entry.name ?? '') && runsUiTests(entry))
+            ? projects.find((entry) => !helpers.has(entry.name ?? '') && runsTests(entry, 'ui'))
             : projects.find(({ name }) => name === project);
     if (chosen === undefined) {
         throw new Error(
@@ -546,7 +589,7 @@ export function defineConfig<TTest = object, TWorker = object>(
         api: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.api)),
         apiOptions: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.apiOptions)),
     };
-    keepRunningSettings(settings);
+    keepRunningSettings({ ...settings, lighthouseOptions: lighthouseOptionsOf(merged) });
     if (process.env[CLEAN_UP_ENV] !== undefined) {
         return cleanUpConfig(merged, settings.apiOptions?.output ?? DEFAULT_API_OUTPUT);
     }

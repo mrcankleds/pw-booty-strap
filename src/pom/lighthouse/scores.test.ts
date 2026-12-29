@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
     isTooLow,
     minimumScores,
+    neededScores,
     readScores,
     scoreMessage,
     scoresFor,
@@ -103,6 +104,24 @@ describe('scoresFor', () => {
         expect(scoresFor('mobile', { mobile: true }, { mobile: false })).toBeUndefined();
         expect(scoresFor('desktop', { mobile: false })).toBeDefined();
         expect(scoresFor('mobile', { mobile: false }, { mobile: { seo: 90 } })?.seo).toBe(90);
+    });
+});
+
+describe('neededScores', () => {
+    test('names the scores that can fail, for the title of a test', () => {
+        expect(neededScores('desktop', {})).toBe('performance 50, best practices 80, SEO 80');
+        expect(
+            neededScores(
+                'mobile',
+                { performance: 70, seo: false, mobile: { performance: 40 } },
+                { bestPractices: 0, accessibility: 95 },
+            ),
+        ).toBe('performance 40, accessibility 95');
+    });
+
+    test('names none for a device that is off, and leaves a wrong value to the check', () => {
+        expect(neededScores('mobile', { mobile: false })).toBe('');
+        expect(neededScores('mobile', { performance: 0.9 })).toStartWith('performance 0.9, ');
     });
 });
 

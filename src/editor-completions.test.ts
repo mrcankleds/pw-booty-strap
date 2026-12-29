@@ -158,7 +158,7 @@ test.each([
         'the tests to skip in page-data.ts',
         `${PAGE_DATA}{ ShopPage: { skip: { | } } };`,
         [
-            'fits on a screen 320 pixels wide',
+            'fits on a small screen',
             'has no accessibility problems',
             'meets its minimum Lighthouse scores on desktop',
             'meets its minimum Lighthouse scores on mobile',

@@ -12,6 +12,7 @@ import { nearestMatch } from '../lib/nearest-match.ts';
 const KINDS = {
     path: 'a path',
     switch: 'a boolean',
+    screen: 'a boolean, or an object such as `{ width: 375 }` with a whole number of pixels',
     links: "a boolean, or an object such as `{ ignore: ['/old/*'] }` with paths that start with `/`",
 } as const;
 
@@ -42,7 +43,10 @@ export const UI_SETTINGS = {
     fixtures: { accepts: 'path' },
     accessibility: { accepts: 'switch', note: 'the problems that axe can find' },
     lighthouse: { accepts: 'switch', note: 'the scores in `lighthouseOptions`' },
-    smallScreens: { accepts: 'switch', note: 'no scrolling sideways on a screen 320 pixels wide' },
+    smallScreens: {
+        accepts: 'screen',
+        note: 'no scrolling sideways at 320 pixels wide, or `{ width: 375 }` for another width',
+    },
     links: {
         accepts: 'links',
         note: "links and images work, or `{ ignore: ['/old/*'] }` for paths to leave alone",
@@ -74,6 +78,20 @@ function isLinkOptions(value: unknown): boolean {
 }
 
 /**
+ * Whether a value says how wide a small screen is.
+ *
+ * @param value - The value.
+ * @returns `true` for an object with only a width.
+ */
+function isScreenOptions(value: unknown): boolean {
+    if (!isRecord(value)) {
+        return false;
+    }
+    const { width = 1, ...others } = value;
+    return Object.keys(others).length === 0 && Number.isInteger(width) && Number(width) > 0;
+}
+
+/**
  * Whether a value is what a setting must be.
  *
  * @param kind - What it must be.
@@ -84,7 +102,11 @@ function isKind(kind: keyof typeof KINDS, value: unknown): boolean {
     if (kind === 'path') {
         return typeof value === 'string' && value !== '';
     }
-    return typeof value === 'boolean' || (kind === 'links' && isLinkOptions(value));
+    return (
+        typeof value === 'boolean' ||
+        (kind === 'links' && isLinkOptions(value)) ||
+        (kind === 'screen' && isScreenOptions(value))
+    );
 }
 
 /**

@@ -2,11 +2,14 @@
 
 import { expect, test, type Locator } from '@playwright/test';
 import { isRecord } from '../../lib/is-record.ts';
+import { lighthouseSettings } from '../../lib/running-settings.ts';
 import { skipTest } from '../../lib/skip-test.ts';
+import { SMALL_SCREEN_WIDTH } from '../../lib/ui-files.ts';
 import { hasUniqueEnding } from '../../lib/unique-ending.ts';
 import { TAGS } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
-import type { ILighthouseOptions } from '../lighthouse/index.ts';
+import type { ILighthouseOptions, TLighthouseDevice } from '../lighthouse/index.ts';
+import { neededScores } from '../lighthouse/scores.ts';
 import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
@@ -14,7 +17,7 @@ import type { TPageClass } from './page-class.ts';
 import { endpointOf, listOf } from './page-list.ts';
 import { partsOf } from './page-parts.ts';
 import { lookSignedOut, signedOutProblems } from './sign-in/index.ts';
-import { findSidewaysScroll, makeScreenSmall, SMALL_SCREEN_WIDTH } from './small-screen.ts';
+import { findSidewaysScroll, makeScreenSmall } from './small-screen.ts';
 import type { IAnyPageSettings, IPageTestFixtures } from './types.ts';
 
 /**
@@ -94,7 +97,9 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
     /** Skips a test that `page-data.ts` lists under `skip`. Call it before each test. */
     public skipListed(): void {
         const skip: Readonly<Partial<Record<string, string>>> = this.#settings.skip ?? {};
-        const { [test.info().title]: reason } = skip;
+        const { title } = test.info();
+        // The numbers at the end change with the settings, so `page-data.ts` leaves them out.
+        const reason = skip[title] ?? skip[title.replace(/ \([^()]*\)$/u, '')];
         if (reason !== undefined) {
             skipTest(reason);
         }
@@ -151,26 +156,46 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
     }
 
     /**
-     * Opens the page, makes the screen 320 pixels wide, and checks that the page cannot be scrolled
+     * Names the lowest scores that pass the Lighthouse test of this page, for the title of the test.
+     * They come from `lighthouseOptions` in the config and from `page-data.ts`.
+     *
+     * @param device - How the test looks at the page.
+     * @returns The scores, such as ` (performance 50, best practices 80, SEO 80)`. Empty when the config
+     *   does not give one answer: it needs this package's `defineConfig`, and projects can differ.
+     */
+    public scoresNeeded(device: TLighthouseDevice): string {
+        const { lighthouse = {} } = this.#settings;
+        const own = lighthouse === false ? { [device]: false } : lighthouse;
+        const all = lighthouseSettings().map((shared) => neededScores(device, shared, own));
+        const [needed = '', ...others] = new Set(all);
+        return needed === '' || others.length > 0 ? '' : ` (${needed})`;
+    }
+
+    /**
+     * Opens the page, makes the screen small, and checks that the page cannot be scrolled
      * sideways then. A part that scrolls in a box of its own, such as a wide table, is fine. The test is
      * skipped when `page-data.ts` says `smallScreens: false`.
      *
      * @remarks
-     * WCAG 1.4.10 asks for this. The page is as wide on a small phone, and on a laptop for somebody who
-     * zooms in to 400%.
+     * WCAG 1.4.10 asks for this at 320 pixels. The page is as wide on a small phone, and on a laptop for
+     * somebody who zooms in to 400%.
      *
      * @param fixtures - The fixtures of the test.
+     * @param width - The width of the screen, in CSS pixels. Defaults to 320.
      * @throws Whatever {@link PageTests.open} throws, and an `Error` that names what is too wide.
      */
-    public async expectFitsSmallScreen(fixtures: IPageTestFixtures): Promise<void> {
+    public async expectFitsSmallScreen(
+        fixtures: IPageTestFixtures,
+        width: number = SMALL_SCREEN_WIDTH,
+    ): Promise<void> {
         if (this.#settings.smallScreens === false) {
             skipTest(`page-data.ts turns the test of a small screen off for ${this.#name}.`);
         }
         const { browser } = this.#openedPage(await this.open(fixtures));
-        await makeScreenSmall(browser);
+        await makeScreenSmall(browser, width);
         await expect
-            .poll(async () => findSidewaysScroll(browser), {
-                message: `${this.#name} should not scroll sideways on a screen of ${String(SMALL_SCREEN_WIDTH)} pixels wide. Let its content wrap, or scroll in a box of its own.`,
+            .poll(async () => findSidewaysScroll(browser, width), {
+                message: `${this.#name} should not scroll sideways on a screen of ${String(width)} pixels wide. Let its content wrap, or scroll in a box of its own.`,
             })
             .toEqual([]);
     }

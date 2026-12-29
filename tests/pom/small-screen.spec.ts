@@ -119,6 +119,18 @@ test('at most three elements are named, the widest first', async ({ page, web })
     expect(problem.match(/p#w\d+/gu)).toEqual(['p#w700', 'p#w600', 'p#w500']);
 });
 
+test('a wider screen can be asked for, and is named when the page does not fit', async ({
+    page,
+    web,
+}) => {
+    await serve(page, '<div style="width: 360px">Wide</div>');
+
+    await TESTS.expectFitsSmallScreen({ web }, 375);
+    expect(await problemOf(TESTS.expectFitsSmallScreen({ web }, 340))).toContain(
+        'ShopPage should not scroll sideways on a screen of 340 pixels',
+    );
+});
+
 test('`smallScreens: false` skips the test, and nothing else does', async ({ page, web }) => {
     await serve(page, '');
     const testsWith = (smallScreens: boolean) =>

@@ -2,14 +2,6 @@
 
 import type { Page } from '@playwright/test';
 
-/**
- * The width of a small screen, in CSS pixels. WCAG 1.4.10 asks for this one: it is that of a small
- * phone, and of a laptop on which somebody zooms in to 400%.
- *
- * @internal
- */
-export const SMALL_SCREEN_WIDTH = 320;
-
 /** The height of a small screen. Only the width matters. */
 const SMALL_SCREEN_HEIGHT = 640;
 
@@ -85,14 +77,15 @@ interface IBrowserGlobals {
 }
 
 /**
- * Makes the screen small, as when a visitor zooms in to 400%.
+ * Makes the screen small, as on a phone or when a visitor zooms in.
  *
  * @param page - The browser page.
+ * @param width - The width of the screen, in CSS pixels.
  *
  * @internal
  */
-export async function makeScreenSmall(page: Page): Promise<void> {
-    await page.setViewportSize({ width: SMALL_SCREEN_WIDTH, height: SMALL_SCREEN_HEIGHT });
+export async function makeScreenSmall(page: Page, width: number): Promise<void> {
+    await page.setViewportSize({ width, height: SMALL_SCREEN_HEIGHT });
 }
 
 /**
@@ -100,12 +93,13 @@ export async function makeScreenSmall(page: Page): Promise<void> {
  * map, is fine, and so is what the page cuts off.
  *
  * @param page - The browser page, with a small screen.
+ * @param width - The width of that screen, in CSS pixels.
  * @returns A line for each element that sticks out, or one for the page when no element does. None when
  * the page cannot be scrolled sideways.
  *
  * @internal
  */
-export async function findSidewaysScroll(page: Page): Promise<readonly string[]> {
+export async function findSidewaysScroll(page: Page, width: number): Promise<readonly string[]> {
     // The browser gets only this function, so everything that it uses is inside it.
     return page.evaluate(
         async ({ smallWidth, mostNamed }) => {
@@ -195,6 +189,6 @@ export async function findSidewaysScroll(page: Page): Promise<readonly string[]>
                 );
             return lines.length > 0 ? lines : [`the page is ${String(extra)} pixels too wide`];
         },
-        { smallWidth: SMALL_SCREEN_WIDTH, mostNamed: MOST_NAMED },
+        { smallWidth: width, mostNamed: MOST_NAMED },
     );
 }

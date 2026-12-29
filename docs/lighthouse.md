@@ -62,7 +62,9 @@ Give each check one of these:
 - `false`: leave it out;
 - a whole number from 0 to 100: your own lowest score. With `0`, the score is only reported.
 
-Changes apply on the next test run. There is no need to generate tests again.
+Changes apply on the next test run. There is no need to generate tests again. The titles of generated
+tests name the scores that they need, such as `… on desktop (performance 70, best practices 80)`. They
+leave them out if your projects have different scores, or if a config uses Playwright's own `defineConfig`.
 
 You can also give these settings elsewhere, and the two ways differ:
 

@@ -1,7 +1,8 @@
 // How the running tests learn what the config says about them.
 
 import type { IRefusalStatuses } from '../define-config.ts';
-import { isRecord } from './is-record.ts';
+import type { ILighthouseOptions } from '../pom/lighthouse/index.ts';
+import { isRecord, isUnknownArray } from './is-record.ts';
 
 /**
  * Where the settings are kept while a process runs. A registered symbol, because the config file may
@@ -13,7 +14,8 @@ const SETTINGS_KEY = Symbol.for('pw-booty-strap.running-settings');
  * Keeps the settings of the config for the tests of this process. Every test worker loads the config
  * file, so a changed config applies to the next run.
  *
- * @param settings - `api` and `apiOptions`, not validated yet.
+ * @param settings - `api` and `apiOptions`, not validated yet, and the `lighthouseOptions` of each
+ *   project that runs Lighthouse tests.
  *
  * @internal
  */
@@ -85,4 +87,21 @@ export function refusalStatuses(
         noSignIn: statusesOf('noSignIn'),
         unknownId: statusesOf('unknownId'),
     };
+}
+
+/**
+ * Reads how the projects of the config set up Lighthouse. Unlike the option itself, this is known before
+ * a test runs, when its title is made.
+ *
+ * @returns The `lighthouseOptions` of each project that runs Lighthouse tests. None when the config was
+ *   not made with this package's `defineConfig`.
+ *
+ * @internal
+ */
+export function lighthouseSettings(): readonly ILighthouseOptions[] {
+    const settings: unknown = Reflect.get(globalThis, SETTINGS_KEY);
+    const { lighthouseOptions } = isRecord(settings) ? settings : {};
+    // The compiler checks the values in the config, and the check itself refuses what is no score.
+    const isOptions = (value: unknown): value is ILighthouseOptions => isRecord(value);
+    return isUnknownArray(lighthouseOptions) ? lighthouseOptions.filter(isOptions) : [];
 }

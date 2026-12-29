@@ -4,6 +4,7 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
+import { keepRunningSettings } from '../../src/lib/running-settings.ts';
 import {
     definePage,
     Dialog,
@@ -362,6 +363,41 @@ test('the Lighthouse settings of a page are handed on, and `false` skips its tes
     expect(() => tests({ lighthouse: false }).lighthouseOptions()).toThrow(
         'page-data.ts turns Lighthouse off for UsersPage.',
     );
+    // Skipping marked this test as skipped too.
+    test.info().expectedStatus = 'passed';
+});
+
+test('the title of a Lighthouse test names the scores of the config and of the page', () => {
+    const needed = (
+        lighthouseOptions: readonly object[],
+        settings: TPageSettings<UsersPage, typeof test> = {},
+    ) => {
+        keepRunningSettings({ lighthouseOptions });
+        return new PageTests('UsersPage', UsersPage, settings).scoresNeeded('mobile');
+    };
+
+    expect(needed([{}])).toBe(' (performance 50, best practices 80, SEO 80)');
+    expect(needed([{ performance: 70 }], { lighthouse: { seo: false } })).toBe(
+        ' (performance 70, best practices 80)',
+    );
+    // Projects that agree have one answer.
+    expect(needed([{ seo: 90 }, { seo: 90 }])).toContain('SEO 90');
+    expect(needed([{ seo: 90 }, { seo: 70 }])).toBe('');
+    expect(needed([])).toBe('');
+    expect(needed([{}], { lighthouse: false })).toBe('');
+    keepRunningSettings({});
+});
+
+test('fits on a small screen (320 pixels wide)', () => {
+    const tests = (skip: Readonly<Record<string, string>>) =>
+        new PageTests('UsersPage', UsersPage, { skip });
+
+    tests({ 'fits on a small': 'Another test' }).skipListed();
+    for (const title of ['fits on a small screen', 'fits on a small screen (320 pixels wide)']) {
+        expect(() => {
+            tests({ [title]: 'Known bug 123' }).skipListed();
+        }).toThrow('Known bug 123');
+    }
     // Skipping marked this test as skipped too.
     test.info().expectedStatus = 'passed';
 });

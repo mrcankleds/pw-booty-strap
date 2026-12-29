@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { defineConfig } from './define-config.ts';
 import { join, resolve } from 'node:path';
 import { CLEAN_UP_ENV } from './lib/api-files.ts';
+import { lighthouseSettings } from './lib/running-settings.ts';
 import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
 import { PAGE_READING_ENV, UI_SETTINGS_KEY } from './lib/ui-files.ts';
 import { TAGS, withTag } from './tags.ts';
@@ -126,6 +127,33 @@ describe('defineConfig', () => {
         defineConfig({ api: { shop: { cleanUp: true } } });
         // @ts-expect-error -- not a filter mode.
         defineConfig({ api: { shop: {} }, apiOptions: { filter: 'remote' } });
+    });
+});
+
+describe('the Lighthouse settings of the running tests', () => {
+    const shared = { performance: 70 };
+
+    test('are those of the config, or the defaults', () => {
+        defineConfig({ use: { lighthouseOptions: shared } });
+        expect(lighthouseSettings()).toEqual([shared]);
+
+        defineConfig({});
+        expect(lighthouseSettings()).toEqual([{}]);
+    });
+
+    test('are those of the projects that run these tests, which may have their own', () => {
+        const own = { performance: 90 };
+
+        defineConfig({
+            use: { lighthouseOptions: shared },
+            projects: [
+                { name: 'chromium', grepInvert: withTag(TAGS.check.performance) },
+                { name: 'staging', grep: withTag(TAGS.check.performance) },
+                { name: 'live', use: { lighthouseOptions: own } },
+            ],
+        });
+
+        expect(lighthouseSettings()).toEqual([shared, own]);
     });
 });
 

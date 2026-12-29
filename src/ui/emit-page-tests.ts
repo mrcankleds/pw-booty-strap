@@ -40,6 +40,8 @@ interface IPageTest {
     readonly suits?: boolean;
     /** Its title, or the start of it when it runs `on` several devices. */
     readonly title: TPageTestTitle | TStartOf<TPageTestTitle>;
+    /** The numbers that it needs, which end the title. In a test that runs `on` devices, a template. */
+    readonly numbers?: string;
     /** Where its own tags are in `TAGS`. */
     readonly tags: readonly TTagPath[];
     /** The fixture that it needs besides those that open the page. */
@@ -71,11 +73,12 @@ function indented(lines: readonly string[]): readonly string[] {
  * @returns The lines, with an empty one before them.
  */
 function testLines(test: IPageTest, openedWith: readonly string[]): readonly string[] {
-    const { title, tags, fixture, on, steps } = test;
+    const { title, numbers = '', tags, fixture, on, steps } = test;
     const names = [...openedWith, ...(fixture === undefined ? [] : [fixture])].join(', ');
     const own = tags.map((tag) => `TAGS.${tag}`).join(', ');
     const details = tags.length === 0 ? '' : ` { tag: ${tags.length === 1 ? own : `[${own}]`} },`;
-    const shown = on === undefined ? quote(title) : `\`${title} \${device}\``;
+    const shown =
+        on === undefined ? quote(`${title}${numbers}`) : `\`${title} \${device}${numbers}\``;
     const lines = [`test(${shown},${details} async ({ ${names} }) => {`, ...indented(steps), '});'];
     return on === undefined
         ? ['', ...lines]
@@ -119,9 +122,14 @@ function hasList(input: IPageTestInput): boolean {
  *
  * @param input - The page object.
  * @param fixtures - The fixtures that open the page, as source text.
+ * @param screenWidth - How wide a small screen is, in CSS pixels.
  * @returns The tests, in the order of the file.
  */
-function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] {
+function testsOf(
+    input: IPageTestInput,
+    fixtures: string,
+    screenWidth: number,
+): readonly IPageTest[] {
     const { api, dataFrom, needsSignIn, parts } = input;
     const endpoint = api?.endpoint ?? '';
     return [
@@ -145,9 +153,10 @@ function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] 
         {
             // One of the accessibility rules, which needs only one browser as well.
             kind: 'smallScreens',
-            title: 'fits on a screen 320 pixels wide',
+            title: 'fits on a small screen',
+            numbers: ` (${String(screenWidth)} pixels wide)`,
             tags: ['check.accessibility', 'run.noChanges'],
-            steps: [`await PAGE.expectFitsSmallScreen(${fixtures});`],
+            steps: [`await PAGE.expectFitsSmallScreen(${fixtures}, ${String(screenWidth)});`],
         },
         {
             // One title for the whole page and for some parts: `page-data.ts` says which, and may change.
@@ -160,6 +169,8 @@ function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] 
         {
             kind: 'lighthouse',
             title: 'meets its minimum Lighthouse scores on',
+            // Read when the test runs, so that the title is right after a change to the config.
+            numbers: `\${PAGE.scoresNeeded(device)}`,
             tags: ['check.performance', 'run.noChanges'],
             fixture: 'lighthouse',
             on: ['desktop', 'mobile'],
@@ -229,9 +240,9 @@ function readsData(api: IPageApi | undefined, dataFrom: string | undefined): boo
  */
 export function renderPageTests(project: IUiProject, input: IPageTestInput): string {
     const { name, apiValues } = input;
-    const { cwd, output, pages, pageData, fixtures, kinds } = project;
+    const { cwd, output, pages, pageData, fixtures, kinds, smallScreenWidth } = project;
     const openedWith = project.hasApi ? ['web', 'api'] : ['web'];
-    const tests = testsOf(input, `{ ${openedWith.join(', ')} }`)
+    const tests = testsOf(input, `{ ${openedWith.join(', ')} }`, smallScreenWidth)
         .filter(({ kind, suits = true }) => suits && (kind === undefined || kinds.has(kind)))
         .flatMap((test) => testLines(test, openedWith));
     const usesValues = tests.some((line) => line.includes(RECORD_MAKER));

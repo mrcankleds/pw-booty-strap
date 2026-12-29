@@ -197,12 +197,14 @@ export interface IPageApiData<TPage extends object> extends IPageDataSource<TPag
 }
 
 /**
- * The title of a generated test of a page. A report shows it after the name of the page object.
+ * The title of a generated test of a page. A report shows it after the name of the page object. The
+ * numbers that a test needs follow it in brackets, as in `fits on a small screen (320 pixels wide)`.
+ * They come from your settings, so they are no part of it.
  *
  * @public
  */
 export type TPageTestTitle =
-    | 'fits on a screen 320 pixels wide'
+    | 'fits on a small screen'
     | 'has no accessibility problems'
     | 'needs a sign-in'
     | 'opens and shows its parts'
@@ -240,7 +242,7 @@ export interface IPageOptions<TPart extends string = string> {
     readonly links?: boolean;
     /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */
     readonly tags?: readonly TTag[];
-    /** Tests to skip, as their title and the reason. */
+    /** Tests to skip, as their title without the numbers in brackets, and the reason. */
     readonly skip?: Readonly<Partial<Record<TPageTestTitle, string>>>;
 }
 

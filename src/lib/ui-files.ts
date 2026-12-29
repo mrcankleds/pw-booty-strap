@@ -52,6 +52,14 @@ export const PAGE_DATA_FILE = 'page-data.ts';
 export const DEFAULT_PAGES = 'tests/pages/index.ts';
 
 /**
+ * How wide a small screen is when `ui.smallScreens` gives no width, in CSS pixels. WCAG 1.4.10 asks for
+ * this one: it is that of a small phone, and of a laptop on which somebody zooms in to 400%.
+ *
+ * @internal
+ */
+export const SMALL_SCREEN_WIDTH = 320;
+
+/**
  * How the name of the file that reads the page objects ends. The file is beside the generated UI
  * tests, and exists only while `generate-ui` runs.
  *

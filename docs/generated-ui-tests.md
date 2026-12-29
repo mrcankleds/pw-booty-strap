@@ -29,16 +29,16 @@ export default defineConfig({
 });
 ```
 
-| Setting         | What it is                                                                  | Default                                     |
-| --------------- | --------------------------------------------------------------------------- | ------------------------------------------- |
-| `pages`         | The file that exports your page objects                                     | `tests/pages/index.ts`                      |
-| `fixtures`      | The file that exports your `test`                                           | The `test` of your APIs, or of this package |
-| `accessibility` | Whether to write accessibility tests                                        | `true`                                      |
-| `lighthouse`    | Whether to write Lighthouse tests                                           | `true` if `lighthouse` is installed         |
-| `smallScreens`  | Whether to write tests of small screens                                     | `true`                                      |
-| `links`         | Whether to test [links and images](#links-and-images), or `{ ignore: […] }` | `true`                                      |
-| `signIn`        | Whether to test [pages that need a sign-in](#pages-that-need-a-sign-in)     | `true`                                      |
-| `apiData`       | Whether to write tests that use the API                                     | `true`                                      |
+| Setting         | What it is                                                                   | Default                                     |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
+| `pages`         | The file that exports your page objects                                      | `tests/pages/index.ts`                      |
+| `fixtures`      | The file that exports your `test`                                            | The `test` of your APIs, or of this package |
+| `accessibility` | Whether to write accessibility tests                                         | `true`                                      |
+| `lighthouse`    | Whether to write Lighthouse tests                                            | `true` if `lighthouse` is installed         |
+| `smallScreens`  | Whether to write tests of [small screens](#small-screens), or `{ width: … }` | `true`                                      |
+| `links`         | Whether to test [links and images](#links-and-images), or `{ ignore: […] }`  | `true`                                      |
+| `signIn`        | Whether to test [pages that need a sign-in](#pages-that-need-a-sign-in)      | `true`                                      |
+| `apiData`       | Whether to write tests that use the API                                      | `true`                                      |
 
 The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it), and the Lighthouse
 tests need [`lighthouse`](lighthouse.md#install-it) and Chromium. Then run:
@@ -92,13 +92,20 @@ parts: each test reads them from your page object, so a new part is checked with
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `opens and shows its parts`                                       | No redirect or error status, the parts are visible, and no error is thrown                     | For every page object                          |
 | `has no accessibility problems`                                   | The parts are visible and the [accessibility check](accessibility.md) passes                   | For every page object                          |
-| `fits on a screen 320 pixels wide`                                | The page does not scroll sideways when it is 320 pixels wide                                   | For every page object                          |
+| `fits on a small screen`                                          | The page does not scroll sideways when it is [320 pixels wide](#small-screens)                 | For every page object                          |
 | `needs a sign-in`                                                 | Without a sign-in, the page stays closed, or [hides some parts](#pages-that-need-a-sign-in)    | The page differs without your saved login      |
 | `meets its minimum Lighthouse scores on desktop`, and `on mobile` | The parts are visible and no [Lighthouse score](lighthouse.md) is lower than your settings say | For every page object, with `lighthouse`       |
 | `shows a new record of /products`                                 | A record that the test creates is visible on the page                                          | The endpoint can `GET` and `POST` its list     |
 | `shows a message when its list is empty`                          | With an empty list, the page says so and throws no error                                       | The endpoint's `GET` answers a list of objects |
 | `shows a message when its API fails`                              | With every `GET` of the endpoint answering `500`, the page shows the message                   | The endpoint has a `GET`                       |
 | `Links and images work`                                           | Every link and image of your site [leads somewhere](#links-and-images)                         | Once, for all page objects                     |
+
+Two titles end with the numbers that the page has to meet, so that a report says what it was held to:
+
+```text
+CataloguePage › fits on a small screen (320 pixels wide)
+CataloguePage › meets its minimum Lighthouse scores on desktop (performance 50, best practices 80, SEO 80)
+```
 
 The last three with a page's name are for a page object that names an `api` and an `endpoint`. The last two also work
 [without a typed API](#pages-without-a-typed-api).
@@ -128,9 +135,11 @@ This class works as it is:
 import type { Locator, Page } from '@playwright/test';
 
 export class GuidePage {
+    readonly page: Page;
     readonly heading: Locator;
 
-    constructor(private readonly page: Page) {
+    constructor(page: Page) {
+        this.page = page;
         this.heading = page.getByRole('heading', { level: 1 });
     }
 
@@ -168,7 +177,7 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 ## Small Screens
 
 This test opens each page, makes the screen 320 pixels wide and checks that the page does not scroll
-sideways. That is the width of a small phone, and of a laptop for somebody who zooms in to 400%.
+sideways. 320 is the width of a small phone, and of a laptop for somebody who zooms in to 400%.
 [WCAG 1.4.10](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) asks for it. Lighthouse does not
 check this, and its phone is 412 pixels wide.
 
@@ -183,6 +192,8 @@ CheckoutPage should not scroll sideways on a screen of 320 pixels wide. Let its 
   `overflow-x: auto`.
 - What a page cuts off with `overflow-x: hidden` does not count.
 - The test has the tag `@accessibility`, so it runs in the same one browser as those tests.
+- For another width, set `ui: { smallScreens: { width: 375 } }` in your config and run `generate-ui`
+  again. A wider screen finds less, and is not what WCAG asks for.
 - To leave it out for one page, set `smallScreens: false` in [`page-data.ts`](#your-settings). For all
   pages, set `ui: { smallScreens: false }` in your config and run `generate-ui` again.
 
@@ -261,22 +272,22 @@ to show before that, it cannot tell, and prints that.
 
 All settings are optional, for each page object:
 
-| Setting         | What it gives                                                                          |
-| --------------- | -------------------------------------------------------------------------------------- |
-| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages           |
-| `dataFrom`      | Where the page gets its data, if it has [no typed API](#pages-without-a-typed-api)     |
-| `whenApiFails`  | The part that says the data could not be loaded                                        |
-| `whenEmpty`     | The part that says there is nothing to show                                            |
-| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search          |
-| `open`          | How to open the page, when its address is not enough or its class needs options        |
-| `identity`      | Who opens the page, when it is not the default                                         |
-| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it             |
-| `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it      |
-| `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                           |
-| `links`         | `false` to leave out the page's [links and images](#links-and-images)                  |
-| `needsSignIn`   | What a stranger must not see: `true`, or [a list of parts](#pages-that-need-a-sign-in) |
-| `tags`          | [Your tags](tags.md), added to every test of the page                                  |
-| `skip`          | Tests to skip, as their title and the reason. Your editor completes the titles         |
+| Setting         | What it gives                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `hiddenAtFirst` | Parts that are not visible when the page opens, such as dialogs and messages                                    |
+| `dataFrom`      | Where the page gets its data, if it has [no typed API](#pages-without-a-typed-api)                              |
+| `whenApiFails`  | The part that says the data could not be loaded                                                                 |
+| `whenEmpty`     | The part that says there is nothing to show                                                                     |
+| `findRecord`    | How to find a new record, if its unique text is not enough, such as by search                                   |
+| `open`          | How to open the page, when its address is not enough or its class needs options                                 |
+| `identity`      | Who opens the page, when it is not the default                                                                  |
+| `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it                                      |
+| `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it                               |
+| `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                                                    |
+| `links`         | `false` to leave out the page's [links and images](#links-and-images)                                           |
+| `needsSignIn`   | What a stranger must not see: `true`, or [a list of parts](#pages-that-need-a-sign-in)                          |
+| `tags`          | [Your tags](tags.md), added to every test of the page                                                           |
+| `skip`          | Tests to skip, as their title without the numbers in brackets, and the reason. Your editor completes the titles |
 
 ```ts
 // tests/pages/page-data.ts
