@@ -19,7 +19,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-small);
     color: var(--text-secondary);
-    font-size: 0.82rem;
+    font-size: var(--size-small);
     line-height: 1.4;
 }
 

@@ -2,7 +2,7 @@ import type { DeclarationReflection } from 'typedoc';
 import type { MarkdownThemeContext } from 'typedoc-plugin-markdown';
 import type { IReferencePage, ISection } from '../pages/index.ts';
 import { CommentWriter } from './comment-writer.ts';
-import { heading, joinBlocks } from './markdown.ts';
+import { heading, joinBlocks } from './markdown.mts';
 
 /** Renders the pages that list other pages. */
 export class IndexRenderer {

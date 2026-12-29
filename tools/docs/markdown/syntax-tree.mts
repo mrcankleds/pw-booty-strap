@@ -10,7 +10,7 @@ export interface INode {
     /** The language of a block of code. */
     readonly lang?: string | null;
     readonly value?: string;
-    children?: readonly INode[];
+    children?: readonly INode[] | undefined;
     properties?: Record<string, unknown>;
     data?: { _mdxExplicitJsx?: boolean };
 }

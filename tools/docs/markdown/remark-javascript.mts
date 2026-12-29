@@ -1,6 +1,6 @@
 import { stripTypeScriptTypes } from 'node:module';
 import { format } from 'prettier';
-import { type INode, textOf } from './syntax-tree.ts';
+import { type INode, textOf } from './syntax-tree.mts';
 
 /** The name of a file of the reader's own, in a comment or a setting. */
 const OWN_FILE = /^(\/\/ \S+)\.ts\b|('tests\/[\w/-]+)\.ts(?=')/gmu;

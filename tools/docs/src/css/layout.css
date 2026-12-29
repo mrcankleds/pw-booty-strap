@@ -61,14 +61,14 @@ html {
 
 .navbar__title {
     font-family: var(--font-display);
-    font-size: 1.1rem;
+    font-size: var(--size-large);
     font-weight: 800;
     white-space: nowrap;
 }
 
 /* The page you are on has a line below it. Bold letters would be wider and push the rest along. */
 .navbar__link {
-    font-size: 0.95rem;
+    font-size: var(--size-medium);
     font-weight: 600;
 }
 
@@ -117,7 +117,7 @@ html {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-small);
     font-family: inherit;
-    font-size: 0.9rem;
+    font-size: var(--size-medium);
 }
 
 /* In the middle of the bar, as wide as the links on both sides allow. */
@@ -146,7 +146,7 @@ html {
     border: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 0.75rem;
+    font-size: var(--size-small);
 }
 
 mark {
@@ -161,7 +161,7 @@ mark {
 }
 
 [class*='searchResultItem_'] h2 {
-    font-size: 1.2rem;
+    font-size: var(--size-larger);
 }
 
 [class*='searchResultItem_'] [class*='searchResultItemSummary_'] {
@@ -188,7 +188,7 @@ mark {
     }
 
     .navbar__title {
-        font-size: 1rem;
+        font-size: var(--size-base);
     }
 
     .navbar:has(.navbar__search-input:focus) .navbar__title {
@@ -218,7 +218,7 @@ mark {
 
 .menu__link {
     border-radius: var(--radius-small);
-    font-size: 0.93rem;
+    font-size: var(--size-medium);
 }
 
 /* A group and its arrow are one row, with one background. */
@@ -253,7 +253,7 @@ mark {
 .theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible .menu__link {
     color: var(--text-primary);
     font-family: var(--font-display);
-    font-size: 0.98rem;
+    font-size: var(--size-base);
     font-weight: 700;
 }
 
@@ -310,7 +310,7 @@ mark {
 .theme-doc-sidebar-menu > li:first-child > .menu__list-item-collapsible > .menu__link {
     color: var(--text-primary);
     font-family: var(--font-display);
-    font-size: 1.1rem;
+    font-size: var(--size-large);
     font-weight: 800;
 
     &:hover,
@@ -386,7 +386,7 @@ mark {
 
 /* ---- The contents of the page ---- */
 .table-of-contents {
-    font-size: 0.83rem;
+    font-size: var(--size-small);
 }
 
 .table-of-contents li {
@@ -451,7 +451,7 @@ mark {
 
 .pagination-nav__label {
     font-family: var(--font-display);
-    font-size: 1.15rem;
+    font-size: var(--size-large);
 }
 
 .pagination-nav__link:hover .pagination-nav__label {
@@ -470,7 +470,7 @@ mark {
 .footer {
     padding-block: 3rem;
     border-top: 1px solid var(--border-subtle);
-    font-size: 0.93rem;
+    font-size: var(--size-medium);
 }
 
 /* The project at the left, and its links beside it. */
@@ -510,7 +510,7 @@ mark {
     border-radius: var(--radius-small);
     color: var(--text-secondary);
     font-family: var(--font-code);
-    font-size: 0.78rem;
+    font-size: var(--size-small);
     line-height: 1.4;
 
     &:hover {
@@ -526,7 +526,7 @@ mark {
 .footer__name b,
 .footer__title {
     font-family: var(--font-display);
-    font-size: 1.05rem;
+    font-size: var(--size-large);
     font-weight: 700;
 }
 

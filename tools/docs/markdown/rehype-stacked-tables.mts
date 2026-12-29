@@ -1,4 +1,4 @@
-import { type INode, textOf } from './syntax-tree.ts';
+import { type INode, textOf } from './syntax-tree.mts';
 
 /** The ARIA role of each table element. */
 const ROLES: Readonly<Record<string, string>> = {

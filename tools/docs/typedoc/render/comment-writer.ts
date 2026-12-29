@@ -1,8 +1,8 @@
 import { translateTagName } from 'typedoc';
 import type { Comment, CommentDisplayPart, TagString } from 'typedoc';
 import type { MarkdownThemeContext } from 'typedoc-plugin-markdown';
-import { joinBlocks } from './markdown.ts';
-import type { IFact } from './markdown.ts';
+import { joinBlocks } from './markdown.mts';
+import type { IFact } from './markdown.mts';
 
 /** Tags that have a place of their own in an entry, or that readers do not need. */
 const PLACED_TAGS: ReadonlySet<TagString> = new Set<TagString>([
@@ -29,7 +29,8 @@ export class CommentWriter {
     }
 
     /**
-     * Writes the summary, the default value and the remarks.
+     * Writes the summary, the default value and the remarks as text, for the top of a page or
+     * section. An entry has them as facts instead.
      *
      * @param comment - The comment, if there is one.
      * @returns The description as paragraphs.
@@ -41,6 +42,20 @@ export class CommentWriter {
             fallback && `Default: ${fallback}`,
             this.tag(comment, '@remarks'),
         ]);
+    }
+
+    /**
+     * Writes the summary, the default value and the remarks as one fact each.
+     *
+     * @param comment - The comment, if there is one.
+     * @returns The facts. One is empty when the comment does not say it.
+     */
+    public descriptionFacts(comment: Comment | undefined): readonly IFact[] {
+        return [
+            { title: 'Description', content: this.summary(comment) },
+            { title: 'Default', content: this.tag(comment, '@defaultValue') },
+            { title: 'Remarks', content: this.tag(comment, '@remarks') },
+        ];
     }
 
     /**

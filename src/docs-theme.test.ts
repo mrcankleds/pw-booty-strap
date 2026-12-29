@@ -118,6 +118,17 @@ test('the documentation site takes its colours from tokens.css', () => {
     expect(unknown).toEqual([]);
 });
 
+test('the documentation site takes its text sizes from tokens.css', () => {
+    // `inherit` and `0`, for an icon whose words are hidden, are not sizes of their own.
+    const written = STYLED.flatMap((file) =>
+        [...read(file).matchAll(/(?<!-)font-size: (?!var\(--size-|inherit;|0;)[^;]+;/gu)].map(
+            ([size]) => `${file}: ${size}`,
+        ),
+    );
+    // The page behind the social card is a picture of a fixed size.
+    expect(written.filter((size) => !size.startsWith('tools/docs/social-card.html'))).toEqual([]);
+});
+
 test('the documentation site uses every token, and no name that does not exist', () => {
     // Docusaurus and its search define names of their own.
     const isOwn = (name: string): boolean => !/^--(?:ifm|docusaurus|search)-/u.test(name);

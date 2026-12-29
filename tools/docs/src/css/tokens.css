@@ -1,8 +1,8 @@
 /*
- * The design tokens: every colour, font and corner radius of the site and its pictures. Use them by
+ * The design tokens: every colour, font, text size and corner radius of the site and its pictures. Use them by
  * name. The SVG pictures cannot read this file, so they repeat the values.
  *
- * `src/docs-theme.test.ts` finds a colour that is written elsewhere, a picture that differs, and
+ * `src/docs-theme.test.ts` finds a colour or size that is written elsewhere, a picture that differs, and
  * text that is too weak to read on its background.
  */
 :root {
@@ -17,6 +17,17 @@
     --font-display: 'Bitter Variable', Georgia, serif;
     --font-text: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
     --font-code: 'Atkinson Hyperlegible Mono Variable', Menlo, Consolas, monospace;
+
+    /* The sizes of text. The last four are for headings, and three of those grow with the window. */
+    --size-small: 0.85rem;
+    --size-medium: 0.93rem;
+    --size-base: 1rem;
+    --size-large: 1.1rem;
+    --size-larger: 1.25rem;
+    --size-section: 1.55rem;
+    --size-banner: clamp(1.7rem, 3vw, 2.2rem);
+    --size-title: clamp(2rem, 4vw, 2.6rem);
+    --size-hero: clamp(2.6rem, 6vw, 4.75rem);
 
     --radius-small: 4px;
     --radius-medium: 10px;

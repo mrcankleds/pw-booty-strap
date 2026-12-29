@@ -30,8 +30,8 @@ A new look, and test titles that say what a page is held to. After you upgrade, 
 - **The documentation shows its samples in TypeScript or JavaScript.** A sample that differs between the
   two has a switch above it. One choice changes them all and is remembered.
 - **The API reference is shorter to read.** What a method takes, returns and throws is one small list.
-- **Tables in the documentation are easier to read.** Each one is a panel as wide as the text, and long error messages
-  wrap. The parameters, errors and types in the API reference look the same.
+- **Tables in the documentation are easier to read.** Each one is a panel as wide as the text. Long error messages
+  wrap, and rows stack where there is little room. In the API reference, everything about a method or an option is in one such panel.
 - Search engines and shared links show a clearer title and description for every page of the documentation.
 
 ## 0.5.1 - 2026-12-28

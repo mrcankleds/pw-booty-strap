@@ -12,8 +12,8 @@ import type { MarkdownThemeContext } from 'typedoc-plugin-markdown';
 import { inheritanceOf } from '../pages/index.ts';
 import type { CodeBlocks, TFragmentKind } from './code-blocks.ts';
 import { CommentWriter } from './comment-writer.ts';
-import { factList, heading, joinBlocks, label, nameList } from './markdown.ts';
-import type { IFact } from './markdown.ts';
+import { factList, heading, joinBlocks, label, nameList } from './markdown.mts';
+import type { IFact } from './markdown.mts';
 import { TypeWriter } from './type-writer.ts';
 
 /** The code that shows how one signature is written. */
@@ -156,7 +156,7 @@ export class EntryRenderer {
     }
 
     /**
-     * Renders overloads, each as its own code block above its description, facts and example.
+     * Renders overloads, each as its own code block above its facts and example.
      *
      * @param signatures - The overloads.
      * @param kind - What the code is.
@@ -176,8 +176,8 @@ export class EntryRenderer {
         const blocks = signatures.flatMap((signature, index) => [
             isOverloaded ? label(`Overload ${String(index + 1)}`) : undefined,
             this.code.add(kind, write(signature, writer)),
-            this.comments.description(signature.comment),
             factList([
+                ...this.comments.descriptionFacts(signature.comment),
                 ...this.signatureFacts(signature),
                 ...this.comments.notes(signature.comment),
                 ...(isOverloaded ? [] : more()),
@@ -303,25 +303,31 @@ export class EntryRenderer {
     }
 
     /**
-     * Writes a comment's description and facts.
+     * Introduces a page, or a class that shares one: its description as text, then its facts.
      *
      * @param comment - The comment, if there is one.
-     * @param more - Facts that the comment does not hold.
      * @returns The paragraphs, then the list.
      */
-    public about(comment: DeclarationReflection['comment'], more: readonly IFact[] = []): string {
+    public about(comment: DeclarationReflection['comment']): string {
         return joinBlocks([
             this.comments.description(comment),
-            factList([...this.comments.notes(comment), ...more]),
+            factList(this.comments.notes(comment)),
         ]);
     }
 
-    /** Renders the description, facts and examples of something without signatures. */
+    /** Renders the facts and examples of something without signatures. */
     private documentation(
         comment: DeclarationReflection['comment'],
         more: readonly IFact[],
     ): string {
-        return joinBlocks([this.about(comment, more), this.example(comment)]);
+        return joinBlocks([
+            factList([
+                ...this.comments.descriptionFacts(comment),
+                ...this.comments.notes(comment),
+                ...more,
+            ]),
+            this.example(comment),
+        ]);
     }
 
     /** Says what each parameter is for. Its type is in the code above. */

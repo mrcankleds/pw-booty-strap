@@ -13,6 +13,11 @@ html:root {
     --ifm-container-width-xl: 1360px;
 }
 
+/* The article is measured, not the window: the menus beside it can leave as little room as a phone. */
+.theme-doc-markdown {
+    container-type: inline-size;
+}
+
 /* Text stops where it is still easy to find the next line. Code and tables may go on. */
 .theme-doc-markdown :is(p, ul, ol, blockquote) {
     max-width: var(--text-width);
@@ -22,14 +27,14 @@ html:root {
 /* ---- Headings ---- */
 .theme-doc-markdown h1 {
     margin-bottom: 0.75rem;
-    font-size: clamp(2rem, 4vw, 2.6rem);
+    font-size: var(--size-title);
     font-weight: 800;
     letter-spacing: -0.01em;
 }
 
 .theme-doc-markdown h2 {
     margin: 2.5rem 0 0.75rem;
-    font-size: 1.55rem;
+    font-size: var(--size-section);
 }
 
 /* Member names (methods, properties): ruled headings, so that entries are easy to tell apart. */
@@ -41,15 +46,15 @@ html:root {
 }
 
 .theme-doc-markdown h3 {
-    font-size: 1.15rem;
+    font-size: var(--size-large);
 }
 
 .theme-doc-markdown h4 {
-    font-size: 1.02rem;
+    font-size: var(--size-base);
 }
 
 .theme-doc-markdown h5 {
-    font-size: 0.95rem;
+    font-size: var(--size-medium);
 }
 
 .theme-doc-markdown h2 + h3,
@@ -64,14 +69,14 @@ html:root {
 .theme-doc-markdown h3:is([id$='-interfaces'], [id$='-type-aliases']) {
     border-top: 0;
     color: var(--text-secondary);
-    font-size: 0.95rem;
+    font-size: var(--size-medium);
 }
 
 /* Supporting types come second: smaller, quieter headings and text. The errors that may follow
    them are not part of the section. */
-.theme-doc-markdown h2[id='supporting-types'] ~ :is(h4, p, ul):not(h2[id='errors'] ~ *) {
+.theme-doc-markdown h2[id='supporting-types'] ~ :is(h4, p, ul, .facts):not(h2[id='errors'] ~ *) {
     color: var(--text-secondary);
-    font-size: 0.93em;
+    font-size: var(--size-medium);
 }
 
 /* Long names and inline code wrap, so that the page never scrolls sideways. */
@@ -118,7 +123,7 @@ code {
     vertical-align: baseline;
 }
 
-/* A flag such as `--pom` moves to the next line whole (see `rehype-whole-flags.ts`). */
+/* A flag such as `--pom` moves to the next line whole (see `rehype-whole-flags.mts`). */
 code.whole {
     white-space: nowrap;
 }
@@ -130,7 +135,7 @@ code.whole {
 }
 
 .theme-code-block pre {
-    font-size: 0.875rem;
+    font-size: var(--size-small);
     line-height: 1.55;
 }
 
@@ -145,7 +150,7 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
 }
 
 /* ---- Panels ---- */
-/* Code samples, tables, facts and notes share one look. rehype-stacked-tables.ts adds the panel
+/* Code samples, tables, facts and notes share one look. rehype-stacked-tables.mts adds the panel
    around a table. */
 .theme-code-block,
 .table-panel,
@@ -159,7 +164,7 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
 .table-panel,
 .facts {
     margin-block: 0.75rem 1.5rem;
-    font-size: 0.93rem;
+    font-size: var(--size-medium);
     line-height: 1.5;
 }
 
@@ -177,7 +182,7 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
 .theme-doc-markdown td[data-label]::before,
 .facts > dt {
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--size-small);
     font-weight: 600;
 }
 
@@ -269,8 +274,8 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
     word-break: normal;
 }
 
-/* A name stays on one line. A message, which rehype-stacked-tables.ts marks, wraps like text. */
-@media (min-width: 601px) {
+/* A name stays on one line. A message, which rehype-stacked-tables.mts marks, wraps like text. */
+@container (width > 600px) {
     .theme-doc-markdown td:first-child code:not(.message),
     .theme-doc-markdown td:first-child strong code {
         white-space: nowrap;
@@ -281,11 +286,11 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
     box-decoration-break: clone;
 }
 
-/* ---- Phones ---- */
+/* ---- Narrow articles, as on a phone ---- */
 /* Each fact and each table row stacks its parts, so nothing needs sideways scrolling. The header row
-   stays available to screen readers, and rehype-stacked-tables.ts labels the cells of wider
+   stays available to screen readers, and rehype-stacked-tables.mts labels the cells of wider
    tables. */
-@media (max-width: 600px) {
+@container (width <= 600px) {
     .facts,
     .names {
         grid-template-columns: minmax(0, 1fr);
@@ -355,7 +360,7 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
     /* Code wraps, with continued lines indented. Plain text keeps its layout and scrolls. */
     .theme-doc-markdown .theme-code-block:not(.language-text) {
         pre {
-            font-size: 0.8rem;
+            font-size: var(--size-small);
         }
 
         code {

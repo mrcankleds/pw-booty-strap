@@ -21,7 +21,7 @@
 
 .title {
     margin-bottom: 1.25rem;
-    font-size: clamp(2.6rem, 6vw, 4.75rem);
+    font-size: var(--size-hero);
     font-weight: 800;
     letter-spacing: -0.012em;
     line-height: 1;
@@ -35,7 +35,7 @@
 .tagline {
     max-width: 42rem;
     margin-bottom: 1.75rem;
-    font-size: 1.25rem;
+    font-size: var(--size-larger);
     line-height: 1.45;
     text-wrap: pretty;
 }
@@ -54,7 +54,7 @@
 .ticket pre {
     padding-inline: 1rem;
     background: var(--bg-raised) !important; /* over the block's own, to stand out from the stage */
-    font-size: 1.05rem;
+    font-size: var(--size-base);
 }
 
 .buttons {
@@ -67,7 +67,7 @@
 .buttons a {
     border: 2px solid var(--text-on-stage);
     border-radius: var(--radius-small);
-    font-size: 1.05rem;
+    font-size: var(--size-base);
 }
 
 .primary,
@@ -127,7 +127,7 @@
 
 .section h2,
 .help h2 {
-    font-size: clamp(1.7rem, 3vw, 2.2rem);
+    font-size: var(--size-banner);
     font-weight: 800;
     letter-spacing: -0.01em;
 }
@@ -145,7 +145,7 @@
     }
 
     .pair pre {
-        font-size: 0.83rem;
+        font-size: var(--size-small);
     }
 }
 
@@ -168,7 +168,7 @@
 .programme h3 {
     color: var(--text-secondary);
     font-family: var(--font-text);
-    font-size: 1.05rem;
+    font-size: var(--size-large);
 }
 
 .note {
@@ -207,7 +207,7 @@
 .results small {
     color: var(--text-secondary);
     font-family: var(--font-code);
-    font-size: 0.82em;
+    font-size: var(--size-small);
 }
 
 /* A theatre programme: each name is joined by dots to what brings it on. */
@@ -238,7 +238,7 @@
 
 .billing h4 {
     margin: 0;
-    font-size: 1.2rem;
+    font-size: var(--size-larger);
 }
 
 .billing::before {
@@ -313,7 +313,7 @@
 .card h3 {
     margin-bottom: 0.25rem;
     color: var(--accent);
-    font-size: 1.05rem;
+    font-size: var(--size-large);
 }
 
 .card h3::after {
@@ -323,7 +323,7 @@
 .card p {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 0.9rem;
+    font-size: var(--size-medium);
     line-height: 1.4;
 }
 
@@ -342,7 +342,7 @@
     }
 
     .tagline {
-        font-size: 1.1rem;
+        font-size: var(--size-large);
     }
 
     .buttons a {

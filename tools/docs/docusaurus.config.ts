@@ -5,11 +5,10 @@ import PACKAGE from '../../package.json';
 import { RESTORE_SCRIPT } from './code-language.ts';
 import { CODE_THEME } from './code-theme.ts';
 import { BASE_URL, LINKS } from './links.ts';
-import { rehypeAnchorTargets } from './rehype-anchor-targets.ts';
-import { rehypeDropContents } from './rehype-drop-contents.ts';
-import { rehypeStackedTables } from './rehype-stacked-tables.ts';
-import { rehypeWholeFlags } from './rehype-whole-flags.ts';
-import { remarkJavaScript } from './remark-javascript.ts';
+import { rehypeDropContents } from './markdown/rehype-drop-contents.mts';
+import { rehypeStackedTables } from './markdown/rehype-stacked-tables.mts';
+import { rehypeWholeFlags } from './markdown/rehype-whole-flags.mts';
+import { remarkJavaScript } from './markdown/remark-javascript.mts';
 import { RESTORE_SCROLL_SCRIPT } from './restore-scroll.ts';
 import { searchMetadataOf } from './search-metadata.mts';
 import { thirdPartyNoticesPlugin } from './third-party-notices-plugin.ts';
@@ -78,7 +77,7 @@ const CONFIG: Config = {
                     routeBasePath: '/',
                     sidebarPath: './sidebars.ts',
                     remarkPlugins: [[remarkJavaScript, { examplesOnly: true }]],
-                    rehypePlugins: [rehypeAnchorTargets, rehypeStackedTables, rehypeWholeFlags],
+                    rehypePlugins: [rehypeStackedTables, rehypeWholeFlags],
                 },
                 blog: false,
                 // The search page tells search engines to leave it out, so it is not offered to them.

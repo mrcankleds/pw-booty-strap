@@ -1,4 +1,4 @@
-import type { INode } from './syntax-tree.ts';
+import type { INode } from './syntax-tree.mts';
 
 /** The words that open the list of links at the top of a guide. */
 const OPENING = 'On this page:';

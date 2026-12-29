@@ -5,7 +5,7 @@ import type { IClassEntry, IReferencePage } from '../pages/index.ts';
 import { ClassRenderer } from './class-renderer.ts';
 import type { EntryRenderer } from './entry-renderer.ts';
 import { SECTION_IDS, TYPE_GROUPS } from './ids.ts';
-import { factList, heading, joinBlocks } from './markdown.ts';
+import { factList, heading, joinBlocks } from './markdown.mts';
 import { TypeWriter } from './type-writer.ts';
 
 /** Exports that exist at run time, so they are not imported with `import type`. */

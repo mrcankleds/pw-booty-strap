@@ -1,4 +1,4 @@
-import type { INode } from './syntax-tree.ts';
+import type { INode } from './syntax-tree.mts';
 
 /** A flag of a command on its own, such as `--pom`. */
 const FLAG = /^--[a-z-]+$/u;

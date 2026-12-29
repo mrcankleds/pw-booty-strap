@@ -5,7 +5,7 @@ import type { IClassEntry, IReferencePage } from '../pages/index.ts';
 import { isProperty } from './entry-renderer.ts';
 import type { EntryRenderer } from './entry-renderer.ts';
 import { SECTION_IDS } from './ids.ts';
-import { factList, heading, joinBlocks } from './markdown.ts';
+import { factList, heading, joinBlocks } from './markdown.mts';
 import { TypeWriter } from './type-writer.ts';
 
 /** Where a class's sections sit on its page. */
