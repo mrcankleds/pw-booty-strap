@@ -58,7 +58,7 @@ Start at the file that makes the decision, follow it through, then run the focus
 | A flag or default                      | [`src/cli.ts`](src/cli.ts)                                                             | `src/scaffold/options.ts`, then `src/scaffold/templates.ts`                                                                                     | `bun test src/cli.test.ts src/scaffold`              |
 | What a new project gets                | [Editing the templates](src/scaffold/README.md#editing-the-templates)                  | `templates/`, then `src/scaffold/placeholders.ts`                                                                                               | `bun test src/scaffold` and `bun run e2e`            |
 | Conflict detection or rollback         | [`src/scaffold/scaffold.ts`](src/scaffold/scaffold.ts)                                 | `planProject` and `scaffoldProject` in that file                                                                                                | `bun test src/scaffold/scaffold.test.ts`             |
-| A template, atom, molecule or organism | [Page-object contributor rules](src/pom/README.md#rules-for-contributors)              | Its folder in `src/pom/`, then the `index.ts` of its level                                                                                      | `bun run test:pom <name>` and `bun run dts:check`    |
+| A template, atom, molecule or organism | [Page-object contributor rules](src/pom/README.md#rules-for-contributors)              | Its folder in `src/pom/`, then the `index.ts` of its level                                                                                      | `bun run test:pom <name>` and `bun run typecheck`    |
 | Generated UI tests                     | [`src/ui/generate-ui.ts`](src/ui/generate-ui.ts)                                       | `src/pom/page-tests/`, which the generated tests run                                                                                            | `bun test src/ui` and `bun run test:pom`             |
 | A setting for page tests               | [`src/define-config.ts`](src/define-config.ts)                                         | `src/ui/settings.ts` lists it, `src/ui/emit/emit-page-tests.ts` writes the test, then the table in `docs/generated-ui-tests.md`                 | `bun test src/ui src/scaffold`                       |
 | A setting in `page-data.ts`            | [`src/pom/page-tests/types.ts`](src/pom/page-tests/types.ts)                           | `IPageOptions` there, `PageTests.ts` beside it, then the table in `docs/generated-ui-tests.md`                                                  | `bun test src/package/editor-completions.test.ts`    |
@@ -69,7 +69,7 @@ Start at the file that makes the decision, follow it through, then run the focus
 | A live request or redirect             | [`src/api/client/client.ts`](src/api/client/client.ts)                                 | `src/api/client/fetch/playwright/fetch.ts`, then `src/api/client/fetch/transport/fetch-redirect.ts`                                             | `bun test src/api/client` and `bun run test:api`     |
 | Identity selection on a page           | [`src/api/playwright/test.ts`](src/api/playwright/test.ts)                             | `src/auth/runtime/identity-sides.ts`, `src/auth/runtime/fixtures.ts`, `src/api/playwright/page-registry.ts`, then `src/pom/utilities/index.ts`  | `bun run test:auth`                                  |
 | Token acquisition, caching or refresh  | [`src/auth/runtime/IdentityManager.ts`](src/auth/runtime/IdentityManager.ts)           | `src/auth/runtime/token-store/TokenStore.ts` and the chosen module in `src/auth/providers/`; for a token per API, `src/api/client/token-for.ts` | `bun test src/auth`                                  |
-| Public names or TSDoc                  | [Code style](#code-style)                                                              | [The API reference](tools/docs/README.md#api-reference-generation), which is made from them                                                     | `bun run docs:check` and `bun run dts:check`         |
+| Public names or TSDoc                  | [Code style](#code-style)                                                              | [The API reference](tools/docs/README.md#api-reference-generation), which is made from them                                                     | `bun run lint` and `bun run typecheck`               |
 | A guide or a contributor page          | [`docs/`](docs/README.md)                                                              | [The documentation site](tools/docs/README.md), for a new guide or a sidebar                                                                    | `bun test docs-quality` and `bun run docs:build`     |
 
 ### Rules That Must Hold
@@ -103,38 +103,26 @@ on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>
 
 ## Checks
 
-| Script                      | What it does                                                                     |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `bun run verify`            | Every check for a pull request: `check`, then `dts:check` and `e2e`              |
-| `bun run check`             | `check:static`, then the unit tests with coverage and the Playwright suites      |
-| `bun run check:static`      | The checks without tests: types, lint, unused code, API docs, formatting         |
-| `bun run fix`               | Corrects what ESLint can, then formats with Prettier                             |
-| `bun run typecheck`         | Type-checks the package, examples and documentation site (TypeScript 7, strict)  |
-| `bun run lint`              | ESLint, type-aware, zero warnings allowed; complexity at most 10 per function    |
-| `bun run lint:size`         | Advisory: lists files over 600 lines (shown as warnings in the editor)           |
-| `bun run knip`              | Finds unused files, exports and dependencies                                     |
-| `bun run format`            | Prettier, writing changes                                                        |
-| `bun run format:check`      | Prettier, checking only                                                          |
-| `bun run test`              | Unit tests (`bun test`), no coverage                                             |
-| `bun run test:coverage`     | Unit tests; fails below 90% of the lines or functions of a file, see `coverage/` |
-| `bun run test:pom`          | Page-object specs in Chromium, Firefox and WebKit                                |
-| `bun run test:api`          | Typed API specs against a local server                                           |
-| `bun run test:auth`         | Sign-in specs against local servers, in Chromium, Firefox and WebKit             |
-| `bun run test:examples`     | Generates the tests in `examples/` again and runs its suites                     |
-| `bun run test:drafts`       | Drafts page objects from the example sites, then tests the drafts                |
-| `bun run test:targets`      | Specs against pinned sites and component libraries; downloads once, then local   |
-| `bun run build`             | Writes ESM and `.d.ts` files to `dist/`                                          |
-| `bun run dts:check`         | Builds, then type-checks the public type tests against `dist/`                   |
-| `bun run e2e`               | Generates, installs, type-checks and runs starter projects; imports the package  |
-| `bun run compat`            | Supported versions and package managers (network, minutes); takes names of cases |
-| `bun run docs`              | Generates the API reference with TypeDoc into `tools/docs/docs/api` (ignored)    |
-| `bun run docs:check`        | Fails on a public symbol without TSDoc or a page, and on a broken `{@link}`      |
-| `bun run docs:build`        | Builds the documentation site; broken links and anchors fail                     |
-| `bun run docs:dev`          | Serves the documentation site locally while you edit                             |
-| `bun run docs:serve`        | Serves the site that `docs:build` made, with its search                          |
-| `bun run examples:generate` | Generates the examples' API clients (runs before other scripts)                  |
-| `bun run targets:fetch`     | Downloads the pinned files for `test:targets`, once                              |
-| `bun run api:fixture`       | Regenerates the API fixture if anything changed (runs before other scripts)      |
+| Script                  | What it does                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `bun run verify`        | Every check for a pull request: `typecheck`, `lint`, the tests except `test:targets`, `e2e`   |
+| `bun run fix`           | Corrects what ESLint can, then formats with Prettier                                          |
+| `bun run lint`          | Everything that reads the code: ESLint, formatting, unused code, and TSDoc on public names    |
+| `bun run typecheck`     | Type-checks the package, its published types, the examples and the documentation site         |
+| `bun run test`          | Unit tests. With `--coverage`, fails below 90% of the lines or functions of a file            |
+| `bun run test:pom`      | Page-object specs in Chromium, Firefox and WebKit                                             |
+| `bun run test:api`      | Typed API specs against a local server                                                        |
+| `bun run test:auth`     | Sign-in specs against local servers, in Chromium, Firefox and WebKit                          |
+| `bun run test:examples` | Generates the tests in `examples/` again and runs its suites                                  |
+| `bun run test:targets`  | Specs against pinned sites and component libraries; downloads once, then local                |
+| `bun run e2e`           | Generates, installs, type-checks and runs starter projects; imports the package               |
+| `bun run compat`        | Supported versions and package managers (network, minutes); takes names of cases              |
+| `bun run build`         | Writes ESM and `.d.ts` files to `dist/`                                                       |
+| `bun run generate`      | Builds, then generates the API clients that the tests and examples use; others run it for you |
+| `bun run docs:api`      | Generates the API reference with TypeDoc into `tools/docs/docs/api` (ignored)                 |
+| `bun run docs:dev`      | Serves the documentation site locally while you edit                                          |
+| `bun run docs:build`    | Builds the documentation site; broken links and anchors fail                                  |
+| `bun run docs:serve`    | Serves the site that `docs:build` made, with its search                                       |
 
 - Do not lower a threshold to make a build pass. Coverage counts only the files that unit tests load,
   so it leaves out most page objects, which `test:pom` covers
@@ -212,7 +200,7 @@ src/                  the package itself, with each unit test next to what it te
 templates/            what the command copies into a new project
 examples/             a finished project to read, tested as a user would run it
 tests/                the Playwright suites (pom/, api/, auth/, targets/) and the scripts of `e2e`,
-                      `compat`, `test:drafts` and CI, which say at the top what they do
+                      `compat`, `verify` and CI, which say at the top what they do
 docs/                 the guides, read on GitHub, npm and the documentation site
 tools/                ESLint (lint/) and the documentation site (docs/), each with its own packages
 config/               settings for tools that take a path; the rest stay in the root
@@ -221,7 +209,7 @@ config/               settings for tools that take a path; the rest stay in the 
 Some files are written by a script. Change what writes them, never the copy:
 
 - `examples/tests/generated/` is in Git. After a change to a generator, run
-  `bun run pretest:examples` and commit the result; CI fails when it is out of date
+  `bun run test:examples` and commit the result; CI fails when it is out of date
 - `tests/api/.generated/` is not. It comes from `tests/api/generate-fixture.ts`, with
   `tests/api/fixtures/users-spec.yaml` as its input, and the renderers in `src/api/generate/output/`
 - A project made by the command comes from `templates/`

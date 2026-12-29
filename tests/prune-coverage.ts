@@ -1,6 +1,6 @@
 /**
  * Keeps `coverage/` small. Bun leaves the previous report behind as a hidden temporary file on
- * every run, so this deletes all but the newest ones. Runs before `bun run test:coverage`.
+ * every run, so this deletes all but the newest ones. Runs before `bun run test`.
  */
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';

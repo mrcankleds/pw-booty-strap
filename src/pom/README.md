@@ -99,4 +99,4 @@ Use [`Card`](molecules/card/Card.ts) and [its spec](../../tests/pom/molecules/ca
 
 To add an option to a component that exists, add it to `I<Name>Config` in its `types.ts` with a comment, use it in the class, test it in the component's spec and mention it in [the guide](../../docs/components.md).
 
-Check it with `bun run test:pom <name>`, `bun run docs:check`, `bun run dts:check`, `bun run knip` and `bun test src/pom`.
+Check it with `bun run test:pom <name>`, `bun run lint`, `bun run typecheck` and `bun test src/pom`.

@@ -116,7 +116,7 @@ export default tseslint.config(
             // Functions with more than 10 independent paths are split into named steps.
             complexity: ['error', 10],
             // Advisory only: the editor flags files over 600 lines, but `bun run lint` turns this
-            // off so that it never fails the build. `bun run lint:size` lists them.
+            // off so that it never fails the build.
             'max-lines': ['warn', { max: 600 }],
             'array-callback-return': 'error',
             curly: ['error', 'all'],

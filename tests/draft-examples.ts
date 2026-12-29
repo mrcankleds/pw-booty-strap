@@ -2,7 +2,7 @@
  * Drafts smoke test: drafts a page object from every page of the example sites, in a copy of
  * `examples/`, then type-checks the drafts, has `generate-ui` write tests for them and runs those.
  * Needs the built package, the generated example clients and Chromium.
- * Run: bun run test:drafts
+ * Run: bun run generate && bun tests/draft-examples.ts
  */
 import { appendFile, cp, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';

@@ -268,12 +268,8 @@ test('the contributor guide lists every script', () => {
     const listed = new Set(
         [...read('CONTRIBUTING.md').matchAll(/^\| `bun run ([\w:-]+)`/gm)].map((match) => match[1]),
     );
-    // `pre*` scripts run by themselves before the script they are named after, and npm runs
-    // `prepublishOnly` by itself before publishing.
-    const expected = Object.keys(SCRIPTS).filter(
-        (name) =>
-            name !== 'prepublishOnly' && !(name.startsWith('pre') && name.slice(3) in SCRIPTS),
-    );
+    // npm runs `prepublishOnly` by itself before publishing.
+    const expected = Object.keys(SCRIPTS).filter((name) => name !== 'prepublishOnly');
     expect(expected.filter((name) => !listed.has(name))).toEqual([]);
 });
 

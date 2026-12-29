@@ -107,21 +107,10 @@ jobs:
             - name: Type-check
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: bun run typecheck
+            # Stops at the first of its tools that fails. `bun run fix` corrects most of it.
             - name: Lint
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: bun run lint
-            - name: Unused code
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: bun run knip
-            - name: API documentation
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: bun run docs:check
-            - name: Formatting
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: bun run format:check
-            - name: Published types
-              if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: bun run dts:check
 
     # Nothing is built first, so a unit test that needs `dist/` fails here, as in any clean checkout.
     unit:
@@ -140,7 +129,7 @@ jobs:
             - uses: ./.github/actions/setup
               with:
                   workspaces: package
-            - run: bun run test:coverage
+            - run: bun run test --coverage
 
     # `--max-failures` ends a suite that is broken throughout, instead of waiting for every timeout.
     suites:
@@ -186,9 +175,10 @@ jobs:
             - name: Examples
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
               run: bun run test:examples --max-failures=20
+            # Uses the package and the clients that the examples step generated.
             - name: Drafts of the example pages
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
-              run: bun run test:drafts
+              run: bun tests/draft-examples.ts
             # They are written again before the suite runs.
             - name: Generated example tests are up to date
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' && runner.os == 'Linux' }}

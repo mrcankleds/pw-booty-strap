@@ -5,7 +5,7 @@ import { SUITE_REPORTER } from '../suite-reporter.ts';
 
 /**
  * Specs for the typed API runtime. They import the registry that `generate-fixture.ts` writes to
- * `tests/api/.generated/` (run `bun run api:fixture` first) and talk to a local server.
+ * `tests/api/.generated/` (written by `bun run generate`) and talk to a local server.
  */
 export default defineConfig({
     testDir: '.',

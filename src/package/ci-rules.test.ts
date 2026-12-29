@@ -169,15 +169,9 @@ describe('ci.yml', () => {
     });
 
     test('runs every check that `verify` runs', () => {
-        const parts = ['check:static', 'check', 'e2e'].flatMap(
-            (name) => SCRIPTS[name]?.split(' && ') ?? [],
-        );
+        const parts = ['verify', 'e2e'].flatMap((name) => SCRIPTS[name]?.split(' && ') ?? []);
         expect(parts.length).toBeGreaterThan(10);
-        expect(
-            [...parts, 'bun run dts:check'].filter(
-                (part) => part !== 'bun run check:static' && !WORKFLOW.includes(part),
-            ),
-        ).toEqual([]);
+        expect(parts.filter((part) => !WORKFLOW.includes(part))).toEqual([]);
     });
 
     // A branch rule needs only this job, so a job or a check that is missing here lets errors through.

@@ -30,7 +30,7 @@ A provider is a function that returns an `ITokenProvider` (see [`types.ts`](type
    the token, its expiry, a missing secret and a refused request, and check that the errors do not
    contain the secret.
 8. Add an entry to `PROVIDERS` in `tools/docs/typedoc/pages/authentication.ts`, with the file in
-   `sources` so that its types share the page; `bun run docs:check` fails on an export with no page.
+   `sources` so that its types share the page; `bun run lint` fails on an export with no page.
    Describe it in [the guide](../../docs/authentication.md#providers).
 
-Check it with `bun test src/auth`, `bun run test:auth`, `bun run docs:check` and `bun run knip`.
+Check it with `bun test src/auth`, `bun run test:auth`, `bun run lint` and `bun run typecheck`.
