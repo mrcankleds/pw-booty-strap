@@ -100,69 +100,12 @@ html:root {
     color: var(--border-strong);
 }
 
-/* ---- What there is to know about a function or a member: titles at the side, facts beside them ---- */
-.facts,
-.names {
-    display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr);
-    gap: 0.4rem 1rem;
-    margin: 0 0 1rem;
-    font-size: 0.93rem;
-    line-height: 1.45;
-}
-
-.names {
-    grid-template-columns: fit-content(12rem) minmax(0, 1fr);
-    margin: 0;
-    font-size: inherit;
-}
-
-.facts dt {
-    color: var(--text-secondary);
-    font-weight: 600;
-}
-
-.names dt {
-    font-weight: 400;
-}
-
-.facts dd {
-    margin: 0;
-}
-
-.facts dd > * {
-    margin-bottom: 0.4rem;
-}
-
-.facts dd > :last-child {
-    margin-bottom: 0;
-}
-
-@media (max-width: 600px) {
-    .facts,
-    .names {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.1rem;
-    }
-
-    .facts dd:not(:last-child) {
-        margin-bottom: 0.6rem;
-    }
-}
-
 .theme-doc-markdown blockquote {
     padding: 0.75rem 1.1rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-medium);
-    background: var(--bg-surface);
 }
 
 .theme-doc-markdown blockquote > :last-child {
     margin-bottom: 0;
-}
-
-.theme-doc-markdown blockquote code {
-    background: var(--bg-canvas);
 }
 
 .theme-doc-markdown blockquote strong {
@@ -184,8 +127,6 @@ code.whole {
     --ifm-code-border-radius: var(--radius-medium);
     --ifm-global-shadow-lw: none;
     --ifm-leading: 1rem;
-
-    border: 1px solid var(--border-subtle);
 }
 
 .theme-code-block pre {
@@ -203,35 +144,105 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
     display: none;
 }
 
-/* ---- Tables ---- */
-/* A panel like the one around a code sample, as wide as the text. rehype-stacked-tables.ts adds it. */
-.table-panel {
-    margin-block: 0.75rem 1.5rem;
+/* ---- Panels ---- */
+/* Code samples, tables, facts and notes share one look. rehype-stacked-tables.ts adds the panel
+   around a table. */
+.theme-code-block,
+.table-panel,
+.facts,
+.theme-doc-markdown blockquote {
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-medium);
-    overflow-x: auto;
     background: var(--bg-surface);
+}
+
+.table-panel,
+.facts {
+    margin-block: 0.75rem 1.5rem;
+    font-size: 0.93rem;
+    line-height: 1.5;
+}
+
+/* Inline code is as dark as a panel, so inside one it is lighter. */
+.table-panel code,
+.facts code,
+.theme-doc-markdown blockquote code,
+.theme-doc-markdown thead tr,
+.facts > dt {
+    background: var(--bg-raised);
+}
+
+/* What names a column, a cell on a phone, or a fact. */
+.theme-doc-markdown th,
+.theme-doc-markdown td[data-label]::before,
+.facts > dt {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* The lines between rows. */
+.theme-doc-markdown table :is(tr, th, td) {
+    border: 0;
+}
+
+.theme-doc-markdown .table-panel tbody tr,
+.facts :is(dt, dd):not(:first-of-type) {
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* ---- Facts about a function or a member: titles in a band at the side, their text beside them ---- */
+.facts,
+.names {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+}
+
+.facts {
+    overflow: hidden;
+}
+
+/* The names in a fact, such as parameters, are rows of their own. */
+.names {
+    grid-template-columns: fit-content(14rem) minmax(0, 1fr);
+    margin: 0;
+}
+
+.facts :is(dt, dd) {
+    margin: 0;
+    padding: var(--ifm-table-cell-padding);
+}
+
+.facts > dt {
+    /* The height of a line beside it, so that both start level. */
+    line-height: 1.4rem;
+}
+
+.names > dt {
+    font-weight: 400;
+}
+
+.facts dd:has(> .names) {
+    padding: 0;
+}
+
+.facts dd > * {
+    margin-bottom: 0.4rem;
+}
+
+.facts dd > :last-child {
+    margin-bottom: 0;
+}
+
+/* ---- Tables ---- */
+.table-panel {
+    overflow-x: auto;
 }
 
 .theme-doc-markdown table {
     display: table;
     width: 100%;
     margin: 0;
-    font-size: 0.93rem;
-    line-height: 1.5;
-}
-
-.theme-doc-markdown table :is(tr, th, td) {
-    border: 0;
-}
-
-.theme-doc-markdown tbody tr {
-    border-top: 1px solid var(--border-subtle);
-}
-
-.theme-doc-markdown thead tr,
-.theme-doc-markdown table code {
-    background: var(--bg-raised);
 }
 
 /* A name in bold starts a group of rows, such as a command above its flags. */
@@ -245,8 +256,6 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
 }
 
 .theme-doc-markdown th {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
     text-align: left;
 }
 
@@ -261,18 +270,44 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
 }
 
 /* A name stays on one line. A message, which rehype-stacked-tables.ts marks, wraps like text. */
-.theme-doc-markdown td:first-child :is(code:not(.message), strong code) {
-    white-space: nowrap;
+@media (min-width: 601px) {
+    .theme-doc-markdown td:first-child code:not(.message),
+    .theme-doc-markdown td:first-child strong code {
+        white-space: nowrap;
+    }
 }
 
 .theme-doc-markdown td code {
     box-decoration-break: clone;
 }
 
-/* On a phone, each table row stacks its cells, so nothing needs sideways scrolling. The header row
+/* ---- Phones ---- */
+/* Each fact and each table row stacks its parts, so nothing needs sideways scrolling. The header row
    stays available to screen readers, and rehype-stacked-tables.ts labels the cells of wider
    tables. */
 @media (max-width: 600px) {
+    .facts,
+    .names {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .facts > dt {
+        padding-block: 0.35rem;
+    }
+
+    .facts dd:not(:first-of-type) {
+        border-top: 0;
+    }
+
+    .names > dt {
+        padding-bottom: 0;
+        font-weight: 600;
+    }
+
+    .names > dd {
+        padding-top: 0.15rem;
+    }
+
     .theme-doc-markdown table {
         thead {
             position: absolute;
@@ -306,8 +341,7 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
             display: none;
         }
 
-        td code,
-        td:first-child :is(code:not(.message), strong code) {
+        td code {
             white-space: normal;
             overflow-wrap: anywhere;
         }
@@ -315,8 +349,6 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
         td[data-label]::before {
             content: attr(data-label);
             display: block;
-            font-size: 0.8rem;
-            color: var(--text-secondary);
         }
     }
 

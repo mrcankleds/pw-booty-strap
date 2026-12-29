@@ -31,7 +31,7 @@ A new look, and test titles that say what a page is held to. After you upgrade, 
   two has a switch above it. One choice changes them all and is remembered.
 - **The API reference is shorter to read.** What a method takes, returns and throws is one small list.
 - **Tables in the documentation are easier to read.** Each one is a panel as wide as the text, and long error messages
-  wrap.
+  wrap. The parameters, errors and types in the API reference look the same.
 - Search engines and shared links show a clearer title and description for every page of the documentation.
 
 ## 0.5.1 - 2026-12-28
