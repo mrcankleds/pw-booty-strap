@@ -76,7 +76,8 @@ html {
     box-shadow: 0 0.35rem 0 -0.2rem var(--accent);
 }
 
-.navbar__link:hover {
+/* That page has its line already. */
+.navbar__link:not(.navbar__link--active):hover {
     text-decoration: underline;
     text-underline-offset: 0.3em;
 }
