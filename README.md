@@ -1,25 +1,124 @@
+<div align="center">
+
+<img src="https://mrcankleds.github.io/pw-booty-strap/img/logo.svg" alt="Maskman, a winking theatre mask who tips a red cowboy boot like a top hat" width="200" />
+
 # pw-booty-strap
 
-<p align="center">
-    <img src="https://mrcankleds.github.io/pw-booty-strap/img/logo.svg" alt="Maskman, a winking theatre mask who tips a red cowboy boot like a top hat" width="180" />
-</p>
+**Kick-start your Playwright tests.**
 
-pw-booty-strap is a starter and toolkit for Playwright Test.
+One command gives you a project with a passing test.<br />
+Add typed page objects, API tests and sign-in when you want them.
 
 [![CI](https://github.com/mrcankleds/pw-booty-strap/actions/workflows/ci.yml/badge.svg)](https://github.com/mrcankleds/pw-booty-strap/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/pw-booty-strap)](https://www.npmjs.com/package/pw-booty-strap)
+[![Node.js version](https://img.shields.io/node/v/pw-booty-strap)](docs/stability.md#supported-versions)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
+[Documentation](https://mrcankleds.github.io/pw-booty-strap/) ·
+[Get Started](docs/getting-started.md) ·
+[Examples](docs/examples.md) ·
+[Ask a Question](https://github.com/mrcankleds/pw-booty-strap/discussions)
+
+</div>
+
 ```sh
-npx pw-booty-strap my-tests
+npx pw-booty-strap my-tests --install
 ```
 
-**[Read the documentation](https://mrcankleds.github.io/pw-booty-strap/)**
+## Point It at a Page, Get Its Tests
 
-One command gives you a project with a passing test, and typed page objects, API clients and
-sign-in when you want them.
+`draft` opens a page of your site and writes a page object for it. `ui:generate` writes the tests.
 
-This is an independent project, not affiliated with Microsoft or the Playwright team.
+<p align="center">
+    <img src="https://mrcankleds.github.io/pw-booty-strap/img/demo-ui.svg" alt="A terminal. The command draft /login writes a page object, ui:generate writes its tests, and five tests pass: the page opens and shows its parts, has no accessibility problems, fits on a small screen, and meets its minimum Lighthouse scores for performance, best practices and SEO on desktop and mobile." width="680" />
+</p>
+
+That is real output, only shortened. The page object is a few lines that you can read, edit and use
+in [tests of your own](#page-objects):
+
+```ts
+import { button, definePage, textInput } from 'pw-booty-strap/pom';
+
+export class LoginPage extends definePage({
+    path: '/login',
+    sections: {
+        form: {
+            email: textInput('Email'),
+            password: textInput('Password'),
+            signIn: button('Sign in'),
+        },
+    },
+}) {}
+```
+
+## Point It at an API, Get Its Tests
+
+Name your OpenAPI document in the config. `generate-api` writes a typed client from it, and tests for
+every endpoint: what it does, what it must refuse, and who it must keep out.
+
+<p align="center">
+    <img src="https://mrcankleds.github.io/pw-booty-strap/img/demo-api.svg" alt="A terminal. The command generate-api writes a client and tests from the OpenAPI document of a shop, and 54 tests pass. Among them: POST /products creates a product, PATCH /products/{id} with price as text is refused, and DELETE /products/{id} without a sign-in is refused." width="680" />
+</p>
+
+That is one resource of the [example shop](docs/examples-api.md). Add a line that says who may change
+a product, and it [checks the permissions](docs/generated-tests.md) as well.
+
+## What You Get
+
+- **A working start.** Config, strict TypeScript and an example test that passes offline.
+- **Less repetitive code.** Say what is on a page, and use [ready-made components](docs/components.md)
+  for dialogs, tables, date pickers and more.
+- **UI tests written for you.** They check your pages, their links, their
+  [accessibility](docs/accessibility.md), and their [speed and SEO](docs/lighthouse.md).
+- **API tests written for you.** Get them [for every endpoint](docs/generated-tests.md), with a typed
+  client that validates each response.
+- **Tests that tidy up.** What a test creates through your API is
+  [deleted afterwards](docs/cleaning-up.md), even when it fails.
+- **Sign-in handled for you.** Tokens are [fetched, cached, refreshed and shared](docs/authentication.md)
+  between workers.
+- **Safe to try.** Existing files are never overwritten, and `--dry-run` shows the plan first.
+- **Still plain Playwright.** You keep the standard test runner (`@playwright/test`), and every file
+  in the new project is yours to edit.
+
+## Quick Start
+
+You need Node.js 22.18 or newer.
+
+```sh
+npx pw-booty-strap my-tests --install
+
+cd my-tests
+npm test
+```
+
+You get a `playwright.config.ts`, a strict `tsconfig.json` and a passing example test. `--install`
+installs the packages and downloads Chromium. Without it, the command prints those steps for you to run.
+
+Prefer pnpm, Yarn (2 or newer) or Bun? Use `pnpm dlx`, `yarn dlx` or `bunx` in place of `npx`.
+
+### Start with Your Own Site
+
+Put in your site's address, and one of its pages in place of `/login`. If the site runs on your own
+machine, start it first. If you have a `my-tests` folder already, choose another name.
+
+```sh
+npx pw-booty-strap my-tests --pom --url https://your-site.example --install
+
+cd my-tests
+npx pw-booty-strap draft /login
+```
+
+`draft` prints an `export` line. Paste it at the end of `tests/pages/index.ts`. The names in the new
+page object come from your page, so check that none is private before you commit it. Then have the
+tests written, and run them:
+
+```sh
+npm run ui:generate
+npm test
+```
+
+If one fails, it may have found something to improve on your page. Next,
+[write a test yourself](docs/getting-started.md#write-a-test-of-your-own-site).
 
 ## Before and After
 
@@ -56,173 +155,43 @@ test('a new user is listed', async ({ web, page }) => {
 }); // with clean-up on, as in a new project, Ada is then deleted, even after a failure
 ```
 
-## What You Get
-
-- **A working start.** Config, strict TypeScript and an example test that passes offline.
-- **Less repetitive code.** Describe what is on a page instead of writing constructors,
-  and use ready-made components for dialogs, tables, date pickers and more.
-- **API tests that check the contract.** Generate a typed client from your OpenAPI document, with
-  every response validated.
-- **API tests written for you.** Get tests for every endpoint from the same document.
-- **Page objects drafted for you.** `draft /login` writes a first one from your running site, for you to
-  edit.
-- **UI tests written for you.** Get tests for your page objects, with checks of accessibility, speed
-  and SEO.
-- **Tests that tidy up.** What a test creates through your API is deleted afterwards, even when it fails.
-- **Login handled for you.** Tokens are fetched, cached, refreshed and shared between workers.
-- **Safe to try.** Existing files are never overwritten, and `--dry-run` shows the plan first.
-- **Still plain Playwright.** You keep the standard test runner (`@playwright/test`), and the
-  generated project is yours to edit.
-
-## Quick Start
-
-You need Node.js 22.18 or newer (see
-[Supported Versions](docs/stability.md#supported-versions)).
-
-```sh
-npx pw-booty-strap my-tests --install
-
-cd my-tests
-npm test
-```
-
-You get a `playwright.config.ts`, a strict `tsconfig.json` and a passing example test. `--install`
-installs the packages and downloads Chromium. Without it, the command prints those steps for you to run.
-
-Prefer pnpm, Yarn (2 or newer) or Bun? Use `pnpm dlx`, `yarn dlx` or `bunx` in place of `npx`.
-
-### Start with Your Own Site
-
-Put in your site's address, and one of its pages in place of `/login`. If the site runs on your own
-machine, start it first. If you have a `my-tests` folder already, choose another name.
-
-```sh
-npx pw-booty-strap my-tests --pom --url https://your-site.example --install
-
-cd my-tests
-npx pw-booty-strap draft /login
-```
-
-`draft` writes a page object for that page and prints an `export` line. Paste the line at the end of
-`tests/pages/index.ts`. The names in the new file come from your page, so check that none is private
-before you commit it. Then have the tests written, and run them:
-
-```sh
-npm run ui:generate
-npm test
-```
-
-They check that the page opens, shows its parts and fits on a small screen, that its links work, and
-its accessibility, speed and SEO. If one fails, it may have found something to improve on your page.
-
-Next, [write a test yourself](docs/getting-started.md#write-a-test-of-your-own-site), or look up a
-command in the [command reference](docs/getting-started.md#options).
-
-## Is It for You?
-
-This sets up the Playwright **Test** runner (`@playwright/test`), not the lower-level `playwright`
-library. Playwright is great at driving browsers. A real test project also needs configuration, page
-objects, API clients and login handling, and most teams write those from scratch every time.
-`pw-booty-strap` gives you them ready-made, and you add only what you need.
-
-`npm init playwright` is Playwright's own starter. It gives you a config and example tests in
-TypeScript or JavaScript, can add a GitHub Actions workflow and can install the browsers. If that
-is all you need, use it. This package starts in the same place and adds optional layers: typed page
-objects with ready-made components, a typed API client generated from your OpenAPI document, and
-token handling.
-
-You can write your tests in TypeScript or [JavaScript](docs/existing-projects.md#javascript-projects).
-The files that this package writes are TypeScript, which Playwright runs as they are. Your backend can
-be in [any language](docs/backends.md).
-
-Choose something else if:
-
-- You want the lower-level `playwright` library, or component testing.
-- You use Yarn Plug'n'Play, which is not supported.
-- Your project has to stay on Zod 3 and you want API testing, which needs Zod 4. Without API testing,
-  see [Troubleshooting](docs/troubleshooting.md) for a setting that npm needs.
-- You need a stable 1.x API. This package is pre-1.0.
-
-It does not write a CI workflow. It installs packages and browsers only if you add
-[`--install`](docs/getting-started.md#install-everything-at-once). For what is not covered, see
-[Limits](docs/stability.md#limits).
-
 ## Add What You Need
 
-There are three layers. Each is optional:
+There are three layers. Use one, two or all of them:
 
-| Layer          | Flag     | Import from           | What you get                             |
-| -------------- | -------- | --------------------- | ---------------------------------------- |
-| Page objects   | `--pom`  | `pw-booty-strap/pom`  | Typed pages, components and UI tests     |
-| API testing    | `--api`  | `pw-booty-strap/api`  | A typed client with responses validated  |
-| Authentication | `--auth` | `pw-booty-strap/auth` | Tokens cached and shared between workers |
-
-Use one, or all three:
+| Layer        | Flag     | What you get                             | Guide                                    |
+| ------------ | -------- | ---------------------------------------- | ---------------------------------------- |
+| Page objects | `--pom`  | Typed pages, components and UI tests     | [Page Objects](docs/page-objects.md)     |
+| API testing  | `--api`  | A typed client with responses validated  | [API Testing](docs/api-testing.md)       |
+| Sign-in      | `--auth` | Tokens cached and shared between workers | [Authentication](docs/authentication.md) |
 
 ```sh
-npx pw-booty-strap my-tests --pom --api --auth
+npx pw-booty-strap my-tests --pom --api --auth --install
 ```
 
-With `--pom` and `--api` together, `npm run generate` writes the API client and then the UI tests.
+Already have a project? [Add them to it](docs/existing-projects.md), in TypeScript or JavaScript:
 
-In a project that already has a `package.json`, add the ones you want with
-`pw-booty-strap add pom api auth`: see [Existing Projects](docs/existing-projects.md).
+```sh
+npx pw-booty-strap add pom api auth
+```
 
-### Page Objects: `--pom`
+### Page Objects
 
-Describe what is on a page, area by area, and use it by name:
+Use what is on a page by name:
 
 ```ts
-import { test } from '@playwright/test';
-import { button, definePage, textInput } from 'pw-booty-strap/pom';
-
-class LoginPage extends definePage({
-    path: '/login', // relative to `use.baseURL` in your config
-    sections: {
-        form: { email: textInput('Email'), submit: button('Sign in') },
-    },
-}) {}
-
 test('sign in', async ({ page }) => {
     const login = await new LoginPage(page).goto();
     await login.form.email.fill('ada@example.com');
-    await login.form.submit.click();
+    await login.form.password.fill('correct horse');
+    await login.form.signIn.click();
 });
 ```
 
-The starter adds a `ui:generate` script, which writes tests for your page objects to
-`tests/generated/ui/`. They also check [accessibility](docs/accessibility.md), and
-speed and SEO with [Lighthouse](docs/lighthouse.md). Turn each check on or off in
-`playwright.config.ts`:
+### API Tests
 
-```sh
-npm run ui:generate
-```
-
-Read more in [Page Objects](docs/page-objects.md), the
-[Component Library](docs/components.md) and [Generated UI Tests](docs/generated-ui-tests.md).
-
-### API Testing: `--api`
-
-Call your API by endpoint or by operation, with your editor completing both from the schema. A
-response that breaks the schema fails the test. The starter adds an `api:generate` script, which
-writes the client to `tests/api/`:
-
-```sh
-npm run api:generate
-```
-
-```ts
-import { expect, test } from './api/index.js'; // generated from your OpenAPI document
-
-test('the API is healthy', async ({ api }) => {
-    // The example schema puts the API at http://127.0.0.1:3000, so one must be running there.
-    const status = await api.example.endpoint('/status').get();
-    expect(status.ok).toBe(true);
-});
-```
-
-List your own APIs, as many as you have, in `playwright.config.ts`:
+List your APIs in `playwright.config.ts`, and run `npm run api:generate`. Your backend can be in
+[any language](docs/backends.md):
 
 ```ts
 import { defineConfig } from 'pw-booty-strap'; // Playwright's, plus `api` and `ui`
@@ -236,59 +205,86 @@ export default defineConfig({
 });
 ```
 
-`generate-api` runs on Node 22.18 or newer, and on Bun. It needs the `@hey-api/*` generator
-packages, which are optional: `--api` adds them to the new project, and `add api` lists them in the
-install command that it prints.
+Your editor then completes every endpoint, and a response that breaks the schema fails the test:
 
-A page can name the endpoint that its data comes from, as `UsersPage` does in
-[Before and After](#before-and-after). `users.api` then also reads, replaces and deletes
-(`get(ada.id)`, `put(ada.id, body)`, `delete(ada.id)`) when the schema declares those methods, and
-`filterBy({ name: 'Ada' })` finds records by their fields. Tests without a page use
-`api.users.endpoint('/users')`.
+```ts
+import { expect, test } from './api/index.js'; // generated from your OpenAPI documents
 
-Read more in [API Testing](docs/api-testing.md).
+test('the shop is open', async ({ api }) => {
+    const status = await api.shop.endpoint('/status').get();
+    expect(status.ok).toBe(true);
+});
+```
 
-### Authentication: `--auth`
+### Sign-In
 
-Say who calls the API and who is signed in to the browser. Tokens and logins are taken care of:
+Say who calls the API and who is signed in to the browser. OAuth 2, JWT, basic auth, custom login
+endpoints and login pages are covered:
 
 ```ts
 test.use({ identity: { api: 'admin', ui: 'shopper' } });
 ```
 
-Set a default for each, and most tests need no such line. A test can call several APIs, and a user
-can have a separate token for each one.
+## Is It for You?
 
-OAuth 2, JWT, basic auth, custom login endpoints and UI login are covered. Read more in
-[Authentication](docs/authentication.md).
+`npm init playwright` is Playwright's own starter. If a config and example tests are all you need,
+use it. This package starts in the same place and goes further:
 
-## See It in Use
+|                                       | `npm init playwright` | `pw-booty-strap`                                                    |
+| ------------------------------------- | --------------------- | ------------------------------------------------------------------- |
+| Config and an example test            | Yes                   | Yes                                                                 |
+| Installs the browsers                 | Yes                   | With `--install`                                                    |
+| GitHub Actions workflow               | Optional              | No, but there is [a guide](docs/ci-and-debugging.md)                |
+| JavaScript                            | Yes                   | [In your own project](docs/existing-projects.md)                    |
+| Page objects with components          | No                    | With `--pom`                                                        |
+| Typed API client from OpenAPI         | No                    | With `--api`                                                        |
+| Tests generated from pages and schema | No                    | [UI](docs/generated-ui-tests.md) and [API](docs/generated-tests.md) |
+| Token handling                        | No                    | With `--auth`                                                       |
 
-The [examples guide](docs/examples.md) is a test project for an online shop and the company that
-delivers its parcels. It has two sites and two APIs, and covers signing in, searching, a basket and
-checkout. One page is about [identities and API tests](docs/examples-api.md). In a clone of the repository, run it with `bun run test:examples` (needs Chromium).
+Choose something else if:
 
-## Read More
+- You want the lower-level `playwright` library, or component testing.
+- You use Yarn Plug'n'Play, which is not supported.
+- Your project has to stay on Zod 3 and you want API testing, which needs Zod 4. Without API testing,
+  see [Troubleshooting](docs/troubleshooting.md) for a setting that npm needs.
+- You need a stable 1.x API. This package is pre-1.0: see [Versions and Stability](docs/stability.md).
 
-The documentation site is at
-[mrcankleds.github.io/pw-booty-strap](https://mrcankleds.github.io/pw-booty-strap/), with
-the API reference for every exported class, function and type. The same guides are in the
-[documentation index](docs/README.md):
+## Guides
 
-- **Start:** [Get Started](docs/getting-started.md), [Existing Projects](docs/existing-projects.md),
-  [Examples](docs/examples.md), [Identities and API Tests](docs/examples-api.md).
-- **Page objects:** [Page Objects](docs/page-objects.md), [Component Library](docs/components.md),
-  [Accessibility](docs/accessibility.md), [Lighthouse](docs/lighthouse.md), [Generated UI Tests](docs/generated-ui-tests.md).
-- **API:** [API Testing](docs/api-testing.md), [Backends](docs/backends.md),
-  [Generated Tests](docs/generated-tests.md), [Cleaning Up](docs/cleaning-up.md).
-- **Sign-in:** [Authentication](docs/authentication.md).
-- **Running:** [Tags](docs/tags.md), [CI and Debugging](docs/ci-and-debugging.md),
-  [Troubleshooting](docs/troubleshooting.md).
-- **Reference:** [Versions and Stability](docs/stability.md),
-  [Changelog](https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md).
+The [documentation site](https://mrcankleds.github.io/pw-booty-strap/) has every guide, and the API
+reference for every exported class, function and type.
+
+- **Start:** [Get Started](docs/getting-started.md) · [Existing Projects](docs/existing-projects.md) ·
+  [Examples](docs/examples.md) · [Identities and API Tests](docs/examples-api.md)
+- **Page objects:** [Page Objects](docs/page-objects.md) · [Component Library](docs/components.md) ·
+  [Accessibility](docs/accessibility.md) · [Lighthouse](docs/lighthouse.md) ·
+  [Generated UI Tests](docs/generated-ui-tests.md)
+- **API:** [API Testing](docs/api-testing.md) · [Backends](docs/backends.md) ·
+  [Generated Tests](docs/generated-tests.md) · [Cleaning Up](docs/cleaning-up.md)
+- **Sign-in:** [Authentication](docs/authentication.md)
+- **Running:** [Tags](docs/tags.md) · [CI and Debugging](docs/ci-and-debugging.md) ·
+  [Troubleshooting](docs/troubleshooting.md)
+- **Reference:** [Versions and Stability](docs/stability.md) ·
+  [Changelog](https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md)
+
+Rather see a whole project? The [examples](docs/examples.md) test an online shop and the company that
+delivers its parcels, with two sites and two APIs.
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/mrcankleds/pw-booty-strap/blob/main/CONTRIBUTING.md)
-for setup, quality checks and the project layout. To report a security problem, follow the
-[security policy](https://github.com/mrcankleds/pw-booty-strap/blob/main/SECURITY.md).
+You do not have to write code to help:
+
+- [Report a bug](https://github.com/mrcankleds/pw-booty-strap/issues/new?template=bug-report.yml), or
+  a guide that left you stuck.
+- [Suggest a feature](https://github.com/mrcankleds/pw-booty-strap/issues/new?template=feature-request.yml).
+- [Ask a question](https://github.com/mrcankleds/pw-booty-strap/discussions). If you wondered,
+  somebody else did too.
+- Give the repository a star, so that others can find it.
+
+Want to write some? The [contributor guide](https://github.com/mrcankleds/pw-booty-strap/blob/main/CONTRIBUTING.md)
+takes you from a clone to a pull request. Please report security problems privately, as the
+[security policy](https://github.com/mrcankleds/pw-booty-strap/blob/main/SECURITY.md) explains.
+
+## Licence
+
+[MIT](LICENSE). This is an independent project, not affiliated with Microsoft or the Playwright team.

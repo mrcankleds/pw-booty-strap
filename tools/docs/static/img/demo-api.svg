@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 520" width="680" height="520" role="img" aria-labelledby="title">
+  <title id="title">Two commands write API tests from an OpenAPI file and run them: 54 tests pass</title>
+  <!-- Real output, shortened. The lines appear once, within five seconds, and stay. -->
+  <style>
+    text { font: 15px ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace; fill: #b1b3ae; }
+    .command { fill: #fff; font-weight: 600; }
+    .good { fill: #7fce83; }
+    @media (prefers-reduced-motion: no-preference) {
+      g { animation: show 0.25s ease-out backwards; }
+      .s1 { animation-delay: 0.2s; }
+      .s2 { animation-delay: 0.8s; }
+      .s3 { animation-delay: 2.1s; }
+      .s4 { animation-delay: 2.8s; }
+      .s5 { animation-delay: 3s; }
+      .s6 { animation-delay: 3.2s; }
+      .s7 { animation-delay: 3.4s; }
+      .s8 { animation-delay: 3.6s; }
+      .s9 { animation-delay: 3.8s; }
+      .s10 { animation-delay: 4s; }
+      .s11 { animation-delay: 4.4s; }
+    }
+    @keyframes show { from { opacity: 0; } }
+  </style>
+  <rect x="0.5" y="0.5" width="679" height="519" rx="12" fill="#18191b" stroke="#34373b"/>
+  <path d="M0.5 40H679.5" stroke="#34373b"/>
+  <circle cx="24" cy="20" r="6" fill="#7e828a"/>
+  <circle cx="44" cy="20" r="6" fill="#7e828a"/>
+  <circle cx="64" cy="20" r="6" fill="#7e828a"/>
+  <text x="340" y="25" text-anchor="middle">shop</text>
+  <g class="s1">
+    <text x="28" y="76"><tspan class="good">$</tspan> <tspan class="command">npx pw-booty-strap generate-api</tspan></text>
+  </g>
+  <g class="s2">
+    <text x="28" y="100">Wrote 26 files:</text>
+    <text x="46" y="124">tests/api/shop/generated/</text>
+    <text x="46" y="148">tests/generated/api/shop/products/crud.spec.ts</text>
+    <text x="46" y="172">tests/generated/api/shop/products/access.spec.ts</text>
+    <text x="46" y="196">tests/generated/api/shop/products/validation.spec.ts</text>
+    <text x="46" y="220">…</text>
+  </g>
+  <g class="s3">
+    <text x="28" y="260"><tspan class="good">$</tspan> <tspan class="command">npx playwright test tests/generated/api/shop</tspan></text>
+  </g>
+  <g class="s4">
+    <text x="46" y="288"><tspan class="good">✓</tspan> POST /products creates a product</text>
+  </g>
+  <g class="s5">
+    <text x="46" y="312"><tspan class="good">✓</tspan> GET /products filtered by name lists only matches</text>
+  </g>
+  <g class="s6">
+    <text x="46" y="336"><tspan class="good">✓</tspan> PUT /products/{id} replaces a product</text>
+  </g>
+  <g class="s7">
+    <text x="46" y="360"><tspan class="good">✓</tspan> DELETE /products/{id} deletes a product</text>
+  </g>
+  <g class="s8">
+    <text x="46" y="384"><tspan class="good">✓</tspan> POST /products without name is refused</text>
+  </g>
+  <g class="s9">
+    <text x="46" y="408"><tspan class="good">✓</tspan> PATCH /products/{id} with price as text is refused</text>
+  </g>
+  <g class="s10">
+    <text x="46" y="432"><tspan class="good">✓</tspan> DELETE /products/{id} without a sign-in is refused</text>
+  </g>
+  <g class="s11">
+    <text x="46" y="456">… and 47 more</text>
+    <text x="46" y="492"><tspan class="good" font-weight="600">54 passed</tspan> (0.9s)</text>
+  </g>
+</svg>
