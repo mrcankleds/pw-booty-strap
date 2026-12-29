@@ -3,16 +3,16 @@
 Create a working Playwright Test project with one command, then write a test of your own site.
 [Back to the index](README.md).
 
-**On this page:** [Before You Choose](#before-you-choose) · [Requirements](#requirements) ·
+**On this page:** [Choosing a Setup](#choosing-a-setup) · [Requirements](#requirements) ·
 [Create a Project](#create-a-project) ·
 [Write a Test of Your Own Site](#write-a-test-of-your-own-site) ·
 [Get Tests Written for You](#get-tests-written-for-you) · [Next Steps](#next-steps) ·
-[What You Get](#what-you-get) · [Safe by Default](#safe-by-default) ·
+[Project Structure](#project-structure) · [Safe by Default](#safe-by-default) ·
 [Add to an Existing Project](#add-to-an-existing-project) · [Options](#options) ·
 [Generate Everything](#generate-everything) ·
 [Generate the API Client](#generate-the-api-client) · [Generate the UI Tests](#generate-the-ui-tests)
 
-## Before You Choose
+## Choosing a Setup
 
 `npm init playwright` is Playwright's own starter. It offers TypeScript or JavaScript, can add a
 GitHub Actions workflow and can install the browsers. If a config and example tests are all you
@@ -181,7 +181,7 @@ step 1, follow [what it prints](existing-projects.md), then run `draft`.
 - Run on CI: [CI and Debugging](ci-and-debugging.md)
 - See a finished test project: [Examples](examples.md)
 
-## What You Get
+## Project Structure
 
 ```text
 package.json            scripts: test, test:ui, typecheck, install:browsers

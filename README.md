@@ -63,7 +63,7 @@ every endpoint: what it does, what it must refuse, and who it must keep out.
 That is one resource of the [example shop](docs/examples-api.md). Add a line that says who may change
 a product, and it [checks the permissions](docs/generated-tests.md) as well.
 
-## What You Get
+## Features
 
 - **A working start.** Config, strict TypeScript and an example test that passes offline
 - **Less repetitive code.** Say what is on a page, and use [ready-made components](docs/components.md)
@@ -225,7 +225,7 @@ endpoints and login pages are covered:
 test.use({ identity: { api: 'admin', ui: 'shopper' } });
 ```
 
-## Is It for You?
+## Comparison
 
 `npm init playwright` is Playwright's own starter. If a config and example tests are all you need,
 use it. This package starts in the same place and goes further:

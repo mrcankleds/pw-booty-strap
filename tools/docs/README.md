@@ -51,7 +51,7 @@ node_modules/.bin/playwright screenshot --viewport-size=512,512 \
     "file://$PWD/tools/docs/icon.html" tools/docs/static/img/icon.png
 ```
 
-## How the API Reference Is Generated
+## API Reference Generation
 
 `bun run docs` runs TypeDoc with `config/typedoc.json`. It reads the TSDoc of the four entry points
 (`src/index.ts` and the `pom`, `api` and `auth` indexes) and writes one page per concept, not one per

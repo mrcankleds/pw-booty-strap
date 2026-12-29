@@ -4,11 +4,11 @@ Check how fast your pages load, whether they follow good practice, and whether s
 agents can read them. The checks run [Lighthouse](https://github.com/GoogleChrome/lighthouse) inside
 your tests. [Back to the index](README.md).
 
-**On this page:** [Install It](#install-it) · [Choose Your Checks](#choose-your-checks) ·
+**On this page:** [Installation](#installation) · [Choose Your Checks](#choose-your-checks) ·
 [A First Check](#a-first-check) · [Generated Checks](#generated-checks) ·
-[In the Report](#in-the-report) · [Things to Know](#things-to-know)
+[Reports](#reports) · [Notes](#notes)
 
-## Install It
+## Installation
 
 The checks need one more package, and Chromium. Projects created with `--pom` have the package already,
 unless they leave out Chromium.
@@ -47,14 +47,14 @@ Two settings choose the device. Each is `true`, `false`, or the scores that only
 
 The others choose what is checked, on both devices unless a device has its own:
 
-| Setting           | What it checks                                                 | Lowest score that passes |
-| ----------------- | -------------------------------------------------------------- | ------------------------ |
-| `performance`     | How fast the page loads                                        | 50                       |
-| `accessibility`   | Whether people with a disability can use the page              | None: it only reports    |
-| `bestPractices`   | Good practice, such as HTTPS and no errors in the console      | 80                       |
-| `seo`             | Whether search engines can find and read the page              | 80                       |
-| `agenticBrowsing` | Whether AI agents can read and use the page                    | None: it only reports    |
-| `fullReport`      | Nothing. `true` [attaches Lighthouse's report](#in-the-report) |                          |
+| Setting           | What it checks                                            | Lowest score that passes |
+| ----------------- | --------------------------------------------------------- | ------------------------ |
+| `performance`     | How fast the page loads                                   | 50                       |
+| `accessibility`   | Whether people with a disability can use the page         | None: it only reports    |
+| `bestPractices`   | Good practice, such as HTTPS and no errors in the console | 80                       |
+| `seo`             | Whether search engines can find and read the page         | 80                       |
+| `agenticBrowsing` | Whether AI agents can read and use the page               | None: it only reports    |
+| `fullReport`      | Nothing. `true` [attaches Lighthouse's report](#reports)  |                          |
 
 Give each check one of these:
 
@@ -131,7 +131,7 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 };
 ```
 
-## In the Report
+## Reports
 
 Each check adds a line to the test with every score and the lowest that passes, also when it passes:
 
@@ -145,7 +145,7 @@ The query of the page's address is left out, because it can be private.
 With `fullReport: true`, Lighthouse's own report is attached too, as `lighthouse.html`. It shows a picture
 of the page and every address that it loads. Do not share it if those are private.
 
-## Things to Know
+## Notes
 
 - **Lighthouse opens the address again, in a browser of its own.** It has the cookies and local storage of
   your test, so pages behind a sign-in work. It does not see what your test clicked, typed or mocked

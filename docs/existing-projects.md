@@ -3,9 +3,9 @@
 Add page objects, typed API calls or sign-in to a Playwright Test project you already have.
 [Back to the index](README.md).
 
-**On this page:** [Add Layers](#add-layers) · [What It Writes](#what-it-writes) ·
-[What You Change](#what-you-change-yourself) · [Test Folder](#test-folder) ·
-[Conflicts](#conflicts) · [Your Files Are Safe](#your-files-are-safe) · [Monorepos](#monorepos) ·
+**On this page:** [Add Layers](#add-layers) · [Created Files](#created-files) ·
+[Manual Changes](#manual-changes) · [Test Folder](#test-folder) ·
+[Conflicts](#conflicts) · [File Safety](#file-safety) · [Monorepos](#monorepos) ·
 [JavaScript Projects](#javascript-projects) · [CommonJS Projects](#commonjs-projects) ·
 [Adopting Page Objects](#adopting-page-objects)
 
@@ -39,7 +39,7 @@ you change your config before anything can be generated. If your `package.json` 
 too old, it writes and installs nothing and says which one. Leave out `--install` to see the command
 that updates it.
 
-## What It Writes
+## Created Files
 
 `add` only creates new files. It never edits an existing one.
 
@@ -61,7 +61,7 @@ It installs nothing unless you add `--install`, and never downloads browsers. It
 to do. With a config
 of your own, it does not create `tests/tags.ts`: see [Tags](tags.md) to add your own tags.
 
-## What You Change Yourself
+## Manual Changes
 
 **Packages.** Run the install command that `add` prints, or let `--install` run it. Every layer needs
 `pw-booty-strap`, `@playwright/test` and `@types/node`. `pom` also needs
@@ -198,7 +198,7 @@ If any file of any layer already exists, `add` lists the files, writes nothing a
 code 2. If you have one of the layers already, leave it out. `--dry-run` reports the same. Move or rename your file, run `add` again, then merge the two
 by hand. A symbolic link or a file where a folder is needed counts as a conflict too.
 
-## Your Files Are Safe
+## File Safety
 
 No command merges into a file, adds to one or replaces one that you wrote:
 
@@ -350,7 +350,7 @@ statements in the new files.
 
 Your `playwright.config.ts` or `.js` needs no conversion either, whether it uses `import` or
 `require`. The only changes to it are those that the `pom` and `api` layers ask for, described in
-[What You Change Yourself](#what-you-change-yourself).
+[Manual Changes](#manual-changes).
 
 ## Adopting Page Objects
 
@@ -371,7 +371,7 @@ test('moves to the second page', async ({ page }) => {
 });
 ```
 
-The page classes you already have can get [generated tests](generated-ui-tests.md#which-classes-count)
+The page classes you already have can get [generated tests](generated-ui-tests.md#supported-classes)
 without a change. Export them from one file, and name it in `ui.pages`.
 
 A sensible order:

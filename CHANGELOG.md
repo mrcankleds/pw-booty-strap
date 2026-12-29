@@ -79,7 +79,7 @@ off. Until then, nothing changes.
   off with `generateTests: { filters: false }`. See [Filters](docs/generated-tests.md#filters).
 - **A switch for each kind of generated API test.** `generateTests: { brokenValues: false }` leaves one
   out, for every API or for one. `true` still writes them all. See
-  [Leave Out Kinds of Tests](docs/generated-tests.md#leave-out-kinds-of-tests).
+  [Excluding Tests](docs/generated-tests.md#excluding-tests).
 - **Tests of small screens.** `generate-ui` writes a test for each page that it does not scroll sideways
   when it is 320 pixels wide, as WCAG 1.4.10 asks. **After you generate again, it may find a real problem
   on your pages.** Turn it off for one page with `smallScreens: false` in `page-data.ts`, or for all with
@@ -156,7 +156,7 @@ backend.
 
 - **Your own page classes.** `generate-ui` also writes tests for classes that extend `BasePage`, and
   for plain classes that take a `page`. See
-  [Which Classes Count](docs/generated-ui-tests.md#which-classes-count).
+  [Supported Classes](docs/generated-ui-tests.md#supported-classes).
 - **JavaScript projects.** Your config, page objects and specs can be JavaScript, with `import` or
   `require`. This is now tested on Linux and Windows. See
   [JavaScript Projects](docs/existing-projects.md#javascript-projects).

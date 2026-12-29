@@ -252,7 +252,7 @@ test(
 );
 ```
 
-## Who May Do What
+## Permissions
 
 Who may do what comes from your `test-data.ts`, one file for each API. `generate-api` writes
 permission tests from it.

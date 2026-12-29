@@ -3,12 +3,12 @@
 A tag is a label such as `@smoke` that lets you run one group of tests. Generated tests have tags
 already, and you can tag your own. [Back to the index](README.md).
 
-**On this page:** [What a Tag Is For](#what-a-tag-is-for) · [Running by Tag](#running-by-tag) ·
+**On this page:** [Purpose of Tags](#purpose-of-tags) · [Running by Tag](#running-by-tag) ·
 [The Built-In Tags](#the-built-in-tags) · [Adding Your Own](#adding-your-own) ·
 [Tagging Your Own Tests](#tagging-your-own-tests) ·
 [Tags on Generated Tests](#tags-on-generated-tests) · [Projects by Tag](#projects-by-tag)
 
-## What a Tag Is For
+## Purpose of Tags
 
 A tag answers the question "when would I run only these?". For example, only the quick tests, or only
 the tests of the checkout. Folders and file names already say where a test lives.
@@ -143,7 +143,7 @@ or a plain string, so `{ tag: TAGS.run.smoke }` is reported.
 ## Tags on Generated Tests
 
 Do not edit generated files. Give your tags with `tags` instead: for an endpoint in
-[`test-data.ts`](generated-tests.md#giving-your-own-values), and for a page in
+[`test-data.ts`](generated-tests.md#test-data), and for a page in
 [`page-data.ts`](generated-ui-tests.md#your-settings).
 
 ```ts

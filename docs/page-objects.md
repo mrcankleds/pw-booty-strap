@@ -186,7 +186,7 @@ await login.form.error.expectText('Check your password');
 Your editor completes every name, and a name that does not exist is a compile error. When a page
 does not fit this shape, extend `BasePage` by hand instead.
 
-### How to Choose Areas
+### Choosing Areas
 
 - **Name what a person would point at**: `header`, `form`, `results`, `basket`. Avoid names for
   kinds of control, such as `buttons`
@@ -242,7 +242,7 @@ export class ParcelsPage extends definePage({ path: `${DELIVERY_URL}/parcels` })
 
 `web.open(ParcelsPage)` then works beside the pages of your main site, in the same test if you like.
 A saved browser login can cover either site: see
-[Who a Test Runs As](authentication.md#who-a-test-runs-as).
+[Choosing an Identity](authentication.md#choosing-an-identity).
 
 ## Parts of a Page
 

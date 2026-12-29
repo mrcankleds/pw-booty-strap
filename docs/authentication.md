@@ -6,7 +6,7 @@ Acquire, cache, refresh and share tokens, so a test can say who it runs as.
 `pw-booty-strap/auth` works for API tests and page tests alike. Token requests use plain
 `fetch`, not Playwright, so client secrets and passwords stay out of traces.
 
-**On this page:** [Quick Start](#quick-start) · [Who a Test Runs As](#who-a-test-runs-as) · [Providers](#providers) · [Environment Files](#environment-files) ·
+**On this page:** [Quick Start](#quick-start) · [Choosing an Identity](#choosing-an-identity) · [Providers](#providers) · [Environment Files](#environment-files) ·
 [Expiry and Refresh](#expiry-and-refresh) · [Sharing Across Workers](#sharing-across-workers) ·
 [API Integration](#api-integration) · [Security Notes](#security-notes) ·
 [Limitations](#limitations)
@@ -128,7 +128,7 @@ The default folder sits inside Playwright's `playwright/.auth`, so your own file
 alone. If you set `directory`, use a new or empty folder. A folder with other files in it, the
 working directory and its parents are refused.
 
-## Who a Test Runs As
+## Choosing an Identity
 
 A test can have two users: one who calls the API, and one who is signed in to the browser. An
 administrator can then create a record that a user with fewer permissions looks at.
@@ -525,7 +525,7 @@ test('one test object', async ({ web, http, api, auth }) => {
 ```
 
 A typed page's `api` calls as the same identity as the `api` fixture: see
-[Who a Test Runs As](#who-a-test-runs-as).
+[Choosing an Identity](#choosing-an-identity).
 
 API key and HTTP basic schemes read only the environment variable by default. A test selects an identity
 with `test.use({ identity: { api: 'service' } })`, and `apiAs(name)` calls another identity's API client

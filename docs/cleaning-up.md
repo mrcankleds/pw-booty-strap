@@ -2,11 +2,11 @@
 
 Delete what your tests create, even when they fail. [Back to the index](README.md).
 
-**On this page:** [Turn It On](#turn-it-on) · [What Is Deleted](#what-is-deleted) ·
-[Tracking Something Yourself](#tracking-something-yourself) · [Who Deletes It](#who-deletes-it) ·
+**On this page:** [Setup](#setup) · [Deletion Rules](#deletion-rules) ·
+[Manual Tracking](#manual-tracking) · [Clean-Up Identity](#clean-up-identity) ·
 [After a Stopped Run](#after-a-stopped-run) · [Safety](#safety) · [Limits](#limits)
 
-## Turn It On
+## Setup
 
 Test data builds up. When a test fails halfway, its order stays and can make the next run fail. One
 setting stops that:
@@ -27,7 +27,7 @@ export default defineConfig({
 Then run `npx pw-booty-strap generate-api`. It is off by default, and on in projects that you
 create with `--api`.
 
-## What Is Deleted
+## Deletion Rules
 
 After each test, what it created is deleted, newest first, also when it failed or timed out.
 Clean-up sees what you create through `api`, `apiAs` and page objects, and what pages in the
@@ -52,13 +52,13 @@ you get a warning. That is so when:
 - the status is `202`, whose `id` can be that of a job
 - a nested endpoint answers with a list, which can hold older records too
 
-Use [`cleanUp.track`](#tracking-something-yourself) for these.
+Use [`cleanUp.track`](#manual-tracking) for these.
 
 To leave one API alone, set `cleanUp: false` on it: `shop: { cleanUp: false }`. If you use
 [generated tests](generated-tests.md), turn those off for it too:
 `shop: { cleanUp: false, generateTests: false }`.
 
-## Tracking Something Yourself
+## Manual Tracking
 
 Some things are created where no test can see, such as the parcel that the shop's server creates for
 an order. Name them with the `cleanUp` fixture. This fixture finds the parcel and tracks it:
@@ -113,7 +113,7 @@ test('an order is handed to the delivery company', async ({ web, parcelOf }) => 
 with several parameters, give an object such as `{ userId: 1, orderId: 2 }`. Your editor completes
 the names.
 
-## Who Deletes It
+## Clean-Up Identity
 
 Each item is deleted as the identity that created it. When the API refuses that (`401` or `403`), or
 their sign-in fails, clean-up tries once more as `defaultApiIdentity`.
@@ -162,7 +162,7 @@ step that always runs. In GitHub Actions, with the same environment variables as
   rounds it and the result could be another record's. You are warned, and delete the item by hand.
   An API that also sends a `Location` header is not affected
 - A `POST` that answers `200` with a record that already existed counts as a creation, so that record
-  is deleted. [Leave that API alone](#what-is-deleted) to prevent it
+  is deleted. [Leave that API alone](#deletion-rules) to prevent it
 - Tests in `describe.serial` that share data lose it after the first test. Create it in `beforeAll`
 - Playwright's `request` fixture, browser contexts that you open yourself and your own `route.fetch`
   are not seen. Use `cleanUp.track`

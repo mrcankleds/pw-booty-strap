@@ -59,7 +59,7 @@ body:
     - type: dropdown
       id: area
       attributes:
-          label: Which part is affected?
+          label: Affected part
           options:
               - Scaffold (the starter project)
               - Page objects

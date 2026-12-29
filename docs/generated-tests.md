@@ -3,15 +3,15 @@
 Get tests for every endpoint of your API, written from its schema and run by Playwright with your
 own tests. [Back to the index](README.md).
 
-**On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
-[What Is Tested](#what-is-tested) · [Running Tests by Tag](#running-tests-by-tag) ·
-[Giving Your Own Values](#giving-your-own-values) ·
-[Throwaway Environments](#throwaway-environments) · [Who May Do What](#who-may-do-what) ·
+**On this page:** [Setup](#setup) · [A Generated Test](#a-generated-test) ·
+[Test Coverage](#test-coverage) · [Running Tests by Tag](#running-tests-by-tag) ·
+[Test Data](#test-data) ·
+[Throwaway Environments](#throwaway-environments) · [Permissions](#permissions) ·
 [Skipped Tests](#skipped-tests) · [Better Tests from a Better Schema](#better-tests-from-a-better-schema) ·
 [Using the Values in Your Own Tests](#using-the-values-in-your-own-tests) ·
-[Things to Know](#things-to-know)
+[Notes](#notes)
 
-## Turn Them On
+## Setup
 
 Set two options. The tests need `cleanUp`, so that what they create is [deleted](cleaning-up.md).
 
@@ -94,7 +94,7 @@ test.describe('/products CRUD tests', { tag: DATA.tags('/products') }, () => {
 Tests that are the same for `PUT` and `PATCH`, such as those without a sign-in, are in one loop over both
 methods. Each still has a title of its own, such as `PATCH /products/{id} without a sign-in is refused`.
 
-## What Is Tested
+## Test Coverage
 
 | Request                                                                             | What passes                                     |
 | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -110,7 +110,7 @@ methods. Each still has a title of its own, such as `PATCH /products/{id} withou
 | A required field left out, or a type, allowed value, length, size or pattern broken | `400` or `422`                                  |
 | No sign-in, where the operation has a security requirement                          | `401` or `403`                                  |
 | An unknown identifier                                                               | `404`                                           |
-| Somebody whom your [permissions](#who-may-do-what) leave out                        | They are refused                                |
+| Somebody whom your [permissions](#permissions) leave out                            | They are refused                                |
 
 `PUT`, `PATCH` and `DELETE` on a whole collection are not generated.
 
@@ -149,7 +149,7 @@ each its own test environment, or run these tests on one machine only.
 The limits are the shortest and longest text, the smallest and largest number, and the fewest and most
 items. A test has a title such as `POST /products with the longest name is accepted`. If the API
 answers `409`, the test is skipped, because another record has that value. A schema cannot say a rule
-between two fields, such as closing after opening, so you may need to [`skip`](#giving-your-own-values)
+between two fields, such as closing after opening, so you may need to [`skip`](#test-data)
 such a test.
 
 ### Filters
@@ -162,7 +162,7 @@ capitals, because many APIs search that way.
 - The test needs another record with a different value, or it would prove nothing. It creates a second
   one, which has a different value when the values are [unique](#better-tests-from-a-better-schema), such as
   names. If no other value is in the list, the test is skipped. To avoid that, let `post` in
-  [`test-data.ts`](#giving-your-own-values) be a function that gives each record its own value
+  [`test-data.ts`](#test-data) be a function that gives each record its own value
 - It needs a `GET` of one record that gives the field
 - Not tested: required parameters, times, and names that choose a page or an order, such as `limit` and
   `sort`
@@ -179,7 +179,7 @@ npx playwright test --grep @smoke
 `@no-changes` marks the tests that only read. [Tags](tags.md) lists every tag and shows how to add
 your own.
 
-## Giving Your Own Values
+## Test Data
 
 Values come from the schema. Where it cannot say enough, add yours to
 `tests/api/<api>/test-data.ts`, by endpoint:
@@ -191,7 +191,7 @@ Values come from the schema. Where it cannot say enough, add yours to
 | `parent`               | The identifier of what the endpoint belongs to. Without it, one is created if the schema can. With it, tests that change an endpoint that holds one thing need `allowPermanent` |
 | `item`                 | An existing identifier, for an endpoint without a `POST`. Only read, unless `allowPermanent` is `true`                                                                          |
 | `allowPermanent`       | `true` runs tests whose changes clean-up cannot undo. See [below](#throwaway-environments)                                                                                      |
-| `permissions`          | [Who may do what](#who-may-do-what), in a project with identities                                                                                                               |
+| `permissions`          | [Who may do what](#permissions), in a project with identities                                                                                                                   |
 | `skip`                 | Tests to skip, as their full title and the reason                                                                                                                               |
 | `tags`                 | Tags to add to every test of the endpoint, such as `[TAGS.run.slow]`                                                                                                            |
 
@@ -249,7 +249,7 @@ You can set `allowPermanent` to `true` or `false` in three places. The most spec
 | ------------ | -------------------------------------------------------------------- |
 | Every API    | `apiOptions` in `playwright.config.ts`                               |
 | One API      | Its entry under `api`, such as `payments: { allowPermanent: false }` |
-| One endpoint | Its entry in [`test-data.ts`](#giving-your-own-values)               |
+| One endpoint | Its entry in [`test-data.ts`](#test-data)                            |
 
 What can be deleted is still deleted.
 
@@ -287,9 +287,9 @@ export default defineConfig({
 - Your list replaces the usual statuses, and those that the schema declares. So list every status that
   is right
 - Only `400` to `499` are allowed. An API that answers `200` to a refused request, as GraphQL does,
-  cannot be checked by its status. [Leave out those kinds](#leave-out-kinds-of-tests)
+  cannot be checked by its status. [Leave out those kinds](#excluding-tests)
 
-## Leave Out Kinds of Tests
+## Excluding Tests
 
 Every kind of test is written unless you turn it off. Give `generateTests` an object that says which:
 
@@ -318,15 +318,15 @@ Here neither API gets tests with broken values, and `search` gets none with unkn
 | `filters`      | A list [filtered](#filters) by a field gives only the records that match |
 | `limits`       | Values at the limits of the schema are accepted                          |
 | `noSignIn`     | A request without a sign-in is refused                                   |
-| `permissions`  | Each identity can do what it may, and [nothing else](#who-may-do-what)   |
+| `permissions`  | Each identity can do what it may, and [nothing else](#permissions)       |
 | `unknownId`    | A request for a record that does not exist is refused                    |
 
 - The tests that each method works are always written
 - Generate again after changing it. Tests of a kind that you turn off are deleted
 - An API follows `apiOptions` for each kind that its own entry does not name
-- To leave out single tests, list them under `skip` in [`test-data.ts`](#giving-your-own-values)
+- To leave out single tests, list them under `skip` in [`test-data.ts`](#test-data)
 
-## Who May Do What
+## Permissions
 
 In a project with [identities](authentication.md), say in `permissions` who may do what. Generate
 again after you add identities, to get `permissions.spec.ts`.
@@ -394,7 +394,7 @@ A test that cannot run is skipped, not failed. The reason in the report says wha
   cannot be deleted. Allow it with [`allowPermanent`](#throwaway-environments)
 - **Values that are never invented.** A required reference to another record, such as `customerId`,
   and a text format that is not known, have no made-up value. Give them in
-  [`test-data.ts`](#giving-your-own-values), unless the schema has an `example` or allowed values.
+  [`test-data.ts`](#test-data), unless the schema has an `example` or allowed values.
   Until then the test is skipped, and the reason says which field it needs
 - **Forms.** Operations that need Swagger 2.0 form fields are skipped, with a reason, because tests
   cannot send a form yet
@@ -441,10 +441,10 @@ test('a new product has a price', async ({ api }) => {
 });
 ```
 
-## Things to Know
+## Notes
 
 - The tests change real data at the API's address: see the warning under
-  [Turn Them On](#turn-them-on)
+  [Setup](#setup)
 - Do not edit the generated files. Each run writes them again, and deletes the test files of an
   endpoint that left the schema. Files of your own are left alone
 - The number of tests grows with the rules in your schema. Each rule is checked up to three objects
@@ -452,6 +452,6 @@ test('a new product has a price', async ({ api }) => {
   sends it. For a quick run, leave them out with `npx playwright test --grep-invert @validation`
 - Exclude `tests/generated/` from your linter. The files do not follow your code style
 - To leave one API out, set `generateTests: false` on it: `shop: { generateTests: false }`. You can also
-  [leave out kinds of tests](#leave-out-kinds-of-tests)
+  [leave out kinds of tests](#excluding-tests)
 - These are tests of your APIs. For tests of your pages, see
   [Generated UI Tests](generated-ui-tests.md)

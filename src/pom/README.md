@@ -4,7 +4,7 @@ This folder holds the building blocks for organising browser tests in a clear, r
 
 The idea is simple. Describe each page, and each part of a page, once. Then write your tests in terms of what a user sees and does, without repeating selectors and clicks.
 
-## What Is in Here
+## Contents
 
 | Folder or file   | What it is for                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,14 +21,14 @@ The idea is simple. Describe each page, and each part of a page, once. Then writ
 | `BaseLocator.ts` | The base class that finds elements on the page.                                                                                                   |
 | `index.ts`       | The public entry point. Everything you import from the package is exported here.                                                                  |
 
-## How the Pieces Fit Together
+## Structure
 
 1. A **page** describes one screen of your app, grouped into sections such as `header` or `form`.
 2. A **component** describes a reusable region on that screen, and looks only inside its own root.
 3. An **element** wraps a single control, such as a button, and knows how to find and use it.
 4. **Utilities** and **fixtures** provide shared help, so tests stay short.
 
-## Using It
+## Usage
 
 Start with `BasePage` for a page, add `BaseComponent` for reusable regions, and use `BaseLocator` for a single element. Import everything from the package entry point (`index.ts`), not from individual files.
 
@@ -95,7 +95,7 @@ Use [`Card`](molecules/card/Card.ts) and [its spec](../../tests/pom/molecules/ca
 6. Apply the missing-widget rule: an assertion that could pass when the widget is not on the page, such as "nothing is selected" or a count of zero, must first require the root to exist. See `expectOnPage` in [`Breadcrumb`](molecules/breadcrumb/Breadcrumb.ts). Assertions never change the page. A `close()` on a component with no trigger of its own starts with `requireOpen('<Name>')`; one that can reopen itself does nothing when already closed.
 7. Write `tests/pom/<level>/<name>.spec.ts` with `page.setContent` markup, importing from the component's `index.ts`. Cover each method, a missing widget (with a short `timeout`), duplicate names, and compile-time mistakes with `@ts-expect-error` and a reason.
 8. Add the folder to `molecules/index.ts` or `organisms/index.ts`, which makes all its names public. Run `bun test src/public-names.test.ts -u` and check that the snapshot has your names and no others. Add a sample to `COMPONENT_SAMPLES` in `tests/page-object-library.ts`, which checks that the component can be used in a published library.
-9. Add the component to [the guide](../../docs/components.md). Its [API Reference page](../../tools/docs/README.md#how-the-api-reference-is-generated) is made from the folder. A second class in the same folder also needs an entry in `COMPANIONS` in `tools/docs/typedoc/pages/page-objects.ts`.
+9. Add the component to [the guide](../../docs/components.md). Its [API Reference page](../../tools/docs/README.md#api-reference-generation) is made from the folder. A second class in the same folder also needs an entry in `COMPANIONS` in `tools/docs/typedoc/pages/page-objects.ts`.
 
 To add an option to a component that exists, add it to `I<Name>Config` in its `types.ts` with a comment, use it in the class, test it in the component's spec and mention it in [the guide](../../docs/components.md).
 

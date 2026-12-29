@@ -108,4 +108,4 @@ The `pw-booty-strap` command and its `generate`, `generate-api`, `generate-ui`, 
 - `TRACE` operations are left out of generated API clients
 - Sign-in does not cover interactive Authorization Code with PKCE, the device code grant, token
   revocation or mutual TLS. See [Authentication](authentication.md#limitations)
-- For schema and generation limits, see [API Testing](api-testing.md#things-to-know)
+- For schema and generation limits, see [API Testing](api-testing.md#notes)

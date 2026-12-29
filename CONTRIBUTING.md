@@ -38,18 +38,18 @@ bun run test:pom
 
 ## Making a Change
 
-1. Find [where to start](#where-do-i-change-). For something new, follow its recipe:
+1. Find [where to start](#files-to-change). For something new, follow its recipe:
    [a component](src/pom/README.md#adding-a-component),
    [an auth provider](src/auth/README.md#adding-an-auth-provider) or
    [a flag and its layer](src/scaffold/README.md#adding-a-flag-and-its-layer).
-2. Change it, with a [test](#what-a-meaningful-test-is) and the guide that describes it. Run
+2. Change it, with a [test](#writing-meaningful-tests) and the guide that describes it. Run
    `bun run typecheck` and the focused check from the table as you go.
 3. Add a line to the top section of `CHANGELOG.md` if users will notice.
 4. Run `bun run fix`, then `bun run verify`. It leaves out only `docs:build`, `test:targets` and
    `compat`, which [CI](#checks) adds.
 5. Open a [pull request](#pull-requests).
 
-### Where Do I Change …?
+### Files to Change
 
 Start at the file that makes the decision, follow it through, then run the focused check.
 
@@ -69,7 +69,7 @@ Start at the file that makes the decision, follow it through, then run the focus
 | A live request or redirect             | [`src/api/client/client.ts`](src/api/client/client.ts)                                 | `src/api/client/fetch/playwright/fetch.ts`, then `src/api/client/fetch/transport/fetch-redirect.ts`                                             | `bun test src/api/client` and `bun run test:api`     |
 | Identity selection on a page           | [`src/api/playwright/test.ts`](src/api/playwright/test.ts)                             | `src/auth/runtime/identity-sides.ts`, `src/auth/runtime/fixtures.ts`, `src/api/playwright/page-registry.ts`, then `src/pom/utilities/index.ts`  | `bun run test:auth`                                  |
 | Token acquisition, caching or refresh  | [`src/auth/runtime/IdentityManager.ts`](src/auth/runtime/IdentityManager.ts)           | `src/auth/runtime/token-store/TokenStore.ts` and the chosen module in `src/auth/providers/`; for a token per API, `src/api/client/token-for.ts` | `bun test src/auth`                                  |
-| Public names or TSDoc                  | [Code style](#code-style)                                                              | [The API reference](tools/docs/README.md#how-the-api-reference-is-generated), which is made from them                                           | `bun run docs:check` and `bun run dts:check`         |
+| Public names or TSDoc                  | [Code style](#code-style)                                                              | [The API reference](tools/docs/README.md#api-reference-generation), which is made from them                                                     | `bun run docs:check` and `bun run dts:check`         |
 | A guide or a contributor page          | [`docs/`](docs/README.md)                                                              | [The documentation site](tools/docs/README.md), for a new guide or a sidebar                                                                    | `bun test docs-quality` and `bun run docs:build`     |
 
 ### Rules That Must Hold
@@ -148,7 +148,7 @@ CI runs these checks on Ubuntu and Windows, with Firefox and WebKit on Ubuntu on
 `docs:build` and `test:targets`. A pull request gets only the jobs that its files can affect, by the
 rules in [`tests/ci-rules.ts`](tests/ci-rules.ts).
 
-### When a Test Fails
+### Failing Tests
 
 - Run one Playwright spec: `bun run test:pom card --project=chromium`. Add `--headed` to watch
   it, `--debug` to step through it, or `--trace on` to record a trace
@@ -158,7 +158,7 @@ rules in [`tests/ci-rules.ts`](tests/ci-rules.ts).
   `bunx playwright show-trace <trace.zip>`
 - Set `PW_BOOTY_STRAP_LOG=debug` to see what the package does
 
-### What a Meaningful Test Is
+### Writing Meaningful Tests
 
 - It asserts behaviour that a user can observe, not how the code is written
 - One behaviour per test, with a title that says which

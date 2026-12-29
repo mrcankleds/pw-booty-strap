@@ -153,6 +153,19 @@ test.each(PAGES)('%s uses Title Case in every heading', (file) => {
     expect(problems).toEqual([]);
 });
 
+/** A heading that asks, or that starts like a question, instead of naming what its section holds. */
+const QUESTION_HEADING = /^(?:Who|What|When|Where|Which|Why|How|Is|Are|Do|Does|Can|Should)\b|\?$/u;
+
+test('the question check flags headings that ask, and leaves those that inform', () => {
+    const texts = ['Who May Do What', 'Ready?', 'How to Choose Areas', 'Permissions', 'Islands'];
+    expect(texts.filter((text) => QUESTION_HEADING.test(text))).toEqual(texts.slice(0, 3));
+});
+
+test.each(PAGES)('%s has headings that name their content, not questions', (file) => {
+    const texts = headings(parse(file).prose).map(({ text }) => text);
+    expect(texts.filter((text) => QUESTION_HEADING.test(text))).toEqual([]);
+});
+
 /** A bullet with the lines that continue it, up to the next bullet, step, table, quote or gap. */
 const BULLET = /^ *- .*(?:\n(?! *(?:[-#|>]|\d+\.|$)).*)*/gmu;
 

@@ -90,7 +90,7 @@ A generated project of the second kind has the HTML reporter and the trace setti
 `playwright.config.ts`, so you can opt in. `'on-first-retry'` records a trace when a failed test is
 first retried, which happens only on CI.
 
-With `add api` or `add auth`, set the second row [yourself](existing-projects.md#what-you-change-yourself).
+With `add api` or `add auth`, set the second row [yourself](existing-projects.md#manual-changes).
 
 To debug one failure, record a trace on your own machine and open it:
 

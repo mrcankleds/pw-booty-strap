@@ -4,7 +4,7 @@ Using `pw-booty-strap` as a consumer: the imports are the ones your own project 
 The tests run offline against two small demo sites in [server/](server): a shop, and the company that
 delivers its parcels. Each has its own address, API and sign-in.
 
-## Run Them
+## Running the Examples
 
 From the repository root, with Node.js 22.18 or newer and Chromium installed
 (`npx playwright install chromium`):
@@ -22,7 +22,7 @@ UI tests.
 The typed clients in `tests/api/` are not in Git: they are written before the suite runs. The
 generated tests in `tests/generated/` are in Git, and so are `auth.ts` and `test-data.ts` of each API.
 
-## What to Read
+## Files by Topic
 
 | To see                                 | Open                                                                                                             |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ generated tests in `tests/generated/` are in Git, and so are `auth.ts` and `test
 | A user with a separate token per API   | [tests/identities.ts](tests/identities.ts)                                                                       |
 | Running against another environment    | [env.ts](env.ts)                                                                                                 |
 | Tests written for you                  | [tests/generated/](tests/generated)                                                                              |
-| Who may do what                        | [tests/api/delivery/test-data.ts](tests/api/delivery/test-data.ts)                                               |
+| Permissions                            | [tests/api/delivery/test-data.ts](tests/api/delivery/test-data.ts)                                               |
 
 ## Calling the APIs
 

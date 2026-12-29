@@ -3,13 +3,13 @@
 Use this package with a backend in any language: where each framework keeps its OpenAPI document, and
 what to set. [Back to the index](README.md).
 
-**On this page:** [What You Need](#what-you-need) · [Connect Your API](#connect-your-api) ·
+**On this page:** [Requirements](#requirements) · [Connect Your API](#connect-your-api) ·
 [Java](#java) · [.NET](#net) · [Python](#python) · [PHP](#php) · [Ruby](#ruby) ·
 [Node.js](#nodejs) · [Go](#go) · [Use a File Instead](#use-a-file-instead) ·
 [OpenAPI 3.2](#openapi-32) · [Development Certificates](#development-certificates) ·
-[No Document Yet](#no-document-yet)
+[Without an OpenAPI Document](#without-an-openapi-document)
 
-## What You Need
+## Requirements
 
 Your tests run on Node.js and talk to your site and API over HTTP. Your backend needs no change and no
 Node.js of its own. Keep the tests in a folder beside it, such as `e2e/`:
@@ -189,7 +189,7 @@ export default defineConfig({
 });
 ```
 
-## No Document Yet
+## Without an OpenAPI Document
 
 - **Your framework can write one.** Most of the packages above read it from the code that you already have
 - **You can write one yourself.** Start with the few endpoints that your tests use. The

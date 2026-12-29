@@ -8,13 +8,13 @@ You tell it the names that vary between apps, in a typed map. Each is an exact a
 locator, or a function that finds the part inside the component's root. In return you get methods to
 open, choose, wait and assert, which tests otherwise write by hand. Every one also accepts `elements` for extra content and exposes typed `locators`.
 
-**On this page:** [Which Select Class](#which-select-class) · [Vocabulary](#vocabulary) ·
+**On this page:** [Choosing a Select Class](#choosing-a-select-class) · [Vocabulary](#vocabulary) ·
 [Strictness Rules](#strictness-rules) · [Dialog](#dialog) ·
 [Component Reference](#component-reference) · [Component Libraries](#component-libraries) ·
 [Examples](#examples) ·
 [Elements](#element-wrappers) · [Types Without Importing Them](#types-without-importing-them)
 
-## Which Select Class
+## Choosing a Select Class
 
 Four classes choose from a list. Pick by what you see in the page:
 

@@ -3,11 +3,11 @@
 Check that people with a disability can use your pages. The checks run
 [axe](https://github.com/dequelabs/axe-core) inside your tests. [Back to the index](README.md).
 
-**On this page:** [Install It](#install-it) · [A First Check](#a-first-check) ·
-[Settings](#settings) · [Known Problems](#known-problems) · [In the Report](#in-the-report) ·
-[Generated Checks](#generated-checks) · [What a Check Cannot Find](#what-a-check-cannot-find)
+**On this page:** [Installation](#installation) · [A First Check](#a-first-check) ·
+[Settings](#settings) · [Known Problems](#known-problems) · [Reports](#reports) ·
+[Generated Checks](#generated-checks) · [Limits](#limits)
 
-## Install It
+## Installation
 
 The checks need one more package. Projects created with `--pom` have it already.
 
@@ -104,7 +104,7 @@ test('the sale page is accessible', async ({ page, accessibility }) => {
 });
 ```
 
-## In the Report
+## Reports
 
 Each check attaches `accessibility.json` to the test. It holds everything that was found, also what
 did not fail the check.
@@ -125,7 +125,7 @@ the settings in your config, and you can set more for one page in `page-data.ts`
 The generated tests of [small screens](generated-ui-tests.md#small-screens) have the same tag,
 `@accessibility`, but need no package and have their own switch.
 
-## What a Check Cannot Find
+## Limits
 
 An automatic check finds only some problems, those that a program can see, such as missing labels and
 weak contrast. A passing test does not mean that the page is accessible. Also try the page with a

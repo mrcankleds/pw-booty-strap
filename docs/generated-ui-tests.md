@@ -3,18 +3,18 @@
 Get first tests for your pages, written from your page objects and run by Playwright with your own
 tests. [Back to the index](README.md).
 
-**On this page:** [Turn Them On](#turn-them-on) · [A Generated Test](#a-generated-test) ·
-[What Is Tested](#what-is-tested) · [Which Classes Count](#which-classes-count) ·
+**On this page:** [Setup](#setup) · [A Generated Test](#a-generated-test) ·
+[Test Coverage](#test-coverage) · [Supported Classes](#supported-classes) ·
 [Small Screens](#small-screens) · [Links and Images](#links-and-images) ·
 [Pages Without a Typed API](#pages-without-a-typed-api) · [Your Settings](#your-settings) ·
 [Pages Behind a Sign-In](#pages-behind-a-sign-in) ·
 [Pages That Need a Sign-In](#pages-that-need-a-sign-in) · [Skipped Tests](#skipped-tests) ·
-[Things to Know](#things-to-know)
+[Notes](#notes)
 
-## Turn Them On
+## Setup
 
 The tests come from your [page objects](page-objects.md): the classes that one file exports by name.
-They can be made with `definePage`, extend `BasePage`, or be [your own](#which-classes-count). If you
+They can be made with `definePage`, extend `BasePage`, or be [your own](#supported-classes). If you
 have none yet, [`draft`](page-objects.md#draft-a-page-from-your-site) writes a first one from a running
 page. Tell the command where they are:
 
@@ -40,8 +40,8 @@ export default defineConfig({
 | `signIn`        | Whether to test [pages that need a sign-in](#pages-that-need-a-sign-in)      | `true`                                      |
 | `apiData`       | Whether to write tests that use the API                                      | `true`                                      |
 
-The accessibility tests need [`@axe-core/playwright`](accessibility.md#install-it), and the Lighthouse
-tests need [`lighthouse`](lighthouse.md#install-it) and Chromium. Then run:
+The accessibility tests need [`@axe-core/playwright`](accessibility.md#installation), and the Lighthouse
+tests need [`lighthouse`](lighthouse.md#installation) and Chromium. Then run:
 
 ```sh
 npx pw-booty-strap generate-ui
@@ -86,7 +86,7 @@ test.describe('CataloguePage', { tag: PAGE.tags() }, () => {
 A report shows it as `CataloguePage › shows a message when its API fails`. The file lists none of the page's
 parts: each test reads them from your page object, so a new part is checked without generating again.
 
-## What Is Tested
+## Test Coverage
 
 | Test                                                              | What passes                                                                                    | When it is written                             |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -120,7 +120,7 @@ its way to the page. Totals beside the list become `0`. Your API's data does not
 `whenEmpty` must be visible, and the part in `whenApiFails` must not, because an empty list is not a
 failure.
 
-## Which Classes Count
+## Supported Classes
 
 | Your class              | How its page is opened                                                 | Its parts                                     |
 | ----------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
@@ -380,7 +380,7 @@ the browser never asks for the data, so the empty list and failing API tests are
 list test is also skipped when the answer has no list. `apiData: false` leaves out every test
 that uses the API.
 
-## Things to Know
+## Notes
 
 - These are first tests. Journeys, such as a checkout, are still yours to write
 - Run the command again after you change a page object
