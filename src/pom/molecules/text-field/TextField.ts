@@ -18,7 +18,7 @@ import type {
     TUnnamedConfig,
     TRootOnly,
 } from '../../base/index.ts';
-import { spacedText } from '../../../lib/text-pattern.ts';
+import { spacedText } from '../../../lib/values/index.ts';
 import type {
     ITextFieldConfig,
     TTextFieldLocators,

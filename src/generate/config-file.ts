@@ -4,12 +4,14 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DEFAULT_API_OUTPUT } from '../lib/api-files.ts';
-import { API_SETTINGS_KEY } from '../lib/api-settings-key.ts';
-import { isRecord } from '../lib/is-record.ts';
-import { MINIMUM_NODE_PARTS, MINIMUM_NODE_VERSION } from '../lib/node-version.ts';
-import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/playwright-config-names.ts';
-import { UI_SETTINGS_KEY } from '../lib/ui-files.ts';
+import {
+    DEFAULT_API_OUTPUT,
+    API_SETTINGS_KEY,
+    PLAYWRIGHT_CONFIG_NAMES,
+    UI_SETTINGS_KEY,
+} from '../lib/settings/index.ts';
+import { isRecord } from '../lib/values/index.ts';
+import { MINIMUM_NODE_PARTS, MINIMUM_NODE_VERSION } from '../lib/process/index.ts';
 import { importConfig } from './import-config.ts';
 
 /** How to add an API, for messages about a config that has none. */

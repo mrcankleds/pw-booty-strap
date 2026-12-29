@@ -3,7 +3,7 @@
 
 import type { IApiTestKinds, IRefusalStatuses } from '../../../define-config.ts';
 import { parameterNames } from '../../path-pattern.ts';
-import type { IBodyShape } from '../analyse/operation-shapes.ts';
+import type { IBodyShape } from '../analyse/operations/index.ts';
 import {
     objectCode,
     sampleFields,

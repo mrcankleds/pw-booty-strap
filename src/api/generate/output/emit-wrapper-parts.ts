@@ -2,7 +2,7 @@
 // the `sdk` member and the endpoints.
 
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
-import type { IOperationInfo } from '../analyse/operations.ts';
+import type { IOperationInfo } from '../analyse/operations/index.ts';
 import { operationTypeNames } from './emit-text.ts';
 import { keyOf, literal, quote } from '../../../generate/index.ts';
 

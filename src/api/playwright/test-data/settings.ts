@@ -1,6 +1,6 @@
 // Reads the values of `test-data.ts`, and skips the tests that lack one.
 
-import { isRecord } from '../../../lib/is-record.ts';
+import { isRecord } from '../../../lib/values/index.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
 import type { ITestDataFixtures } from '../../types/index.ts';
 import { fieldsOf } from '../pick.ts';

@@ -3,7 +3,7 @@
 
 import type { TCleanUpSetting, TFilterMode, TSecurityScheme } from '../../types/index.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
-import type { IOperationInfo } from '../analyse/operations.ts';
+import type { IOperationInfo } from '../analyse/operations/index.ts';
 import type { IResourceGroup } from '../analyse/resources.ts';
 import { apiConstantOf, operationTypeNames, pascalCase, unionOf, upperSnake } from './emit-text.ts';
 import { declaredByResource, localNamesOf, localOf, renderResource } from './emit-resources.ts';

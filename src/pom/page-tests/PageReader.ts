@@ -4,14 +4,14 @@
 import type { Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isRecord } from '../../lib/is-record.ts';
+import { isRecord } from '../../lib/values/index.ts';
 import {
     PAGE_NAMES_FILE,
     type IPageApi,
     type IPageDescription,
     type IPageVisit,
     type ISignedOutVisit,
-} from '../../lib/ui-files.ts';
+} from '../../lib/settings/index.ts';
 import { PAGE_LOOK_FILE, type IPageLook, type IPageLookProblem } from '../../lib/page-draft.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
 import { lookAtPage, type IPageAddressRequest } from './draft/index.ts';

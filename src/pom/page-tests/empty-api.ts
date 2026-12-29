@@ -2,7 +2,7 @@
 
 import type { Page, Route } from '@playwright/test';
 import type { IEndpointList } from '../../api/types/index.ts';
-import { isRecord, isUnknownArray } from '../../lib/is-record.ts';
+import { isRecord, isUnknownArray } from '../../lib/values/index.ts';
 import { routeReads } from './failing-api.ts';
 
 /** The words in the name of a field that counts the items of a list. */

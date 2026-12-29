@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { IApiSettings } from '../define-config.ts';
-import { DEFAULT_API_OUTPUT } from '../lib/api-files.ts';
+import { DEFAULT_API_OUTPUT } from '../lib/settings/index.ts';
 import { parseApiSettings } from './config.ts';
 
 describe('parseApiSettings', () => {

@@ -1,6 +1,6 @@
 // Small helpers shared by the JWT utilities, the providers and the token store.
 
-import { isRecord, isUnknownArray } from '../../lib/is-record.ts';
+import { isRecord, isUnknownArray } from '../../lib/values/index.ts';
 import type { IAuthLogger, IToken, TSecret } from '../types.ts';
 
 // Re-exported so the auth modules keep one import path; the guards themselves live in `src/lib`.

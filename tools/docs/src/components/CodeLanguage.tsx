@@ -1,5 +1,5 @@
 import { type MouseEvent, type ReactNode, useSyncExternalStore } from 'react';
-import { CODE_LANGUAGES, STORAGE_KEY, type TCodeLanguage } from '../../code-language';
+import { CODE_LANGUAGES, STORAGE_KEY, type TCodeLanguage } from '../../site/code-language';
 import styles from './CodeLanguage.module.css';
 
 const LANGUAGES = Object.keys(CODE_LANGUAGES) as TCodeLanguage[];

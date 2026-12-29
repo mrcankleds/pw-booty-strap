@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { groupEndpoints } from '../../analyse/endpoints.ts';
-import { operationShapes } from '../../analyse/operation-shapes.ts';
-import { listOperations } from '../../analyse/operations.ts';
+import { operationShapes, listOperations } from '../../analyse/operations/index.ts';
 import { endpointModels } from '../endpoint-models.ts';
 import { emitSpecs } from './emit-specs.ts';
 import {

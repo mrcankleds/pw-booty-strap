@@ -1,8 +1,8 @@
 // Who may do what with the endpoints of an API, as `permissions` in `test-data.ts` says it.
 
 import type { IIdentity } from '../../../auth/types.ts';
-import { isRecord, isUnknownArray } from '../../../lib/is-record.ts';
-import { refusalStatuses } from '../../../lib/running-settings.ts';
+import { isRecord, isUnknownArray } from '../../../lib/values/index.ts';
+import { refusalStatuses } from '../../../lib/settings/index.ts';
 
 /** The ending of a name that limits somebody to the records that they created. */
 const OWN = ':own';

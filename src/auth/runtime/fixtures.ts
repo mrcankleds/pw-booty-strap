@@ -12,7 +12,7 @@ import type {
     TestType,
 } from '@playwright/test';
 import { LOGGER } from '../../log/index.ts';
-import { definedOnly } from '../../lib/defined-only.ts';
+import { definedOnly } from '../../lib/values/index.ts';
 import { identitySides } from './identity-sides.ts';
 import { IdentityManager } from './IdentityManager.ts';
 import type {

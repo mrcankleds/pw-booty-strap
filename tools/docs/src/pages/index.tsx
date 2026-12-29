@@ -5,7 +5,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import CodeBlock from '@theme/CodeBlock';
 import Layout from '@theme/Layout';
 import Maskman from '../components/Maskman';
-import { LINKS } from '../../links';
+import { LINKS } from '../../site/links';
 import styles from './index.module.css';
 
 const DESCRIPTION =

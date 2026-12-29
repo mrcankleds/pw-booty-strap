@@ -6,9 +6,8 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { ParseArgsOptionsConfig } from 'node:util';
-import { CLEAN_UP_ENV, CLEAN_UP_FILE } from '../lib/api-files.ts';
-import { runCommand } from '../lib/command.ts';
-import { runPlaywright } from '../lib/run-playwright.ts';
+import { CLEAN_UP_ENV, CLEAN_UP_FILE } from '../lib/settings/index.ts';
+import { runCommand, runPlaywright } from '../lib/process/index.ts';
 import { findConfigFile, loadApiSettings } from '../generate/index.ts';
 
 /**

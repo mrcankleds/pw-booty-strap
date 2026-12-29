@@ -1,7 +1,7 @@
 // Deletes the folders that tests and scripts work in, on every system.
 
 import { rm } from 'node:fs/promises';
-import { retryTransientFs } from '../transient-fs.ts';
+import { retryTransientFs } from '../files/index.ts';
 
 /**
  * Deletes a folder and everything in it; does nothing if it is missing.

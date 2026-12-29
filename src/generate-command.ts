@@ -3,7 +3,7 @@
 
 import type { ParseArgsOptionsConfig } from 'node:util';
 import { assertGenerationRuntime, findConfigFile, loadUsedParts } from './generate/index.ts';
-import { runCommand } from './lib/command.ts';
+import { runCommand } from './lib/process/index.ts';
 import { LOGGER } from './log/index.ts';
 
 /** Text printed by `generate --help`. */

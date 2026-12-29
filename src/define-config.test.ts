@@ -2,10 +2,13 @@ import { defineConfig as playwrightDefineConfig, type Project } from '@playwrigh
 import { describe, expect, test } from 'bun:test';
 import { defineConfig } from './define-config.ts';
 import { join, resolve } from 'node:path';
-import { CLEAN_UP_ENV } from './lib/api-files.ts';
-import { lighthouseSettings } from './lib/running-settings.ts';
-import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
-import { PAGE_READING_ENV, UI_SETTINGS_KEY } from './lib/ui-files.ts';
+import {
+    CLEAN_UP_ENV,
+    lighthouseSettings,
+    API_SETTINGS_KEY,
+    PAGE_READING_ENV,
+    UI_SETTINGS_KEY,
+} from './lib/settings/index.ts';
 import { TAGS, withTag } from './tags.ts';
 
 interface IShopOptions {

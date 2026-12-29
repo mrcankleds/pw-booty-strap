@@ -10,7 +10,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALL_TARGETS, type ITarget, type ITargetFile } from './manifest/index.ts';
-import { isMissingPathError } from '../../../src/lib/missing-path.ts';
+import { isMissingPathError } from '../../../src/lib/files/index.ts';
 
 /** Where verified files are cached: `node_modules/.cache/targets`, which git already ignores. */
 export const CACHE_ROOT = fileURLToPath(

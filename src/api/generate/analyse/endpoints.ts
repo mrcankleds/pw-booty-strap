@@ -4,8 +4,12 @@
 import type { IEndpointList, TEndpointMethod } from '../../types/index.ts';
 import type { TSpecVersion } from '../spec/detect-version.ts';
 import type { TJsonObject } from '../spec/json.ts';
-import { operationShapes, type IOperationShape, type IParameterShape } from './operation-shapes.ts';
-import type { IOperationInfo } from './operations.ts';
+import {
+    operationShapes,
+    type IOperationShape,
+    type IParameterShape,
+    type IOperationInfo,
+} from './operations/index.ts';
 import { accepts, arrayItems, isObjectSchema, propertiesOf, scalarOf } from './schemas.ts';
 
 /** The operations behind one HTTP method of an endpoint. */

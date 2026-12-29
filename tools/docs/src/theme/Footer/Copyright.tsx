@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import { LINKS } from '../../../links';
+import { LINKS } from '../../../site/links';
 
 /** The project in the footer: its name, the version that the site describes, and its licence. */
 export default function FooterCopyright({ copyright }: { readonly copyright: string }): ReactNode {

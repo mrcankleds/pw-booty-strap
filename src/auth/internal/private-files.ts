@@ -4,10 +4,13 @@
 import { randomUUID } from 'node:crypto';
 import { chmod, link, mkdir, open, readdir, readFile, unlink } from 'node:fs/promises';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
-import { isMissingPathError } from '../../lib/missing-path.ts';
-import { isSystemFile } from '../../lib/system-files.ts';
-import { retryTransientFs } from '../../lib/transient-fs.ts';
-import { assertWritablePath, isInside } from '../../lib/write-path.ts';
+import {
+    isMissingPathError,
+    isSystemFile,
+    retryTransientFs,
+    assertWritablePath,
+    isInside,
+} from '../../lib/files/index.ts';
 import { DEFAULT_IDENTITIES_DIRECTORY, errorCode, sleep } from './shared.ts';
 
 /** The ending of the temporary files that files are written to before they get their name. */

@@ -190,7 +190,7 @@ export default tseslint.config(
             'src/**/*.test.ts',
             'tests/**/*.ts',
             'examples/**/*.ts',
-            'tools/docs/serve.ts',
+            'tools/docs/site/serve.ts',
         ],
         rules: { 'no-restricted-syntax': 'off' },
     },
@@ -231,7 +231,7 @@ export default tseslint.config(
     {
         // The Docusaurus site has its own tsconfig (TypeScript 6, see tools/docs/README.md) that the
         // root lint project does not load, so these files are linted without type information.
-        files: ['tools/docs/*.ts', 'tools/docs/src/**/*.ts'],
+        files: ['tools/docs/*.ts', 'tools/docs/site/*.ts', 'tools/docs/src/**/*.ts'],
         extends: [tseslint.configs.disableTypeChecked],
         rules: { '@typescript-eslint/naming-convention': ['error', ...UNTYPED_NAMING] },
     },

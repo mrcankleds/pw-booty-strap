@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { spacedText } from '../../../lib/text-pattern.ts';
+import { spacedText } from '../../../lib/values/index.ts';
 import { createButton } from '../../atoms/button/index.ts';
 import type { Button } from '../../atoms/button/index.ts';
 import type { TElementInstances } from '../../atoms/types.ts';

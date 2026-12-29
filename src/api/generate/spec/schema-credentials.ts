@@ -7,7 +7,7 @@ import { IdentityManager } from '../../../auth/runtime/IdentityManager.ts';
 import type { IIdentities } from '../../../auth/types.ts';
 import type { ISchemaSource } from '../../../define-config.ts';
 import { importProjectFile } from '../../../generate/index.ts';
-import { isRecord } from '../../../lib/is-record.ts';
+import { isRecord } from '../../../lib/values/index.ts';
 import { LOGGER } from '../../../log/index.ts';
 import { credentialNameFor } from '../../client/index.ts';
 import { DEFAULT_IDENTITIES_PATH, type IResolvedApiConfig } from '../../config.ts';

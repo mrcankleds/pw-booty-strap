@@ -1,8 +1,8 @@
 import { lstat, mkdir, open, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { isRecord } from '../lib/is-record.ts';
-import { isMissingPathError } from '../lib/missing-path.ts';
-import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/playwright-config-names.ts';
+import { isRecord } from '../lib/values/index.ts';
+import { isMissingPathError } from '../lib/files/index.ts';
+import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/settings/index.ts';
 import { OptionsError, type IScaffoldOptions } from './options.ts';
 import { renderProject, type IGeneratedFile } from './templates.ts';
 

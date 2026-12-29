@@ -2,16 +2,29 @@
 
 import type { ITestInput } from '../emit-data.ts';
 import type { IEndpointModel } from '../endpoint-models.ts';
-import { testsOfChanges } from './change-tests.ts';
-import { changesNothing, changesWhatExists } from './changes.ts';
-import { EndpointWriter, isDeclared } from './EndpointWriter.ts';
-import { filterTests } from './filter-tests.ts';
-import type { IGeneratedTest, TTestKind } from './generated-test.ts';
-import { limitTest } from './limit-tests.ts';
-import { permissionTests } from './permission-tests.ts';
-import { anonymousTest, brokenTest, unknownTest } from './refused-tests.ts';
-import { SpecFile } from './SpecFile.ts';
-import { changeTest, createTest, listTest, readTest, removeTest } from './working-tests.ts';
+import {
+    testsOfChanges,
+    filterTests,
+    limitTest,
+    permissionTests,
+    anonymousTest,
+    brokenTest,
+    unknownTest,
+    changeTest,
+    createTest,
+    listTest,
+    readTest,
+    removeTest,
+} from './kinds/index.ts';
+import {
+    changesNothing,
+    changesWhatExists,
+    EndpointWriter,
+    isDeclared,
+    type IGeneratedTest,
+    type TTestKind,
+    SpecFile,
+} from './writer/index.ts';
 
 /** The files of an endpoint, without their extension. */
 type TTestFile = TTestKind | 'no-changes';

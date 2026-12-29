@@ -18,6 +18,6 @@ coverageDir = "coverage"
 # config-file.test.ts runs it in a Node process, which Bun cannot measure. The clean-up files below need
 # running Playwright tests: tests/api/clean-up.spec.ts covers them, in processes of its own. So do
 # request-context.ts (tests/auth/request-settings.spec.ts) and stop-recording.ts
-# (tests/auth/login-secrets.spec.ts).
+# (tests/auth/own-process/login-secrets.spec.ts).
 coveragePathIgnorePatterns = ["**/pw-config-*/**", "**/pb-awkward-*/**", "**/pb-credentials-*/**", "src/api/playwright/page-registry.ts", "src/api/playwright/clean-up/CreationTracker.ts", "src/api/playwright/clean-up/ItemRemover.ts", "src/api/playwright/clean-up/leftovers.ts", "src/api/playwright/clean-up/page-creations.ts", "src/api/playwright/clean-up/session.ts", "src/api/playwright/request-context.ts", "src/generate/import-config.ts", "src/auth/runtime/stop-recording.ts", "src/auth/testing/FakeOAuthServer.ts", "src/auth/testing/race-child.ts"]
 coverageThreshold = { lines = 0.9, functions = 0.9 }

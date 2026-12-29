@@ -4,7 +4,7 @@
  */
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { isMissingPathError } from '../src/lib/missing-path.ts';
+import { isMissingPathError } from '../src/lib/files/index.ts';
 
 const COVERAGE_DIR = path.resolve(import.meta.dirname, '..', 'coverage');
 /** How many reports stay after the run that follows, including its own `lcov.info`. */

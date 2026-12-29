@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { IUiLinkOptions } from '../../../define-config.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
-import { escapeRegExp } from '../../../lib/text-pattern.ts';
+import { escapeRegExp } from '../../../lib/values/index.ts';
 import { TAGS } from '../../../tags.ts';
 import { openPage } from '../open-page.ts';
 import { isPageClass, type TPageClass } from '../page-class.ts';

@@ -2,7 +2,7 @@
 
 import type { ParseArgsOptionsConfig } from 'node:util';
 import { assertGenerationRuntime, findConfigFile } from '../../generate/index.ts';
-import { fileList, runCommand } from '../../lib/command.ts';
+import { fileList, runCommand } from '../../lib/process/index.ts';
 import type { TLeftOutReason } from '../../lib/page-draft.ts';
 import { LOGGER } from '../../log/index.ts';
 import { draftPage, type IDraft } from './draft-page.ts';

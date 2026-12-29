@@ -5,7 +5,7 @@ import { appendFileSync, readdirSync, readFileSync, rmSync, statSync } from 'nod
 import { join } from 'node:path';
 import { ownerHasEnded, ownerMarker } from '../../../auth/internal/file-lock.ts';
 import { preparePrivateDirectory } from '../../../auth/internal/private-files.ts';
-import { isRecord } from '../../../lib/is-record.ts';
+import { isRecord } from '../../../lib/values/index.ts';
 import type { IPlace, TIdentifiers } from './creations.ts';
 
 /**

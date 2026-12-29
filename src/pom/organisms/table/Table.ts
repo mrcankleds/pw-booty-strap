@@ -3,7 +3,7 @@ import { Cell, cellsOfRow, cellsWithin, ColumnHeader, Row } from '../../atoms/ta
 import type { TSortDirection } from '../../atoms/table/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
 import { resolveDefinition } from '../../atoms/util.ts';
-import { spacedText } from '../../../lib/text-pattern.ts';
+import { spacedText } from '../../../lib/values/index.ts';
 import { BaseComponent, ItemMapBuilder, itemNamed } from '../../base/index.ts';
 import type {
     TAssertionOptions,

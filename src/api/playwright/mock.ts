@@ -1,6 +1,6 @@
 // The pure half of `NetworkUtility.mockOperation`: checking a mock body and building its route.
 
-import { escapeRegExp } from '../../lib/text-pattern.ts';
+import { escapeRegExp } from '../../lib/values/index.ts';
 import { pathPattern } from '../path-pattern.ts';
 import type { IApiDefinition, IOperationMeta } from '../types/index.ts';
 

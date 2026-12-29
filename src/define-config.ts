@@ -7,11 +7,17 @@ import {
     type Project,
 } from '@playwright/test';
 import { basename, dirname, join, resolve } from 'node:path';
-import { API_SETTINGS_KEY } from './lib/api-settings-key.ts';
-import { CLEAN_UP_ENV, CLEAN_UP_FILE, DEFAULT_API_OUTPUT } from './lib/api-files.ts';
-import { isRecord } from './lib/is-record.ts';
-import { keepRunningSettings } from './lib/running-settings.ts';
-import { PAGE_READING_ENV, UI_SETTINGS_KEY, type IPageReading } from './lib/ui-files.ts';
+import {
+    API_SETTINGS_KEY,
+    CLEAN_UP_ENV,
+    CLEAN_UP_FILE,
+    DEFAULT_API_OUTPUT,
+    keepRunningSettings,
+    PAGE_READING_ENV,
+    UI_SETTINGS_KEY,
+    type IPageReading,
+} from './lib/settings/index.ts';
+import { isRecord } from './lib/values/index.ts';
 import { TAGS } from './tags.ts';
 import type { IBaseFixtureOptions } from './pom/index.ts';
 import type { TCleanUpSetting, TFilterMode, TResourceOperation } from './api/types/index.ts';

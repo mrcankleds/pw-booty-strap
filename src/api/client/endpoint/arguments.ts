@@ -1,7 +1,7 @@
 // Turns the positional arguments of an endpoint method, `[identifier] [body] [options]`, into the
 // options object that a bound operation takes.
 
-import { isRecord } from '../../../lib/is-record.ts';
+import { isRecord } from '../../../lib/values/index.ts';
 import type { IOperationMeta } from '../../types/index.ts';
 import type { TBoundCall, TBoundRawCall } from '../bind-operation.ts';
 

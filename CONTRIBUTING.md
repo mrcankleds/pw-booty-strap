@@ -60,8 +60,8 @@ Start at the file that makes the decision, follow it through, then run the focus
 | Conflict detection or rollback         | [`src/scaffold/scaffold.ts`](src/scaffold/scaffold.ts)                                 | `planProject` and `scaffoldProject` in that file                                                                                                | `bun test src/scaffold/scaffold.test.ts`             |
 | A template, atom, molecule or organism | [Page-object contributor rules](src/pom/README.md#rules-for-contributors)              | Its folder in `src/pom/`, then the `index.ts` of its level                                                                                      | `bun run test:pom <name>` and `bun run dts:check`    |
 | Generated UI tests                     | [`src/ui/generate-ui.ts`](src/ui/generate-ui.ts)                                       | `src/pom/page-tests/`, which the generated tests run                                                                                            | `bun test src/ui` and `bun run test:pom`             |
-| A setting for page tests               | [`src/define-config.ts`](src/define-config.ts)                                         | `src/ui/settings.ts` lists it, `src/ui/emit-page-tests.ts` writes the test, then the table in `docs/generated-ui-tests.md`                      | `bun test src/ui src/scaffold`                       |
-| A setting in `page-data.ts`            | [`src/pom/page-tests/types.ts`](src/pom/page-tests/types.ts)                           | `IPageOptions` there, `PageTests.ts` beside it, then the table in `docs/generated-ui-tests.md`                                                  | `bun test src/editor-completions.test.ts`            |
+| A setting for page tests               | [`src/define-config.ts`](src/define-config.ts)                                         | `src/ui/settings.ts` lists it, `src/ui/emit/emit-page-tests.ts` writes the test, then the table in `docs/generated-ui-tests.md`                 | `bun test src/ui src/scaffold`                       |
+| A setting in `page-data.ts`            | [`src/pom/page-tests/types.ts`](src/pom/page-tests/types.ts)                           | `IPageOptions` there, `PageTests.ts` beside it, then the table in `docs/generated-ui-tests.md`                                                  | `bun test src/package/editor-completions.test.ts`    |
 | A setting for APIs                     | [`src/define-config.ts`](src/define-config.ts)                                         | `src/api/config.ts` validates it, `src/generate/config-file.ts` loads it, then the tables in `docs/api-testing.md`                              | `bun test src/define-config.test.ts src/api`         |
 | Generated API files                    | [`src/api/generate/generate.ts`](src/api/generate/generate.ts)                         | In `src/api/generate/`: `spec/` loads, `analyse/` interprets, `hey-api/` produces the SDK, `output/` renders and writes                         | `bun test src/api/generate`                          |
 | Generated API tests                    | [`src/api/generate/crud-tests/emit-data.ts`](src/api/generate/crud-tests/emit-data.ts) | `endpoint-models.ts` and `specs/` beside it, then `docs/generated-tests.md`; generate the examples again                                        | `bun test src/api/generate` and `bun run test:api`   |
@@ -85,7 +85,7 @@ These tests guard them, so run them first.
 | Send a credential only to its own origin                                | The first of those two, and `src/api/generate/spec/load.test.ts`                                              |
 | Delete only what a test created or tracked, at an address in the config | `tests/api/clean-up.spec.ts`                                                                                  |
 | An assertion fails on a wrong page, and when its component is missing   | `tests/pom/failing-assertions.spec.ts`, `tests/pom/molecules/text-field.spec.ts`                              |
-| Load an optional package only when it is needed                         | `src/optional-peers.test.ts`                                                                                  |
+| Load an optional package only when it is needed                         | `src/package/optional-peers.test.ts`                                                                          |
 
 ### Trying Your Change in a Project
 
@@ -207,6 +207,7 @@ src/                  the package itself, with each unit test next to what it te
     types/            the types of the client, its definitions and test data
   auth/               pw-booty-strap/auth, the identities: see its README
   lib/, log/          small shared helpers, and the logger
+  docs/, package/     tests only: of the guides and their site, and of the package as a whole
   **/testing/         helpers for unit tests, left out of the build
 templates/            what the command copies into a new project
 examples/             a finished project to read, tested as a user would run it

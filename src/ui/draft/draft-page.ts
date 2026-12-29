@@ -5,10 +5,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { FileWriter, importPath, loadUiSettings, quote } from '../../generate/index.ts';
 import { PAGE_LOOK_FILE, type IPageLook, type IPageLookProblem } from '../../lib/page-draft.ts';
-import { assertWritablePath } from '../../lib/write-path.ts';
+import { assertWritablePath } from '../../lib/files/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import { findUiFiles, PACKAGE_FIXTURES, shownPath, type IUiProject } from '../project-files.ts';
-import { firstLine, readResult, runTemporaryTest } from '../temporary-test.ts';
+import { firstLine, readResult, runTemporaryTest } from '../read/index.ts';
 import { renderDraft } from './emit-draft.ts';
 import { fileNameOf } from './naming.ts';
 

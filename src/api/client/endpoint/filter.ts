@@ -1,6 +1,6 @@
 // `filterBy`: lists the items of an endpoint that match some criteria.
 
-import { isRecord, isUnknownArray } from '../../../lib/is-record.ts';
+import { isRecord, isUnknownArray } from '../../../lib/values/index.ts';
 import type { IEndpointList, TFilterMode } from '../../types/index.ts';
 import { isScalar, type TPositionalCall } from './arguments.ts';
 

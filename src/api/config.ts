@@ -5,7 +5,7 @@
 import { isAbsolute } from 'node:path';
 import * as z from 'zod';
 import type { IApiSettings, IApiTestKinds, IRefusalStatuses } from '../define-config.ts';
-import { DEFAULT_API_OUTPUT } from '../lib/api-files.ts';
+import { DEFAULT_API_OUTPUT } from '../lib/settings/index.ts';
 import {
     CRUD_OPERATIONS,
     FILTER_MODES,

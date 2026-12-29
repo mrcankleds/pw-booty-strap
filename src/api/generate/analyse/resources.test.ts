@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { THttpMethod } from '../../types/index.ts';
-import type { IOperationInfo } from './operations.ts';
+import type { IOperationInfo } from './operations/index.ts';
 import { groupResources, inferRoute, resourceNameOf } from './resources.ts';
 
 /** Builds an operation with the given route. */

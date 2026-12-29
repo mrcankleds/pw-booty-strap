@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { defineIdentities } from '../../../auth/define.ts';
 import { staticToken } from '../../../auth/providers/simple/static-token.ts';
-import { keepRunningSettings } from '../../../lib/running-settings.ts';
+import { keepRunningSettings } from '../../../lib/settings/index.ts';
 import { Permissions } from './Permissions.ts';
 
 const IDENTITIES = defineIdentities(

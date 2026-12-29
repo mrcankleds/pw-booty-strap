@@ -1,6 +1,6 @@
 // Helpers for walking an OpenAPI document of unknown shape without casts.
 
-import { isRecord } from '../../../lib/is-record.ts';
+import { isRecord } from '../../../lib/values/index.ts';
 
 /**
  * A JSON object: string keys to values that must be narrowed before use.

@@ -3,13 +3,13 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { IUiOptions } from '../define-config.ts';
 import type { ILoadedUiSettings } from '../generate/index.ts';
-import { GENERATED_TESTS } from '../lib/api-files.ts';
 import {
+    GENERATED_TESTS,
     DEFAULT_PAGES,
     GENERATED_UI_TESTS,
     PAGE_DATA_FILE,
     SMALL_SCREEN_WIDTH,
-} from '../lib/ui-files.ts';
+} from '../lib/settings/index.ts';
 import { parseUiSettings, UI_TEST_KINDS, type TUiTestKind } from './settings.ts';
 
 /** The entry point of this package with the `test` that every project has. */

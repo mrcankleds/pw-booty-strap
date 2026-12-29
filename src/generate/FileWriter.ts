@@ -3,8 +3,7 @@
 import { existsSync } from 'node:fs';
 import { readdir, readFile, rm, rmdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { isMissingPathError } from '../lib/missing-path.ts';
-import { writeFileAtomic } from '../lib/atomic-write.ts';
+import { isMissingPathError, writeFileAtomic } from '../lib/files/index.ts';
 import { LOGGER } from '../log/index.ts';
 import { isGenerated } from './source-text.ts';
 

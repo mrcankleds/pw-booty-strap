@@ -1,8 +1,8 @@
 // Stops a login with a wrong password from being tried again by every test.
 
 import { readFile, rm, stat } from 'node:fs/promises';
-import { writeFileAtomic } from '../../lib/atomic-write.ts';
-import { isRecord } from '../../lib/is-record.ts';
+import { writeFileAtomic } from '../../lib/files/index.ts';
+import { isRecord } from '../../lib/values/index.ts';
 
 /** How often a login may fail in one run. Sites often lock an account after five failures. */
 const MOST_FAILURES = 3;

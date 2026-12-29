@@ -4,9 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isRecord } from '../../lib/is-record.ts';
-import { commandText } from '../../lib/shell-quote.ts';
-import { addExactCommand, packageManagerOf } from '../../scaffold/package-manager.ts';
+import { isRecord } from '../../lib/values/index.ts';
+import { commandText } from '../../lib/process/index.ts';
+import { addExactCommand, packageManagerOf } from '../../scaffold/install/index.ts';
 import {
     GENERATOR_PACKAGES,
     ownManifest,

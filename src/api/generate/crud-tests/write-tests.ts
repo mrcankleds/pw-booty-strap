@@ -1,14 +1,13 @@
 // Writes the generated tests of one API into the project.
 
 import { join, posix, relative, resolve, sep } from 'node:path';
-import { TEST_DATA_FILE } from '../../../lib/api-files.ts';
-import { refusalStatuses } from '../../../lib/running-settings.ts';
-import { assertWritablePath } from '../../../lib/write-path.ts';
+import { TEST_DATA_FILE, refusalStatuses } from '../../../lib/settings/index.ts';
+import { assertWritablePath } from '../../../lib/files/index.ts';
 import { importPath, type FileWriter } from '../../../generate/index.ts';
 import type { IApiTestKinds } from '../../../define-config.ts';
 import type { IResolvedApiConfig } from '../../config.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
-import { operationShapes } from '../analyse/operation-shapes.ts';
+import { operationShapes } from '../analyse/operations/index.ts';
 import { operationTypeNames } from '../output/emit-text.ts';
 import type { TSpecVersion } from '../spec/detect-version.ts';
 import type { TJsonObject } from '../spec/json.ts';

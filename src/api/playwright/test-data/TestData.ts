@@ -2,8 +2,8 @@
 // test with.
 
 import { test } from '@playwright/test';
-import { isRecord, isUnknownArray } from '../../../lib/is-record.ts';
-import { allowsPermanent } from '../../../lib/running-settings.ts';
+import { isRecord, isUnknownArray } from '../../../lib/values/index.ts';
+import { allowsPermanent } from '../../../lib/settings/index.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
 import { TAGS, type TTag } from '../../../tags.ts';
 import { parameterNames } from '../../path-pattern.ts';

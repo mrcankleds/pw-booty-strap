@@ -71,7 +71,7 @@ them: `class X extends definePage({ path: '/' })<{ apiUrl: string }> {}`.
 
 - Keep each file focused on one job, and document public code with TSDoc comments
 - A molecule does one small job; an organism is a region that holds or controls other content. Molecules must not import from `organisms/`, and atoms must import neither
-- What a component's `index.ts` exports is public, and that file is the only place that names it. Every public name, types included, is in the snapshot of `src/public-names.test.ts`, which is where a change to them is reviewed. Run `bun test src/public-names.test.ts -u` after a change that you meant
+- What a component's `index.ts` exports is public, and that file is the only place that names it. Every public name, types included, is in the snapshot of `src/package/public-names.test.ts`, which is where a change to them is reviewed. Run `bun test src/package/public-names.test.ts -u` after a change that you meant
 - `base/` and `utilities/` also hold what only this package uses, so `index.ts` lists their public names itself
 - Make a name public only when other people need it. The [code style](../../CONTRIBUTING.md#code-style) says when that is
 
@@ -94,7 +94,7 @@ Use [`Card`](molecules/card/Card.ts) and [its spec](../../tests/pom/molecules/ca
 5. Use the shared method names (`select`, `expectSelected`, `next`, `previous`, `goTo`) and option types (`TActionOptions`, `TAssertionOptions`). Text assertions are partial (`expectTitle`, using `expectPartialText`) and have an exact twin (`expectExactTitle`, using `expectExactText`).
 6. Apply the missing-widget rule: an assertion that could pass when the widget is not on the page, such as "nothing is selected" or a count of zero, must first require the root to exist. See `expectOnPage` in [`Breadcrumb`](molecules/breadcrumb/Breadcrumb.ts). Assertions never change the page. A `close()` on a component with no trigger of its own starts with `requireOpen('<Name>')`; one that can reopen itself does nothing when already closed.
 7. Write `tests/pom/<level>/<name>.spec.ts` with `page.setContent` markup, importing from the component's `index.ts`. Cover each method, a missing widget (with a short `timeout`), duplicate names, and compile-time mistakes with `@ts-expect-error` and a reason.
-8. Add the folder to `molecules/index.ts` or `organisms/index.ts`, which makes all its names public. Run `bun test src/public-names.test.ts -u` and check that the snapshot has your names and no others. Add a sample to `COMPONENT_SAMPLES` in `tests/page-object-library.ts`, which checks that the component can be used in a published library.
+8. Add the folder to `molecules/index.ts` or `organisms/index.ts`, which makes all its names public. Run `bun test src/package/public-names.test.ts -u` and check that the snapshot has your names and no others. Add a sample to `COMPONENT_SAMPLES` in `tests/page-object-library.ts`, which checks that the component can be used in a published library.
 9. Add the component to [the guide](../../docs/components.md). Its [API Reference page](../../tools/docs/README.md#api-reference-generation) is made from the folder. A second class in the same folder also needs an entry in `COMPANIONS` in `tools/docs/typedoc/pages/page-objects.ts`.
 
 To add an option to a component that exists, add it to `I<Name>Config` in its `types.ts` with a comment, use it in the class, test it in the component's spec and mention it in [the guide](../../docs/components.md).

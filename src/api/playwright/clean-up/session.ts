@@ -3,7 +3,7 @@
 
 import { stat } from 'node:fs/promises';
 import type { APIRequestContext, PlaywrightWorkerArgs, TestInfo } from '@playwright/test';
-import { CLEAN_UP_ENV } from '../../../lib/api-files.ts';
+import { CLEAN_UP_ENV } from '../../../lib/settings/index.ts';
 import type { IInternalClientOptions } from '../../client/index.ts';
 import type { ICleanUp, IApiDefinition, TCleanUpSetting } from '../../types/index.ts';
 import { newApiContext, savedLoginIfNeeded, type ILoginNeed } from '../request-context.ts';

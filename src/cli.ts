@@ -11,8 +11,8 @@ import {
     type IScaffoldOptions,
 } from './scaffold/options.ts';
 import { runGenerate, type IPartCommands } from './generate-command.ts';
-import { flagSuggestion, nearestMatch } from './lib/nearest-match.ts';
-import { commandText, shellQuote } from './lib/shell-quote.ts';
+import { flagSuggestion, nearestMatch } from './lib/values/index.ts';
+import { commandText, shellQuote } from './lib/process/index.ts';
 import { enableVerbose, LOGGER } from './log/index.ts';
 import {
     ConflictError,
@@ -20,15 +20,15 @@ import {
     scaffoldProject,
     type IScaffoldResult,
 } from './scaffold/scaffold.ts';
-import { runAdd } from './scaffold/add-command.ts';
+import { runAdd } from './scaffold/add/index.ts';
 import {
     previewCommands,
     reportProblem,
     runCommands,
     type IInstallRequest,
     type TCommand,
-} from './scaffold/install.ts';
-import { localInstall } from './scaffold/local-install.ts';
+    localInstall,
+} from './scaffold/install/index.ts';
 import { generateScripts, ownManifest } from './scaffold/templates.ts';
 
 /** Text printed by `--help`. Option names and choices come from the shared constants. */

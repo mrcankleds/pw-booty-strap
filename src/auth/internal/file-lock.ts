@@ -5,9 +5,8 @@ import { readlinkSync } from 'node:fs';
 import { open, utimes } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { dirname, join } from 'node:path';
-import { isRecord } from '../../lib/is-record.ts';
-import { isMissingPathError } from '../../lib/missing-path.ts';
-import { retryTransientFs } from '../../lib/transient-fs.ts';
+import { isRecord } from '../../lib/values/index.ts';
+import { isMissingPathError, retryTransientFs } from '../../lib/files/index.ts';
 import {
     createExclusive,
     listOrUndefined,

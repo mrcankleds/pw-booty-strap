@@ -2,7 +2,7 @@
 
 import type { ParseArgsOptionsConfig } from 'node:util';
 import { assertGenerationRuntime, findConfigFile } from '../generate/index.ts';
-import { changesReport, logWarnings, runCommand } from '../lib/command.ts';
+import { changesReport, logWarnings, runCommand } from '../lib/process/index.ts';
 import { LOGGER } from '../log/index.ts';
 import { generateUi } from './generate-ui.ts';
 

@@ -2,15 +2,15 @@ import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { PluginOptions as SearchOptions } from '@easyops-cn/docusaurus-search-local';
 import PACKAGE from '../../package.json';
-import { RESTORE_SCRIPT } from './code-language.ts';
-import { BASE_URL, LINKS } from './links.ts';
+import { RESTORE_SCRIPT } from './site/code-language.ts';
+import { BASE_URL, LINKS } from './site/links.ts';
 import { rehypeDropContents } from './markdown/rehype-drop-contents.mts';
 import { rehypeStackedTables } from './markdown/rehype-stacked-tables.mts';
 import { rehypeWholeFlags } from './markdown/rehype-whole-flags.mts';
 import { remarkJavaScript } from './markdown/remark-javascript.mts';
-import { RESTORE_SCROLL_SCRIPT } from './restore-scroll.ts';
-import { searchMetadataOf } from './search-metadata.mts';
-import { thirdPartyNoticesPlugin } from './third-party-notices-plugin.ts';
+import { RESTORE_SCROLL_SCRIPT } from './site/restore-scroll.ts';
+import { searchMetadataOf } from './site/search-metadata.mts';
+import { thirdPartyNoticesPlugin } from './site/third-party-notices-plugin.ts';
 
 /** The picture of a shared link in words, for people who cannot see it. */
 const SOCIAL_CARD_TEXT =

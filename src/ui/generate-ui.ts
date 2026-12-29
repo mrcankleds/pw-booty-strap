@@ -3,14 +3,17 @@
 import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { FileWriter, loadUiSettings } from '../generate/index.ts';
-import { assertWritablePath } from '../lib/write-path.ts';
+import { assertWritablePath } from '../lib/files/index.ts';
 import { LOGGER } from '../log/index.ts';
-import { LINK_TESTS_FILE, renderLinkTests } from './emit-link-tests.ts';
-import { renderPageData } from './emit-page-data.ts';
-import { pageSettings, renderPageTests } from './emit-page-tests.ts';
+import {
+    LINK_TESTS_FILE,
+    renderLinkTests,
+    renderPageData,
+    pageSettings,
+    renderPageTests,
+} from './emit/index.ts';
 import { findUiProject, shownPath, type IUiProject } from './project-files.ts';
-import { readPages, type IReadPage } from './read-pages.ts';
-import { firstLine } from './temporary-test.ts';
+import { readPages, type IReadPage, firstLine } from './read/index.ts';
 
 /** What `generate-ui` did. */
 export interface IGenerateUiResult {

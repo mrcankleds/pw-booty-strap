@@ -8,7 +8,7 @@ import { $RefParser } from '@hey-api/json-schema-ref-parser';
 import { realpath, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { safeUrl } from '../../../../log/format.ts';
-import { isInside } from '../../../../lib/write-path.ts';
+import { isInside } from '../../../../lib/files/index.ts';
 import { LoadBudget, type IBundleOptions } from './budget.ts';
 import { fetchDocument, vetUrlRef } from './download.ts';
 import { detectSpecVersion } from '../detect-version.ts';

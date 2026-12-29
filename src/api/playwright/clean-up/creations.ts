@@ -1,7 +1,7 @@
 // Decides which requests create something that the API can also delete, and finds the identifiers of
 // what they created. Nothing here sends a request or writes a file.
 
-import { isRecord } from '../../../lib/is-record.ts';
+import { isRecord } from '../../../lib/values/index.ts';
 import type { IAnswer } from '../../client/index.ts';
 import { ownIdentifierKeys, wrapperIn } from '../../identifier-key.ts';
 import { lastParameter, readTemplate } from '../../path-pattern.ts';

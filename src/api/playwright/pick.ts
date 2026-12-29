@@ -1,6 +1,6 @@
 // Reads some of the fields of a value whose type is not known.
 
-import { isRecord } from '../../lib/is-record.ts';
+import { isRecord } from '../../lib/values/index.ts';
 
 /**
  * Takes some of the fields of an object, to compare or send only those.

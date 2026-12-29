@@ -1,6 +1,6 @@
 // Turns OpenAPI path templates such as `/users/{id}` into regular expressions.
 
-import { escapeRegExp } from '../lib/text-pattern.ts';
+import { escapeRegExp } from '../lib/values/index.ts';
 
 /**
  * Writes a path template as a regular-expression source.

@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/playwright-config-names.ts';
+import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/settings/index.ts';
 import { LOGGER } from '../log/index.ts';
 import {
     apiConfigLines,

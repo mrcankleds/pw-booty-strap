@@ -9,7 +9,7 @@
  */
 
 // Each folder lists its own public names in its `index.ts`, and they are passed on from here. A name that
-// goes missing or appears by accident fails `src/public-names.test.ts`, which lists them all.
+// goes missing or appears by accident fails `src/package/public-names.test.ts`, which lists them all.
 export * from './accessibility/index.ts';
 export * from './atoms/index.ts';
 export * from './fixtures/index.ts';

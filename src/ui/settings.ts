@@ -5,8 +5,7 @@
 // by editors and part of new configs. `emit-page-tests.ts` writes the test itself.
 
 import type { IUiOptions } from '../define-config.ts';
-import { isRecord } from '../lib/is-record.ts';
-import { nearestMatch } from '../lib/nearest-match.ts';
+import { isRecord, nearestMatch } from '../lib/values/index.ts';
 
 /** What a setting can be, and how a message says that. */
 const KINDS = {

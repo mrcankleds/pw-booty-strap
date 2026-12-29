@@ -3,7 +3,7 @@ import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test as playwrightTest } from '@playwright/test';
-import { keepRunningSettings } from '../../../lib/running-settings.ts';
+import { keepRunningSettings } from '../../../lib/settings/index.ts';
 import { removeFolder } from '../../../lib/testing/remove-folder.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
 import type { ITestIdentities } from './Permissions.ts';

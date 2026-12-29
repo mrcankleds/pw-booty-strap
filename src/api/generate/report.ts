@@ -1,7 +1,7 @@
 // What `generate-api` says about the files that it wrote and deleted.
 
-import { TEST_DATA_FILE } from '../../lib/api-files.ts';
-import { changesReport, type IFileChanges } from '../../lib/command.ts';
+import { TEST_DATA_FILE } from '../../lib/settings/index.ts';
+import { changesReport, type IFileChanges } from '../../lib/process/index.ts';
 
 /**
  * Says what a run did, and where the user's own values go.

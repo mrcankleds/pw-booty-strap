@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { TJsonObject } from '../spec/json.ts';
 import { endpointOf, groupEndpoints, type IEndpointGrouping } from './endpoints.ts';
-import { normaliseSpec } from './normalise.ts';
-import { listOperations } from './operations.ts';
+import { normaliseSpec } from './normalise/index.ts';
+import { listOperations } from './operations/index.ts';
 
 const OPTIONS = { requireBodies: true, requireResponseFields: false } as const;
 

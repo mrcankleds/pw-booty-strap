@@ -3,9 +3,8 @@
 import { identifierKeys } from '../../identifier-key.ts';
 import { lastParameter, parameterNames } from '../../path-pattern.ts';
 import { endpointOf, type IEndpointInfo } from '../analyse/endpoints.ts';
-import { splitWords } from '../analyse/normalise.ts';
-import type { IOperationShape } from '../analyse/operation-shapes.ts';
-import type { IOperationInfo } from '../analyse/operations.ts';
+import { splitWords } from '../analyse/normalise/index.ts';
+import type { IOperationShape, IOperationInfo } from '../analyse/operations/index.ts';
 import { mergedSchema } from '../analyse/schemas.ts';
 import type { TJsonObject } from '../spec/json.ts';
 import { PLUMBING_SEGMENT, resourceNameOf } from '../analyse/resources.ts';

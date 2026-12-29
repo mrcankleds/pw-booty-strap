@@ -1,7 +1,7 @@
 // Values that no other test uses, for the data that tests create.
 
 import { randomInt } from 'node:crypto';
-import { uniqueEnding } from '../../../lib/unique-ending.ts';
+import { uniqueEnding } from '../../../lib/values/index.ts';
 
 /**
  * Makes a text that no other test uses, so that tests can run in parallel and more than once.

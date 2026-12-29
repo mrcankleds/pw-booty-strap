@@ -2,7 +2,7 @@
 // page that is written by hand, a field that holds an element or a component is a part too.
 
 import type { Locator } from '@playwright/test';
-import { isRecord } from '../../lib/is-record.ts';
+import { isRecord } from '../../lib/values/index.ts';
 import { isLocator } from '../locator-options.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
 

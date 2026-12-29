@@ -3,8 +3,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { writeFileAtomic } from '../../../lib/atomic-write.ts';
-import { retryTransientFs } from '../../../lib/transient-fs.ts';
+import { writeFileAtomic, retryTransientFs, isMissingPathError } from '../../../lib/files/index.ts';
 import { LOGGER } from '../../../log/index.ts';
 import { acquireLock } from '../../internal/file-lock.ts';
 import { createExclusive, preparePrivateDirectory } from '../../internal/private-files.ts';
@@ -20,7 +19,6 @@ import {
     resolveFingerprint,
 } from './helpers.ts';
 import type { ITokenStoreGetOptions, ITokenStoreOptions } from './types.ts';
-import { isMissingPathError } from '../../../lib/missing-path.ts';
 
 /** The length of the salt, in bytes. */
 const SALT_LENGTH = 32;

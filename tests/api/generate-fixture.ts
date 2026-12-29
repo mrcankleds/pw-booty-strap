@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMissingPathError } from '../../src/lib/missing-path.ts';
+import { isMissingPathError } from '../../src/lib/files/index.ts';
 import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));

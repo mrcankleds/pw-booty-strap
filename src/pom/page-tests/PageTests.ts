@@ -1,11 +1,9 @@
 // What the generated UI tests of one page object call.
 
 import { expect, test, type Locator } from '@playwright/test';
-import { isRecord } from '../../lib/is-record.ts';
-import { lighthouseSettings } from '../../lib/running-settings.ts';
+import { isRecord, hasUniqueEnding } from '../../lib/values/index.ts';
+import { lighthouseSettings, SMALL_SCREEN_WIDTH } from '../../lib/settings/index.ts';
 import { skipTest } from '../../lib/skip-test.ts';
-import { SMALL_SCREEN_WIDTH } from '../../lib/ui-files.ts';
-import { hasUniqueEnding } from '../../lib/unique-ending.ts';
 import { TAGS } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { ILighthouseOptions, TLighthouseDevice } from '../lighthouse/index.ts';

@@ -1,6 +1,6 @@
 // What `draft` and the test that looks at the page for it must agree on.
 
-import { escapeRegExp } from './text-pattern.ts';
+import { escapeRegExp } from './values/index.ts';
 
 /**
  * The file, among the results, with what was on the page.

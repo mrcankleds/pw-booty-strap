@@ -2,7 +2,7 @@
  * The design tokens: every colour, font, text size and corner radius of the site and its pictures. Use them by
  * name. The SVG pictures cannot read this file, so they repeat the values.
  *
- * `src/docs-theme.test.ts` finds a colour or size that is written elsewhere, a picture that differs, and
+ * `src/docs/docs-theme.test.ts` finds a colour or size that is written elsewhere, a picture that differs, and
  * text that is too weak to read on its background.
  */
 :root {

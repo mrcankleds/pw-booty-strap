@@ -4,9 +4,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { DEFAULT_IDENTITIES_PATH, parseApiSettings, type IResolvedApiConfig } from '../config.ts';
-import { isSystemFile } from '../../lib/system-files.ts';
-import { isMissingPathError } from '../../lib/missing-path.ts';
-import { assertWritablePath } from '../../lib/write-path.ts';
+import { isSystemFile, isMissingPathError, assertWritablePath } from '../../lib/files/index.ts';
 import { detectSpecVersion, type TSpecVersion } from './spec/detect-version.ts';
 import {
     renderAuth,
@@ -15,7 +13,7 @@ import {
     renderWrapper,
     resolveSdkNames,
 } from './output/emit.ts';
-import { CLEAN_UP_FILE, GENERATED_TESTS, TEST_DATA_FILE } from '../../lib/api-files.ts';
+import { CLEAN_UP_FILE, GENERATED_TESTS, TEST_DATA_FILE } from '../../lib/settings/index.ts';
 import { writesTests, writeTests, type ITestRun } from './crud-tests/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import type { ISchemaCredential } from './spec/bundle/index.ts';
@@ -23,13 +21,17 @@ import { loadSpec, snapshotPathOf } from './spec/load.ts';
 import { schemaCredentials } from './spec/schema-credentials.ts';
 import { describeSchema, schemaUrlOf } from './spec/schema-source.ts';
 import type { TJsonObject } from './spec/json.ts';
-import { normaliseSpec } from './analyse/normalise.ts';
+import { normaliseSpec } from './analyse/normalise/index.ts';
 import { safeUrl } from '../../log/format.ts';
-import { baseUrlCredentialWarning, baseUrlOf, listOperations } from './analyse/operations.ts';
+import {
+    baseUrlCredentialWarning,
+    baseUrlOf,
+    listOperations,
+    securitySchemesOf,
+} from './analyse/operations/index.ts';
 import { groupEndpoints } from './analyse/endpoints.ts';
 import { groupResources } from './analyse/resources.ts';
 import { HEY_API_MARKER, runHeyApi } from './hey-api/run-hey-api.ts';
-import { securitySchemesOf } from './analyse/security.ts';
 import { FileWriter, importPath } from '../../generate/index.ts';
 
 /**

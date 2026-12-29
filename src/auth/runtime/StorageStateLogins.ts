@@ -3,11 +3,11 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Browser, BrowserContext, BrowserContextOptions } from '@playwright/test';
-import { writeFileAtomic } from '../../lib/atomic-write.ts';
+import { writeFileAtomic, isMissingPathError } from '../../lib/files/index.ts';
 import { acquireLock } from '../internal/file-lock.ts';
 import { preparePrivateDirectory } from '../internal/private-files.ts';
 import { assertSafeName, isRecord, resolveSecret } from '../internal/shared.ts';
-import { definedOnly } from '../../lib/defined-only.ts';
+import { definedOnly } from '../../lib/values/index.ts';
 import { loginError } from './login-error.ts';
 import { limitFailures } from './limit-failures.ts';
 import { stopRecording } from './stop-recording.ts';
@@ -18,7 +18,6 @@ import type {
     IStorageStateLoginOptions,
     IStorageStateProvider,
 } from '../types.ts';
-import { isMissingPathError } from '../../lib/missing-path.ts';
 
 /** After how long a storage-state lock file is treated as abandoned. */
 const STATE_LOCK_STALE_AFTER = 120_000;

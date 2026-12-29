@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, posix, relative, resolve } from 'node:path';
-import { writeFileAtomicIfChanged } from '../../../lib/atomic-write.ts';
+import { writeFileAtomicIfChanged } from '../../../lib/files/index.ts';
 import { LOGGER } from '../../../log/index.ts';
 import { safeUrl } from '../../../log/format.ts';
 import type { TSchemaSetting } from '../../../define-config.ts';

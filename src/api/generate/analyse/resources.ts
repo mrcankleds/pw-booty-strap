@@ -2,8 +2,8 @@
 
 import type { THttpMethod, TResourceOperation } from '../../types/index.ts';
 import type { IResourceOverride } from '../../../define-config.ts';
-import type { IOperationInfo } from './operations.ts';
-import { splitWords } from './normalise.ts';
+import type { IOperationInfo } from './operations/index.ts';
+import { splitWords } from './normalise/index.ts';
 
 /**
  * The operations of one resource, by CRUD operation.

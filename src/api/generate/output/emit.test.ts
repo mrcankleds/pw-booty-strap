@@ -10,9 +10,9 @@ import {
 } from './emit.ts';
 import { pascalCase, upperSnake } from './emit-text.ts';
 import { loadSpec } from '../spec/load.ts';
-import { normaliseSpec } from '../analyse/normalise.ts';
+import { normaliseSpec } from '../analyse/normalise/index.ts';
 import { groupEndpoints } from '../analyse/endpoints.ts';
-import { listOperations } from '../analyse/operations.ts';
+import { listOperations } from '../analyse/operations/index.ts';
 import { groupResources } from '../analyse/resources.ts';
 import { GENERATED_MARKER } from '../../../generate/index.ts';
 

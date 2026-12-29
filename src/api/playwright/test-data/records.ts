@@ -1,6 +1,6 @@
 // Creates the records that tests work with, through the API.
 
-import { isRecord } from '../../../lib/is-record.ts';
+import { isRecord } from '../../../lib/values/index.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
 import { lastParameter, parameterNames, readTemplate } from '../../path-pattern.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';

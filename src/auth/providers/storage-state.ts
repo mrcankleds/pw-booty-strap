@@ -1,6 +1,6 @@
 // `uiLogin`: the storage-state producer that logs in through the browser once and reuses the result.
 
-import { definedOnly } from '../../lib/defined-only.ts';
+import { definedOnly } from '../../lib/values/index.ts';
 import type { IStorageStateLoginContext, IStorageStateProvider, TLoginInputs } from '../types.ts';
 
 /** How long a saved storage state is reused when `maxAge` is not given: one hour. */

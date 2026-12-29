@@ -2,9 +2,8 @@
 
 import type { IApiTestKinds, IRefusalStatuses } from '../../../../define-config.ts';
 import { groupEndpoints } from '../../analyse/endpoints.ts';
-import { normaliseSpec } from '../../analyse/normalise.ts';
-import { operationShapes } from '../../analyse/operation-shapes.ts';
-import { listOperations } from '../../analyse/operations.ts';
+import { normaliseSpec } from '../../analyse/normalise/index.ts';
+import { operationShapes, listOperations } from '../../analyse/operations/index.ts';
 import { TestDataEmitter, type ITestInput } from '../emit-data.ts';
 import { endpointModels } from '../endpoint-models.ts';
 import { emitSpecs } from '../specs/index.ts';

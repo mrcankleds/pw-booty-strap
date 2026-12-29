@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { expect, test as base } from '@playwright/test';
 import { childEnvironment } from '../child-environment.ts';
-import { CLEAN_UP_ENV } from '../../src/lib/api-files.ts';
+import { CLEAN_UP_ENV } from '../../src/lib/settings/index.ts';
 import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
 
 /** The page of the server. Its buttons call the API. */

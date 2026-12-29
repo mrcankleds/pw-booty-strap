@@ -1,7 +1,7 @@
 // Writes values as TypeScript source text: names, quoted literals and keys, shared by every
 // renderer of the generated files.
 
-import { splitWords } from '../analyse/normalise.ts';
+import { splitWords } from '../analyse/normalise/index.ts';
 import { quote } from '../../../generate/index.ts';
 
 /**

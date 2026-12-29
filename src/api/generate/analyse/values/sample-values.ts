@@ -1,7 +1,7 @@
 // Makes up valid values for a schema, as TypeScript source, so that generated tests can send them.
 
 import { isRecord, type TJsonObject } from '../../spec/json.ts';
-import { splitWords } from '../normalise.ts';
+import { splitWords } from '../normalise/index.ts';
 import {
     allowedValues,
     annotationOf,
