@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.5.2 - Unreleased
+## 0.5.2 - 2026-12-29
 
 A new look, and test titles that say what a page is held to. After you upgrade, run
 `npx pw-booty-strap generate-ui` once to get the new titles.
