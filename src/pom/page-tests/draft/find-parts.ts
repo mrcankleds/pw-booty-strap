@@ -63,6 +63,8 @@ export interface IFoundPart {
     readonly area: IRoleQuery;
     /** The part. */
     readonly part: IPagePart;
+    /** Whether its area is the fallback for elements outside a landmark. */
+    readonly fromPage?: true;
 }
 
 /** Where the search is in the snapshot. */
@@ -181,7 +183,7 @@ export class PartFinder {
             this.leaveOut('changing');
         } else if (columns.length > 0) {
             const part = { role: 'table', ...name, items: [...new Set(columns)] };
-            this.found.push({ area: place.area, part });
+            this.#addPart(place, part);
         }
     }
 
@@ -197,7 +199,7 @@ export class PartFinder {
             this.leaveOut('repeated');
         } else if (role === 'heading' && level === 1) {
             // Its text is often data, such as the name of a product, and nothing needs it.
-            this.found.push({ area: place.area, part: { role, level } });
+            this.#addPart(place, { role, level });
         } else if (!/[\p{L}\p{N}]/u.test(name)) {
             // Nothing, or only an icon.
             this.leaveOut('unnamed');
@@ -207,9 +209,20 @@ export class PartFinder {
                 this.leaveOut('changing');
             } else {
                 const items = role === 'combobox' ? this.#optionsOf(node) : undefined;
-                this.found.push({ area: place.area, part: { role, ...stable, items } });
+                this.#addPart(place, { role, ...stable, items });
             }
         }
+    }
+
+    /**
+     * Records where a candidate was found, distinguishing a main landmark from the fallback group.
+     *
+     * @param place - Where the candidate was found.
+     * @param part - The candidate.
+     */
+    #addPart(place: IPlace, part: IPagePart): void {
+        const { area } = place;
+        this.found.push(area === WHOLE_PAGE ? { area, part, fromPage: true } : { area, part });
     }
 
     /**

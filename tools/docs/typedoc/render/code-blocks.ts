@@ -1,21 +1,13 @@
 import type { Logger } from 'typedoc';
-import { format } from 'prettier';
+import { formatCode } from '../../markdown/format-code.mts';
 
 /** The widest line that fits the column. */
 const WIDTH = 80;
 
-/** Prettier settings for code on a page: the repository's style. */
-const FORMAT = {
-    parser: 'typescript',
-    semi: true,
-    singleQuote: true,
-    tabWidth: 4,
-} as const;
-
 /** Marks the place of a block until its code is formatted. */
 const PLACEHOLDER = /@@code-block-(\d+)@@/g;
 
-/** A way of turning a fragment into code that Prettier can parse, and back. */
+/** A way of turning a fragment into code that Biome can parse, and back. */
 interface IFragment {
     /** Completes the fragment. */
     readonly wrap: (code: string) => string;
@@ -30,7 +22,12 @@ const dedent = (code: string): string => code.replace(/^ {4}/gm, '');
 
 /** What a piece of code is, which decides how it can be parsed on its own. */
 export type TFragmentKind =
-    'statement' | 'member' | 'constructor' | 'signature' | 'interface' | 'generics';
+    | 'statement'
+    | 'member'
+    | 'constructor'
+    | 'signature'
+    | 'interface'
+    | 'generics';
 
 /** How each kind of code is formatted. */
 const FRAGMENTS: Readonly<Record<TFragmentKind, IFragment>> = {
@@ -72,13 +69,13 @@ const FRAGMENTS: Readonly<Record<TFragmentKind, IFragment>> = {
  * Collects the code on one page while it renders, then formats it all.
  *
  * @remarks
- * Prettier is asynchronous but TypeDoc themes render synchronously, so each block is a placeholder
+ * The formatter loads asynchronously, while TypeDoc themes render synchronously, so each block is a placeholder
  * until {@link CodeBlocks.fill} runs just before the page is written.
  */
 export class CodeBlocks {
     /** The unformatted code of each block, by placeholder number. */
     private readonly blocks: { readonly kind: TFragmentKind; readonly code: string }[] = [];
-    /** Where a fragment that Prettier cannot parse is reported. */
+    /** Where a fragment that Biome cannot parse is reported. */
     private readonly logger: Logger;
 
     /**
@@ -122,13 +119,13 @@ export class CodeBlocks {
     private async format(kind: TFragmentKind, code: string): Promise<string> {
         const { wrap, unwrap, added } = FRAGMENTS[kind];
         const at = async (printWidth: number): Promise<string> =>
-            unwrap(await format(wrap(code), { ...FORMAT, printWidth })).trim();
+            unwrap(await formatCode(wrap(code), 'ts', printWidth)).trim();
         try {
             // Code that fits on one line without its wrapper stays on one line.
             const wide = await at(WIDTH + added);
             return !wide.includes('\n') && wide.length <= WIDTH ? wide : await at(WIDTH);
         } catch {
-            this.logger.warn(`Prettier could not format this ${kind}: ${code}`);
+            this.logger.warn(`Biome could not format this ${kind}: ${code}`);
             return code;
         }
     }

@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { IUiLinkOptions } from '../../../define-config.ts';
+import { ignoredUiLinks } from '../../../lib/settings/index.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
 import { escapeRegExp } from '../../../lib/values/index.ts';
 import { TAGS } from '../../../tags.ts';
@@ -237,7 +238,7 @@ export class LinkTests<TIdentity = unknown> {
     public static all<TIdentity = unknown>(
         pages: TPageModule,
         data: Readonly<Record<string, IAnyPageSettings<TIdentity> | undefined>>,
-        options: IUiLinkOptions = {},
+        options: IUiLinkOptions = { ignore: ignoredUiLinks() },
     ): readonly LinkTests<TIdentity>[] {
         const visitors = new Map<string, ILinkedPage[]>();
         for (const [name, pageClass] of Object.entries(pages)) {

@@ -44,7 +44,11 @@ class Site {
     public readonly tenants: (string | string[] | undefined)[] = [];
     /** What is wrong with every `DELETE`, if anything. */
     public fault:
-        'fails' | 'never answers' | 'redirects to the list' | 'redirects to a page' | undefined;
+        | 'fails'
+        | 'never answers'
+        | 'redirects to the list'
+        | 'redirects to a page'
+        | undefined;
     public url = '';
     readonly #server: Server;
 

@@ -1,5 +1,6 @@
 // Compares what somebody without a sign-in saw with what `page-data.ts` says.
 
+import { partIsListed } from '../page-parts.ts';
 import { isRefusal, type ISignedOutLook } from './look-signed-out.ts';
 
 /** What a page should keep from somebody without a sign-in. */
@@ -24,7 +25,7 @@ function problemsOfClosed(expected: IExpectedOfPage, look: ISignedOutLook): read
     if (look.problem !== undefined) {
         return [];
     }
-    const usual = look.parts.filter((part) => !hiddenAtFirst.includes(part));
+    const usual = look.parts.filter((part) => !partIsListed(part, hiddenAtFirst));
     if (usual.length === 0) {
         return [`${name} opened, and has no parts to tell whether it shows anything`];
     }
@@ -53,13 +54,13 @@ function problemsOfPartlyOpen(
         return [`${name} ${what}. If all of it needs a sign-in now, set \`needsSignIn: true\``];
     }
     const others = look.parts.filter(
-        (part) => !hidden.includes(part) && !hiddenAtFirst.includes(part),
+        (part) => !partIsListed(part, hidden) && !partIsListed(part, hiddenAtFirst),
     );
     // On a page that shows nothing at all, hidden parts prove nothing.
     return others.length > 0 && !others.some((part) => look.visible.includes(part))
         ? [`${name} shows none of its other parts either, such as "${others[0] ?? ''}"`]
         : look.visible
-              .filter((part) => hidden.includes(part))
+              .filter((part) => partIsListed(part, hidden))
               .map((part) => `${name} shows "${part}"`);
 }
 

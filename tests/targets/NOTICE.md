@@ -64,7 +64,6 @@ such file, so they are not here. `tests/pom/hiding-popups.spec.ts` covers how th
 a small page written for that test. It contains no code or markup from either project.
 
 Only open-source versions are used:
-
 - **PrimeVue** stays at version 4, because version 5 has a commercial licence.
 - **Kendo UI** is the open-source core, not the full product. Its ready-built file stops loading part of
   the way through, so the page only uses the widgets that load.
@@ -100,14 +99,13 @@ playwright test -c tests/targets/playwright.config.ts
 The pins are in `harness/manifest/`: `libraries.ts` for component libraries (`angular.ts` and
 `web-awesome.ts` for the two that are split into many files), `sites.ts` for AdminLTE, Selenium and
 what they load, and `manifest.ts` for the rest.
-
 1. Set `revision` to the new commit SHA (the full 40 characters) or the exact npm version.
 2. For every file of that target, download it at the new revision and compute its hash:
-    - GitHub: `curl -sSL https://raw.githubusercontent.com/<source>/<revision>/<path> | shasum -a 256`
-    - npm: `curl -sSL https://cdn.jsdelivr.net/npm/<source>@<revision>/<path> | shasum -a 256`
+   - GitHub: `curl -sSL https://raw.githubusercontent.com/<source>/<revision>/<path> | shasum -a 256`
+   - npm: `curl -sSL https://cdn.jsdelivr.net/npm/<source>@<revision>/<path> | shasum -a 256`
 
-    Review the diff of the files first: they are untrusted input and must never be executed outside
-    the browser.
+   Review the diff of the files first: they are untrusted input and must never be executed outside
+   the browser.
 
 3. Put each new hash beside its file in the manifest. Add or remove files there if the pages now need others
    (a script missing from the manifest gets a 404 from the local server, or is refused if the page

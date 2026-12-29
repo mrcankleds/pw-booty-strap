@@ -24,7 +24,7 @@ import { removeFolder } from '../src/lib/testing/remove-folder.ts';
 const IMPORT_CHECK = `import assert from "node:assert/strict";
 import * as root from "pw-booty-strap";
 
-assert.deepEqual(Object.keys(root).sort(), ["TAGS", "defineConfig", "defineTags", "withTag"]);
+assert.deepEqual(Object.keys(root).sort(), ["TAGS", "defineConfig", "defineEnv", "defineTags", "withTag"]);
 const config = root.defineConfig({ testDir: "./tests", api: { users: {} } });
 assert.equal(config.testDir, "./tests");
 assert.ok(!("api" in config), "Playwright was given api");
@@ -33,6 +33,7 @@ console.log("import check passed");
 
 const TYPE_CHECK = `import {
     defineConfig,
+    defineEnv,
     defineTags,
     withTag,
     type IApiEntryConfig,
@@ -51,12 +52,20 @@ const apiOptions: IApiOptions = { output: "tests/clients" };
 const settings: IApiSettings = { api: { users, orders: { schema } }, apiOptions };
 
 const TAGS = defineTags({ checkout: "@checkout" });
+const env = defineEnv({ BASE_URL: "http://localhost", BROWSERS: { default: ["chromium"], mobile: ["iPhone 15"] } }, { file: false });
+// @ts-expect-error The environment exposes only the keys in its defaults.
+env.BASE_ULR;
+// @ts-expect-error An unknown Playwright device cannot silently select desktop Chromium.
+defineEnv({ BROWSERS: ["iPhnoe 15"] });
+// @ts-expect-error Named browser lists require a default.
+defineEnv({ BROWSERS: { mobile: ["iPhone 15"] } });
 
 export default defineConfig({
     testDir: "./tests",
-    use: { baseURL: "http://localhost", accessibilityOptions: { failOn: "critical" }, lighthouseOptions: { performance: 70, seo: false } },
+    use: { baseURL: env.BASE_URL },
+    browsers: env.BROWSERS,
     projects: [{ name: "checkout", grep: withTag(TAGS.checkout, TAGS.run.smoke) }],
-    ui: { pages: "tests/pages/index.ts", accessibility: false, lighthouse: true },
+    ui: { pages: "tests/pages/index.ts", accessibility: { failOn: "critical" }, lighthouse: { desktop: { performance: 70, seo: false } } },
     ...settings,
 });
 `;
@@ -104,7 +113,7 @@ export const open = (page: Page): Promise<HomePage> => new HomePage(page).goto()
 export const OPTIONS: IBaseFixtureOptions = {
     apiUrl: "https://example.com/api",
     accessibilityOptions: { failOn: "critical" },
-    lighthouseOptions: { performance: 70, seo: false },
+    lighthouseOptions: { desktop: { performance: 70, seo: false } },
 };
 
 test("fixtures are typed", async ({ web, http }) => {
@@ -132,7 +141,10 @@ export const AUTH: TApiAuth<"bearerAuth"> = {
 
 /** Files of a project whose one config relies on what Playwright allows and Node alone does not. */
 const GENERATING_PROJECT: Readonly<Record<string, string>> = {
-    'env.ts': 'export const API_URL: string = "http://127.0.0.1:3000";\n',
+    '.env.test': 'API_URL=http://127.0.0.1:3654\n',
+    'env.ts': `import { defineEnv } from "pw-booty-strap";
+export const { API_URL } = defineEnv({ API_URL: "http://127.0.0.1:3000" }, { file: ".env.test" });
+`,
     'users.json': JSON.stringify({
         openapi: '3.0.3',
         info: { title: 'Users', version: '1' },
@@ -144,12 +156,14 @@ import { API_URL } from "./env.js";
 export default defineConfig({
     testDir: "./specs",
     api: { users: { schema: "users.json", baseUrl: API_URL } },
+    use: { baseURL: API_URL },
 });
 `,
     'specs/api.spec.ts': `import { expect, test } from "../tests/api/index.js";
 
-test("has the generated client", ({ api }) => {
+test("has the generated client", ({ api, baseURL }) => {
     expect(typeof api.users.endpoint).toBe("function");
+    expect(baseURL).toBe("http://127.0.0.1:3654");
 });
 `,
 };

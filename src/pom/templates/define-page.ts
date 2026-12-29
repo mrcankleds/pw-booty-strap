@@ -94,8 +94,8 @@ function createSection(root: Locator, section: TPageSection, name: string): obje
  * or `basket`. Each section becomes a property of the page: `login.form.email`. A section is either a
  * group of parts, in any mix (see {@link TPart}), or one function that builds a whole component.
  *
- * Grouping only names things. Every part is looked up in the whole page. To look inside one area
- * only, use a component as the section.
+ * The parts of a plain group are looked up in the whole page. Use {@link within} to look inside one
+ * container, or make a component to reuse the same group across pages.
  *
  * Names and types are inferred, so an unknown name is a compile error. A section cannot have a name
  * that every page already uses, such as `goto` or `api`. Extend the class to add the page's own
@@ -152,9 +152,7 @@ export function definePage<
     TConfig extends IPageConfig,
     TSections extends TPageSections = TNoSections,
     TApi extends TApiReference = TPageConfigApi<TConfig>,
->(
-    config: TPageConfigArgument<TConfig, TSections, TApi>,
-): TDefinedPageClass<TConfig, TSections> {
+>(config: TPageConfigArgument<TConfig, TSections, TApi>): TDefinedPageClass<TConfig, TSections> {
     // The argument type swaps a taken name for a message, so an accepted value is `TPageSections`.
     const sections = Object.entries((config.sections ?? {}) as TPageSections);
     const pageClass = class DefinedPage extends BasePage {

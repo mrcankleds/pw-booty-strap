@@ -174,10 +174,9 @@ describe('a new project with --install', () => {
         const { stdout } = await run(['other', '--install', '--dry-run', '-p', 'npm']);
         expect(await starts()).toEqual([]);
         expect(await readdir(dir)).not.toContain('other');
-        expect(stepsUnder('Would run:', stdout)).toEqual([
-            'npm install',
-            'npx playwright install chromium',
-        ]);
+        const steps = stepsUnder('Would run:', stdout);
+        expect(steps[0]).toStartWith('npm pack ');
+        expect(steps.slice(-2)).toEqual(['npm install', 'npx playwright install chromium']);
     });
 
     test('runs nothing when a file is in the way', async () => {

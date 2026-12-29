@@ -2,7 +2,7 @@
 
 import { expect, test, type Locator } from '@playwright/test';
 import { isRecord, hasUniqueEnding } from '../../lib/values/index.ts';
-import { lighthouseSettings, SMALL_SCREEN_WIDTH } from '../../lib/settings/index.ts';
+import { lighthouseSettings, smallScreenWidth } from '../../lib/settings/index.ts';
 import { skipTest } from '../../lib/skip-test.ts';
 import { TAGS } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
@@ -13,7 +13,7 @@ import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
 import type { TPageClass } from './page-class.ts';
 import { endpointOf, listOf } from './page-list.ts';
-import { partsOf } from './page-parts.ts';
+import { partIsListed, partsOf } from './page-parts.ts';
 import { lookSignedOut, signedOutProblems } from './sign-in/index.ts';
 import { findSidewaysScroll, makeScreenSmall } from './small-screen.ts';
 import type { IAnyPageSettings, IPageTestFixtures } from './types.ts';
@@ -115,7 +115,7 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
     public async open(fixtures: IPageTestFixtures): Promise<TPage> {
         const hidden = this.#settings.hiddenAtFirst ?? [];
         const notHidden = (all: readonly string[]): readonly string[] =>
-            all.filter((name) => !hidden.includes(name));
+            all.filter((name) => !partIsListed(name, hidden));
         const page = await this.#open(fixtures, notHidden);
         const expected = notHidden([...partsOf(page).keys()]);
         await expect
@@ -155,7 +155,7 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
 
     /**
      * Names the lowest scores that pass the Lighthouse test of this page, for the title of the test.
-     * They come from `lighthouseOptions` in the config and from `page-data.ts`.
+     * They come from `ui.lighthouse` in the config and from `page-data.ts`.
      *
      * @param device - How the test looks at the page.
      * @returns The scores, such as ` (performance 50, best practices 80, SEO 80)`. Empty when the config
@@ -167,6 +167,15 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
         const all = lighthouseSettings().map((shared) => neededScores(device, shared, own));
         const [needed = '', ...others] = new Set(all);
         return needed === '' || others.length > 0 ? '' : ` (${needed})`;
+    }
+
+    /**
+     * Reads the running config's width for the small-screen check, for its title.
+     *
+     * @returns The width in CSS pixels. Defaults to 320.
+     */
+    public smallScreenWidth(): number {
+        return smallScreenWidth();
     }
 
     /**
@@ -184,7 +193,7 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
      */
     public async expectFitsSmallScreen(
         fixtures: IPageTestFixtures,
-        width: number = SMALL_SCREEN_WIDTH,
+        width: number = this.smallScreenWidth(),
     ): Promise<void> {
         if (this.#settings.smallScreens === false) {
             skipTest(`page-data.ts turns the test of a small screen off for ${this.#name}.`);
@@ -227,7 +236,7 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
             waitFor: (all) =>
                 needsSignIn === true
                     ? []
-                    : all.filter((part) => ![...hidden, ...hiddenAtFirst].includes(part)),
+                    : all.filter((part) => !partIsListed(part, [...hidden, ...hiddenAtFirst])),
         });
         if (look === undefined) {
             skipTest('This browser cannot open a second window without the saved login.');

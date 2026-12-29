@@ -3,6 +3,7 @@
 import type { IRefusalStatuses } from '../../define-config.ts';
 import type { ILighthouseOptions } from '../../pom/lighthouse/index.ts';
 import { isRecord, isUnknownArray } from '../values/index.ts';
+import { SMALL_SCREEN_WIDTH } from './ui-files.ts';
 
 /**
  * Where the settings are kept while a process runs. A registered symbol, because the config file may
@@ -104,4 +105,41 @@ export function lighthouseSettings(): readonly ILighthouseOptions[] {
     // The compiler checks the values in the config, and the check itself refuses what is no score.
     const isOptions = (value: unknown): value is ILighthouseOptions => isRecord(value);
     return isUnknownArray(lighthouseOptions) ? lighthouseOptions.filter(isOptions) : [];
+}
+
+/**
+ * Reads the running config's setting for a generated UI check.
+ *
+ * @param name - Which check.
+ * @returns The options for that check, or `undefined` if none are set.
+ */
+function checkOptions(name: 'smallScreens' | 'links'): Record<string, unknown> | undefined {
+    const settings: unknown = Reflect.get(globalThis, SETTINGS_KEY);
+    const { ui } = isRecord(settings) ? settings : {};
+    const options = isRecord(ui) ? ui[name] : undefined;
+    return isRecord(options) ? options : undefined;
+}
+
+/**
+ * Reads the width of a small screen, in CSS pixels.
+ *
+ * @returns The width from the running config or the WCAG default.
+ *
+ * @internal
+ */
+export function smallScreenWidth(): number {
+    const width = checkOptions('smallScreens')?.['width'];
+    return typeof width === 'number' ? width : SMALL_SCREEN_WIDTH;
+}
+
+/**
+ * Reads the paths the generated link tests should skip.
+ *
+ * @returns The paths from the running config.
+ *
+ * @internal
+ */
+export function ignoredUiLinks(): readonly string[] {
+    const ignore = checkOptions('links')?.['ignore'];
+    return isUnknownArray(ignore) ? ignore.filter((path) => typeof path === 'string') : [];
 }

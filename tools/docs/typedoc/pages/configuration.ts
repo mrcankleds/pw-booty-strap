@@ -4,7 +4,12 @@ import type { IPageDefinition } from './definitions.ts';
 /** The Configuration page. */
 export const CONFIGURATION_PAGES: readonly IPageDefinition[] = placePages(
     [
-        { label: 'defineConfig', lead: 'defineConfig', sources: ['src/define-config.ts'] },
+        {
+            label: 'defineConfig',
+            lead: 'defineConfig',
+            sources: ['src/define-config.ts', 'src/browsers/names.ts'],
+        },
+        { label: 'defineEnv', lead: 'defineEnv', sources: ['src/env/define-env.ts'] },
         {
             label: 'Tags',
             introduction:

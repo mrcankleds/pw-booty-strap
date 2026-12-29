@@ -3,6 +3,7 @@
 
 import type { Locator } from '@playwright/test';
 import { isRecord } from '../../lib/values/index.ts';
+import { withinPartNames } from '../base/within.ts';
 import { isLocator } from '../locator-options.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
 
@@ -11,6 +12,18 @@ const OWN_FIELDS: ReadonlySet<string> = new Set(['api', 'page', 'path', 'root', 
 
 /** A part, and its element when it has one. */
 type TFoundPart = readonly [name: string, locator: Locator | undefined];
+
+/**
+ * Checks whether a setting names a page part or its whole section.
+ *
+ * @param part - The part's name.
+ * @param listed - The names in the setting.
+ * @returns Whether the setting applies to the part.
+ * @internal
+ */
+export function partIsListed(part: string, listed: readonly string[]): boolean {
+    return listed.some((name) => part === name || part.startsWith(`${name}.`));
+}
 
 /**
  * Finds the element of a part.
@@ -64,8 +77,16 @@ function partsIn(
     find: (part: unknown) => Locator | undefined,
 ): readonly TFoundPart[] {
     const own = find(group);
-    if (own !== undefined || !isRecord(group)) {
+    if (!isRecord(group)) {
         return [[name, own]];
+    }
+    if (own !== undefined) {
+        return [
+            [name, own],
+            ...withinPartNames(group).map(
+                (part): TFoundPart => [`${name}.${part}`, find(group[part])],
+            ),
+        ];
     }
     return Object.entries(group).map(([part, value]) => [`${name}.${part}`, find(value)]);
 }

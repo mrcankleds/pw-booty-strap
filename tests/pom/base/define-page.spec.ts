@@ -8,8 +8,10 @@ import {
     Dialog,
     definePage,
     Element,
+    PageTests,
     TextInput,
     textInput,
+    within,
 } from '../../../src/pom/index.ts';
 import { USERS_API } from '../../api/.generated/users/index.ts';
 
@@ -94,6 +96,42 @@ test.describe('definePage', () => {
         await page.goto(login.path);
         await expect(login.root).toHaveCount(1);
         await expect(login.root).toHaveJSProperty('nodeName', 'HTML');
+    });
+
+    test('scopes a section and its generated checks to one container', async ({ page, web }) => {
+        const path = 'https://pom.test/shop';
+        class Shop extends definePage({
+            path,
+            sections: {
+                basket: within((root) => root.getByRole('region', { name: 'Basket' }), {
+                    title: (root) => root.getByRole('heading'),
+                    remove: button('Remove'),
+                }),
+                apples: within((root) => root.getByRole('listitem').filter({ hasText: 'Apples' }), {
+                    remove: button('Remove'),
+                }),
+            },
+        }) {}
+        const body = `<button>Remove</button>
+            <section aria-label="Basket"><h1>Basket</h1><button>Remove</button></section>
+            <ul><li>Apples <button>Remove</button></li><li>Oranges <button>Remove</button></li></ul>`;
+        await page.route(path, async (route) => route.fulfill({ contentType: 'text/html', body }));
+        const shop = await new PageTests('Shop', Shop).open({ web });
+
+        await shop.basket.expectVisible();
+        await shop.basket.title.expectText('Basket');
+        await expect(shop.basket.remove.locator).toHaveCount(1);
+        await expect(shop.apples.remove.locator.locator('..')).toContainText('Apples');
+        // @ts-expect-error -- scoped sections have only their declared names and component methods
+        const unknownPart: unknown = shop.basket.remvoe;
+        expect(unknownPart).toBeUndefined();
+
+        await page.route(shop.path, async (route) =>
+            route.fulfill({ contentType: 'text/html', body: body.replace('<h1>Basket</h1>', '') }),
+        );
+        await expect(new PageTests('Shop', Shop).open({ web })).rejects.toThrow('"basket.title"');
+        await new PageTests('Shop', Shop, { hiddenAtFirst: ['basket.title'] }).open({ web });
+        await new PageTests('Shop', Shop, { hiddenAtFirst: ['basket'] }).open({ web });
     });
 
     test('works with no sections at all', async ({ page }) => {

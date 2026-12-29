@@ -177,9 +177,12 @@ async function checkApiProject(apiProject: string): Promise<void> {
 async function checkGeneratedTests(apiProject: string): Promise<void> {
     const config = path.join(apiProject, 'playwright.config.ts');
     const before = await readFile(config, 'utf8');
-    const after = before.replace('// generateTests: true', 'generateTests: true');
+    const after = before.replace(
+        'apiOptions: { cleanUp: true }',
+        'apiOptions: { cleanUp: true, generateTests: true }',
+    );
     if (after === before) {
-        throw new Error('The starter config does not mention `generateTests`.');
+        throw new Error('The starter config has no apiOptions to enable generated tests on.');
     }
     await writeFile(config, after);
     await run(apiProject, 'npm', 'run', 'api:generate');

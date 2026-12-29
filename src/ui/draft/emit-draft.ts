@@ -74,11 +74,17 @@ class DraftWriter {
      * @returns The file content.
      */
     public file(className: string, look: IPageLook): string {
-        const sections = look.areas.flatMap(({ parts, ...area }) => [
-            `        ${keyOf(this.#names.section(area))}: {`,
-            ...this.#parts(parts),
-            '        },',
-        ]);
+        const sections = look.areas.flatMap(({ parts, scoped = false, ...area }) => {
+            const name = keyOf(this.#names.section(area));
+            if (scoped) {
+                this.#imports.add('within');
+            }
+            return [
+                `        ${name}: ${scoped ? `within((page) => page.${byRole(area)}, {` : '{'}`,
+                ...this.#parts(parts, scoped),
+                scoped ? '        }),' : '        },',
+            ];
+        });
         // Classes come first, as in the guides.
         const imports = [...this.#imports].sort((one, other) => (one < other ? -1 : 1)).join(', ');
         return [
@@ -102,10 +108,11 @@ class DraftWriter {
      * Writes the parts of a section.
      *
      * @param parts - The parts.
+     * @param scoped - Whether the section has its own component methods.
      * @returns A line for each.
      */
-    #parts(parts: readonly IPagePart[]): readonly string[] {
-        const names = this.#names.parts(parts);
+    #parts(parts: readonly IPagePart[], scoped: boolean): readonly string[] {
+        const names = this.#names.parts(parts, scoped);
         return parts.map(
             (part, index) => `            ${keyOf(names[index] ?? '')}: ${this.#part(part)},`,
         );

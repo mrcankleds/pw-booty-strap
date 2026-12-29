@@ -95,15 +95,17 @@ test('says what lowers a score, and leaves out what is turned off', async ({
     await page.goto(`${site}/poor`);
 
     await lighthouse.check({
-        accessibility: false,
-        bestPractices: false,
-        seo: 10,
-        agenticBrowsing: false,
+        desktop: {
+            accessibility: false,
+            bestPractices: false,
+            seo: 10,
+            agenticBrowsing: false,
+        },
     });
     expect(Object.keys(attachedScores(testInfo))).toEqual(['Performance', 'SEO']);
 
     await expect(
-        lighthouse.check({ performance: false, bestPractices: 100, seo: false }),
+        lighthouse.check({ desktop: { performance: false, bestPractices: 100, seo: false } }),
     ).rejects.toThrow(
         /^1 Lighthouse score is too low on http:\/\/127\.0\.0\.1:\d+\/poor \(desktop\)\n\nBest Practices: \d+, and at least 100 is needed\n {3}.+ \([\w-]+/u,
     );
@@ -132,7 +134,7 @@ test.describe('on a phone', () => {
     test.use({
         isMobile: true,
         extraHTTPHeaders: { 'x-shop': 'demo' },
-        lighthouseOptions: { accessibility: false, seo: false, agenticBrowsing: false },
+        lighthouseOptions: { mobile: { accessibility: false, seo: false, agenticBrowsing: false } },
     });
 
     test('checks the page as a phone shows it, with the settings of the config', async ({
@@ -142,7 +144,7 @@ test.describe('on a phone', () => {
         await page.goto(site);
         REQUESTS.length = 0;
 
-        await lighthouse.check({ bestPractices: 0 });
+        await lighthouse.check({ mobile: { bestPractices: 'report' } });
 
         expect(Object.keys(attachedScores(testInfo))).toEqual(['Performance', 'Best Practices']);
         expect(REQUESTS[0]?.headers['user-agent']).toContain('Mobile');
@@ -157,7 +159,7 @@ test('checks on the other device when the test asks for it', async ({
     await page.goto(site);
     REQUESTS.length = 0;
 
-    await lighthouse.check({ mobile: { performance: 0, seo: false } }, 'mobile');
+    await lighthouse.check({ mobile: { performance: 'report', seo: false } }, 'mobile');
 
     expect(REQUESTS[0]?.headers['user-agent']).toContain('Mobile');
     expect(Object.keys(attachedScores(testInfo))).not.toContain('SEO');
@@ -185,11 +187,13 @@ test('is skipped when every check is off', async ({ page, lighthouse }) => {
 
     await expect(
         lighthouse.check({
-            performance: false,
-            accessibility: false,
-            bestPractices: false,
-            seo: false,
-            agenticBrowsing: false,
+            desktop: {
+                performance: false,
+                accessibility: false,
+                bestPractices: false,
+                seo: false,
+                agenticBrowsing: false,
+            },
         }),
     ).rejects.toThrow('turn every check off');
 

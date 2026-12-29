@@ -1,16 +1,14 @@
-import { devices } from '@playwright/test';
-import { defineConfig, withTag } from 'pw-booty-strap';
-import { DELIVERY_URL, SHOP_URL } from './env.js';
-import { TAGS } from './tests/tags.js';
+import { defineConfig } from 'pw-booty-strap';
+import { DELIVERY_URL, ENV, SHOP_URL } from './env.js';
 
 const CI = Boolean(process.env['CI']);
 
 // The demo sites. Replace them with the commands that start your own applications. A site whose
 // address is set in the environment is already running, so nothing is started for it.
 const SERVERS = [
-    { name: 'shop', address: 'SHOP_URL', url: SHOP_URL },
-    { name: 'delivery', address: 'DELIVERY_URL', url: DELIVERY_URL },
-].filter(({ address }) => process.env[address] === undefined);
+    ...(process.env['SHOP_URL'] === undefined ? [{ name: 'shop', url: SHOP_URL }] : []),
+    ...(process.env['DELIVERY_URL'] === undefined ? [{ name: 'delivery', url: DELIVERY_URL }] : []),
+];
 
 export default defineConfig({
     testDir: './tests',
@@ -27,25 +25,7 @@ export default defineConfig({
         url: `${url}/login`,
         reuseExistingServer: !CI,
     })),
-    projects: [
-        // Tests with these tags run once. Every other test runs in each browser that you add below.
-        { name: 'api', grep: withTag(TAGS.layer.api) },
-        {
-            name: 'accessibility',
-            grep: withTag(TAGS.check.accessibility),
-            use: { ...devices['Desktop Chrome'] },
-        },
-        {
-            name: 'lighthouse',
-            grep: withTag(TAGS.check.performance),
-            use: { ...devices['Desktop Chrome'] },
-        },
-        {
-            name: 'chromium',
-            grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance),
-            use: { ...devices['Desktop Chrome'] },
-        },
-    ],
+    browsers: ENV.BROWSERS,
 
     // The APIs under test: `generate-api` creates a typed client for each, and tests call them as
     // `api.shop` and `api.delivery`. Run it after changing this or a schema.

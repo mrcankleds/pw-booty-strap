@@ -14,9 +14,9 @@
     /* Bitter is a slab, like the letters of an old playbill. Its dash sits in the middle of the small
        letters, which matters in a name with two of them. Atkinson Hyperlegible was drawn for readers
        with low vision, so 1, l and I or 0 and O never look the same. */
-    --font-display: 'Bitter Variable', Georgia, serif;
-    --font-text: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
-    --font-code: 'Atkinson Hyperlegible Mono Variable', Menlo, Consolas, monospace;
+    --font-display: "Bitter Variable", Georgia, serif;
+    --font-text: "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
+    --font-code: "Atkinson Hyperlegible Mono Variable", Menlo, Consolas, monospace;
 
     /* The sizes of text. The last four are for headings, and three of those grow with the window. */
     --size-small: 0.85rem;

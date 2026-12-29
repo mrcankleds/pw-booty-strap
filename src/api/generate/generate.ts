@@ -7,6 +7,7 @@ import { DEFAULT_IDENTITIES_PATH, parseApiSettings, type IResolvedApiConfig } fr
 import { isSystemFile, isMissingPathError, assertWritablePath } from '../../lib/files/index.ts';
 import { detectSpecVersion, type TSpecVersion } from './spec/detect-version.ts';
 import {
+    authVariable,
     renderAuth,
     renderCleanUp,
     renderRegistry,
@@ -370,6 +371,28 @@ async function assertOnlyGenerated(cwd: string, folder: string): Promise<void> {
 }
 
 /**
+ * Suggests environment entries when a generated auth file was newly created.
+ *
+ * @param slug - The API's slug.
+ * @param schemes - The names of the security schemes in use.
+ * @param note - Reports a suggestion for this API.
+ */
+function suggestAuthVariables(
+    slug: string,
+    schemes: readonly string[],
+    note: (message: string) => void,
+): void {
+    const missing = schemes
+        .map((scheme) => authVariable(slug, scheme))
+        .filter((name) => process.env[name] === undefined);
+    for (const name of missing) {
+        note(
+            `if this client reads its credential from the environment, add \`${name}=\` to .env.example and set it in your private environment.`,
+        );
+    }
+}
+
+/**
  * Generates the output of one API of the config.
  *
  * @param context - The shared state of the run.
@@ -423,10 +446,11 @@ async function generateOneApi(context: IRunContext, loaded: ILoadedApi): Promise
         }),
     );
     if (schemes.length > 0) {
-        await writer.writeOnce(
-            join(directory, 'auth.ts'),
-            renderAuth(slug, schemes, securitySchemes),
-        );
+        const auth = join(directory, 'auth.ts');
+        await writer.writeOnce(auth, renderAuth(slug, schemes, securitySchemes));
+        if (writer.written.includes(relative(cwd, auth))) {
+            suggestAuthVariables(slug, schemes, note);
+        }
     }
     await writeTests(context, slug, {
         settings: api,

@@ -1,5 +1,5 @@
 import { stripTypeScriptTypes } from 'node:module';
-import { format } from 'prettier';
+import { formatCode } from './format-code.mts';
 import { type INode, textOf } from './syntax-tree.mts';
 
 /** The name of a file of the reader's own, in the comment above its code. */
@@ -18,12 +18,7 @@ const withoutTypes = async (sample: string): Promise<string> => {
     if (code === sample) {
         return sample;
     }
-    const tidy = await format(code, {
-        parser: 'babel',
-        printWidth: 100,
-        tabWidth: /^ {2}\S/mu.test(sample) ? 2 : 4,
-        singleQuote: true,
-    });
+    const tidy = await formatCode(code, 'js', 100, /^ {2}\S/mu.test(sample) ? 2 : 4);
     return tidy.trim();
 };
 
@@ -67,7 +62,9 @@ const switchable = (typed: INode, code: string): INode => ({
  */
 export const remarkJavaScript = ({
     examplesOnly = false,
-}: { readonly examplesOnly?: boolean } = {}): ((tree: INode) => Promise<void>) => {
+}: {
+    readonly examplesOnly?: boolean;
+} = {}): ((tree: INode) => Promise<void>) => {
     const versionOf = async (sample: string): Promise<string> => {
         try {
             return await withoutTypes(sample);

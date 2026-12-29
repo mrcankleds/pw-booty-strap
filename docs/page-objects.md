@@ -12,7 +12,7 @@ npx pw-booty-strap my-tests --pom --install
 
 In an existing project, install it with `npm install --save-dev pw-booty-strap`.
 
-**On this page:** [Page Object Levels](#page-object-levels) · [The Basics](#the-basics) · [Draft a Page](#draft-a-page-from-your-site) · [definePage](#pages-with-definepage) ·
+**On this page:** [Page Object Levels](#page-object-levels) · [The Basics](#the-basics) · [Look Only Inside a Container](#look-only-inside-a-container) · [Draft a Page](#draft-a-page-from-your-site) · [definePage](#pages-with-definepage) ·
 [Several Sites](#several-sites) · [Parts of a Page](#parts-of-a-page) · [defineComponent](#components-with-definecomponent) ·
 [`util` Toolkit](#the-util-toolkit) · [BaseLocator](#baselocator) · [Fixtures](#fixtures) ·
 [Starter](#starter-with---pom)
@@ -72,6 +72,37 @@ test('searches from the home page', async ({ page }) => {
 Use Playwright's `getByRole`, `getByLabel`, `getByText` and `getByTestId` directly on `page` or a
 component's `root`. `BasePage` also provides `goto()` and an overridable `waitUntilReady()`.
 
+## Look Only Inside a Container
+
+If several places on a page have a **Remove** button, a page-wide locator can fail with a strict
+mode error. Use `within` to give all the parts of a section one container. For repeating containers
+such as rows or cards, use Playwright's `filter()` to identify the one you want.
+
+```ts
+import { button, definePage, within } from 'pw-booty-strap/pom';
+
+export class ShopPage extends definePage({
+    path: '/shop',
+    sections: {
+        basket: within((page) => page.getByRole('region', { name: 'Basket' }), {
+            title: (root) => root.getByRole('heading'),
+            remove: button('Remove'),
+        }),
+        apples: within((page) => page.getByRole('listitem').filter({ hasText: 'Apples' }), {
+            remove: button('Remove'),
+        }),
+    },
+}) {}
+
+const shop = await web.open(ShopPage);
+await shop.basket.expectVisible();
+await shop.apples.remove.click();
+```
+
+Use any Playwright locator for the container. Generated UI tests can check the container and its
+parts, such as `basket.title`. Use [defineComponent](#components-with-definecomponent) when you
+reuse the same set of parts or want to give the container its own methods.
+
 ## Draft a Page from Your Site
 
 `draft` opens a page of your running site and writes a first page object for it, for you to edit:
@@ -101,7 +132,6 @@ export class LoginPage extends definePage({
 ```
 
 Then finish it by hand:
-
 1. Add the line that the command prints, such as `export { LoginPage } from './login.page.js';`, to
    `tests/pages/index.ts`. The command does not change that file.
 2. Rename the parts to what your team calls them, and delete those that no test needs.
@@ -117,10 +147,10 @@ It writes one new file, and stops if the file or the name is there already. The 
 others: `login.page.ts` beside an `example.page.ts`, and otherwise `LoginPage.ts`.
 
 **What it names.** Buttons, links, fields, headings, dropdowns, and tables with column headers. They are
-grouped by the area of the page that they are in, and each name was found only once when it looked.
+grouped by the area of the page that they are in. It can write `within` when a single landmark
+distinguishes duplicates and contains all the parts of that section.
 
 **What it leaves out,** and counts for you:
-
 - What is inside lists and table rows, because that is data. Links in the header, footer and navigation
   are kept
 - Names that look personal or may change, such as emails, prices, dates and "Hello, Sam". For a button
@@ -191,11 +221,11 @@ does not fit this shape, extend `BasePage` by hand instead.
 - **Name what a person would point at**: `header`, `form`, `results`, `basket`. Avoid names for
   kinds of control, such as `buttons`
 - **One area is fine.** A small page may need only `form`
-- **An area is only a name.** Everything in it is still looked up in the whole page. When the same
-  name appears twice on the page, such as a "Save" button in two panels, make each panel
-  [a component](#components-with-definecomponent), which looks only inside its own root
+- **Plain sections look in the whole page.** Use [`within`](#look-only-inside-a-container) when the
+  same name appears in different containers
 - **Some names are taken.** A section cannot be called `path`, `api`, `page`, `root`, `util`, `goto`
-  or `waitUntilReady`, because every page already has those. Names inside a section are free
+  or `waitUntilReady`, because every page already has those. In a `within` section, the parts also
+  need names distinct from the container's properties and methods, such as `root` and `expectVisible`
 
 ### Your Own Locators and Methods
 
@@ -259,7 +289,6 @@ Sections, your own components and the `elements` of ready-made components are ma
 There is a short function for each kind of control: `button`, `link`, `textInput`, `checkbox`,
 `radio`, `toggleSwitch`, `slider`, `progressBar`, `tab`, `menuItem`, `option`, `treeItem`, `row`,
 `cell` and `columnHeader`. Each takes one of these:
-
 - a string, which is the exact accessible name: `button('Save')`;
 - a regular expression, for a name that changes: `button(/^Basket/)`;
 - a function, when there is no useful name: `button((root) => root.getByTestId('save'))`
@@ -338,7 +367,6 @@ await shop.offers.kettle.rating.stars.expectText('4');
 ## The `util` Toolkit
 
 Every page has `this.util`, which adds two network helpers to Playwright:
-
 - `util.network.wait.forResponse(url, { status?, timeout? })` waits for a matching response. `url` is
   a regular expression or a string. Playwright matches a string as a glob against the whole URL, not
   as a substring. So use `'**/api/users'`, or a path that resolves against `baseURL`. A query string is part
@@ -350,7 +378,6 @@ For everything else, use Playwright directly, such as `this.page`, `context.cook
 `page.route`.
 
 A page whose options name an API also has `this.api`:
-
 - With `api` and `endpoint`: the methods that the schema declares for that endpoint, typed and
   validated, and `filterBy` (see [Endpoints](api-testing.md#endpoints))
 - With `api` alone: every operation of the generated API
@@ -397,7 +424,6 @@ await new UsersPage(page, { apiUrl: 'https://example.com/api' }).goto();
 
 `BaseLocator` wraps one Playwright `Locator`. Its `locator` property gives the raw locator for
 anything not covered here.
-
 - Actions: `click`, `press` and `hover`. Specialised wrappers add more: `TextInput` adds `fill`
   and `clear`, and `Checkable` adds `check` (`Checkbox` and `Switch` also add `uncheck`). These take
   Playwright's options for the action, such as `{ timeout }`
@@ -409,7 +435,6 @@ anything not covered here.
 ## Fixtures
 
 `import { test, expect } from "pw-booty-strap/pom"` gives four fixtures:
-
 - `web`: `web.create(PageClass, ...options)` creates a page object, and
   `web.open(PageClass, ...options)` also calls `goto()`. Options are type-checked like the
   constructor's (required when the page needs `apiUrl`)
@@ -419,10 +444,10 @@ anything not covered here.
   does not share browser cookies (use a page's `api` for those). It fails with an explanation if
   `apiUrl` is not set
 - `accessibility`: `accessibility.check()` checks the page, or one part of it. It needs the
-  optional package `@axe-core/playwright`, and its settings are the `accessibilityOptions` option.
+  optional package `@axe-core/playwright`, and set it with `ui.accessibility`.
   See [Accessibility](accessibility.md)
 - `lighthouse`: `lighthouse.check()` checks the page with Lighthouse, in Chromium. It needs the optional
-  package `lighthouse`, and its settings are the `lighthouseOptions` option. See
+  package `lighthouse`, and set it with `ui.lighthouse`. See
   [Lighthouse](lighthouse.md)
 
 ```ts
@@ -439,7 +464,7 @@ test('home page and API', async ({ web, http }) => {
 
 ## Starter with `--pom`
 
-`--pom` adds `tests/pages/example.page.ts` (a page made with `definePage`) and
+`--pom` adds `tests/pages/example.page.ts` (a page made with `definePage` and a `within` section) and
 `tests/example-pom.spec.ts`, and adds `pw-booty-strap`, `@axe-core/playwright` and `lighthouse` to the
 generated project's `devDependencies`. The example runs offline: its page is built with
 `setContent`.

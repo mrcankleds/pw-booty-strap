@@ -66,7 +66,7 @@ html:root {
 }
 
 /* The groups that divide a section of types by kind. */
-.theme-doc-markdown h3:is([id$='-interfaces'], [id$='-type-aliases']) {
+.theme-doc-markdown h3:is([id$="-interfaces"], [id$="-type-aliases"]) {
     border-top: 0;
     color: var(--text-secondary);
     font-size: var(--size-medium);
@@ -74,7 +74,7 @@ html:root {
 
 /* Supporting types come second: smaller, quieter headings and text. The errors that may follow
    them are not part of the section. */
-.theme-doc-markdown h2[id='supporting-types'] ~ :is(h4, p, ul, .facts):not(h2[id='errors'] ~ *) {
+.theme-doc-markdown h2[id="supporting-types"] ~ :is(h4, p, ul, .facts):not(h2[id="errors"] ~ *) {
     color: var(--text-secondary);
     font-size: var(--size-medium);
 }

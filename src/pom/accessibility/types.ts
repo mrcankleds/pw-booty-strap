@@ -43,8 +43,8 @@ export interface IKnownAccessibilityProblem {
 }
 
 /**
- * The settings of accessibility checks: `accessibilityOptions` under `use` in
- * `playwright.config.ts`, in `test.use()`, or for one call of `accessibility.check()`.
+ * The settings of accessibility checks: `ui.accessibility` in `playwright.config.ts`,
+ * `accessibilityOptions` in `test.use()`, or options for one call of `accessibility.check()`.
  *
  * @public
  */

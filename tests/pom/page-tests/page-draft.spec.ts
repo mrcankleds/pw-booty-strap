@@ -82,7 +82,8 @@ test('finds what can be named, and where', async ({ page, web }) => {
         {
             role: 'navigation',
             name: 'Main',
-            parts: [{ ...help, within: { role: 'navigation', name: 'Main' } }],
+            scoped: true,
+            parts: [help],
         },
         { role: 'main', parts: [{ role: 'heading', level: 1 }] },
         {
@@ -95,9 +96,34 @@ test('finds what can be named, and where', async ({ page, web }) => {
                 { role: 'button', name: 'Buy' },
             ],
         },
-        { role: 'contentinfo', parts: [{ ...help, within: { role: 'contentinfo' } }] },
+        { role: 'contentinfo', scoped: true, parts: [help] },
     ]);
     expect(leftOut).toEqual({ changing: 1 });
+});
+
+test('keeps a mix of individually scoped and page-wide parts without guessing a container', async ({
+    page,
+    web,
+}) => {
+    await serve(
+        page,
+        '<button>Save</button><button>Print</button>' +
+            '<main><button>Save</button><button>Open</button></main>',
+    );
+
+    const { areas, leftOut } = await look(web, `${SITE}/`);
+
+    expect(areas).toEqual([
+        {
+            role: 'main',
+            parts: [
+                { role: 'button', name: 'Print' },
+                { role: 'button', name: 'Save', within: { role: 'main' } },
+                { role: 'button', name: 'Open' },
+            ],
+        },
+    ]);
+    expect(leftOut).toEqual({ ambiguous: 1 });
 });
 
 test('never writes down what is typed in a field, or a private name', async ({ page, web }) => {

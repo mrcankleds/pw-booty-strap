@@ -10,18 +10,17 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { quote } from '../generate/index.ts';
+import { installBrowser } from '../browsers/names.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/settings/index.ts';
 import { LOGGER } from '../log/index.ts';
 import {
     apiConfigLines,
     HTML_REPORTER,
-    lighthouseLines,
     LIST_REPORTER,
     NO_TRACE,
     OWN_CONFIG_IMPORTS,
-    projectLines,
     RETRY_TRACE,
-    siteAddressLines,
     uiConfigLines,
     usesLighthouse,
 } from './config-settings.ts';
@@ -70,7 +69,7 @@ const TAGS_LAYER = 'tags';
  * @remarks
  * A layer may only add files: it must not reuse a path from the base templates or from another
  * layer. To add a layer, create the folder, add a boolean option and list its name here. Every
- * layer currently depends on this package, which {@link needsOwnPackage} relies on.
+ * layer may add dependencies, but all projects use this package for environmental settings.
  *
  * @internal
  */
@@ -122,6 +121,8 @@ const MAX_PACKAGE_NAME_LENGTH = 214;
  */
 const RENAMED_FILES: Readonly<Record<string, string>> = {
     _gitignore: '.gitignore',
+    '_env.example': '.env.example',
+    '_env.ts.template': 'env.ts',
     '_yarnrc.yml': '.yarnrc.yml',
 };
 
@@ -253,7 +254,7 @@ function extraDevDependencies(
     manifest: IOwnManifest,
 ): readonly (readonly [name: string, range: string])[] {
     return [
-        ...(needsOwnPackage(options) ? [[OWN_PACKAGE_NAME, `^${manifest.version}`] as const] : []),
+        [OWN_PACKAGE_NAME, `^${manifest.version}`],
         ...(options.pom ? [[AXE_PACKAGE, manifest.axeRange] as const] : []),
         ...(usesLighthouse(options)
             ? [[LIGHTHOUSE_PACKAGE, manifest.lighthouseRange] as const]
@@ -289,16 +290,6 @@ function valueAt(value: unknown, keys: readonly string[]): unknown {
     return current;
 }
 
-/**
- * Whether a project with these options depends on this package.
- *
- * @param options - Validated options.
- * @returns `true` when any layer in {@link OPTIONAL_LAYERS} is enabled.
- */
-function needsOwnPackage(options: IScaffoldOptions): boolean {
-    return OPTIONAL_LAYERS.some((layer) => options[layer]);
-}
-
 /** The script that generates everything, in a project with more than one kind of generated file. */
 export const GENERATE_ALL_SCRIPT = 'generate';
 
@@ -318,16 +309,6 @@ export function generateScripts(
         ...(options.pom ? [['ui:generate', 'pw-booty-strap generate-ui'] as const] : []),
     ];
     return parts.length > 1 ? [[GENERATE_ALL_SCRIPT, 'pw-booty-strap generate'], ...parts] : parts;
-}
-
-/**
- * Whether a config uses this package's `defineConfig`.
- *
- * @param options - Validated options.
- * @returns `true` when it has settings that Playwright does not know.
- */
-function usesOwnConfig(options: IScaffoldOptions): boolean {
-    return options.api || options.pom;
 }
 
 /** This copy of the package, as the source of a project's dependency on it. */
@@ -350,10 +331,8 @@ interface ILocalPackage {
  *
  * @internal
  */
-export async function localPackageFor(
-    options: IScaffoldOptions,
-): Promise<ILocalPackage | undefined> {
-    if (!IS_CHECKOUT || !needsOwnPackage(options)) {
+export async function localPackageFor(): Promise<ILocalPackage | undefined> {
+    if (!IS_CHECKOUT) {
         return undefined;
     }
     const { version } = await ownManifest();
@@ -381,9 +360,6 @@ async function placeholderValues(options: IScaffoldOptions): Promise<IPlaceholde
         playwrightRange,
         exec,
         testsDir: options.testsDir,
-        configImports: usesOwnConfig(options)
-            ? OWN_CONFIG_IMPORTS
-            : "import { defineConfig, devices } from '@playwright/test';",
         // Rendered straight after the last setting, so each one starts with a new line.
         settings: [
             ...(options.api ? [apiConfigLines(options.testsDir)] : []),
@@ -396,9 +372,13 @@ async function placeholderValues(options: IScaffoldOptions): Promise<IPlaceholde
             ? "import type { TPageData } from 'pw-booty-strap/pom';\nimport type { test } from '../api/index.js';"
             : "import type { TPageData, test } from 'pw-booty-strap/pom';",
         reporter: sendsCredentials ? LIST_REPORTER : HTML_REPORTER,
-        siteAddress: siteAddressLines(options.url).join('\n'),
-        trace: [sendsCredentials ? NO_TRACE : RETRY_TRACE, ...lighthouseLines(options)].join('\n'),
-        browsers: options.browsers.join(' '),
+        trace: sendsCredentials ? NO_TRACE : RETRY_TRACE,
+        browsers: [...new Set(options.browsers.map(installBrowser))].join(' '),
+        baseUrlDefault: quote(options.url ?? 'http://localhost:3000'),
+        browserDefaults: options.browsers.map(quote).join(', '),
+        authEnv: options.auth
+            ? '\n# OAuth client secret, read only when the service identity is used.\nEXAMPLE_CLIENT_SECRET=\n'
+            : '',
         // Rendered straight after the comma of the previous entry, so each one ends with a comma.
         extraDevDependencies: extraDevDependencies(options, manifest)
             .map(([name, range]) => `\n    "${name}": "${range}",`)
@@ -407,7 +387,6 @@ async function placeholderValues(options: IScaffoldOptions): Promise<IPlaceholde
         extraScripts: generateScripts(options)
             .map(([name, command]) => `,\n    "${name}": "${command}"`)
             .join(''),
-        projects: projectLines(options).join('\n'),
     };
 }
 
@@ -479,7 +458,7 @@ export async function renderProject(options: IScaffoldOptions): Promise<IGenerat
     const layers = [
         BASE_LAYER,
         ...(managerLayer === undefined ? [] : [managerLayer]),
-        ...(usesOwnConfig(options) ? [TAGS_LAYER] : []),
+        ...(options.pom || options.api ? [TAGS_LAYER] : []),
         ...OPTIONAL_LAYERS.filter((layer) => options[layer]),
     ];
     return renderLayers(options, layers);
@@ -489,15 +468,40 @@ export async function renderProject(options: IScaffoldOptions): Promise<IGenerat
  * Renders the Playwright config of a new project, and its tags if the config imports them.
  *
  * @param options - Validated options, which decide the settings.
+ * @param preserveEnv - Whether to use literal settings so existing environment files are left alone.
  * @returns The files, with paths relative to the project root.
  *
  * @internal
  */
-export async function renderConfig(options: IScaffoldOptions): Promise<IGeneratedFile[]> {
+export async function renderConfig(
+    options: IScaffoldOptions,
+    preserveEnv = false,
+): Promise<IGeneratedFile[]> {
     const base = await renderLayers(options, [BASE_LAYER]);
     return [
-        ...base.filter((file) => file.path === PLAYWRIGHT_CONFIG_NAMES[0]),
-        ...(usesOwnConfig(options) ? await renderLayers(options, [TAGS_LAYER]) : []),
+        ...base
+            .filter((file) => file.path === PLAYWRIGHT_CONFIG_NAMES[0])
+            .map((file) =>
+                preserveEnv
+                    ? {
+                          ...file,
+                          content: file.content
+                              .replace(
+                                  `${OWN_CONFIG_IMPORTS}\n`,
+                                  "import { defineConfig } from 'pw-booty-strap';\n",
+                              )
+                              .replace(
+                                  'ENV.BASE_URL',
+                                  quote(options.url ?? 'http://localhost:3000'),
+                              )
+                              .replace(
+                                  'ENV.BROWSERS',
+                                  `[${options.browsers.map(quote).join(', ')}]`,
+                              ),
+                      }
+                    : file,
+            ),
+        ...(options.pom || options.api ? await renderLayers(options, [TAGS_LAYER]) : []),
     ];
 }
 

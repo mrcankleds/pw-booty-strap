@@ -22,7 +22,7 @@ jobs:
     package:
         name: Check and pack
         runs-on: ubuntu-24.04
-        timeout-minutes: 45
+        timeout-minutes: 20
         permissions:
             actions: read
             contents: read
@@ -41,7 +41,8 @@ jobs:
                   test "$passed" -gt 0
             - uses: ./.github/actions/setup
               with:
-                  browsers: chromium firefox webkit
+                  workspaces: package
+                  browsers: chromium
             # Packed and uploaded before any test runs, so that no test can change what is released.
             - name: Pack
               run: npm run build && mkdir release && npm pack --pack-destination release
@@ -51,7 +52,6 @@ jobs:
                   path: release/*.tgz
                   if-no-files-found: error
                   retention-days: 7
-            - run: bun run verify
             - name: Test the packed package
               run: bun tests/consumer-import.ts release/*.tgz
 
@@ -74,3 +74,35 @@ jobs:
                   registry-url: https://registry.npmjs.org
                   package-manager-cache: false
             - run: npm stage publish ./release/*.tgz
+
+    draft-release:
+        name: Draft GitHub release
+        needs: stage
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Extract the version's changelog section
+              run: |
+                  awk -v version="${GITHUB_REF_NAME#v}" '
+                      $1 == "##" { if (found) exit; found = ($2 == version); next }
+                      found { print }
+                      END { if (!found) exit 1 }
+                  ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+                  test -s "$RUNNER_TEMP/release-notes.md"
+            - name: Create or refresh the draft
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  notes="$RUNNER_TEMP/release-notes.md"
+                  if gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft > "$RUNNER_TEMP/is-draft"; then
+                      if test "$(cat "$RUNNER_TEMP/is-draft")" = true; then
+                          gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
+                      fi
+                  else
+                      gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file "$notes"
+                  fi

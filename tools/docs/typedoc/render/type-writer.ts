@@ -47,7 +47,7 @@ export interface ITypeWriterOptions {
  * Writes TypeDoc's models as plain TypeScript, and remembers which documented types it named.
  *
  * @remarks
- * The text is valid but unformatted: line breaks are left to Prettier. It never contains links.
+ * The text is valid but unformatted: line breaks are left to Biome. It never contains links.
  * {@link TypeWriter.references} lists what to link to beside the code instead.
  */
 export class TypeWriter {

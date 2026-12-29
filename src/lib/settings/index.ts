@@ -9,9 +9,11 @@ export { API_SETTINGS_KEY } from './api-settings-key.ts';
 export { PLAYWRIGHT_CONFIG_NAMES } from './playwright-config-names.ts';
 export {
     allowsPermanent,
+    ignoredUiLinks,
     keepRunningSettings,
     lighthouseSettings,
     refusalStatuses,
+    smallScreenWidth,
 } from './running-settings.ts';
 export {
     DEFAULT_PAGES,

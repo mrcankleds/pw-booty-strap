@@ -52,7 +52,8 @@ function chooseExpiry(sources: IExpirySources): number | undefined {
  * @internal
  */
 export interface IIssuedToken
-    extends Omit<ITokenFields, 'tokenType' | 'expiresAt'>, Pick<IExpirySources, 'expiresIn'> {
+    extends Omit<ITokenFields, 'tokenType' | 'expiresAt'>,
+        Pick<IExpirySources, 'expiresIn'> {
     /**
      * The token type the issuer reported, such as an OAuth 2.0 `token_type`. Wins over the
      * `tokenType` option; without either, the type is `Bearer`.

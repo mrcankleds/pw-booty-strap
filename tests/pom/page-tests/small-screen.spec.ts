@@ -1,6 +1,7 @@
 // The generated test of a small screen: what makes a page scroll sideways, and what does not.
 
 import type { Page } from '@playwright/test';
+import { defineConfig } from '../../../src/define-config.ts';
 import { definePage, expect, PageTests, test } from '../../../src/pom/index.ts';
 
 // Some tests wait for a page that never fits, so they run side by side.
@@ -129,6 +130,17 @@ test('a wider screen can be asked for, and is named when the page does not fit',
     expect(await problemOf(TESTS.expectFitsSmallScreen({ web }, 340))).toContain(
         'ShopPage should not scroll sideways on a screen of 340 pixels',
     );
+});
+
+test('a generated test uses the current config width', async ({ page, web }) => {
+    await serve(page, '<div style="width: 360px">Wide</div>');
+    defineConfig({ ui: { smallScreens: { width: 375 } } });
+    try {
+        expect(TESTS.smallScreenWidth()).toBe(375);
+        await TESTS.expectFitsSmallScreen({ web });
+    } finally {
+        defineConfig({});
+    }
 });
 
 test('`smallScreens: false` skips the test, and nothing else does', async ({ page, web }) => {

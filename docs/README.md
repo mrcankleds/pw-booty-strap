@@ -47,9 +47,10 @@ guide stands alone and starts with a short summary.
 
 ## Reference
 
-| Guide                                  | Read it when you want to                                         |
-| -------------------------------------- | ---------------------------------------------------------------- |
-| [Versions and Stability](stability.md) | Check supported versions, upgrade safely and see what is public. |
+| Guide                                       | Read it when you want to                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Upgrading from 0.5](upgrading-from-0.5.md) | Update UI settings, regenerate tests and opt into the new environment settings. |
+| [Versions and Stability](stability.md)      | Check supported versions, upgrade safely and see what is public.                |
 
 The generated reference for every exported class, function and type is on the
 [documentation site](https://mrcankleds.github.io/pw-booty-strap/) under **API Reference**.

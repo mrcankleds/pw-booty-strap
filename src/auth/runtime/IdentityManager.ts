@@ -67,9 +67,9 @@ function headerOf(token: IToken): string {
  *
  * @public
  */
-export class IdentityManager<
-    TIdentities extends TIdentityMap = TIdentityMap,
-> implements IIdentityManager<TIdentities> {
+export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
+    implements IIdentityManager<TIdentities>
+{
     /** The declared identities and options. */
     private readonly declared: IIdentities<TIdentities>;
     /** The token cache. */

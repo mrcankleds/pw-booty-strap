@@ -78,16 +78,15 @@ them: `class X extends definePage({ path: '/' })<{ apiUrl: string }> {}`.
 ## Adding a Component
 
 Use [`Card`](molecules/card/Card.ts) and [its spec](../../tests/pom/molecules/card.spec.ts) as the model.
-
 1. Create `molecules/<name>/` or `organisms/<name>/` with the folder in `kebab-case` and the class named after it, as in `date-picker/DatePicker.ts`. Add `types.ts` and an `index.ts` that re-exports the class and its public types.
 2. Choose the base class from `base/`:
 
-    | Base class                 | Use it for                                                                |
-    | -------------------------- | ------------------------------------------------------------------------- |
-    | `BaseComponent`            | Anything without the behaviour below                                      |
-    | `OpenableComponent`        | Open while its root is visible; you write `close()`                       |
-    | `ExpandableComponent`      | A `control` that expands a `popup`                                        |
-    | `ExpandableItemsComponent` | Named items that expand and collapse; you supply `names` and `item(name)` |
+   | Base class                 | Use it for                                                                |
+   | -------------------------- | ------------------------------------------------------------------------- |
+   | `BaseComponent`            | Anything without the behaviour below                                      |
+   | `OpenableComponent`        | Open while its root is visible; you write `close()`                       |
+   | `ExpandableComponent`      | A `control` that expands a `popup`                                        |
+   | `ExpandableItemsComponent` | Named items that expand and collapse; you supply `names` and `item(name)` |
 
 3. In `types.ts`, follow [`card/types.ts`](molecules/card/types.ts): `I<Name>Config` (extending `IElementsConfig`, which adds `elements`) and `T<Name>Locators`.
 4. In the class, type the `config` parameter with `TInferableConfig`, so that names are inferred and unknown options fail to compile. If every option is optional, add the `root`-only overload with `TRootOnly` and give `TConfig` the default `TUnnamedConfig<I<Name>Config>`. Build `elements` with `createExtraElements`, check the names with `assertUniqueLocatorNames`, then pass the locators to `super`.

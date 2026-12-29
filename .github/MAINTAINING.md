@@ -10,7 +10,6 @@ A published version can never be published again, so every release needs a new o
 [Before 1.0](../docs/stability.md#before-10)). A new version of the `@hey-api` packages is always a
 `minor`: they are pinned exactly, so npm would refuse the update in every project with an API layer.
 The documentation site shows the version in `package.json`.
-
 1. Run the checks on a Mac. No CI job does, because GitHub is often short of Macs and then cancels the
    job.
 2. Run `npm version minor --no-git-tag-version` (or `patch` or `major`), and give the version a section
@@ -18,9 +17,10 @@ The documentation site shows the version in `package.json`.
 3. Get that onto `main` and wait until CI has passed there. Then tag that commit, for example with
    `git tag v0.2.0 && git push origin v0.2.0`.
 4. Wait for the [Release workflow](workflows/release.yml). It checks that the tag matches
-   `package.json` and that CI passed on `main` for that commit. It then packs the package, runs
-   `bun run verify`, tests the packed file and stages that same file on npm.
+   `package.json` and that CI passed on `main` for that commit. It then packs the package, tests the packed file, stages that
+   same file on npm and drafts a GitHub release from the matching changelog section.
 5. Approve the staged version on [npmjs.com](https://www.npmjs.com) with two-factor authentication.
+   Review and publish the GitHub release draft once the npm version is available.
 6. Install the new version from npm in an empty folder and run the
    [quick start](../README.md#quick-start).
 

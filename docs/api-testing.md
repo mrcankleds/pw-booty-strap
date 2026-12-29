@@ -4,7 +4,6 @@ Typed API tests from an OpenAPI document. [Back to the index](README.md).
 
 `generate-api` reads an OpenAPI 2.0 (Swagger), 3.0, 3.1 or 3.2 document for each API in
 your `playwright.config.ts` and writes:
-
 - types and an SDK for every operation, built with `@hey-api/openapi-ts` when you generate (it is
   not imported at runtime);
 - a Zod schema per response, so the tests also check that the API keeps to its contract;
@@ -27,78 +26,78 @@ your `playwright.config.ts` and writes:
    It also adds `tests/tags.ts` and an `api` project, which runs the tests tagged `@api` once, not in
    each browser:
 
-    ```sh
-    npx pw-booty-strap my-tests --api --install
-    cd my-tests
-    ```
+   ```sh
+   npx pw-booty-strap my-tests --api --install
+   cd my-tests
+   ```
 
-    `--install` also writes the client for the example schema, `docs/api-schema/example.yaml`. After
-    changing the schema or the config, run `npm run api:generate`.
+   `--install` also writes the client for the example schema, `docs/api-schema/example.yaml`. After
+   changing the schema or the config, run `npm run api:generate`.
 
 2. **Write a first test.** Each API has a slug (`example` in the scaffold). The generated
    `tests/api/index.ts` exports a `test` with an `api` fixture, one typed client per slug. The
    example document puts its API at `http://127.0.0.1:3000`, where nothing listens yet, so this test
    starts a small stand-in there. Add the file, then run `npm test`:
 
-    ```ts
-    // tests/example-api.spec.ts
-    import { createServer } from 'node:http';
-    import { expect, test } from './api/index.js';
-    import { TAGS } from './tags.js';
+   ```ts
+   // tests/example-api.spec.ts
+   import { createServer } from 'node:http';
+   import { expect, test } from './api/index.js';
+   import { TAGS } from './tags.js';
 
-    // Stands in for your API, so that this test passes offline. Port 3000 must be free.
-    const server = createServer((_request, response) => {
-        response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ ok: true }));
-    });
+   // Stands in for your API, so that this test passes offline. Port 3000 must be free.
+   const server = createServer((_request, response) => {
+       response.writeHead(200, { 'content-type': 'application/json' });
+       response.end(JSON.stringify({ ok: true }));
+   });
 
-    test.beforeAll(async () => {
-        await new Promise<void>((resolve) => {
-            server.listen(3000, '127.0.0.1', resolve);
-        });
-    });
+   test.beforeAll(async () => {
+       await new Promise<void>((resolve) => {
+           server.listen(3000, '127.0.0.1', resolve);
+       });
+   });
 
-    test.afterAll(async () => {
-        await new Promise<void>((resolve) => {
-            server.close(() => {
-                resolve();
-            });
-        });
-    });
+   test.afterAll(async () => {
+       await new Promise<void>((resolve) => {
+           server.close(() => {
+               resolve();
+           });
+       });
+   });
 
-    test(
-        'the status endpoint is typed and validated',
-        { tag: [TAGS.layer.api] },
-        async ({ api }) => {
-            const status = await api.example.endpoint('/status').get();
-            expect(status.ok).toBe(true);
-        },
-    );
-    ```
+   test(
+       'the status endpoint is typed and validated',
+       { tag: [TAGS.layer.api] },
+       async ({ api }) => {
+           const status = await api.example.endpoint('/status').get();
+           expect(status.ok).toBe(true);
+       },
+   );
+   ```
 
 3. **Use your own document.** [Backends](backends.md) says where each framework keeps it. In
    `playwright.config.ts`, set `schema` to your document's URL or file, and `baseUrl` to the address of a test environment. You can rename `example`, and tests then
    use that name, as in `api.users`. The folder of the old name stays until you delete it, because
    it can hold values of your own:
 
-    ```ts
-    // playwright.config.ts
-    import { defineConfig } from 'pw-booty-strap';
+   ```ts
+   // playwright.config.ts
+   import { defineConfig } from 'pw-booty-strap';
 
-    export default defineConfig({
-        testDir: './tests',
-        api: {
-            example: {
-                schema: 'https://api.example.com/openapi.json',
-                baseUrl: 'https://test.example.com/api',
-            },
-        },
-    });
-    ```
+   export default defineConfig({
+       testDir: './tests',
+       api: {
+           example: {
+               schema: 'https://api.example.com/openapi.json',
+               baseUrl: 'https://test.example.com/api',
+           },
+       },
+   });
+   ```
 
-    Change only the `api` setting: keep the rest of your config. Run `npm run api:generate` again,
-    remove the stand-in server from your test, call one of your own endpoints and run `npm test`. If
-    your API needs a sign-in, see [Credentials](#credentials).
+   Change only the `api` setting: keep the rest of your config. Run `npm run api:generate` again,
+   remove the stand-in server from your test, call one of your own endpoints and run `npm test`. If
+   your API needs a sign-in, see [Credentials](#credentials).
 
 The same call by its `operationId` gives the response too:
 
@@ -264,7 +263,6 @@ await api.users.endpoint('/users', { filter: 'query' }).filterBy({ search: 'ada'
 
 Choose `"local"` when a parameter shares its name with a field but means something else, since
 `"auto"` cannot see the items that the API leaves out.
-
 - `filterBy` makes one request. When the API returns its list in pages it sees one page, so choose
   the page, or a larger one, with `query`
 - Values are compared exactly. For anything else, filter the result of `get()`. Fields that hold a
@@ -406,7 +404,6 @@ for another.
 
 **What the config file can contain.** Playwright compiles the config, but `generate-api` loads it
 with Node, which allows less. In that file, and in files it imports:
-
 - import files by relative path, not by an alias such as `@/env`;
 - import types with `import type`;
 - use a plain object or constant in place of an `enum`
@@ -494,7 +491,6 @@ export default defineConfig({
 ## Limits on External References
 
 A schema is untrusted input, so generation stops with a `RefPolicyError` when a schema:
-
 - is a file with a `$ref` to a URL, or to a file outside the project and the schema's own folder;
 - is a URL with a `$ref`, or a redirect, to another origin;
 - is a URL that holds a user name or password (set an [identity](#schemas-behind-a-sign-in) instead);
@@ -530,7 +526,6 @@ A credential header that you pass in a call's `headers`, such as `Authorization`
 header, is sent instead of the identity's.
 
 Credentials are sent only to operations whose `security` lists the scheme:
-
 - an API key goes in the header, query parameter or cookie that the spec names. Playwright sends no
   other cookies with a request that has a cookie key, so not those of a browser login either;
 - an HTTP bearer token, and an OAuth 2 or OpenID Connect token, goes in `Authorization: Bearer`;
@@ -545,7 +540,6 @@ from `/notes/7` to `/notes`. Repeating it there could empty the list, so the cal
 status of the redirect. A `303` is followed with `GET`, as always.
 
 When a redirect leaves the API's origin, the toolkit drops:
-
 - `Authorization`, `Proxy-Authorization`, `Cookie` and the API's key headers;
 - every query parameter named after one of the API's query keys, ignoring case, whoever set it.
   A parameter that the destination needs is dropped too if it has the same name
@@ -553,7 +547,6 @@ When a redirect leaves the API's origin, the toolkit drops:
 It also sends that hop through a temporary request context, so the test context's credentials stay
 behind: `extraHTTPHeaders`, cookies, `storageState` and `httpCredentials`. A user name or password
 in the `Location` is dropped. What follows from that:
-
 - Another port or scheme is another origin, so a redirect from `http` to `https` loses credentials.
   Set the API's base URL to the final origin
 - A single sign-on redirect does not see the browser's cookies, and the cookies that another origin
@@ -579,8 +572,8 @@ Names come from the spec's `operationId`s, or from the method and path when ther
 | SDK function       | `createUser`, `deleteUsersById` | The `operationId` in camelCase, or method and path when it has none. Duplicates get a number (`getUser2`). The original id is kept as `x-original-operation-id`. |
 | Operation request  | `TCreateUserRequest`            | The SDK's inputs: `body`, `path`, `query` and `headers`, as applicable.                                                                                          |
 | Operation response | `TCreateUserResponse`           | The success body, or `unknown` when the spec has none. Its Zod schema is `zCreateUserResponse`.                                                                  |
-| Resource request   | `TUserRequest<"create">`        | Bodies by CRUD name: `create`, `update`, `replace`. `partial` is a deep-partial copy of the base entry.                                                          |
-| Resource response  | `TUserResponse<"read">`         | Responses by CRUD name: `create`, `read`, `list`, `update`, `replace`, `delete`. `partial` is a deep-partial copy of the base entry.                             |
+| Resource request   | `TUserRequest<"create">`        | Bodies by CRUD name: `create`, `update`, `replace`.`partial` is a deep-partial copy of the base entry.                                                           |
+| Resource response  | `TUserResponse<"read">`         | Responses by CRUD name: `create`, `read`, `list`, `update`, `replace`, `delete`.`partial` is a deep-partial copy of the base entry.                              |
 | Registry constant  | `USERS_API`, `BILLING_V2_API`   | `<SLUG>_API`, with the slug in UPPER_SNAKE_CASE.                                                                                                                 |
 | Operations type    | `IUsersOperations`              | `I<Slug>Operations`. Every other type of the API derives from it.                                                                                                |
 

@@ -19,7 +19,12 @@ import {
 } from './lib/settings/index.ts';
 import { isRecord } from './lib/values/index.ts';
 import { TAGS } from './tags.ts';
+import { withBrowserProjects } from './browsers/projects.ts';
+import type { TBrowser } from './browsers/names.ts';
 import type { IBaseFixtureOptions } from './pom/index.ts';
+import type { IAccessibilityOptions } from './pom/accessibility/index.ts';
+import type { ILighthouseOptions } from './pom/lighthouse/index.ts';
+import { withUiOptions } from './ui/settings.ts';
 import type { TCleanUpSetting, TFilterMode, TResourceOperation } from './api/types/index.ts';
 
 /**
@@ -241,7 +246,7 @@ export interface IUiLinkOptions {
 }
 
 /**
- * How `generate-ui` writes its tests of small screens.
+ * How the generated UI tests check small screens.
  *
  * @public
  */
@@ -274,17 +279,16 @@ export interface IUiOptions {
      */
     readonly fixtures?: string | undefined;
     /**
-     * Whether to write accessibility tests, which need `@axe-core/playwright`. What makes them fail
-     * is set with `accessibilityOptions` under `use`. Defaults to `true`.
+     * Whether to write accessibility tests, which need `@axe-core/playwright`. Set options such
+     * as `{ failOn: 'critical' }` to change what they check. Defaults to `true`.
      */
-    readonly accessibility?: boolean | undefined;
+    readonly accessibility?: boolean | IAccessibilityOptions | undefined;
     /**
      * Whether to write Lighthouse tests, which need `lighthouse` and Chromium. They check speed, good
-     * practice, SEO and AI agents, on a computer and on a phone. Each can be turned off with
-     * `lighthouseOptions` under `use`.
-     * Defaults to `true` when `lighthouse` is installed.
+     * practice, SEO and AI agents, on a computer and on a phone. Set their scores under
+     * `desktop` and `mobile`. Defaults to `true` when `lighthouse` is installed.
      */
-    readonly lighthouse?: boolean | undefined;
+    readonly lighthouse?: boolean | ILighthouseOptions | undefined;
     /**
      * Whether to write tests that a page does not scroll sideways on a small screen, as WCAG 1.4.10
      * asks. It is 320 pixels wide, unless you give another width, as in `{ width: 375 }`. Defaults to
@@ -316,7 +320,7 @@ export interface IUiOptions {
  * @public
  */
 export interface IUiSettings {
-    /** The page objects to write tests for. Run `generate-ui` after changing this or a page object. */
+    /** The page objects and kinds of UI tests to generate. Settings inside each kind apply on the next run. */
     readonly ui?: IUiOptions | undefined;
 }
 
@@ -396,7 +400,7 @@ const SAMPLE_TESTS = {
 /**
  * Whether a project would run generated tests of a kind.
  *
- * @param project - The project.
+ * @param project - The project filters.
  * @param kind - The kind of test.
  * @returns `true` when its `grep` and `grepInvert` let them through.
  */
@@ -580,10 +584,15 @@ function lastDefined<TValue>(values: readonly TValue[]): TValue | undefined {
  * @public
  */
 export function defineConfig<TTest = object, TWorker = object>(
-    config: PlaywrightTestConfig<TTest & IBaseFixtureOptions, TWorker> & IApiSettings & IUiSettings,
+    config: PlaywrightTestConfig<TTest & IBaseFixtureOptions, TWorker> &
+        IApiSettings &
+        IUiSettings & {
+            /** The browser engines, installed channels or Playwright devices to add as projects. */
+            readonly browsers?: readonly TBrowser[] | undefined;
+        },
     ...configs: PlaywrightTestConfig<TTest, TWorker>[]
 ): PlaywrightTestConfig<TTest, TWorker> {
-    const { api, apiOptions, ui, ...playwright } = config;
+    const { api, apiOptions, ui, browsers, ...playwright } = config;
     const merged = definePlaywrightConfig<TTest, TWorker>(playwright, ...configs);
     // From the weakest to the strongest: what `config` was built on, what it sets, what follows it.
     const layers: readonly (IKeptSettings & PlaywrightTestConfig<TTest, TWorker>)[] = [
@@ -595,18 +604,32 @@ export function defineConfig<TTest = object, TWorker = object>(
         api: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.api)),
         apiOptions: lastDefined(layers.map((layer) => layer[API_SETTINGS_KEY]?.apiOptions)),
     };
-    keepRunningSettings({ ...settings, lighthouseOptions: lighthouseOptionsOf(merged) });
+    const uiSettings = lastDefined(layers.map((layer) => layer[UI_SETTINGS_KEY]));
+    const projects = withBrowserProjects(
+        merged,
+        browsers,
+        Object.keys(settings.api ?? {}).length > 0,
+        uiSettings !== undefined &&
+            (uiSettings.accessibility !== false || uiSettings.smallScreens !== false),
+        uiSettings !== undefined && uiSettings.lighthouse !== false,
+    );
+    const configured = withUiOptions(projects, uiSettings);
+    keepRunningSettings({
+        ...settings,
+        ui: uiSettings,
+        lighthouseOptions: lighthouseOptionsOf(configured),
+    });
     if (process.env[CLEAN_UP_ENV] !== undefined) {
-        return cleanUpConfig(merged, settings.apiOptions?.output ?? DEFAULT_API_OUTPUT);
+        return cleanUpConfig(configured, settings.apiOptions?.output ?? DEFAULT_API_OUTPUT);
     }
     const reading = process.env[PAGE_READING_ENV];
     if (reading !== undefined) {
         // Written by `generate-ui` of this same package.
-        return pageReadingConfig(merged, JSON.parse(reading) as IPageReading);
+        return pageReadingConfig(configured, JSON.parse(reading) as IPageReading);
     }
     // Symbols stay out of sight of code that lists the config's keys, but a spread copies them.
-    return Object.assign(merged, {
+    return Object.assign(configured, {
         [API_SETTINGS_KEY]: settings,
-        [UI_SETTINGS_KEY]: lastDefined(layers.map((layer) => layer[UI_SETTINGS_KEY])),
+        [UI_SETTINGS_KEY]: uiSettings,
     } satisfies IKeptSettings);
 }

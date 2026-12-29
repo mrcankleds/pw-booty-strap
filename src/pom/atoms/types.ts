@@ -111,9 +111,9 @@ export type TNoElementDefinitions = Readonly<Record<string, never>>;
  * @public
  */
 export type TElementLocators<TDefinitions extends TElementDefinitions> = {
-    readonly [
-        TName in keyof TDefinitions as [TDefinitions[TName]] extends [never] ? never : TName
-    ]: Locator;
+    readonly [TName in keyof TDefinitions as [TDefinitions[TName]] extends [never]
+        ? never
+        : TName]: Locator;
 };
 
 /**
@@ -132,9 +132,9 @@ export type TElementInstances<
     TDefinitions extends TElementDefinitions,
     TElement extends Element = Element,
 > = {
-    readonly [
-        TName in keyof TDefinitions as [TDefinitions[TName]] extends [never] ? never : TName
-    ]: TElementOf<Exclude<TDefinitions[TName], undefined>, TElement>;
+    readonly [TName in keyof TDefinitions as [TDefinitions[TName]] extends [never]
+        ? never
+        : TName]: TElementOf<Exclude<TDefinitions[TName], undefined>, TElement>;
 };
 
 /**
@@ -213,15 +213,11 @@ export type TRoleName<TDefinitions extends TRoleDefinitions> = Extract<
  * @public
  */
 export type TRoleLocators<TDefinitions extends TRoleDefinitions, TSuffix extends string> = {
-    readonly [
-        TName in keyof {
-            readonly [
-                TKey in keyof TDefinitions as [TDefinitions[TKey]] extends [never]
-                    ? never
-                    : `${TKey & string}${TSuffix}`
-            ]: TDefinitions[TKey];
-        }
-    ]: Locator;
+    readonly [TName in keyof {
+        readonly [TKey in keyof TDefinitions as [TDefinitions[TKey]] extends [never]
+            ? never
+            : `${TKey & string}${TSuffix}`]: TDefinitions[TKey];
+    }]: Locator;
 };
 
 /**

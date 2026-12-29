@@ -1,19 +1,16 @@
 // The choices and defaults of a new project are defined here once. Types are derived from the
 // constants, so the CLI help, validation and generated files cannot drift apart.
 
-/**
- * Browsers that a generated project can be configured to test against.
- *
- * @internal
- */
-export const BROWSERS = ['chromium', 'firefox', 'webkit'] as const;
+import { isBrowser, unknownBrowser, type TBrowser } from '../browsers/names.ts';
 
-/**
- * A browser supported by Playwright Test, as named in `playwright.config.ts`.
- *
- * @internal
- */
-export type TBrowser = (typeof BROWSERS)[number];
+/** Browser engines and installed channels shown in the CLI help. @internal */
+export const BROWSERS = [
+    'chromium',
+    'firefox',
+    'webkit',
+    'chrome',
+    'msedge',
+] as const satisfies readonly TBrowser[];
 
 /**
  * Package managers whose install and run commands the generated project can use.
@@ -168,10 +165,8 @@ function parseBrowsers(list: string | undefined): readonly TBrowser[] {
 
     const browsers: TBrowser[] = [];
     for (const name of names) {
-        if (!isOneOf(BROWSERS, name)) {
-            throw new OptionsError(
-                `Unknown browser "${name}". Choose from: ${BROWSERS.join(', ')}.`,
-            );
+        if (!isBrowser(name)) {
+            throw new OptionsError(unknownBrowser(name, '--browsers'));
         }
         if (!browsers.includes(name)) {
             browsers.push(name);

@@ -25,7 +25,8 @@ export interface ITestDataFixtures {
  * @public
  */
 export type TTestValue<TValue> =
-    TValue | ((fixtures: ITestDataFixtures) => TValue | Promise<TValue>);
+    | TValue
+    | ((fixtures: ITestDataFixtures) => TValue | Promise<TValue>);
 
 /**
  * The part of a request body that `test-data.ts` may give: any of its fields, or all of a body that
@@ -101,24 +102,26 @@ export type TPermissionAction<TEndpoint> = TEndpoint extends {
     /** The operations behind each HTTP method. */
     readonly methods: infer TMethods;
 }
-    ? | Extract<keyof TMethods, 'delete' | 'patch' | 'post' | 'put'>
-      | (TMethods extends {
-            /** The endpoint can be read. */
-            readonly get: infer TGet;
-        }
-            ? | (TGet extends {
-                    /** Reads one item. */
-                    readonly item: PropertyKey;
-                }
-                    ? 'get'
-                    : never)
-              | (TGet extends {
-                    /** Reads the endpoint's own path. */
-                    readonly collection: PropertyKey;
-                }
-                    ? THoldsItems<TEndpoint, TMethods, TGet>
-                    : never)
-            : never)
+    ?
+          | Extract<keyof TMethods, 'delete' | 'patch' | 'post' | 'put'>
+          | (TMethods extends {
+                /** The endpoint can be read. */
+                readonly get: infer TGet;
+            }
+                ?
+                      | (TGet extends {
+                            /** Reads one item. */
+                            readonly item: PropertyKey;
+                        }
+                            ? 'get'
+                            : never)
+                      | (TGet extends {
+                            /** Reads the endpoint's own path. */
+                            readonly collection: PropertyKey;
+                        }
+                            ? THoldsItems<TEndpoint, TMethods, TGet>
+                            : never)
+                : never)
     : never;
 
 /**
@@ -176,7 +179,8 @@ export interface IEndpointPermissions<TEndpoint, TName extends string> {
      */
     readonly permissions?: {
         readonly [TAction in TPermissionAction<TEndpoint>]?: readonly (
-            TName | TOwnName<TEndpoint, TAction, TName>
+            | TName
+            | TOwnName<TEndpoint, TAction, TName>
         )[];
     };
 }

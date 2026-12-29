@@ -1,0 +1,11 @@
+import { defineEnv } from 'pw-booty-strap';
+
+// Set machine-specific values in .env or in CI. CI takes precedence.
+export const ENV = defineEnv({
+  BASE_URL: {{baseUrlDefault}},
+  BROWSERS: {
+    default: [{{browserDefaults}}],
+    mobile: ['iPhone 15', 'Pixel 7'],
+    all: ['chromium', 'firefox', 'webkit', 'iPhone 15'],
+  },
+});

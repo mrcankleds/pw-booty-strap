@@ -1,6 +1,7 @@
 // Turns what a page says into names for code: the class, its file, its sections and its parts.
 
 import type { IPagePart, IRoleQuery } from '../../lib/page-draft.ts';
+import type { TComponentName } from '../../pom/base/index.ts';
 import type { TPageName } from '../../pom/templates/types.ts';
 
 /** The most words in a name. */
@@ -18,6 +19,19 @@ const TAKEN = {
     util: true,
     waitUntilReady: true,
 } as const satisfies Record<TPageName, true>;
+
+/** The part names that would collide with the methods or properties of a scoped section. */
+const COMPONENT_NAMES = {
+    api: true,
+    constructor: true,
+    expectHidden: true,
+    expectVisible: true,
+    isVisible: true,
+    locators: true,
+    requireLocator: true,
+    root: true,
+    then: true,
+} as const satisfies Record<TComponentName, true>;
 
 /** What each area is called when it has no name of its own, or cannot use it. */
 const AREA_NAMES: Readonly<Record<string, string>> = {
@@ -235,10 +249,15 @@ export class NameGiver {
      * Names the parts of one section.
      *
      * @param parts - The parts.
+     * @param scoped - Whether the section itself has methods and properties.
      * @returns The name of each, in the same order.
      */
-    public parts(parts: readonly IPagePart[]): readonly string[] {
-        const taken = new Set<string>();
+    public parts(parts: readonly IPagePart[], scoped = false): readonly string[] {
+        const taken = new Set<string>(
+            scoped
+                ? [...Object.keys(COMPONENT_NAMES), ...Object.getOwnPropertyNames(Object.prototype)]
+                : [],
+        );
         return parts.map((part) => takeName(taken, partNames(part)));
     }
 

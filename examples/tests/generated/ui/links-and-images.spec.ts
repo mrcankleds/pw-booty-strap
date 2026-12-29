@@ -20,11 +20,8 @@ const PAGES = {
     ParcelsPage,
 };
 
-// Paths to leave alone, from `ui.links.ignore` in your Playwright config.
-const IGNORE: readonly string[] = [];
-
 // One test for each visitor that opens pages, which is one test for most projects.
-for (const links of LinkTests.all(PAGES, PAGE_DATA, { ignore: IGNORE })) {
+for (const links of LinkTests.all(PAGES, PAGE_DATA)) {
     test.describe(() => {
         test.use(links.use());
 

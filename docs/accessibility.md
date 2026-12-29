@@ -56,7 +56,7 @@ A check of a hidden part, such as a closed dialog, also fails, and says to open 
 
 ## Settings
 
-Set `accessibilityOptions` under `use`:
+Set `ui.accessibility` in the Playwright config:
 
 ```ts
 // playwright.config.ts
@@ -64,8 +64,8 @@ import { defineConfig } from 'pw-booty-strap';
 
 export default defineConfig({
     testDir: './tests',
-    use: {
-        accessibilityOptions: { failOn: 'critical' },
+    ui: {
+        accessibility: { failOn: 'critical' },
     },
 });
 ```
@@ -79,7 +79,6 @@ export default defineConfig({
 `failOn: 'never'` only reports.
 
 You can also give these settings elsewhere, and the two ways differ:
-
 - `test.use({ accessibilityOptions })` **replaces** the whole value. Settings from your config are not
   kept
 - An option passed to `check()` is **merged** over the config, for that check only. Its `known`

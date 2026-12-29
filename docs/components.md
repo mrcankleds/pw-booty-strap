@@ -195,7 +195,6 @@ An organism is a region that holds or controls other content, such as a table, a
 | `Carousel`    | `aria-roledescription="carousel"` region; optional `slides`, `slideItems`, `activeSlide` | `next`, `previous`, `goTo`, `currentSlide`, `expectCurrent`, `pause`, `play`                                                                                    |
 
 Every component accepts `elements`, whether or not the table says so.
-
 - A `Drawer` is open when its panel is visible and in the viewport, so one that has slid off screen
   is closed. `toggle` waits for the drawer to open or close
 - `Tabs` reads panel text from the visible `tabpanel`. When a panel holds tabs of its own, use the
@@ -340,7 +339,6 @@ const stock = new Table(page.getByRole('grid'), {
   `await page.getByText('Late arrival').click()`, then `await form.late.expectChecked()`
 
 In two cases, always say where the popup is, with `listbox`, `menu` or `dialog`:
-
 - **The page shows another one.** By default a popup is looked for on the whole page, because most
   libraries put it at the end. A `<select multiple>` elsewhere is a `listbox` too
 - **The component is in an iframe.** Popups are looked for in the main page. Start from the frame
@@ -410,7 +408,6 @@ exclude clones in it as well: some libraries even copy the `id`.
 Replace `[data-clone]` and `[data-active]` with whatever your carousel puts on those slides: for
 example `.swiper-slide-active` in Swiper, or `.slick-cloned` and `.slick-current` in Slick. With
 `activeSlide`:
-
 - `expectCurrent` proves which slide is marked as current, not where it sits on the screen
 - `next`, `previous` and `goTo` first wait for running CSS transitions to end (up to 2 seconds),
   because these libraries ignore clicks while they move

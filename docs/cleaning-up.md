@@ -44,7 +44,6 @@ leads to.
 What was created is read from the `Location` header, or else from the body: the property with the
 name of the path's parameter, or `id`. When an answer does not clearly say, nothing is deleted and
 you get a warning. That is so when:
-
 - the only `id` is inside something that the record refers to, such as the product in
   `{ "quantity": 2, "item": { "id": 5 } }`
 - the parameter identifies something else than the endpoint, such as `/members/{userId}`, and the

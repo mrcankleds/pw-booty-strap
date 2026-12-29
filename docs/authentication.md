@@ -28,7 +28,6 @@ npm test
 to get its token. Secrets are read with `env()`, which reads the variable only when the token is
 first needed, so a missing variable fails only the tests that use that identity:
 
-<!-- prettier-ignore -->
 ```ts
 // tests/auth/identities.ts
 import { defineIdentities, env, oauth2, staticToken } from 'pw-booty-strap/auth';
@@ -60,7 +59,6 @@ A test picks an identity with `test.use({ identity: { api: 'service' } })` and r
 the `auth` fixture. `auth.as(name)` reads another identity in the same test. Both files on this
 page are the ones that `--auth` creates. This is the second:
 
-<!-- prettier-ignore -->
 ```ts
 // tests/auth/example-auth.spec.ts
 import { createServer, type Server } from 'node:http';
@@ -200,18 +198,18 @@ test.use({ identity: { ui: 'guest' } }); // signed out; the API is still the adm
 
 ## Providers
 
-| Provider                                            | Use it for                                                                                                                                                            |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `staticToken(secret)`                               | A personal access token, API key or pre-issued JWT. Expiry is read from a JWT `exp` claim when there is one. Not persisted.                                           |
-| `basicCredentials({ username, password })`          | HTTP basic authentication. Not persisted.                                                                                                                             |
-| `oauth2.clientCredentials(options)`                 | Machine-to-machine access. Persisted.                                                                                                                                 |
-| `oauth2.password(options)`                          | The resource owner password grant (`username`, `password`), for test tenants that still allow it. Persisted.                                                          |
-| `oauth2.refreshToken(options)`                      | Starting from a long-lived `refreshToken`. Persisted.                                                                                                                 |
-| `oauth2.jwtBearer(options)`                         | The RFC 7523 JWT bearer grant, with an `assertion` string or a `jwt()` provider. Persisted.                                                                           |
-| `jwt(options)`                                      | Signing a JWT locally with `node:crypto`. `algorithm` is `HS256`, `RS256`, `ES256`, `PS256` or `EdDSA`. Takes `key`, `claims` and `maxAge` (ms). Not persisted.       |
-| `loginRequest(options)`                             | A custom login endpoint. `extract` reads a `json` path, a `header`, a `cookie`, or a function of the response. Persisted.                                             |
-| `customToken(acquire, options?)`                    | For any other way to get a token. Pass an `acquire` function and, optionally, `refresh`. Not persisted unless `persist: true`, which needs a non-empty `fingerprint`. |
-| `uiLogin(inputs, login, options?)` (`storageState`) | Logs in through the browser once and saves the browser state for reuse (see below). Set it as an identity's `storageState`, not its `token`.                          |
+| Provider                                            | Use it for                                                                                                                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `staticToken(secret)`                               | A personal access token, API key or pre-issued JWT. Expiry is read from a JWT `exp` claim when there is one. Not persisted.                                     |
+| `basicCredentials({ username, password })`          | HTTP basic authentication. Not persisted.                                                                                                                       |
+| `oauth2.clientCredentials(options)`                 | Machine-to-machine access. Persisted.                                                                                                                           |
+| `oauth2.password(options)`                          | The resource owner password grant (`username`, `password`), for test tenants that still allow it. Persisted.                                                    |
+| `oauth2.refreshToken(options)`                      | Starting from a long-lived `refreshToken`. Persisted.                                                                                                           |
+| `oauth2.jwtBearer(options)`                         | The RFC 7523 JWT bearer grant, with an `assertion` string or a `jwt()` provider. Persisted.                                                                     |
+| `jwt(options)`                                      | Signing a JWT locally with `node:crypto`. `algorithm` is `HS256`, `RS256`, `ES256`, `PS256` or `EdDSA`. Takes `key`, `claims` and `maxAge` (ms). Not persisted. |
+| `loginRequest(options)`                             | A custom login endpoint. `extract` reads a JSON path, header or cookie, or calls a response handler. Persisted.                                                 |
+| `customToken(acquire, options?)`                    | Pass `acquire` and an optional `refresh` for a custom token provider. To persist its tokens, set `persist: true` and give it a non-empty `fingerprint`.         |
+| `uiLogin(inputs, login, options?)` (`storageState`) | Logs in through the browser once and saves the browser state for reuse (see below). Set it as an identity's `storageState`, not its `token`.                    |
 
 The OAuth 2 providers take an endpoint, either `tokenUrl` or `issuer`. With `issuer`, the
 `token_endpoint` comes from OIDC discovery (`/.well-known/openid-configuration`), read once.
@@ -250,7 +248,6 @@ provider requests a token. It reads the inputs of a `uiLogin` once.
 
 `maxAge` is in milliseconds for `loginRequest`, for `jwt` and for `signJwt`, which signs a single
 JWT without an identity:
-
 - In `loginRequest` it is the lifetime of a token that states none. The default is one hour
 - In `jwt` and `signJwt` it is required, and sets the `exp` claim
 
@@ -288,7 +285,6 @@ function, its inputs, its `maxAge`, the `baseURL` and the project's `httpCredent
 `extraHTTPHeaders`, `clientCertificates` and `locale`. So another user never reuses it. A value that
 the function reads by itself, such as an environment variable or a constant, is not part of that. Pass
 it as an input, or a run for a new user could continue as the previous one. Only a salted hash of the inputs is stored.
-
 - **Settings.** The login runs in a fresh, signed-out browser context with the project's settings,
   such as `baseURL`, `locale`, `proxy`, `httpCredentials`, `ignoreHTTPSErrors` and `viewport`, but
   never its `storageState`. Projects for several browsers and devices share one login; if one of
@@ -339,35 +335,18 @@ keeps the project's `storageState`.
 
 ## Environment Files
 
-Playwright does not read `.env` files by itself. Node can, so load the file at the top of
-`playwright.config.ts`, which every worker also loads:
+New projects load their environment through `defineEnv` in `env.ts`. In an existing project, import
+the environment module from your Playwright config to opt in. You can set
+`{ file: new URL('.env.test', import.meta.url) }` to keep test settings separate from an
+application's environment. Values already set in CI or the shell take precedence.
 
-```ts
-// playwright.config.ts
-import { existsSync } from 'node:fs';
-import { defineConfig } from '@playwright/test';
-
-if (existsSync('.env')) {
-    process.loadEnvFile('.env');
-}
-
-export default defineConfig({
-    testDir: 'tests',
-    use: { baseURL: process.env['BASE_URL'] ?? 'http://localhost:3000' },
-});
-```
-
-If the config has an `api` setting, keep importing `defineConfig` from `pw-booty-strap`; the rest is the
-same, and `generate-api` then reads the file too.
-
-The path is relative to the folder you run the tests from. A variable that is already set, for
-example by CI, wins over the file. Generated `.gitignore` files cover `.env`; in an existing
-project, add it yourself.
+Put variable names in `.env.example` and store their values in your private environment.
+Keep using `env('EXAMPLE_CLIENT_SECRET')` in identity definitions so the secret is needed only when
+the identity is used. See [Environment and Browsers](getting-started.md#environment-and-browsers).
 
 ## Expiry and Refresh
 
 A token's expiry comes from the first of these that exists:
-
 1. `expires_in` in the token response;
 2. the JWT `exp` claim, which is decoded but not verified;
 3. the provider's `maxAge` option, in milliseconds;
@@ -438,7 +417,6 @@ and after a second warn with the lock's path and holder. The holder keeps the lo
 current and removes only its own lock.
 
 If a run is killed, its lock is recovered without help:
-
 - On the same machine, a lock whose process has ended is taken over at once
 - From another machine or container, a lock is taken over once nothing has touched it for 30 seconds
   (tokens) or 2 minutes (UI logins). So recovery takes 2 minutes at most
@@ -562,10 +540,10 @@ and only then. The request contexts of other identities copy `baseURL`, `extraHT
   add it. The cache file names hold a salted hash of the secrets; the salt is in the same folder,
   so keep the folder private. Never put it in a CI cache
 - `jwt()` checks that the key suits the algorithm:
-    - `HS256`: a shared secret
-    - `RS256` and `PS256`: an RSA private key
-    - `ES256`: a P-256 key
-    - `EdDSA`: an Ed25519 or Ed448 key
+  - `HS256`: a shared secret
+  - `RS256` and `PS256`: an RSA private key
+  - `ES256`: a P-256 key
+  - `EdDSA`: an Ed25519 or Ed448 key
 - Unsigned (`alg: none`) tokens cannot be made
 
 ## Limitations

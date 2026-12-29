@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import type { TApiReference, TEndpointOf, TFilterMode } from '../../api/types/index.ts';
-import type { TFreeNames, TInferableConfig, TPartFactory, TPartInstances, TParts } from '../base/index.ts';
+import type {
+    TFreeNames,
+    TInferableConfig,
+    TPartFactory,
+    TPartInstances,
+    TParts,
+} from '../base/index.ts';
 import type { IBasePageOptions, TPageApi } from '../utilities/index.ts';
 import type { BasePage, TBasePageArgs } from './BasePage.ts';
 
@@ -30,7 +36,8 @@ export type TSectionComponent = object & {
 };
 
 /**
- * One section of a page: a group of named parts, or a function that builds one component.
+ * One section of a page: a group of named parts, a group scoped by {@link within}, or a function
+ * that builds one component.
  *
  * @example
  * ```ts
@@ -144,10 +151,8 @@ export interface IPageEndpointCheck<TConfig extends IPageConfig, TApi extends TA
  * @typeParam TApi - The API that it names.
  * @public
  */
-export interface IPageConfigChecks<
-    TConfig extends IPageConfig,
-    TApi extends TApiReference,
-> extends IPageEndpointCheck<TConfig, TApi> {
+export interface IPageConfigChecks<TConfig extends IPageConfig, TApi extends TApiReference>
+    extends IPageEndpointCheck<TConfig, TApi> {
     /** Checked on its own, so that it is inferred separately from the other options. */
     readonly sections: unknown;
 }
@@ -214,11 +219,9 @@ export type TDefinedPageOptions<
  * @typeParam TOptions - The options type given to the constructor.
  * @public
  */
-export interface IConfiguredPage<
-    TConfig extends IPageConfig,
-    TOptions extends IBasePageOptions,
->
-    extends BasePage<TDefinedPageOptions<TConfig, TOptions>>, IDefinedPageMark {
+export interface IConfiguredPage<TConfig extends IPageConfig, TOptions extends IBasePageOptions>
+    extends BasePage<TDefinedPageOptions<TConfig, TOptions>>,
+        IDefinedPageMark {
     /** The configured path; a subclass may still override it. */
     readonly path: string;
     /** The typed API client, available only when the configuration or the options name an API. */

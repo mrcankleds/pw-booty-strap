@@ -53,8 +53,12 @@ export class LoginPage extends definePage({
 
 ## Point It at an API, Get Its Tests
 
-Name your OpenAPI document in the config. `generate-api` writes a typed client from it, and tests for
-every endpoint: what it does, what it must refuse, and who it must keep out.
+Name your OpenAPI document in the config, and set `generateTests: true` under `apiOptions`.
+`generate-api` then writes a typed client from it, and tests for every endpoint: what it does, what it
+must refuse, and who it must keep out.
+
+The tests are off until you ask, because they create, change and delete records. Point `baseUrl` at a
+[test environment](docs/generated-tests.md#setup).
 
 <p align="center">
     <img src="https://mrcankleds.github.io/pw-booty-strap/img/demo-api.svg" alt="A terminal. The command generate-api writes a client and tests from the OpenAPI document of a shop, and 54 tests pass. Among them: POST /products creates a product, PATCH /products/{id} with price as text is refused, and DELETE /products/{id} without a sign-in is refused." width="680" />
@@ -242,7 +246,6 @@ use it. This package starts in the same place and goes further:
 | Token handling                        | No                    | With `--auth`                                                       |
 
 Choose something else if:
-
 - You want the lower-level `playwright` library, or component testing
 - You use Yarn Plug'n'Play, which is not supported
 - Your project has to stay on Zod 3 and you want API testing, which needs Zod 4. Without API testing,
@@ -253,7 +256,6 @@ Choose something else if:
 
 The [documentation site](https://mrcankleds.github.io/pw-booty-strap/) has every guide, and the API
 reference for every exported class, function and type.
-
 - **Start:** [Get Started](docs/getting-started.md) · [Existing Projects](docs/existing-projects.md) ·
   [Examples](docs/examples.md) · [Identities and API Tests](docs/examples-api.md)
 - **Page objects:** [Page Objects](docs/page-objects.md) · [Component Library](docs/components.md) ·
@@ -273,7 +275,6 @@ delivers its parcels, with two sites and two APIs.
 ## Contributing
 
 You do not have to write code to help:
-
 - [Report a bug](https://github.com/mrcankleds/pw-booty-strap/issues/new?template=bug-report.yml), or
   a guide that left you stuck
 - [Suggest a feature](https://github.com/mrcankleds/pw-booty-strap/issues/new?template=feature-request.yml)

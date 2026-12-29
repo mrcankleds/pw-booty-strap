@@ -4,11 +4,15 @@
 // To add a kind of test, add it to `IUiOptions` and here. It is then on by default, checked, completed
 // by editors and part of new configs. `emit-page-tests.ts` writes the test itself.
 
+import type { PlaywrightTestConfig } from '@playwright/test';
 import type { IUiOptions } from '../define-config.ts';
-import { isRecord, nearestMatch } from '../lib/values/index.ts';
+import { isRecord, isUnknownArray, nearestMatch } from '../lib/values/index.ts';
+import { lighthouseProblem } from '../pom/lighthouse/scores.ts';
 
 /** What a setting can be, and how a message says that. */
 const KINDS = {
+    accessibility: 'a boolean or an object with `failOn`, `standards` or `known`',
+    lighthouse: 'a boolean or an object with `desktop`, `mobile` or `fullReport`',
     path: 'a path',
     switch: 'a boolean',
     screen: 'a boolean, or an object such as `{ width: 375 }` with a whole number of pixels',
@@ -40,8 +44,8 @@ interface ITestSetting extends ISetting {
 export const UI_SETTINGS = {
     pages: { accepts: 'path' },
     fixtures: { accepts: 'path' },
-    accessibility: { accepts: 'switch', note: 'the problems that axe can find' },
-    lighthouse: { accepts: 'switch', note: 'the scores in `lighthouseOptions`' },
+    accessibility: { accepts: 'accessibility', note: 'the problems that axe can find' },
+    lighthouse: { accepts: 'lighthouse', note: 'page scores on a computer and phone' },
     smallScreens: {
         accepts: 'screen',
         note: 'no scrolling sideways at 320 pixels wide, or `{ width: 375 }` for another width',
@@ -91,6 +95,38 @@ function isScreenOptions(value: unknown): boolean {
 }
 
 /**
+ * Whether a value has the rules and exceptions that axe can check.
+ *
+ * @param value - The value.
+ * @returns `true` for an accessibility options object.
+ */
+function isAccessibilityOptions(value: unknown): boolean {
+    if (!isRecord(value)) {
+        return false;
+    }
+    const { failOn = 'serious', standards = [], known = [], ...others } = value;
+    return (
+        Object.keys(others).length === 0 &&
+        ['minor', 'moderate', 'serious', 'critical', 'never'].some((impact) => impact === failOn) &&
+        isUnknownArray(standards) &&
+        standards.every((tag) => typeof tag === 'string') &&
+        isUnknownArray(known) &&
+        known.every((entry) => {
+            if (!isRecord(entry)) {
+                return false;
+            }
+            const { rule, target, reason, ...otherFields } = entry;
+            return (
+                Object.keys(otherFields).length === 0 &&
+                typeof rule === 'string' &&
+                (target === undefined || typeof target === 'string') &&
+                typeof reason === 'string'
+            );
+        })
+    );
+}
+
+/**
  * Whether a value is what a setting must be.
  *
  * @param kind - What it must be.
@@ -103,6 +139,7 @@ function isKind(kind: keyof typeof KINDS, value: unknown): boolean {
     }
     return (
         typeof value === 'boolean' ||
+        (kind === 'accessibility' && isAccessibilityOptions(value)) ||
         (kind === 'links' && isLinkOptions(value)) ||
         (kind === 'screen' && isScreenOptions(value))
     );
@@ -148,6 +185,9 @@ function problemOf(name: string, value: unknown): string | undefined {
         return `\`ui.${name}\` is not a setting.${meant === undefined ? '' : ` Did you mean \`${meant}\`?`}`;
     }
     const { accepts } = UI_SETTINGS[name];
+    if (accepts === 'lighthouse' && isRecord(value)) {
+        return lighthouseProblem(value, 'ui.lighthouse');
+    }
     return value === undefined || isKind(accepts, value)
         ? undefined
         : `\`ui.${name}\` must be ${KINDS[accepts]}.`;
@@ -189,4 +229,53 @@ export function parseUiSettings(value: unknown, configFile: string): IUiOptions 
     throw new Error(
         `Invalid settings in ${configFile}:\n${problems.map((p) => `  ${p}`).join('\n')}`,
     );
+}
+
+/**
+ * Copies the UI options into Playwright's fixtures. A project can override them through `use`.
+ *
+ * @typeParam TTest - The test-scoped options.
+ * @typeParam TWorker - The worker-scoped options.
+ * @param config - The merged Playwright configuration.
+ * @param ui - The merged UI options.
+ * @returns The configuration with those fixture options.
+ * @throws An `Error` for settings with an invalid shape.
+ *
+ * @internal
+ */
+export function withUiOptions<TTest, TWorker>(
+    config: PlaywrightTestConfig<TTest, TWorker>,
+    ui: IUiOptions | undefined,
+): PlaywrightTestConfig<TTest, TWorker> {
+    const { accessibility, lighthouse } = parseUiSettings(ui, 'the Playwright config');
+    const check = (use: unknown, path: string): void => {
+        if (!isRecord(use) || use['lighthouseOptions'] === undefined) {
+            return;
+        }
+        const source = `${path}.lighthouseOptions`;
+        const problem = lighthouseProblem(
+            use['lighthouseOptions'],
+            source,
+            path === 'use' ? 'ui.lighthouse' : source,
+        );
+        if (problem !== undefined) {
+            throw new Error(problem);
+        }
+    };
+    check(config.use, 'use');
+    for (const project of config.projects ?? []) {
+        check(project.use, `project "${project.name ?? ''}" use`);
+    }
+    if (typeof accessibility !== 'object' && typeof lighthouse !== 'object') {
+        return config;
+    }
+    return {
+        ...config,
+        use: Object.assign(
+            {},
+            config.use,
+            typeof accessibility === 'object' ? { accessibilityOptions: accessibility } : {},
+            typeof lighthouse === 'object' ? { lighthouseOptions: lighthouse } : {},
+        ),
+    };
 }

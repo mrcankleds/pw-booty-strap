@@ -5,7 +5,7 @@ import { rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EXISTING, useExistingProject } from '../lib/testing/existing-project.ts';
 import { OptionsError, resolveOptions } from './options.ts';
-import { renderConfig } from './templates.ts';
+import { renderProject } from './templates.ts';
 
 // Some tests start a process, which takes longer than the default limit on a slow machine.
 setDefaultTimeout(30_000);
@@ -20,9 +20,11 @@ const { run, snapshot } = PROJECT;
 const addressOf = (url: string | undefined): string | undefined =>
     resolveOptions({ targetDir: 'x', url }).url;
 
-/** Renders the config of a new project. */
-const configOf = async (flags: object): Promise<string> =>
-    (await renderConfig(resolveOptions({ targetDir: 'demo', ...flags })))[0]?.content ?? '';
+/** Renders a new project's environment module. */
+const envOf = async (flags: object): Promise<string> =>
+    (await renderProject(resolveOptions({ targetDir: 'demo', ...flags }))).find(
+        ({ path: file }) => file === 'env.ts',
+    )?.content ?? '';
 
 describe('the address of the site', () => {
     test.each([
@@ -64,20 +66,17 @@ describe('the address of the site', () => {
     });
 });
 
-describe('a new config', () => {
+describe('a new environment module', () => {
     test.each([{}, { pom: true, api: true, auth: true }])('has the address: %o', async (flags) => {
-        const without = await configOf(flags);
-        expect(without).toContain("\n    // baseURL: 'http://localhost:3000',\n");
-        // Nothing else changes, such as the `baseUrl` of an API.
-        expect(await configOf({ ...flags, url: SITE })).toBe(
-            without.replace("// baseURL: 'http://localhost:3000'", `baseURL: '${SITE}'`),
+        const without = await envOf(flags);
+        expect(without).toContain("BASE_URL: 'http://localhost:3000'");
+        expect(await envOf({ ...flags, url: SITE })).toBe(
+            without.replace('http://localhost:3000', SITE),
         );
     });
 
-    test('explains an address with a path, and quotes it', async () => {
-        const config = await configOf({ url: `${SITE}/it's` });
-        expect(config).toContain("Open pages below this address with './login'");
-        expect(config).toContain(`    baseURL: '${SITE}/it\\'s/',`);
+    test('quotes an address with a path', async () => {
+        expect(await envOf({ url: `${SITE}/it's` })).toContain(`BASE_URL: '${SITE}/it\\'s/'`);
     });
 });
 
@@ -86,7 +85,8 @@ describe('add --url', () => {
         await rm(path.join(PROJECT.dir, 'playwright.config.js'));
         const { stdout, code } = await run('add', 'pom', '--url', SITE);
         expect(code).toBe(0);
-        expect((await snapshot())['playwright.config.ts']).toContain(`    baseURL: '${SITE}',`);
+        expect((await snapshot())['playwright.config.ts']).toContain('baseURL: ENV.BASE_URL');
+        expect((await snapshot())['env.ts']).toContain(`BASE_URL: '${SITE}',`);
         expect(stdout).not.toContain('baseURL');
     });
 
@@ -126,7 +126,6 @@ describe('add --url', () => {
         expect(loaded.default).toMatchObject({
             baseURL: `${SITE}/shop/`,
             trace: 'off',
-            lighthouseOptions: { mobile: true },
         });
     });
 
@@ -142,8 +141,8 @@ describe('the main command with --url', () => {
     test('writes the address', async () => {
         const { code } = await run('new-tests', '--url', SITE);
         expect(code).toBe(0);
-        const file = path.join('new-tests', 'playwright.config.ts');
-        expect((await snapshot())[file]).toContain(`    baseURL: '${SITE}',`);
+        const file = path.join('new-tests', 'env.ts');
+        expect((await snapshot())[file]).toContain(`BASE_URL: '${SITE}',`);
     });
 
     test('refuses a wrong one, also with --dry-run', async () => {

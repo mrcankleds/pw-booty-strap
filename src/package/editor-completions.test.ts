@@ -173,7 +173,7 @@ test.each([
     ],
     [
         'the scores of one device in the config',
-        'defineConfig({ use: { lighthouseOptions: { mobile: { | } } } });',
+        'defineConfig({ ui: { lighthouse: { mobile: { | } } } });',
         ['accessibility', 'agenticBrowsing', 'bestPractices', 'performance', 'seo'],
     ],
     [

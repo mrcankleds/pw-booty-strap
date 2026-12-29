@@ -185,6 +185,18 @@ export function renderWrapper(input: IWrapperInput): string {
 }
 
 /**
+ * Names the variable read by one security scheme in the generated auth file.
+ *
+ * @param slug - The API's slug.
+ * @param scheme - The scheme's name.
+ * @returns The environment variable name.
+ * @internal
+ */
+export function authVariable(slug: string, scheme: string): string {
+    return `${upperSnake(slug)}_${upperSnake(scheme)}`;
+}
+
+/**
  * Renders `tests/api/<slug>/auth.ts`, created once for the user to fill in.
  *
  * @param slug - The API's slug.
@@ -202,7 +214,7 @@ export function renderAuth(
     securitySchemes: Readonly<Record<string, TSecurityScheme>> = {},
 ): string {
     const union = unionOf(schemes);
-    const variableOf = (scheme: string): string => `${upperSnake(slug)}_${upperSnake(scheme)}`;
+    const variableOf = (scheme: string): string => authVariable(slug, scheme);
     const owners = new Map<string, string>();
     for (const scheme of schemes) {
         const name = variableOf(scheme);

@@ -35,15 +35,9 @@ describe('minimumScores', () => {
         ];
 
         expect([...minimumScores({})]).toEqual(usual as [string, number][]);
-        expect(
-            minimumScores({
-                performance: true,
-                accessibility: true,
-                bestPractices: true,
-                seo: true,
-                agenticBrowsing: true,
-            }),
-        ).toEqual(minimumScores({}));
+        expect(minimumScores({ accessibility: 'report', agenticBrowsing: 'report' })).toEqual(
+            minimumScores({}),
+        );
     });
 
     test('every score can be turned off, or given its own limit', () => {
@@ -66,7 +60,7 @@ describe('minimumScores', () => {
 
     test.each([0.9, -1, 101, Number.NaN])('refuses %p, which is not a score', (score) => {
         expect(() => minimumScores({ bestPractices: score })).toThrow(
-            '`bestPractices` in the Lighthouse settings must be `true`, `false` or a whole number from 0 to 100',
+            "`bestPractices` must be `'report'`, `false` or a whole number from 1 to 100",
         );
     });
 });
@@ -74,24 +68,18 @@ describe('minimumScores', () => {
 describe('scoresFor', () => {
     test.each<[string, ILighthouseOptions[], number | undefined]>([
         [
-            'a score for one device wins over the one for both',
-            [{ performance: 70, mobile: { performance: 40 } }],
-            40,
-        ],
-        [
-            'the other device keeps the one for both',
-            [{ performance: 70, desktop: { performance: 90 } }],
+            'the other device has its own score',
+            [{ mobile: { performance: 70 }, desktop: { performance: 90 } }],
             70,
         ],
-        ['a check wins over the config', [{ performance: 70 }, { performance: 60 }], 60],
         [
-            'also over what the config says about the device',
-            [{ mobile: { performance: 40 } }, { performance: 60 }],
+            'a check wins over the config',
+            [{ mobile: { performance: 40 } }, { mobile: { performance: 60 } }],
             60,
         ],
         [
             'a check keeps what it does not name',
-            [{ performance: 70, mobile: { seo: 90 } }, { mobile: { seo: 95 } }],
+            [{ mobile: { performance: 70, seo: 90 } }, { mobile: { seo: 95 } }],
             70,
         ],
     ])('%s', (_what, settings, performance) => {
@@ -100,7 +88,9 @@ describe('scoresFor', () => {
 
     test('a device can be turned off, and on again by a check', () => {
         expect(scoresFor('mobile', { mobile: false })).toBeUndefined();
-        expect(scoresFor('mobile', { mobile: false }, { performance: 60 })).toBeUndefined();
+        expect(
+            scoresFor('mobile', { mobile: false }, { desktop: { performance: 60 } }),
+        ).toBeUndefined();
         expect(scoresFor('mobile', { mobile: true }, { mobile: false })).toBeUndefined();
         expect(scoresFor('desktop', { mobile: false })).toBeDefined();
         expect(scoresFor('mobile', { mobile: false }, { mobile: { seo: 90 } })?.seo).toBe(90);
@@ -113,15 +103,17 @@ describe('neededScores', () => {
         expect(
             neededScores(
                 'mobile',
-                { performance: 70, seo: false, mobile: { performance: 40 } },
-                { bestPractices: 0, accessibility: 95 },
+                { mobile: { performance: 40, seo: false } },
+                { mobile: { bestPractices: 'report', accessibility: 95 } },
             ),
         ).toBe('performance 40, accessibility 95');
     });
 
-    test('names none for a device that is off, and leaves a wrong value to the check', () => {
+    test('names none for a device that is off and refuses an invalid score', () => {
         expect(neededScores('mobile', { mobile: false })).toBe('');
-        expect(neededScores('mobile', { performance: 0.9 })).toStartWith('performance 0.9, ');
+        expect(() => neededScores('mobile', { mobile: { performance: 0.9 } })).toThrow(
+            '`Lighthouse settings.mobile.performance` must be',
+        );
     });
 });
 

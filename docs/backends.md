@@ -28,20 +28,20 @@ Node.js of its own. Keep the tests in a folder beside it, such as `e2e/`:
 2. Put that address in `schema`, and the address of the API itself in `baseUrl`. Many frameworks do
    not write `baseUrl` into the document.
 
-    ```ts
-    // playwright.config.ts
-    import { defineConfig } from 'pw-booty-strap';
+   ```ts
+   // playwright.config.ts
+   import { defineConfig } from 'pw-booty-strap';
 
-    export default defineConfig({
-        testDir: './tests',
-        api: {
-            shop: {
-                schema: 'http://localhost:8080/v3/api-docs',
-                baseUrl: 'http://localhost:8080',
-            },
-        },
-    });
-    ```
+   export default defineConfig({
+       testDir: './tests',
+       api: {
+           shop: {
+               schema: 'http://localhost:8080/v3/api-docs',
+               baseUrl: 'http://localhost:8080',
+           },
+       },
+   });
+   ```
 
 3. Start your backend, then run `npm run api:generate`.
 
@@ -156,7 +156,6 @@ An alias by itself, such as `schema: *pet`, works.
 
 Some frameworks, such as ASP.NET Core on .NET 11, already write OpenAPI 3.2. `generate-api` reads it from
 version 0.4.0. It leaves out what the client cannot send, and warns about each one:
-
 - operations with the `QUERY` method, or with a method under `additionalOperations`
 - a parameter with `in: querystring`, which is the whole query string. If the operation needs it, the
   operation is left out too

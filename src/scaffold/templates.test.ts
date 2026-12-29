@@ -3,6 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { UI_TEST_KINDS } from '../ui/settings.ts';
 import { resolveOptions } from './options.ts';
 import {
+    apiConfigLines,
+    identitiesLines,
+    siteAddressLines,
+    uiConfigLines,
+} from './config-settings.ts';
+import {
     GENERATOR_PACKAGES,
     localPackageFor,
     ownManifest,
@@ -25,7 +31,9 @@ describe('renderProject', () => {
             resolveOptions({ targetDir: 'demo', packageManager: 'npm' }),
         );
         expect(files.map((file) => file.path)).toEqual([
+            '.env.example',
             '.gitignore',
+            'env.ts',
             'package.json',
             'playwright.config.ts',
             'tests/example.spec.ts',
@@ -48,12 +56,25 @@ describe('renderProject', () => {
         expect(await renderProject(options)).toEqual(await renderProject(options));
     });
 
-    test('config contains one project per browser', async () => {
-        const options = resolveOptions({ targetDir: 'demo', browsers: 'firefox,webkit' });
-        const config = contentOf(await renderProject(options), 'playwright.config.ts');
-        expect(config).toContain("name: 'firefox'");
-        expect(config).toContain("name: 'webkit'");
-        expect(config).not.toContain('chromium');
+    test('config delegates browser selection to the environment module', async () => {
+        const options = resolveOptions({ targetDir: 'demo', browsers: 'firefox,iPhone 15' });
+        const files = await renderProject(options);
+        expect(contentOf(files, 'playwright.config.ts')).toContain('browsers: ENV.BROWSERS');
+        expect(contentOf(files, 'env.ts')).toContain("default: ['firefox', 'iPhone 15']");
+        expect(contentOf(files, 'package.json')).toContain('playwright install firefox webkit');
+    });
+
+    test.each([false, true])('documents the settings it reads with auth=%s', async (auth) => {
+        const files = await renderProject(resolveOptions({ targetDir: 'demo', auth }));
+        const example = contentOf(files, '.env.example');
+        const variables = [...example.matchAll(/^(?:# )?([A-Z_]+)=/gmu)].map((match) => match[1]);
+        expect(variables).toEqual([
+            'BASE_URL',
+            'BROWSERS',
+            'CI',
+            ...(auth ? ['EXAMPLE_CLIENT_SECRET'] : []),
+        ]);
+        expect(files.some(({ path }) => path === '.env')).toBe(false);
     });
 
     test('package.json is valid JSON named after the directory', async () => {
@@ -70,11 +91,11 @@ describe('renderProject', () => {
 });
 
 describe('renderProject with pom', () => {
-    test('is off by default: no pom files and no dependency', async () => {
+    test('is off by default: no page objects or optional UI dependencies', async () => {
         const files = await renderProject(resolveOptions({ targetDir: 'demo' }));
         expect(files.some((file) => file.path.includes('pages/'))).toBe(false);
         const text = contentOf(files, 'package.json');
-        expect(text).not.toContain('pw-booty-strap');
+        expect(text).not.toContain('@axe-core/playwright');
         expect(() => {
             JSON.parse(text);
         }).not.toThrow();
@@ -101,24 +122,21 @@ describe('renderProject with pom', () => {
             renderProject(resolveOptions({ targetDir: 'demo', pom: true, browsers }));
         const withChromium = await filesOf('firefox,chromium');
         const config = contentOf(withChromium, 'playwright.config.ts');
-        for (const kind of UI_TEST_KINDS) {
+        for (const kind of UI_TEST_KINDS.filter((entry) => entry !== 'lighthouse')) {
             expect(config).toContain(`\n    ${kind}: true, // `);
         }
-        expect(config).toMatch(/^ {4}lighthouseOptions: \{$/mu);
+        expect(config).toMatch(/^ {4}lighthouse: \{$/mu);
         for (const line of [
             'performance: 50,',
-            'accessibility: 0, //',
+            "accessibility: 'report',",
             'bestPractices: 80,',
             'seo: 80,',
-            'agenticBrowsing: 0, //',
-            'desktop: true,',
-            'mobile: true, //',
+            "agenticBrowsing: 'report',",
         ]) {
-            expect(config).toContain(`\n      ${line}`);
+            expect(config.split(`\n        ${line}`)).toHaveLength(3);
         }
-        expect(config).toContain(
-            "      name: 'lighthouse',\n      grep: withTag(TAGS.check.performance),\n      use: { ...devices['Desktop Chrome'] },",
-        );
+        expect(config).toContain('      desktop: {');
+        expect(config).toContain('      mobile: {');
 
         const without = await filesOf('firefox');
         const other = contentOf(without, 'playwright.config.ts');
@@ -145,32 +163,10 @@ describe('generated Playwright projects', () => {
         return contentOf(await renderProject(options), 'playwright.config.ts');
     };
 
-    test('run API and accessibility tests once, and the others in each browser', async () => {
+    test('delegates routing to defineConfig', async () => {
         const config = await configOf({ api: true, pom: true, browsers: 'firefox,webkit' });
-
-        expect(config.slice(config.indexOf('  projects'), config.indexOf('  // Run'))).toBe(
-            `  projects: [
-    // Tests with these tags run once. Every other test runs in each browser below.
-    { name: 'api', grep: withTag(TAGS.layer.api) },
-    {
-      name: 'accessibility',
-      grep: withTag(TAGS.check.accessibility),
-      use: { ...devices['Desktop Firefox'] },
-    },
-    {
-      name: 'firefox',
-      grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility),
-      use: { ...devices['Desktop Firefox'] },
-    },
-    {
-      name: 'webkit',
-      grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility),
-      use: { ...devices['Desktop Safari'] },
-    },
-  ],
-
-`,
-        );
+        expect(config).toContain('browsers: ENV.BROWSERS');
+        expect(config).not.toContain('projects:');
     });
 
     test('name only the kinds of test that the project has', async () => {
@@ -230,10 +226,10 @@ describe('renderProject with auth', () => {
 });
 
 describe('renderProject with api', () => {
-    test("is off by default: no script and Playwright's own config", async () => {
+    test('is off by default with the toolkit config', async () => {
         const files = await renderProject(resolveOptions({ targetDir: 'demo' }));
         const config = contentOf(files, 'playwright.config.ts');
-        expect(config).toContain("import { defineConfig, devices } from '@playwright/test';");
+        expect(config).toContain("import { defineConfig } from 'pw-booty-strap';");
         expect(config).not.toContain('api');
         expect(contentOf(files, 'package.json')).not.toContain('api:generate');
     });
@@ -243,9 +239,8 @@ describe('renderProject with api', () => {
         const paths = files.map((file) => file.path);
         expect(paths.filter((file) => file.includes('.config.'))).toEqual(['playwright.config.ts']);
         const config = contentOf(files, 'playwright.config.ts');
-        expect(config).toContain("import { defineConfig, withTag } from 'pw-booty-strap';");
-        expect(config).toMatch(/^ {2}api: \{\n {4}example: \{$/mu);
-        expect(config).toContain('so point it at a test environment.');
+        expect(config).toContain("import { defineConfig } from 'pw-booty-strap';");
+        expect(config).toContain("api: { example: { schema: 'docs/api-schema/example.yaml' } },");
         expect(paths).toContain('docs/api-schema/README.md');
         expect(paths).toContain('docs/api-schema/example.yaml');
         const text = contentOf(files, 'package.json');
@@ -407,18 +402,34 @@ describe('generator packages', () => {
 });
 
 describe('localPackageFor', () => {
-    test('is undefined when the project does not depend on this package', async () => {
-        expect(await localPackageFor(resolveOptions({ targetDir: 'demo' }))).toBeUndefined();
-    });
-
     test('points at this checkout when a layer depends on it', async () => {
         const manifest: unknown = JSON.parse(
             await readFile(new URL('../../package.json', import.meta.url), 'utf8'),
         );
-        const local = await localPackageFor(resolveOptions({ targetDir: 'demo', pom: true }));
+        const local = await localPackageFor();
         expect(local?.name).toBe('pw-booty-strap');
         expect(local?.tarball).toBe(
             `pw-booty-strap-${String(Reflect.get(Object(manifest), 'version'))}.tgz`,
         );
+    });
+});
+
+describe('settings printed for an existing project', () => {
+    test('keeps subpaths in the base URL and explains relative navigation', () => {
+        expect(siteAddressLines('https://shop.test/store/')).toEqual([
+            "    // Open pages below this address with './login'. '/login' starts at the domain.",
+            "    baseURL: 'https://shop.test/store/',",
+        ]);
+        expect(siteAddressLines('https://shop.test')).toEqual([
+            "    baseURL: 'https://shop.test',",
+        ]);
+    });
+
+    test('only overrides default locations when the tests use another folder', () => {
+        expect(identitiesLines('tests')).toEqual([]);
+        const lines = apiConfigLines('tests with spaces', true).join('\n');
+        expect(lines).toContain("output: 'tests with spaces/api'");
+        expect(lines).toContain("identities: 'tests with spaces/auth/identities.ts'");
+        expect(uiConfigLines(resolveOptions({ targetDir: 'demo' }))).toEqual([]);
     });
 });

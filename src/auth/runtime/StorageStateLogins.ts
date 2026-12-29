@@ -496,9 +496,9 @@ export class StorageStateLogins {
         limit: ILoginLimit | undefined,
     ): Promise<string> {
         const { openBrowser, baseURL, identity, options } = request;
-        const context = await (
-            await openBrowser()
-        ).newContext(contextOptionsOf(options?.contextOptions, baseURL));
+        const context = await (await openBrowser()).newContext(
+            contextOptionsOf(options?.contextOptions, baseURL),
+        );
         const stop =
             options === undefined ? () => undefined : limitActions(context, limit, options);
         try {

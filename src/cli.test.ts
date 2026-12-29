@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { removeFolder } from './lib/testing/remove-folder.ts';
@@ -48,6 +48,26 @@ describe('cli', () => {
         expect(stdout).toContain(`Usage: pw-booty-strap ${usage}\n`);
     });
 
+    // `yarn dlx` installs no peer dependencies.
+    test('starts and creates a project where Playwright is not installed', async () => {
+        const root = path.join(import.meta.dir, '..');
+        for (const entry of ['src', 'templates', 'package.json']) {
+            await cp(path.join(root, entry), path.join(workDir, 'package', entry), {
+                recursive: true,
+            });
+        }
+        const cli = path.join(workDir, 'package', 'src', 'cli.ts');
+        const target = path.join(workDir, 'shop');
+        const proc = Bun.spawn(['node', cli, target, '--pom', '--browsers', 'chromium,msedge'], {
+            stdout: 'pipe',
+            stderr: 'pipe',
+        });
+        const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+        expect(stderr).toBe('');
+        expect(code).toBe(0);
+        expect(await readdir(target)).toContain('playwright.config.ts');
+    });
+
     test('--help states the literal defaults', async () => {
         const { stdout } = await run('--help');
         expect(stdout).toContain('(default: chromium)');
@@ -94,11 +114,11 @@ describe('cli', () => {
         });
     }
 
-    test('a project without the dependency gets no local install steps', async () => {
+    test('a plain project installs this checkout for defineEnv', async () => {
         const { stdout, code } = await run(path.join(workDir, 'plain'));
         expect(code).toBe(0);
-        expect(stdout).not.toContain('npm pack');
-        expect(stdout).not.toContain('checkout');
+        expect(stdout).toContain('npm pack');
+        expect(stdout).toContain('checkout');
     });
 
     test('--dry-run lists files and writes nothing', async () => {

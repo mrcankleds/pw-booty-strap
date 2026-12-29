@@ -29,16 +29,16 @@ export default defineConfig({
 });
 ```
 
-| Setting         | What it is                                                                   | Default                                     |
-| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
-| `pages`         | The file that exports your page objects                                      | `tests/pages/index.ts`                      |
-| `fixtures`      | The file that exports your `test`                                            | The `test` of your APIs, or of this package |
-| `accessibility` | Whether to write accessibility tests                                         | `true`                                      |
-| `lighthouse`    | Whether to write Lighthouse tests                                            | `true` if `lighthouse` is installed         |
-| `smallScreens`  | Whether to write tests of [small screens](#small-screens), or `{ width: … }` | `true`                                      |
-| `links`         | Whether to test [links and images](#links-and-images), or `{ ignore: […] }`  | `true`                                      |
-| `signIn`        | Whether to test [pages that need a sign-in](#pages-that-need-a-sign-in)      | `true`                                      |
-| `apiData`       | Whether to write tests that use the API                                      | `true`                                      |
+| Setting         | What it is                                                                               | Default                                     |
+| --------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `pages`         | The file that exports your page objects                                                  | `tests/pages/index.ts`                      |
+| `fixtures`      | The file that exports your `test`                                                        | The `test` of your APIs, or of this package |
+| `accessibility` | Whether to write accessibility tests, or [their settings](accessibility.md#settings)     | `true`                                      |
+| `lighthouse`    | Whether to write Lighthouse tests, or [their settings](lighthouse.md#choose-your-checks) | `true` if `lighthouse` is installed         |
+| `smallScreens`  | Whether to write tests of [small screens](#small-screens), or `{ width: … }`             | `true`                                      |
+| `links`         | Whether to test [links and images](#links-and-images), or `{ ignore: […] }`              | `true`                                      |
+| `signIn`        | Whether to test [pages that need a sign-in](#pages-that-need-a-sign-in)                  | `true`                                      |
+| `apiData`       | Whether to write tests that use the API                                                  | `true`                                      |
 
 The accessibility tests need [`@axe-core/playwright`](accessibility.md#installation), and the Lighthouse
 tests need [`lighthouse`](lighthouse.md#installation) and Chromium. Then run:
@@ -49,8 +49,14 @@ npx pw-booty-strap generate-ui
 
 If your config lists APIs, run `npx pw-booty-strap generate` instead: it writes the API client first.
 
-The command opens your pages to see what is on them. So start your site first, or give your config a
-`webServer`. It uses the first project that runs `@ui` tests. Choose another with `--project <name>`.
+The command opens your pages to see what is on them. Start your site first, or give your config a
+`webServer`. It uses the first project that runs `@ui` tests. If you use
+[`defineEnv` browser lists](getting-started.md#environment-and-browsers), it takes that project from
+the default selection. Choose a different project with `--project <name>`.
+
+Generate again after adding or removing a test kind. Settings inside a kind, such as the small-screen
+width, apply on the next run.
+
 You get:
 
 ```text
@@ -66,7 +72,6 @@ tests/
 This one comes from the example shop's `CataloguePage.spec.ts`. It checks that the page says when its
 products cannot be loaded:
 
-<!-- prettier-ignore -->
 ```ts
 import { TAGS } from 'pw-booty-strap';
 import { PageTests } from 'pw-booty-strap/pom';
@@ -192,8 +197,8 @@ CheckoutPage should not scroll sideways on a screen of 320 pixels wide. Let its 
   `overflow-x: auto`
 - What a page cuts off with `overflow-x: hidden` does not count
 - The test has the tag `@accessibility`, so it runs in the same one browser as those tests
-- For another width, set `ui: { smallScreens: { width: 375 } }` in your config and run `generate-ui`
-  again. A wider screen finds less, and is not what WCAG asks for
+- Set `ui: { smallScreens: { width: 375 } }` to change the width on the next run. A wider screen can
+  miss problems that WCAG 1.4.10 asks the test to find
 - To leave it out for one page, set `smallScreens: false` in [`page-data.ts`](#your-settings). For all
   pages, set `ui: { smallScreens: false }` in your config and run `generate-ui` again
 
@@ -221,7 +226,7 @@ exist. Links cannot be checked there, so only the images are. A site that sends 
 sign-in page has the same problem. The report says so, and the test is skipped if there are no images.
 
 Some sites answer `404` to a stranger for a page that needs a sign-in. List such a path, or any other to
-leave alone, in your config, and run `generate-ui` again. A `*` stands for any text:
+leave alone, in your config. The change applies on the next run. A `*` stands for any text:
 
 ```ts
 // playwright.config.ts
@@ -252,7 +257,6 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 
 Then run `generate-ui` again. It opens the page with an empty list and with a failing API, and prints
 the parts that appeared, for you to add as `whenEmpty` and `whenApiFails`.
-
 - To find the address, open the network tab of your browser. The page must ask for it with a `GET`
 - Only the path counts, not the host or the query. A `{name}` stands for any value: `/api/shops/{id}`
 - The empty list test needs an answer that is a list, or has exactly one list in it, such as

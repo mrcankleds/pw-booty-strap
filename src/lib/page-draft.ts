@@ -47,6 +47,8 @@ export interface IPagePart extends IRoleQuery {
  * @internal
  */
 export interface IPageArea extends IRoleQuery {
+    /** Whether every part can be located inside this one landmark. */
+    readonly scoped?: true;
     /** What is in it, in the order of the page. */
     readonly parts: readonly IPagePart[];
 }

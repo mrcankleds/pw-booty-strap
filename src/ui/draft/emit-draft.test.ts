@@ -73,6 +73,32 @@ table: (root) =>
     }),`);
 });
 
+test('writes a whole scoped section and avoids its component members in part names', () => {
+    const basket = { role: 'region', name: 'Basket' };
+    const text = renderDraft('ShopPage', {
+        path: '/',
+        areas: [
+            {
+                ...basket,
+                scoped: true,
+                parts: [
+                    { role: 'button', name: 'Remove' },
+                    { role: 'button', name: 'Root' },
+                ],
+            },
+        ],
+        leftOut: {},
+    });
+
+    expect(text).toStartWith("import { button, definePage, within } from 'pw-booty-strap/pom';");
+    expect(
+        text,
+    ).toContain(`basket: within((page) => page.getByRole('region', { name: 'Basket', exact: true }), {
+            remove: button('Remove'),
+            rootButton: button('Root'),
+        }),`);
+});
+
 test('a name from the page cannot become code', () => {
     const name = "a/;alert(1)//\\'\u2028";
 

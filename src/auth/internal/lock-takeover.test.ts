@@ -262,15 +262,11 @@ describe('a process killed while creating a lock', () => {
     test('its unreadable temporary file is removed after the time limit', async () => {
         const path = await killedWriting(0.5);
         const [left = ''] = await readdir(dirname(path));
-        await (
-            await acquireLock(path, options())
-        )();
+        await (await acquireLock(path, options()))();
         expect(await readdir(dirname(path))).toEqual([left]);
         const old = new Date(Date.now() - 120_000);
         await utimes(join(dirname(path), left), old, old);
-        await (
-            await acquireLock(path, options())
-        )();
+        await (await acquireLock(path, options()))();
         expect(await readdir(dirname(path))).toEqual([]);
     });
 });

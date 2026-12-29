@@ -27,11 +27,12 @@ export type TFilterValue<TValue> = TValue extends object
  * @public
  */
 export type TFilterCriteria<TItem> = {
-    readonly [
-        TKey in keyof TItem as Exclude<TItem[TKey], null | undefined> extends readonly unknown[]
-            ? never
-            : TKey
-    ]?: TFilterValue<TItem[TKey]>;
+    readonly [TKey in keyof TItem as Exclude<
+        TItem[TKey],
+        null | undefined
+    > extends readonly unknown[]
+        ? never
+        : TKey]?: TFilterValue<TItem[TKey]>;
 };
 
 /**

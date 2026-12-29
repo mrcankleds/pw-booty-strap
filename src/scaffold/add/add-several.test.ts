@@ -25,7 +25,11 @@ describe('add with several layers', () => {
             api: true,
             auth: true,
         });
-        const added = (await renderLayers(options, OPTIONAL_LAYERS)).map((file) => file.path);
+        const added = [
+            '.env.example',
+            'env.ts',
+            ...(await renderLayers(options, OPTIONAL_LAYERS)).map((file) => file.path),
+        ];
         const starter = await renderProject(options);
         const expected = starter.filter((file) => added.includes(file.path));
         expect(expected).toHaveLength(added.length);
@@ -43,7 +47,7 @@ describe('add with several layers', () => {
         for (const once of [
             'npm install --save-dev',
             'In your Playwright config, use these imports',
-            'projects: [',
+            'browsers: ENV.BROWSERS',
             'Add to .gitignore',
             'Add to "scripts"',
             // A second `use` in a config would replace the first.
@@ -52,7 +56,6 @@ describe('add with several layers', () => {
         ]) {
             expect(stdout.split(once)).toHaveLength(2);
         }
-        expect(stdout).not.toContain('use: { trace');
         expect(stdout).toMatch(/npm install .*@axe-core\/playwright@.*zod@/u);
         expect(stdout).toContain('"generate": "pw-booty-strap generate",');
         expect(scriptsRun(stdout)).toEqual(['generate']);

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { installBrowser } from './browsers/names.ts';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import {
     BROWSERS,
@@ -55,7 +56,7 @@ Arguments:
   directory                 Where to create the project (default: current directory)
 
 Options:
-  -b, --browsers <list>     Comma-separated: ${BROWSERS.join(', ')} (default: ${DEFAULT_BROWSERS.join(', ')})
+  -b, --browsers <list>     Comma-separated engines, channels or devices. Engines and channels: ${BROWSERS.join(', ')} (default: ${DEFAULT_BROWSERS.join(', ')})
   -p, --package-manager <pm>  One of: ${PACKAGE_MANAGERS.join(', ')} (default: the one running this, else ${DEFAULT_PACKAGE_MANAGER})
                             With add: the one whose lockfile the project has
   --url <address>           The site to test, such as https://staging.example.com: sets baseURL
@@ -199,7 +200,7 @@ function installCommands(
     return [
         ...local,
         install.split(' '),
-        [...exec.split(' '), 'playwright', 'install', ...browsers],
+        [...exec.split(' '), 'playwright', 'install', ...new Set(browsers.map(installBrowser))],
         ...generateScripts(options)
             .slice(0, 1)
             .map(([name]) => [packageManager, 'run', name]),
@@ -221,7 +222,7 @@ async function finishProject(
     request: IInstallRequest,
 ): Promise<number> {
     const { directory, isInstalling } = request;
-    const local = await localInstall(options);
+    const local = await localInstall();
     const commands = installCommands(options, local.steps);
     LOGGER.info(`Created ${result.files.length} files in ${result.targetDir}`);
     const { left, problem } = isInstalling
@@ -248,7 +249,7 @@ async function previewProject(options: IScaffoldOptions, isInstalling: boolean):
     const { files } = await planProject(options);
     LOGGER.info(files.map((file) => file.path).join('\n'));
     if (isInstalling) {
-        previewCommands(installCommands(options, (await localInstall(options)).steps));
+        previewCommands(installCommands(options, (await localInstall()).steps));
     }
 }
 

@@ -2,23 +2,22 @@
 
 import { localPackageFor } from '../templates.ts';
 import type { TCommand } from './install.ts';
-import type { IScaffoldOptions } from '../options.ts';
 
 /**
  * Works out the commands that make a project depend on this copy of the package.
  *
- * @param options - Validated options.
  * @returns The commands, to run in the project before installing, and a note to show after all the
- * steps. Both are empty when the project does not depend on this package, or this copy came from a
+ * steps. Both are empty when this copy came from a
  * registry.
  * @throws `Error` If this package's `package.json` is unreadable or incomplete.
  *
  * @internal
  */
-export async function localInstall(
-    options: IScaffoldOptions,
-): Promise<{ readonly steps: readonly TCommand[]; readonly note: string }> {
-    const local = await localPackageFor(options);
+export async function localInstall(): Promise<{
+    readonly steps: readonly TCommand[];
+    readonly note: string;
+}> {
+    const local = await localPackageFor();
     if (local === undefined) {
         return { steps: [], note: '' };
     }

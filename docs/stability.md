@@ -9,7 +9,6 @@ What can change between releases, what is supported and what is public.
 ## Before 1.0
 
 This package has not reached 1.0, so its API can still change.
-
 - A new minor version (`0.1` to `0.2`) may contain breaking changes
 - A patch version (`0.1.0` to `0.1.1`) is meant for fixes and small improvements. The changelog says when
   you have to generate your tests again, as for 0.5.1
@@ -60,8 +59,8 @@ Yarn Plug'n'Play is not supported, so `--package-manager yarn` writes a `.yarnrc
 follows the oldest release line still maintained: Node 22 reaches its end of life on 30 April
 2027, after which the minimum is due to move to 24.
 
-All of the `@playwright/test`, axe, Lighthouse, Zod and `@hey-api` peers are optional, so your package manager
-installs only what you ask for. `@axe-core/playwright` has its own licence, MPL-2.0. So does `lighthouse`,
+`@playwright/test` provides the installed browser and device list. The axe, Lighthouse, Zod and
+`@hey-api` peers are optional and used by their corresponding layers. `@axe-core/playwright` has its own licence, MPL-2.0. So does `lighthouse`,
 Apache-2.0.
 
 ## Upgrading
@@ -69,18 +68,17 @@ Apache-2.0.
 The `@hey-api` packages are prereleases, pinned to exact versions, and each release of this package
 accepts only the versions it was tested with. If you use API testing, upgrade all three in one
 command. Upgrading this package alone makes npm fail with `ERESOLVE`.
-
 1. See which versions the new release needs:
 
-    ```sh
-    npm view pw-booty-strap@latest peerDependencies
-    ```
+   ```sh
+   npm view pw-booty-strap@latest peerDependencies
+   ```
 
 2. Install them together, putting in the versions shown:
 
-    ```sh
-    npm install --save-dev --save-exact pw-booty-strap@latest @hey-api/openapi-ts@<version> @hey-api/json-schema-ref-parser@<version>
-    ```
+   ```sh
+   npm install --save-dev --save-exact pw-booty-strap@latest @hey-api/openapi-ts@<version> @hey-api/json-schema-ref-parser@<version>
+   ```
 
 3. Run `npx pw-booty-strap generate`, review the changes, then run your tests.
 
@@ -89,13 +87,13 @@ command. Upgrading this package alone makes npm fail with `ERESOLVE`.
 Only these can be imported. Anything else, including paths inside `dist/`, is internal and can
 change in any release.
 
-| Import                        | Contents                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| `pw-booty-strap`              | `defineConfig`, for your Playwright config, and `TAGS`, `defineTags` and `withTag`. |
-| `pw-booty-strap/pom`          | Page objects, components, accessibility and Lighthouse checks.                      |
-| `pw-booty-strap/api`          | The typed API client and its fixtures.                                              |
-| `pw-booty-strap/auth`         | Identities, tokens and saved logins.                                                |
-| `pw-booty-strap/package.json` | The package's manifest.                                                             |
+| Import                        | Contents                                                            |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `pw-booty-strap`              | Playwright configuration, typed environment settings and test tags. |
+| `pw-booty-strap/pom`          | Page objects, components, accessibility and Lighthouse checks.      |
+| `pw-booty-strap/api`          | The typed API client and its fixtures.                              |
+| `pw-booty-strap/auth`         | Identities, tokens and saved logins.                                |
+| `pw-booty-strap/package.json` | The package's manifest.                                             |
 
 The `pw-booty-strap` command and its `generate`, `generate-api`, `generate-ui`, `draft`,
 `clean-up` and `add` subcommands are public too. The package is ES modules only.

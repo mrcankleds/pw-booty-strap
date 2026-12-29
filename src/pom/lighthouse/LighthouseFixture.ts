@@ -79,7 +79,7 @@ function minimumsFor(
  * test('the shop loads fast', { tag: [TAGS.check.performance] }, async ({ web, lighthouse }) => {
  *     await web.open(ShopPage);
  *
- *     await lighthouse.check({ performance: 80 });
+ *     await lighthouse.check({ desktop: { performance: 80 } });
  * });
  * ```
  *

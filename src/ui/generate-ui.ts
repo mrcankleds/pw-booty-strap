@@ -193,13 +193,13 @@ async function writeLinkTests(
     writer: FileWriter,
     names: readonly string[],
 ): Promise<readonly string[]> {
-    const { cwd, ignoredLinks, kinds, output } = project;
+    const { cwd, kinds, output } = project;
     if (!kinds.has('links') || names.length === 0) {
         return [];
     }
     const file = join(output, LINK_TESTS_FILE);
     await assertWritablePath(cwd, file);
-    await writer.writeGenerated(file, renderLinkTests(project, ignoredLinks, names));
+    await writer.writeGenerated(file, renderLinkTests(project, names));
     return [LINK_TESTS_FILE];
 }
 

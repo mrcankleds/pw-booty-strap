@@ -1,4 +1,4 @@
-import { button, definePage } from 'pw-booty-strap/pom';
+import { button, definePage, within } from 'pw-booty-strap/pom';
 
 // definePage builds a page object from a short description: its path, and what is on it.
 // Extend the result to add your own methods. Tests call those methods instead of repeating
@@ -10,12 +10,12 @@ export class ExamplePage extends definePage({
   // Group what is on the page by area, using any names you like: header, form, basket and so on.
   // Reach a part as this.<section>.<part>, such as this.form.save.
   sections: {
-    form: {
+    form: within((page) => page.getByRole('main'), {
       // Found by its name, the text on it. There is also textInput, link, checkbox and more.
       save: button('Save'),
       // Anything else: any Playwright locator.
       message: (root) => root.getByRole('status'),
-    },
+    }),
   },
 }) {
   // Loads the self-contained page used by this example, so the test passes offline.

@@ -90,6 +90,11 @@ export const GUIDES: Readonly<Record<string, ISearchMetadata>> = {
         description:
             'Organise Playwright UI tests with one typed class per page and reusable components inside it.',
     },
+    'upgrading-from-0.5.md': {
+        title: 'Upgrading from 0.5',
+        description:
+            'Update Lighthouse and accessibility settings, regenerate UI tests and choose browsers from your environment.',
+    },
     'stability.md': {
         title: 'Supported Versions and Stability',
         description:

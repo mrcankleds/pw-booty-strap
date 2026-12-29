@@ -48,7 +48,7 @@
     mask:
         radial-gradient(circle at 0 50%, transparent 9px, black 9.5px) 0 0 / 51% 100% no-repeat,
         radial-gradient(circle at 100% 50%, transparent 9px, black 9.5px) 100% 0 / 51% 100%
-            no-repeat;
+        no-repeat;
 }
 
 .ticket pre {
@@ -197,7 +197,7 @@
 }
 
 .results li::before {
-    content: '✓';
+    content: "✓";
     position: absolute;
     left: 0;
     color: var(--accent);
@@ -242,7 +242,7 @@
 }
 
 .billing::before {
-    content: '';
+    content: "";
     flex: 1;
     order: 1;
     min-width: 1rem;
@@ -317,7 +317,7 @@
 }
 
 .card h3::after {
-    content: ' →';
+    content: " →";
 }
 
 .card p {

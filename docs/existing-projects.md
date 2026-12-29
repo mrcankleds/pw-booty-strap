@@ -53,7 +53,7 @@ If your Playwright config has a `testDir`, the files go there instead of `tests/
 [Test Folder](#test-folder).
 
 If your project has no Playwright config, `add` also creates `playwright.config.ts`, with the
-settings of a new project. For `pom` and `api` it adds the `tests/tags.ts` that this config uses. The new
+settings of a new project. For `pom` and `api` it also adds `tests/tags.ts` for your own tags. The new
 config runs the tests in `tests/`, so change its `testDir` if yours are elsewhere. A config counts as
 yours when it is beside `package.json`, or when a script there names it with `-c` or `--config`.
 
@@ -95,11 +95,15 @@ of another tool, it leaves that one alone and prints only the other two:
 **`.gitignore`.** After `add api` or `add auth`, add `playwright/.auth/`. It holds tokens and
 saved logins.
 
-**Playwright config.** Skip this if `add` created the config. Otherwise, after `add pom` or `add api`, import `defineConfig` from this package
-instead of `@playwright/test`. The command prints the import, the settings to add and the
-`projects` to use, and it does not edit your config. If you add another layer later, keep your projects and
-put the tags of both layers in them, as in `withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance)`. This `defineConfig` takes all the settings you
-already have. After `add api`, list your APIs:
+**Environment.** `add` creates `env.ts` and `.env.example` when those paths are free. It preserves
+existing files, including environment modules with another extension, and prints the settings to add.
+If the app already uses `.env`, a newly added Playwright config starts with literal defaults.
+Choose an explicit test file such as `.env.test` before importing the environment module into the config. See
+[Environment and Browsers](getting-started.md#environment-and-browsers).
+
+**Playwright config.** If you already had a config, the command prints the required settings and
+leaves the file for you to edit. After `add pom` or `add api`, import `defineConfig` from
+`pw-booty-strap`, keeping your existing Playwright settings. After `add api`, list your APIs:
 
 ```ts
 // playwright.config.ts
@@ -124,29 +128,12 @@ once, not in every browser:
 
 ```ts
 // playwright.config.ts
-import { devices } from '@playwright/test';
-import { defineConfig, TAGS, withTag } from 'pw-booty-strap';
+import { defineConfig } from 'pw-booty-strap';
 
 export default defineConfig({
     testDir: './tests',
     ui: { pages: 'tests/pages/index.ts' },
-    projects: [
-        {
-            name: 'accessibility',
-            grep: withTag(TAGS.check.accessibility),
-            use: { ...devices['Desktop Chrome'] },
-        },
-        {
-            name: 'lighthouse',
-            grep: withTag(TAGS.check.performance),
-            use: { ...devices['Desktop Chrome'] },
-        },
-        {
-            name: 'chromium',
-            grepInvert: withTag(TAGS.check.accessibility, TAGS.check.performance),
-            use: { ...devices['Desktop Chrome'] },
-        },
-    ],
+    browsers: ['chromium'],
 });
 ```
 
@@ -209,7 +196,6 @@ No command merges into a file, adds to one or replaces one that you wrote:
 | `generate-api`   | Replaces and deletes only files that start with a "generated" comment |
 | `generate-ui`    | The same, in `generated/ui/` in your `testDir`                        |
 | `draft`          | Creates one new file. If it exists, it writes nothing                 |
-
 - Do not edit a generated file: the next run replaces it. Your own values go in `test-data.ts` and
   `page-data.ts`, which are written once and then left alone
 - If a file of yours has the name of a generated one, it is kept, and a warning says so. In the
@@ -253,14 +239,13 @@ npx pw-booty-strap add pom apps/shop-e2e
 
 `add` uses the nearest `package.json` above, and prints which one to change. The folder needs a
 `project.json` or a Playwright config, so that a mistyped name does not create a project.
-
 - The new files go in the project's folder. Packages, scripts and the `.gitignore` line go beside that
   `package.json`
 - The scripts enter the project's folder first, because the paths in your settings start there:
 
-    ```json
-    "ui:generate": "cd apps/shop-e2e && pw-booty-strap generate-ui"
-    ```
+  ```json
+  "ui:generate": "cd apps/shop-e2e && pw-booty-strap generate-ui"
+  ```
 
 - If another project has that script already, yours gets a longer name, such as
   `ui:generate:shop-e2e`
@@ -375,7 +360,6 @@ The page classes you already have can get [generated tests](generated-ui-tests.m
 without a change. Export them from one file, and name it in `ui.pages`.
 
 A sensible order:
-
 1. Use a ready-made [component](components.md) where a test has fiddly locators.
 2. Write new pages with `definePage`; see [Page Objects](page-objects.md).
 3. Move old page classes across only when you next have to change them.

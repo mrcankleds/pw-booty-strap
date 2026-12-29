@@ -27,8 +27,8 @@ test.describe('CheckoutPage', { tag: PAGE.tags() }, () => {
         await accessibility.check(undefined, options);
     });
 
-    test('fits on a small screen (320 pixels wide)', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
-        await PAGE.expectFitsSmallScreen({ web, api }, 320);
+    test(`fits on a small screen (${PAGE.smallScreenWidth()} pixels wide)`, { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectFitsSmallScreen({ web, api });
     });
 
     test('needs a sign-in', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {

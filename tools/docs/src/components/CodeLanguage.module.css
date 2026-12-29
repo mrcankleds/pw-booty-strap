@@ -9,8 +9,8 @@
 }
 
 /* One language shows, by the switch. JavaScript comes last. */
-:global(html:not([data-code='js'])) .sample > :last-child,
-:global(html[data-code='js']) .sample > :nth-child(2) {
+:global(html:not([data-code="js"])) .sample > :last-child,
+:global(html[data-code="js"]) .sample > :nth-child(2) {
     display: none;
 }
 
@@ -34,7 +34,7 @@
     color: var(--accent);
 }
 
-.switch button[aria-pressed='true'] {
+.switch button[aria-pressed="true"] {
     border-color: var(--accent);
     color: var(--bg-canvas);
     background: var(--accent);

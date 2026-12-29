@@ -4,23 +4,21 @@
 import { expect, test } from './fixtures.js';
 import { TAGS } from './tags.js';
 
-test(
-    'a product can be created, read, updated and deleted',
-    { tag: [TAGS.layer.api] },
-    async ({ api }) => {
-        const products = api.shop.endpoint('/products');
-        const details = { name: 'Milk jug', price: 11, stock: 2 };
+test('a product can be created, read, updated and deleted', { tag: [TAGS.layer.api] }, async ({
+    api,
+}) => {
+    const products = api.shop.endpoint('/products');
+    const details = { name: 'Milk jug', price: 11, stock: 2 };
 
-        const { id } = await products.post(details);
-        expect(await products.get(id)).toEqual({ ...details, id });
+    const { id } = await products.post(details);
+    expect(await products.get(id)).toEqual({ ...details, id });
 
-        await products.put(id, { ...details, price: 9 });
-        expect(await products.get(id)).toEqual({ ...details, id, price: 9 });
+    await products.put(id, { ...details, price: 9 });
+    expect(await products.get(id)).toEqual({ ...details, id, price: 9 });
 
-        await products.delete(id);
-        await expect(products.get(id)).rejects.toMatchObject({ status: 404 });
-    },
-);
+    await products.delete(id);
+    await expect(products.get(id)).rejects.toMatchObject({ status: 404 });
+});
 
 test('products can be found by name', { tag: [TAGS.layer.api] }, async ({ api }) => {
     const found = await api.shop.endpoint('/products').filterBy({ name: 'Kettle' });

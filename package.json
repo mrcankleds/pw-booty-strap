@@ -1,6 +1,6 @@
 {
     "name": "pw-booty-strap",
-    "version": "0.5.2",
+    "version": "0.6.0",
     "description": "Kick-start your Playwright tests: create a TypeScript project with one command, then add typed page objects, API testing from OpenAPI, sign-in and generated tests.",
     "keywords": [
         "playwright",
@@ -68,8 +68,8 @@
     },
     "scripts": {
         "verify": "bun run typecheck && bun run lint && bun run test --coverage && bun run test:pom && bun run test:api && bun run test:auth && bun run test:examples && bun tests/draft-examples.ts && bun run e2e",
-        "fix": "bun tools/lint/node_modules/eslint/bin/eslint.js --fix --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs . && prettier --write .",
-        "lint": "bun run generate && bun tools/lint/node_modules/eslint/bin/eslint.js --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs . && prettier --check . && knip --config config/knip.json && bun run docs:api --emit none",
+        "fix": "bun tools/lint/node_modules/eslint/bin/eslint.js --fix --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs . && biome format --write .",
+        "lint": "bun run generate && bun tools/lint/node_modules/eslint/bin/eslint.js --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs . && biome format . && knip --config config/knip.json && bun run docs:api --emit none",
         "typecheck": "bun run generate && tsc --noEmit && tsc -p examples && tsc -p tools/docs/typedoc && tsc -p tools/docs && tsc -p config/tsconfig.dts.json",
         "test": "node tests/prune-coverage.ts && bun test --timeout 20000",
         "test:pom": "node tests/api/generate-fixture.ts && playwright test -c tests/pom/playwright.config.ts",
@@ -105,9 +105,6 @@
         "@hey-api/openapi-ts": {
             "optional": true
         },
-        "@playwright/test": {
-            "optional": true
-        },
         "lighthouse": {
             "optional": true
         },
@@ -123,6 +120,7 @@
     },
     "devDependencies": {
         "@axe-core/playwright": "4.14.1",
+        "@biomejs/biome": "2.6.2",
         "@hey-api/json-schema-ref-parser": "0.0.0-next-20260930190945",
         "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
         "@playwright/test": "1.66.1",
@@ -130,7 +128,6 @@
         "@types/node": "^26.6.12",
         "knip": "^6.57.0",
         "lighthouse": "13.9.1",
-        "prettier": "^3.10.3",
         "typescript": "7.1.2",
         "typescript6": "npm:typescript@6.0.3",
         "zod": "4.6.7"

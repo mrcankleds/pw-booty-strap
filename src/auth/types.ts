@@ -348,18 +348,19 @@ export type TIdentityName<TIdentities extends TIdentityMap> = Extract<keyof TIde
  */
 export type TCredentialNameOf<TIdentity extends IIdentity> = IIdentity extends TIdentity
     ? string
-    : | (TIdentity extends {
-            /** The default credential. */
-            readonly token: ITokenProvider;
-        }
-            ? 'default'
-            : never)
-      | (TIdentity extends {
-            /** Further credentials by name. */
-            readonly credentials: infer TCredentials;
-        }
-            ? Extract<keyof TCredentials, string>
-            : never);
+    :
+          | (TIdentity extends {
+                /** The default credential. */
+                readonly token: ITokenProvider;
+            }
+                ? 'default'
+                : never)
+          | (TIdentity extends {
+                /** Further credentials by name. */
+                readonly credentials: infer TCredentials;
+            }
+                ? Extract<keyof TCredentials, string>
+                : never);
 
 /**
  * Every credential name that some identity of a map declares.
@@ -445,9 +446,8 @@ export interface IIdentitiesOptions<TName extends string = string> {
  *
  * @public
  */
-export interface IResolvedIdentitiesOptions<
-    TName extends string = string,
-> extends IIdentitiesOptions<TName> {
+export interface IResolvedIdentitiesOptions<TName extends string = string>
+    extends IIdentitiesOptions<TName> {
     /** Where cached tokens and storage states are written. */
     readonly directory: string;
     /** How long before expiry a token is renewed, in milliseconds. */
@@ -515,9 +515,8 @@ export interface IIdentityManager<TIdentities extends TIdentityMap = TIdentityMa
  *
  * @public
  */
-export interface IAuthFixture<
-    TIdentities extends TIdentityMap = TIdentityMap,
-> extends IIdentityHandle<TCredentialNameIn<TIdentities>> {
+export interface IAuthFixture<TIdentities extends TIdentityMap = TIdentityMap>
+    extends IIdentityHandle<TCredentialNameIn<TIdentities>> {
     /**
      * Returns the handle of another identity, for tests that involve several users.
      *

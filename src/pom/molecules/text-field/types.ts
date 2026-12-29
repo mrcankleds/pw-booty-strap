@@ -48,17 +48,15 @@ export type TTextFieldPartKey = 'description' | 'error';
  * @public
  */
 export type TTextFieldPartLocators<TConfig> = {
-    readonly [
-        TKey in TTextFieldPartKey as TConfig extends Readonly<Record<TKey, unknown>> ? TKey : never
-    ]: Locator;
+    readonly [TKey in TTextFieldPartKey as TConfig extends Readonly<Record<TKey, unknown>>
+        ? TKey
+        : never]: Locator;
 } & {
-    readonly [
-        TKey in TTextFieldPartKey as TConfig extends Readonly<Record<TKey, unknown>>
-            ? never
-            : TKey extends keyof TConfig
-              ? TKey
-              : never
-    ]?: Locator;
+    readonly [TKey in TTextFieldPartKey as TConfig extends Readonly<Record<TKey, unknown>>
+        ? never
+        : TKey extends keyof TConfig
+          ? TKey
+          : never]?: Locator;
 };
 
 /**

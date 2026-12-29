@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { parseUiSettings } from './settings.ts';
+import type { IAccessibilityOptions } from '../pom/accessibility/index.ts';
+import type { ILighthouseOptions } from '../pom/lighthouse/index.ts';
 
 describe('parseUiSettings', () => {
     test('accepts no settings, and every setting', () => {
@@ -66,6 +68,35 @@ describe('parseUiSettings', () => {
         for (const smallScreens of [true, false, {}, { width: 375 }]) {
             expect(parseUiSettings({ smallScreens }, 'c.ts')).toEqual({ smallScreens });
         }
+    });
+
+    test('accepts accessibility settings and rejects malformed exceptions', () => {
+        const accessibility: IAccessibilityOptions = {
+            failOn: 'critical',
+            standards: ['wcag22aa'],
+            known: [{ rule: 'color-contrast', target: '.legacy', reason: 'Issue 42' }],
+        };
+        expect(parseUiSettings({ accessibility }, 'c.ts')).toEqual({ accessibility });
+        expect(() =>
+            parseUiSettings({ accessibility: { known: [{ rule: 'label' }] } }, 'c.ts'),
+        ).toThrow('`ui.accessibility` must be a boolean or an object with');
+    });
+
+    test('validates each Lighthouse device and explains the replacements for 0.5 scores', () => {
+        const lighthouse: ILighthouseOptions = {
+            desktop: false,
+            mobile: { performance: 40, accessibility: 'report' },
+        };
+        expect(parseUiSettings({ lighthouse }, 'c.ts')).toEqual({ lighthouse });
+        expect(() => parseUiSettings({ lighthouse: { seo: 70 } }, 'c.ts')).toThrow(
+            'Move `ui.lighthouse.seo` under both `ui.lighthouse.desktop.seo` and `ui.lighthouse.mobile.seo`',
+        );
+        expect(() =>
+            parseUiSettings({ lighthouse: { desktop: { accessibility: 0 } } }, 'c.ts'),
+        ).toThrow("Set `ui.lighthouse.desktop.accessibility` to `'report'`");
+        expect(() =>
+            parseUiSettings({ lighthouse: { desktop: { performance: true } } }, 'c.ts'),
+        ).toThrow('Remove `ui.lighthouse.desktop.performance` to use its default score');
     });
 
     test('rejects anything but an object', () => {

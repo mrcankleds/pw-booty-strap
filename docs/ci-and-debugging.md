@@ -64,6 +64,39 @@ tests. `--offline` uses the saved schema snapshot and makes no request:
 
 If you do not commit them, run the first line alone.
 
+## Browser Matrix
+
+With the lists in [Environment and Browsers](getting-started.md#environment-and-browsers), use a
+Chromium-only job on pull requests and a larger selection in the nightly job. Add a schedule
+under `on`, and use the following matrix and steps in the test job.
+
+```yaml
+# Under on:
+schedule:
+    - cron: '17 2 * * *'
+
+# In jobs.test:
+strategy:
+    matrix:
+        include:
+            - selection: default
+              install: chromium
+            - selection: all
+              install: chromium firefox webkit
+    fail-fast: false
+
+# After npm ci:
+- run: npx playwright install --with-deps ${{ matrix.install }}
+  if: (github.event_name == 'schedule') == (matrix.selection == 'all')
+- run: npm test
+  if: (github.event_name == 'schedule') == (matrix.selection == 'all')
+  env:
+      BROWSERS: ${{ matrix.selection }}
+```
+
+The install names are the underlying browser engines. The `all` list includes an iPhone profile,
+which runs in WebKit.
+
 ## Caching
 
 | What                      | Cache it?                                                                                 |

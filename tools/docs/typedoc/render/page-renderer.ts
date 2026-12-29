@@ -160,7 +160,7 @@ export class PageRenderer {
             : joinBlocks([
                   this.entries.code.add(
                       'statement',
-                      `const ${lead.name}: ${lead.type ? writer.type(lead.type) : 'unknown'};`,
+                      `declare const ${lead.name}: ${lead.type ? writer.type(lead.type) : 'unknown'};`,
                   ),
                   factList([this.entries.types(writer, lead)]),
               ]);

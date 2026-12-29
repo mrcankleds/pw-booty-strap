@@ -9,7 +9,11 @@ import type { TFreeNames, TPartInstances, TParts } from './parts.ts';
  * @public
  */
 export type TComponentName =
-    keyof BaseComponent | 'api' | 'constructor' | 'requireLocator' | 'then';
+    | keyof BaseComponent
+    | 'api'
+    | 'constructor'
+    | 'requireLocator'
+    | 'then';
 
 /**
  * A component built by {@link defineComponent}: a {@link BaseComponent} with each configured part as

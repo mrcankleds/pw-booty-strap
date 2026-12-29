@@ -22,7 +22,7 @@ install it.
 
 ## Choose Your Checks
 
-Every check is on by default. Set `lighthouseOptions` under `use` to change that:
+Every check is on by default. Set `ui.lighthouse` to choose the scores for each device:
 
 ```ts
 // playwright.config.ts
@@ -30,8 +30,11 @@ import { defineConfig } from 'pw-booty-strap';
 
 export default defineConfig({
     testDir: './tests',
-    use: {
-        lighthouseOptions: { performance: 70, seo: false, mobile: { performance: 40 } },
+    ui: {
+        lighthouse: {
+            desktop: { performance: 70, seo: false },
+            mobile: { performance: 40, seo: false },
+        },
     },
 });
 ```
@@ -45,7 +48,7 @@ Two settings choose the device. Each is `true`, `false`, or the scores that only
 | `desktop` | On a computer                                             | `true`  |
 | `mobile`  | On a small screen, with a slower connection and processor | `true`  |
 
-The others choose what is checked, on both devices unless a device has its own:
+Each device accepts the same five scores:
 
 | Setting           | What it checks                                            | Lowest score that passes |
 | ----------------- | --------------------------------------------------------- | ------------------------ |
@@ -54,29 +57,25 @@ The others choose what is checked, on both devices unless a device has its own:
 | `bestPractices`   | Good practice, such as HTTPS and no errors in the console | 80                       |
 | `seo`             | Whether search engines can find and read the page         | 80                       |
 | `agenticBrowsing` | Whether AI agents can read and use the page               | None: it only reports    |
-| `fullReport`      | Nothing. `true` [attaches Lighthouse's report](#reports)  |                          |
 
-Give each check one of these:
-
-- `true`: check it, with the lowest score in the table;
-- `false`: leave it out;
-- a whole number from 0 to 100: your own lowest score. With `0`, the score is only reported
+Use a whole number from 1 to 100 as the passing threshold, `'report'` to show the score without
+failing, or `false` to omit it. Leave a score out to keep its default.
+Set `fullReport: true` beside `desktop` and `mobile` to [attach the report](#reports).
 
 Changes apply on the next test run. There is no need to generate tests again. The titles of generated
 tests name the scores that they need, such as `… on desktop (performance 70, best practices 80)`. They
 leave them out if your projects have different scores, or if a config uses Playwright's own `defineConfig`.
 
 You can also give these settings elsewhere, and the two ways differ:
-
 - `test.use({ lighthouseOptions })` **replaces** the whole value. Settings from your config are not kept
 - An option passed to `check()`, or set for a page in `page-data.ts`, is **merged** over the config. It also wins
-  over what the config says about one device
+  for the device it names
 
 Two checks only report their score, unless you give them a number:
-
 - `accessibility`, because the [accessibility checks](accessibility.md) test more rules, also work in Firefox
   and WebKit, and name each element;
-- `agenticBrowsing`, because Lighthouse still changes what it looks at
+- `agenticBrowsing`, because Lighthouse still changes what it looks at. It measures the share of its
+  checks that pass, so one failure out of two drops the score to 50
 
 ## A First Check
 
@@ -94,7 +93,7 @@ test(
     async ({ page, lighthouse }) => {
         await page.goto('/');
 
-        await lighthouse.check({ performance: 80 });
+        await lighthouse.check({ desktop: { performance: 80 } });
     },
 );
 ```
@@ -105,7 +104,7 @@ Your own checks use one device: a phone in a project with `isMobile: true`, and 
 choose, name it after the settings:
 
 ```ts
-await lighthouse.check({ performance: 60 }, 'mobile');
+await lighthouse.check({ mobile: { performance: 60 } }, 'mobile');
 ```
 
 If your settings turn that device off, the test is skipped.
@@ -114,7 +113,7 @@ If your settings turn that device off, the test is skipped.
 
 [Generated UI tests](generated-ui-tests.md) include two Lighthouse checks for each page object, one on
 desktop and one on mobile, once `lighthouse` is installed. To run only one, set `mobile: false` or
-`desktop: false` in [`lighthouseOptions`](#choose-your-checks). To leave both out, set
+`desktop: false` in [`ui.lighthouse`](#choose-your-checks). To leave both out, set
 `ui: { lighthouse: false }` in your config and run `npx pw-booty-strap generate-ui` again.
 
 For one page, use `page-data.ts`. It takes the same settings, or `false` to skip the test:
@@ -127,7 +126,7 @@ import type * as pages from './index.js';
 
 export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
     // Search engines never see this page, and it is only used on a computer.
-    AccountPage: { lighthouse: { seo: false, mobile: false } },
+    AccountPage: { lighthouse: { desktop: { seo: false }, mobile: false } },
 };
 ```
 

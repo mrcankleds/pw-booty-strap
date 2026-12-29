@@ -28,13 +28,13 @@ bun run test:pom
 - In VS Code, install the ESLint extension and put this in `.vscode/settings.json`, which is yours and
   ignored by Git:
 
-    ```json
-    {
-        "js/ts.tsdk.path": "node_modules/typescript",
-        "eslint.nodePath": "tools/lint/node_modules",
-        "eslint.options": { "overrideConfigFile": "tools/lint/eslint.config.mjs" }
-    }
-    ```
+  ```json
+  {
+      "js/ts.tsdk.path": "node_modules/typescript",
+      "eslint.nodePath": "tools/lint/node_modules",
+      "eslint.options": { "overrideConfigFile": "tools/lint/eslint.config.mjs" }
+  }
+  ```
 
 ## Making a Change
 
@@ -96,7 +96,6 @@ node dist/cli.js ../my-tests --pom --api --auth
 
 A checkout knows that it is one, so the steps this prints pack your copy and install that, not the one
 on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>` does the same.
-
 - To pick up a later change, build again and repeat the printed steps from `npm pack`, with a new
   number in the file name. With the same name, npm, Yarn 1 and Bun keep the copy they installed before
 - Keep the tarball with the project, or installing on another machine or in CI will fail
@@ -106,7 +105,7 @@ on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>
 | Script                  | What it does                                                                                  |
 | ----------------------- | --------------------------------------------------------------------------------------------- |
 | `bun run verify`        | Every check for a pull request: `typecheck`, `lint`, the tests except `test:targets`, `e2e`   |
-| `bun run fix`           | Corrects what ESLint can, then formats with Prettier                                          |
+| `bun run fix`           | Corrects what ESLint can, then formats with Biome                                             |
 | `bun run lint`          | Everything that reads the code: ESLint, formatting, unused code, and TSDoc on public names    |
 | `bun run typecheck`     | Type-checks the package, its published types, the examples and the documentation site         |
 | `bun run test`          | Unit tests. With `--coverage`, fails below 90% of the lines or functions of a file            |
@@ -123,7 +122,6 @@ on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>
 | `bun run docs:dev`      | Serves the documentation site locally while you edit                                          |
 | `bun run docs:build`    | Builds the documentation site; broken links and anchors fail                                  |
 | `bun run docs:serve`    | Serves the site that `docs:build` made, with its search                                       |
-
 - Do not lower a threshold to make a build pass. Coverage counts only the files that unit tests load,
   so it leaves out most page objects, which `test:pom` covers
 - The unit tests also check the documentation: samples compile against the package, links and anchors
@@ -161,7 +159,7 @@ rules in [`tests/ci-rules.ts`](tests/ci-rules.ts).
 
 ## Code Style
 
-- Prettier owns formatting: single quotes, 100 columns, 4 spaces. ESLint's rules are in
+- Biome owns formatting: single quotes, 100 columns, 4 spaces. ESLint's rules are in
   `tools/lint/eslint.config.mjs`. `bun run fix` applies both
 - Naming: `UPPER_SNAKE_CASE` constants, `camelCase` functions, `PascalCase` classes, an `I` prefix
   for interfaces and a `T` prefix for type aliases. Class files are named after the class
@@ -207,7 +205,6 @@ config/               settings for tools that take a path; the rest stay in the 
 ```
 
 Some files are written by a script. Change what writes them, never the copy:
-
 - `examples/tests/generated/` is in Git. After a change to a generator, run
   `bun run test:examples` and commit the result; CI fails when it is out of date
 - `tests/api/.generated/` is not. It comes from `tests/api/generate-fixture.ts`, with

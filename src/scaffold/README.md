@@ -13,7 +13,6 @@ from, which is not in the package.
 | `pom/`, `api/`, `auth/` | By the flag of the same name: an optional layer             |
 | `tags/`                 | With `--pom` or `--api`, whose config projects use the tags |
 | `yarn/`                 | With `--package-manager yarn`, through `MANAGER_LAYERS`     |
-
 - A layer only adds files. Rendering fails if two layers hold the same path
 - Files are copied as they are, except for `{{placeholders}}`. [`placeholders.ts`](placeholders.ts)
   lists them and says what each one becomes
@@ -21,7 +20,7 @@ from, which is not in the package.
   `_yarnrc.yml` as `.yarnrc.yml`, so that Yarn does not read the template as its own config
 - The root `package.json` supplies the version ranges of this package, Playwright, axe, Lighthouse,
   Zod and `@hey-api/*`. `templates/base/package.json` supplies those of TypeScript and the Node types
-- Templates use Playwright's own 2-space style. Prettier and Knip skip them, and ESLint checks only
+- Templates use Playwright's own 2-space style. Biome and Knip skip them, and ESLint checks only
   their example specs, with the Playwright rules
 
 After changing a template, run `bun run e2e`.
@@ -29,16 +28,14 @@ After changing a template, run `bun run e2e`.
 ## Adding a Flag and Its Layer
 
 Work through these in order, using `--api` as the fullest existing example.
-
 1. Create `templates/<flag>/`. Describe a new placeholder in [`placeholders.ts`](placeholders.ts).
 2. In [`options.ts`](options.ts), add a boolean of the same name, with TSDoc, to both `IRawOptions` and
    `IScaffoldOptions`, and set its default in `resolveOptions`. The existing layers are `false`.
 3. In [`src/cli.ts`](../cli.ts), describe the flag in the `HELP` text, including the `add` usage line,
    declare it in `OPTIONS` and forward it to `resolveOptions`. If the new project needs an extra
    command, add it to `installCommands`.
-4. In [`templates.ts`](templates.ts), list it in `OPTIONAL_LAYERS`. This also makes the new project
-   depend on `pw-booty-strap`, because `needsOwnPackage` is true for any listed layer. A layer that
-   does not use the package needs `needsOwnPackage` changed.
+4. In [`templates.ts`](templates.ts), list it in `OPTIONAL_LAYERS`. Every project depends on
+   `pw-booty-strap` for its config and environment settings.
 5. Decide its placeholders in `placeholderValues` in the same file. Dependencies go in
    `extraDevDependencies`, using the root peer ranges, and scripts in `generateScripts`. A layer that
    sends credentials must join `sendsCredentials`, so that the project gets the list reporter.

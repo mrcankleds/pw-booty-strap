@@ -1,6 +1,7 @@
 // Finds the project's `playwright.config.ts` and reads the settings that `defineConfig` keeps on
 // it, for the commands of this package.
 
+import { withDefaultBrowsers } from '../env/define-env.ts';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -178,7 +179,7 @@ export async function loadTestDir(path: string): Promise<string> {
  */
 export async function loadApiSettings(file: string, cwd: string): Promise<ILoadedSettings> {
     const path = resolve(cwd, file);
-    const config = await loadConfig(path);
+    const config = await withDefaultBrowsers(async () => loadConfig(path));
     const settings: unknown = Reflect.get(config, API_SETTINGS_KEY);
     if (isRecord(settings) && settings['api'] !== undefined) {
         return { settings, testDir: testDirOf(config, dirname(path)) };
@@ -237,7 +238,7 @@ export async function loadUsedParts(
     cwd: string,
 ): Promise<{ readonly api: boolean; readonly ui: boolean }> {
     const path = resolve(cwd, file);
-    const config = await loadConfig(path);
+    const config = await withDefaultBrowsers(async () => loadConfig(path));
     assertOwnConfig(path, config);
     const settings: unknown = Reflect.get(config, API_SETTINGS_KEY);
     const apis = isRecord(settings) ? settings['api'] : undefined;
@@ -267,7 +268,7 @@ export async function loadUsedParts(
  */
 export async function loadUiSettings(file: string, cwd: string): Promise<ILoadedUiSettings> {
     const path = resolve(cwd, file);
-    const config = await loadConfig(path);
+    const config = await withDefaultBrowsers(async () => loadConfig(path));
     assertOwnConfig(path, config);
     const settings: unknown = Reflect.get(config, API_SETTINGS_KEY);
     const { api, apiOptions } = isRecord(settings) ? settings : {};

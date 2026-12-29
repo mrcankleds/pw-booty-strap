@@ -26,7 +26,8 @@ import type { IMenuConfig, TMenuLocators } from './types.ts';
  * @public
  */
 export type TMenuCheckableName<TConfig> =
-    TConfigItemName<TConfig, 'checkItems'> | TConfigItemName<TConfig, 'radioItems'>;
+    | TConfigItemName<TConfig, 'checkItems'>
+    | TConfigItemName<TConfig, 'radioItems'>;
 
 /**
  * The names of every item: plain, checkbox and radio.

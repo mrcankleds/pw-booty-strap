@@ -86,38 +86,76 @@ If a step of `--install` fails, it stops with exit code 1, keeps your files and 
 are left. On Linux, browsers can need system libraries, which it does not install. Playwright says so,
 and `npx playwright install-deps` adds them.
 
+## Environment and Browsers
+
+New projects include `env.ts` and `.env.example`. Start with the defaults, or copy
+`.env.example` to `.env` and uncomment the settings you want to change. Keep `.env` out of Git.
+Values set in your shell or CI win over the file. Set `BASE_URL` for a different site and set
+`BROWSERS` to choose the browser projects for this run.
+
+```dotenv
+BASE_URL=https://staging.example.test
+BROWSERS=mobile, firefox
+```
+
+```ts
+// env.ts
+import { defineEnv } from 'pw-booty-strap';
+
+export const ENV = defineEnv({
+    BASE_URL: 'http://localhost:3000',
+    BROWSERS: {
+        default: ['chromium'],
+        mobile: ['iPhone 15', 'Pixel 7'],
+        all: ['chromium', 'firefox', 'webkit', 'iPhone 15'],
+    },
+});
+```
+
+Your editor completes the device names from your installed Playwright. Choose bundled engines
+(`chromium`, `firefox`, `webkit`), installed `chrome` or `msedge` channels, or a Playwright device.
+Install the underlying engine, for example `npx playwright install firefox webkit` for Firefox and
+iPhone. Use `npx playwright test --list` to see the resulting projects. `generate-ui` opens pages in
+the default browser selection.
+
+Pass `browsers: ENV.BROWSERS` to the toolkit's `defineConfig`, or pass an array such as
+`browsers: ['chromium']` directly. Existing `projects` can sit alongside it if their names are
+distinct. With `api` or `ui` configured, the generated API checks run once without a browser,
+accessibility checks run in the first selected browser, and Lighthouse runs once if the selection
+includes Chromium. Install the browser engines yourself when changing the selection.
+
+`defineEnv` looks for `.env` in the working directory. To use an app-independent file and resolve
+it from an ES module, pass `{ file: new URL('.env.test', import.meta.url) }`. This also anchors the
+file when the VS Code Playwright extension starts in a workspace that contains the config in a subfolder. A CommonJS module can
+use `{ file: require('node:path').join(__dirname, '.env.test') }`. For runs launched from a subfolder,
+also pass the config explicitly with `npx playwright test -c ../playwright.config.ts`.
+Use `{ file: false }` to read only the existing process environment.
+
 ## Write a Test of Your Own Site
 
 If you created the project with `--url https://your-site.example`, step 1 is done.
+1. Copy `.env.example` to `.env` and set `BASE_URL` to your site's address.
 
-1. In `playwright.config.ts`, find the commented `baseURL` line under `use`. Remove the `//` and put
-   in your site's address. Keep your other settings.
-
-    ```ts
-    // playwright.config.ts, showing only the line to change
-    export default defineConfig({
-        use: {
-            baseURL: 'https://your-site.example',
-        },
-    });
-    ```
+   ```dotenv
+   BASE_URL=https://your-site.example
+   ```
 
 2. Create `tests/home.spec.ts`:
 
-    ```ts
-    import { expect, test } from '@playwright/test';
+   ```ts
+   import { expect, test } from '@playwright/test';
 
-    test('the home page has a title', async ({ page }) => {
-        await page.goto('/'); // the address is `baseURL` followed by this path
-        await expect(page).toHaveTitle(/.+/);
-    });
-    ```
+   test('the home page has a title', async ({ page }) => {
+       await page.goto('/'); // the address is `baseURL` followed by this path
+       await expect(page).toHaveTitle(/.+/);
+   });
+   ```
 
 3. If your site runs on your own machine, start it. Then run the test:
 
-    ```sh
-    npx playwright test tests/home.spec.ts
-    ```
+   ```sh
+   npx playwright test tests/home.spec.ts
+   ```
 
 Playwright reports the test as passed: your site opened and has a title. Now make the test yours.
 Replace `/.+/` with words from your title, such as `/Acme/`, and add a step that your users take,
@@ -128,7 +166,6 @@ of `npx`, such as `pnpm exec`, `yarn` or `bunx`.
 
 `--url` only writes the address to your config. It does not open the site, and it does not change where
 your API tests send requests: that is each API's own [`baseUrl`](api-testing.md).
-
 - Give the whole address, with `https://` or `http://`
 - Leave out user names, passwords and anything from a `?` or `#` on. The config is a file that you
   share. For a site behind a browser login prompt, use Playwright's
@@ -142,25 +179,24 @@ your API tests send requests: that is each API's own [`baseUrl`](api-testing.md)
 With `--pom`, the package can write the first tests of a page. Put in your site's address, and one of
 its pages in place of `/login`. If the site runs on your own machine, start it first. If you have a
 `my-tests` folder already, choose another name.
-
 1. Create the project, and draft a page object from the page:
 
-    ```sh
-    npx pw-booty-strap my-tests --pom --url https://your-site.example --install
+   ```sh
+   npx pw-booty-strap my-tests --pom --url https://your-site.example --install
 
-    cd my-tests
-    npx pw-booty-strap draft /login
-    ```
+   cd my-tests
+   npx pw-booty-strap draft /login
+   ```
 
 2. Paste the `export` line that `draft` prints at the end of `tests/pages/index.ts`.
 3. Open the new file in `tests/pages/`. The names in it come from the page, so check that none is
    private before you commit it.
 4. Have the tests written, and run them:
 
-    ```sh
-    npm run ui:generate
-    npm test
-    ```
+   ```sh
+   npm run ui:generate
+   npm test
+   ```
 
 The tests check that the page opens, shows its parts and fits on a small screen, that its links work,
 and its accessibility, speed and SEO. If one fails, it may have found something to improve on your page. See
@@ -186,6 +222,8 @@ step 1, follow [what it prints](existing-projects.md), then run `draft`.
 ```text
 package.json            scripts: test, test:ui, typecheck, install:browsers
 playwright.config.ts    one project per chosen browser, and more by tag with --pom or --api
+env.ts                  typed site and browser defaults
+.env.example            environment entries you can copy to .env
 tsconfig.json           strict, noEmit
 tests/example.spec.ts   self-contained example that passes offline
 .gitignore
@@ -228,7 +266,7 @@ current one, and every command takes `--help`.
 | Command or flag                                    | Meaning                                                                                                                             |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **`pw-booty-strap [directory]`**                   | Create a project.                                                                                                                   |
-| `--browsers`, `-b <chromium,firefox,webkit>`       | Browsers to configure. Default `chromium`.                                                                                          |
+| `--browsers`, `-b <list>`                          | Browsers to configure. Default `chromium`.                                                                                          |
 | `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Default: the package manager that ran the command, otherwise `npm`.                                                                 |
 | `--url <address>`                                  | The site to test, such as `https://staging.example.com`. Sets `baseURL`. See [The Address of Your Site](#the-address-of-your-site). |
 | `--install`                                        | Also install the packages and browsers, then generate. See [Install Everything at Once](#install-everything-at-once).               |

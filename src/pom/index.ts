@@ -19,6 +19,7 @@ export * from './organisms/index.ts';
 export * from './page-tests/index.ts';
 export * from './templates/index.ts';
 export { BaseLocator } from './BaseLocator.ts';
+export { within } from './base/within.ts';
 
 // These two folders also hold what only the components of this package use, so their public names are
 // listed here.

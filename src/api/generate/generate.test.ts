@@ -559,10 +559,14 @@ describe('generateApis', () => {
 
     test('keeps the client of an API that was renamed, and says so', () => {
         const apiOptions = { output: 'renamed/api' };
-        expect(generate({ apiOptions, api: { before: config.api.oas30 } }).warnings).toEqual([]);
-        expect(generate({ apiOptions, api: { after: config.api.oas30 } }).warnings).toEqual([
+        const before = { apiOptions, api: { before: config.api.oas30 } };
+        const warnings = generate(before).warnings;
+        expect(warnings).toHaveLength(2);
+        expect(warnings.join('\n')).toContain('`BEFORE_BEARER_AUTH=` to .env.example');
+        expect(generate(before).warnings).toEqual([]);
+        expect(generate({ apiOptions, api: { after: config.api.oas30 } }).warnings.at(-1)).toBe(
             `${join('renamed/api', 'before')} belongs to an API that is no longer in the config. Move what you wrote there, then delete the folder.`,
-        ]);
+        );
         expect(existsSync(join(project, 'renamed/api/before/generated'))).toBe(true);
     }, 120_000);
 

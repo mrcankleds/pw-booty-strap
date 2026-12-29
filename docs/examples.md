@@ -34,27 +34,35 @@ the same tests run locally or against a deployed environment.
 ### `env.ts`
 
 ```ts
-// Where the two sites under test run. Set SHOP_URL or DELIVERY_URL to test a deployed environment.
-export const SHOP_URL = process.env['SHOP_URL'] ?? 'http://127.0.0.1:4173';
-export const DELIVERY_URL = process.env['DELIVERY_URL'] ?? 'http://127.0.0.1:4174';
+import { defineEnv } from 'pw-booty-strap';
+
+// The two demo sites and the browsers used to test them.
+export const ENV = defineEnv({
+    SHOP_URL: 'http://127.0.0.1:4173',
+    DELIVERY_URL: 'http://127.0.0.1:4174',
+    BROWSERS: {
+        default: ['chromium'],
+        mobile: ['iPhone 15', 'Pixel 7'],
+        all: ['chromium', 'firefox', 'webkit', 'iPhone 15'],
+    },
+});
+export const { SHOP_URL, DELIVERY_URL } = ENV;
 ```
 
 ### `playwright.config.ts`
 
 ```ts
-import { devices } from '@playwright/test';
-import { defineConfig, withTag } from 'pw-booty-strap';
-import { DELIVERY_URL, SHOP_URL } from './env.js';
-import { TAGS } from './tests/tags.js';
+import { defineConfig } from 'pw-booty-strap';
+import { DELIVERY_URL, ENV, SHOP_URL } from './env.js';
 
 const CI = Boolean(process.env['CI']);
 
 // The demo sites. Replace them with the commands that start your own applications. A site whose
 // address is set in the environment is already running, so nothing is started for it.
 const SERVERS = [
-    { name: 'shop', address: 'SHOP_URL', url: SHOP_URL },
-    { name: 'delivery', address: 'DELIVERY_URL', url: DELIVERY_URL },
-].filter(({ address }) => process.env[address] === undefined);
+    ...(process.env['SHOP_URL'] === undefined ? [{ name: 'shop', url: SHOP_URL }] : []),
+    ...(process.env['DELIVERY_URL'] === undefined ? [{ name: 'delivery', url: DELIVERY_URL }] : []),
+];
 
 export default defineConfig({
     testDir: './tests',
@@ -71,25 +79,7 @@ export default defineConfig({
         url: `${url}/login`,
         reuseExistingServer: !CI,
     })),
-    projects: [
-        // Tests with these tags run once. Every other test runs in each browser that you add below.
-        { name: 'api', grep: withTag(TAGS.layer.api) },
-        {
-            name: 'accessibility',
-            grep: withTag(TAGS.check.accessibility),
-            use: { ...devices['Desktop Chrome'] },
-        },
-        {
-            name: 'lighthouse',
-            grep: withTag(TAGS.check.performance),
-            use: { ...devices['Desktop Chrome'] },
-        },
-        {
-            name: 'chromium',
-            grepInvert: withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance),
-            use: { ...devices['Desktop Chrome'] },
-        },
-    ],
+    browsers: ENV.BROWSERS,
 
     // The APIs under test: `generate-api` creates a typed client for each, and tests call them as
     // `api.shop` and `api.delivery`. Run it after changing this or a schema.
@@ -376,46 +366,42 @@ async function checkOut(basket: CataloguePage['basket'], total: string): Promise
     await basket.elements.checkout.click();
 }
 
-test(
-    'a customer buys two of a product with next day delivery',
-    { tag: [TAGS.layer.e2e, TAGS.checkout] },
-    async ({ web, product, parcelOf }) => {
-        const shop = await web.open(CataloguePage);
-        await shop.addToBasket(product.name);
-        await shop.addToBasket(product.name);
+test('a customer buys two of a product with next day delivery', {
+    tag: [TAGS.layer.e2e, TAGS.checkout],
+}, async ({ web, product, parcelOf }) => {
+    const shop = await web.open(CataloguePage);
+    await shop.addToBasket(product.name);
+    await shop.addToBasket(product.name);
 
-        await test.step('review the basket', async () => {
-            await shop.header.basketButton.click();
-            await shop.basket.expectLine(product.name, 2);
-            await checkOut(shop.basket, '£13.00');
-        });
+    await test.step('review the basket', async () => {
+        await shop.header.basketButton.click();
+        await shop.basket.expectLine(product.name, 2);
+        await checkOut(shop.basket, '£13.00');
+    });
 
-        const checkout = web.create(CheckoutPage);
-        await checkout.form.postcode.fill('SW1A 1AA');
-        await checkout.form.delivery.select('nextDay');
-        await checkout.form.total.expectText('Total: £17.95');
-        await checkout.form.placeOrder.click();
+    const checkout = web.create(CheckoutPage);
+    await checkout.form.postcode.fill('SW1A 1AA');
+    await checkout.form.delivery.select('nextDay');
+    await checkout.form.total.expectText('Total: £17.95');
+    await checkout.form.placeOrder.click();
 
-        await checkout.confirmation.expectMessage(/Order #\d+ confirmed/);
-        expect(await parcelOf(await checkout.orderId())).toBeDefined();
-    },
-);
+    await checkout.confirmation.expectMessage(/Order #\d+ confirmed/);
+    expect(await parcelOf(await checkout.orderId())).toBeDefined();
+});
 
-test(
-    'an order is handed to the delivery company',
-    { tag: [TAGS.layer.e2e, TAGS.checkout] },
-    async ({ web, product, parcelOf }) => {
-        const shop = await web.open(CataloguePage);
-        await shop.addToBasket(product.name);
-        const checkout = await web.open(CheckoutPage);
-        await checkout.form.postcode.fill('SW1A 1AA');
-        await checkout.form.placeOrder.click();
+test('an order is handed to the delivery company', {
+    tag: [TAGS.layer.e2e, TAGS.checkout],
+}, async ({ web, product, parcelOf }) => {
+    const shop = await web.open(CataloguePage);
+    await shop.addToBasket(product.name);
+    const checkout = await web.open(CheckoutPage);
+    await checkout.form.postcode.fill('SW1A 1AA');
+    await checkout.form.placeOrder.click();
 
-        // The shop's part ends here. Ask the other service, through its own API.
-        const parcel = await parcelOf(await checkout.orderId());
-        expect(parcel).toMatchObject({ postcode: 'SW1A 1AA', status: 'ready' });
-    },
-);
+    // The shop's part ends here. Ask the other service, through its own API.
+    const parcel = await parcelOf(await checkout.orderId());
+    expect(parcel).toMatchObject({ postcode: 'SW1A 1AA', status: 'ready' });
+});
 
 test('a customer is asked to correct a bad postcode', { tag: [TAGS.checkout] }, async ({ web }) => {
     const checkout = await web.open(CheckoutPage);
@@ -613,7 +599,6 @@ CataloguePage › shows a message when its list is empty
 This test from `tests/generated/ui/CataloguePage.spec.ts` checks the page when the API has no
 products:
 
-<!-- prettier-ignore -->
 ```ts
 test('shows a message when its list is empty', { tag: TAGS.run.noChanges }, async ({ web, api }) => {
     const page = await PAGE.openWithEmptyApi({ web, api });

@@ -2,6 +2,8 @@
 // Playwright config if there is none: whatever has to change in an existing file is reported, for
 // the user to do.
 
+import { spawnSync } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { isRecord } from '../../lib/values/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
@@ -76,6 +78,8 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly scripts: readonly (readonly [name: string, command: string])[];
     /** The names of the scripts to run once everything is installed. */
     readonly scriptsToRun: readonly string[];
+    /** Existing environment files that are being left in place. */
+    readonly keptEnv: readonly string[];
     /** Lines that `.gitignore` lacks. */
     readonly ignored: readonly string[];
 }
@@ -220,6 +224,27 @@ async function missingIgnoreLines(
 }
 
 /**
+ * Checks whether Git ignores the project's .env, also before the file is copied.
+ *
+ * @param folder - The project folder.
+ * @returns The ignore entry to suggest, if one is needed.
+ */
+async function envIgnoreLines(folder: string): Promise<readonly string[]> {
+    const result = spawnSync('git', ['check-ignore', '-q', '--', '.env'], { cwd: folder });
+    if (result.status === 0) {
+        return [];
+    }
+    if (result.status === 1) {
+        return ['.env'];
+    }
+    const text = (await readIfPresent(path.join(folder, '.gitignore'))) ?? '';
+    const rule = text
+        .split(/\r?\n/u)
+        .findLast((line) => /^!?\/?(?:\*\*\/)?(?:\.env|\*)$/u.test(line.trim()));
+    return rule !== undefined && !rule.trim().startsWith('!') ? [] : ['.env'];
+}
+
+/**
  * Reads the lowest version that a simple range allows.
  *
  * @param range - A version, optionally after `^`, `~` or `=`, such as `"^1.66.1"`.
@@ -286,6 +311,36 @@ function packagesFor(
 }
 
 /**
+ * Selects the environment templates that can be added without touching existing files.
+ *
+ * @param folder - The existing project directory.
+ * @param base - The rendered starter files.
+ * @returns The environment files to add or keep, and whether a new config should use literals.
+ */
+async function planEnvFiles(
+    folder: string,
+    base: IScaffoldPlan['files'],
+): Promise<{
+    readonly files: IScaffoldPlan['files'];
+    readonly kept: readonly string[];
+    readonly preserveEnv: boolean;
+}> {
+    const names = await readdir(folder);
+    const modules = names.filter((name) => name.toLowerCase().startsWith('env.'));
+    const hasExample = await exists(path.join(folder, '.env.example'));
+    const hasDotEnv = await exists(path.join(folder, '.env'));
+    return {
+        files: base.filter(
+            ({ path: file }) =>
+                (file === 'env.ts' && modules.length === 0) ||
+                (file === '.env.example' && !hasExample),
+        ),
+        kept: [...modules, ...(hasExample ? ['.env.example'] : []), ...(hasDotEnv ? ['.env'] : [])],
+        preserveEnv: modules.length > 0 || hasDotEnv,
+    };
+}
+
+/**
  * Works out what adding layers would write and what is left to the user, writing nothing.
  *
  * @remarks
@@ -316,8 +371,11 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         ...Object.fromEntries(layers.map((layer) => [layer, true])),
     });
     const createsConfig = config === undefined;
+    const base = await renderLayers(options, ['base']);
+    const env = await planEnvFiles(targetDir, base);
     const files = [
-        ...(createsConfig ? await renderConfig(options) : []),
+        ...(createsConfig ? await renderConfig(options, env.preserveEnv) : []),
+        ...env.files,
         ...(await renderLayers(options, layers)),
     ];
     await assertNoConflicts(
@@ -329,9 +387,7 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         ].join(' '),
     );
 
-    const starterText = (await renderLayers(options, ['base'])).find(
-        (file) => file.path === 'package.json',
-    )?.content;
+    const starterText = base.find((file) => file.path === 'package.json')?.content;
     const starter: unknown = JSON.parse(starterText ?? '{}');
     return {
         targetDir,
@@ -346,8 +402,19 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
             (await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts'))),
         ...packagesFor(starter, manifest),
         ...scriptsFor(options, project, config),
-        ignored: layers.every((layer) => layer === 'pom')
-            ? []
-            : await missingIgnoreLines(targetDir, manifestDir),
+        keptEnv: env.kept,
+        ignored: [
+            ...(await envIgnoreLines(targetDir)).map((line) =>
+                manifestDir === targetDir
+                    ? line
+                    : path
+                          .relative(manifestDir, path.join(targetDir, line))
+                          .split(path.sep)
+                          .join('/'),
+            ),
+            ...(options.api || options.auth
+                ? await missingIgnoreLines(targetDir, manifestDir)
+                : []),
+        ],
     };
 }

@@ -27,17 +27,12 @@ function listLines(before: string, entries: readonly string[], after: string): r
  * Renders the test that the links and images of all page objects work.
  *
  * @param project - The project's files.
- * @param ignore - The paths to leave alone.
  * @param names - The names of the page objects.
  * @returns The file content.
  *
  * @internal
  */
-export function renderLinkTests(
-    project: IUiProject,
-    ignore: readonly string[],
-    names: readonly string[],
-): string {
+export function renderLinkTests(project: IUiProject, names: readonly string[]): string {
     const { cwd, output, pages, pageData, fixtures } = project;
     const values = project.hasApi ? '{ web, api }' : '{ web }';
     return [
@@ -50,13 +45,8 @@ export function renderLinkTests(
         '',
         ...listLines('const PAGES = {', names, '};'),
         '',
-        '// Paths to leave alone, from `ui.links.ignore` in your Playwright config.',
-        ...(ignore.length === 0
-            ? ['const IGNORE: readonly string[] = [];']
-            : listLines('const IGNORE = [', ignore.map(quote), '];')),
-        '',
         '// One test for each visitor that opens pages, which is one test for most projects.',
-        'for (const links of LinkTests.all(PAGES, PAGE_DATA, { ignore: IGNORE })) {',
+        'for (const links of LinkTests.all(PAGES, PAGE_DATA)) {',
         '    test.describe(() => {',
         '        test.use(links.use());',
         '',

@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdir, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { OPTIONAL_LAYERS, renderConfig, renderLayers, type TOptionalLayer } from '../templates.ts';
+import {
+    OPTIONAL_LAYERS,
+    renderConfig,
+    renderLayers,
+    renderProject,
+    type TOptionalLayer,
+} from '../templates.ts';
 import { resolveOptions } from '../options.ts';
 import { API_SETTINGS_KEY, UI_SETTINGS_KEY } from '../../lib/settings/index.ts';
 import { shellQuote } from '../../lib/process/index.ts';
@@ -22,11 +28,16 @@ beforeEach(() => {
 const layerFiles = async (layer: TOptionalLayer) =>
     renderLayers(resolveOptions({ targetDir: dir, [layer]: true }), [layer]);
 
+const envFiles = async (layer: TOptionalLayer) =>
+    (await renderProject(resolveOptions({ targetDir: dir, [layer]: true }))).filter(
+        ({ path: file }) => file === 'env.ts' || file === '.env.example',
+    );
+
 describe.each([...OPTIONAL_LAYERS])('add %s', (layer) => {
-    test('writes only the files of the layer and changes nothing', async () => {
+    test('writes the environment and layer files, preserving existing files', async () => {
         const { stdout, code } = await run('add', layer, '-p', 'npm');
         expect(code).toBe(0);
-        const added = await layerFiles(layer);
+        const added = [...(await envFiles(layer)), ...(await layerFiles(layer))];
         expect(await snapshot()).toEqual({
             ...EXISTING,
             ...Object.fromEntries(added.map((file) => [path.normalize(file.path), file.content])),
@@ -62,18 +73,43 @@ describe.each([...OPTIONAL_LAYERS])('add %s', (layer) => {
     test('--dry-run lists the files and writes nothing', async () => {
         const { stdout, code } = await run('add', layer, '--dry-run');
         expect(code).toBe(0);
-        expect(stdout.trim().split('\n')).toEqual((await layerFiles(layer)).map((f) => f.path));
+        expect(stdout.trim().split('\n').slice(0, -1)).toEqual([
+            ...[...(await envFiles(layer)), ...(await layerFiles(layer))].map((f) => f.path),
+        ]);
         expect(await snapshot()).toEqual({ ...EXISTING });
     });
 });
 
 describe('add', () => {
+    test('keeps existing environment files and previews only variable names', async () => {
+        const originals = {
+            'env.mts': "export const untouched = 'private-marker';\n",
+            '.env.example': '# My project\n',
+            '.env': 'MY_VARIABLE=private-marker\n',
+        };
+        for (const [file, contents] of Object.entries(originals)) {
+            await writeFile(path.join(dir, file), contents);
+        }
+        const before = await snapshot();
+        const preview = await run('add', 'auth', '--dry-run');
+        expect(preview.code).toBe(0);
+        expect(preview.stdout).toContain('Keeping env.mts');
+        expect(preview.stdout).toContain('EXAMPLE_CLIENT_SECRET=');
+        expect(preview.stdout).not.toContain('private-marker');
+        expect(await snapshot()).toEqual(before);
+        const added = await run('add', 'auth');
+        expect(added.code).toBe(0);
+        expect(added.stdout).not.toContain('private-marker');
+        expect(await snapshot()).toMatchObject(originals);
+        expect(Object.hasOwn(await snapshot(), 'env.ts')).toBe(false);
+    });
+
     test('api says what to add to the existing files', async () => {
         const { stdout } = await run('add', 'api', '-p', 'pnpm');
         expect(stdout).toContain('"api:generate": "pw-booty-strap generate-api",');
         expect(stdout).toContain('playwright/.auth/');
         expect(stdout).toContain("trace: 'off'");
-        expect(stdout).toContain("      schema: 'docs/api-schema/example.yaml',");
+        expect(stdout).toContain("schema: 'docs/api-schema/example.yaml'");
         expect(stdout).toMatch(/pnpm add --save-dev --save-exact .*@hey-api\/openapi-ts@/u);
         expect(stdout).toContain('pnpm run api:generate');
         expect(stdout).not.toContain('typescript@');
@@ -83,11 +119,8 @@ describe('add', () => {
         const { stdout } = await run('add', 'pom', '-p', 'npm');
         expect(stdout).toContain('"ui:generate": "pw-booty-strap generate-ui",');
         expect(stdout).toContain("    pages: 'tests/pages/index.ts',");
-        expect(stdout).toContain('      grep: withTag(TAGS.check.accessibility),');
-        expect(stdout).toContain('      grep: withTag(TAGS.check.performance),');
-        expect(stdout).toContain(
-            'And to its `use`:\n    // The lowest Lighthouse scores that pass',
-        );
+        expect(stdout).toContain('browsers: ENV.BROWSERS');
+        expect(stdout).toContain('lighthouse: {');
         expect(stdout).toContain('"@axe-core/playwright@^4.14.1"');
         expect(stdout).toContain('"lighthouse@^13.9.1"');
         expect(stdout).toContain('npm run ui:generate');
@@ -113,7 +146,7 @@ describe('add', () => {
                 ...lines.filter((line) => line.startsWith('  import ')),
                 'export default defineConfig({',
                 ...settings,
-                ...between('  projects: [', '  ],'),
+                "browsers: ['chromium'],",
                 '});',
             ]
                 .join('\n')
@@ -130,7 +163,7 @@ describe('add', () => {
         if (layers.includes('pom')) {
             expect(Reflect.get(loaded.default, UI_SETTINGS_KEY)).toBeDefined();
         }
-        expect(stdout).toContain('If your projects choose tests by tag already');
+        expect(stdout).toContain('browsers: ENV.BROWSERS');
     });
 
     test('auth asks for no change of defineConfig', async () => {
@@ -140,6 +173,18 @@ describe('add', () => {
     describe('without a Playwright config', () => {
         beforeEach(async () => {
             await rm(path.join(dir, 'playwright.config.js'));
+        });
+
+        test('keeps an existing app environment out of the new config until explicitly imported', async () => {
+            await writeFile(path.join(dir, '.env'), 'BROWSERS=app-private-setting\n');
+            const added = await run('add', 'pom');
+            expect(added.code).toBe(0);
+            expect(added.stdout).toContain('Keeping .env.');
+            const files = await snapshot();
+            expect(files['.env']).toBe('BROWSERS=app-private-setting\n');
+            expect(files['playwright.config.ts']).not.toContain('./env.js');
+            expect(files['playwright.config.ts']).toContain("browsers: ['chromium']");
+            expect(files['env.ts']).toContain('defineEnv');
         });
 
         test.each([...OPTIONAL_LAYERS, 'pom api auth'])(
@@ -292,7 +337,7 @@ describe('add', () => {
             path.join(dir, 'package.json'),
             '{ "scripts": { "api:generate": "x" }, "dependencies": { "zod": "4.9.0" } }',
         );
-        await writeFile(path.join(dir, '.gitignore'), 'playwright/.auth/\n');
+        await writeFile(path.join(dir, '.gitignore'), 'playwright/.auth/\n.env\n');
         const { stdout } = await run('add', 'api');
         expect(stdout).not.toContain('package.json:');
         expect(stdout).not.toContain('.gitignore');
@@ -302,7 +347,7 @@ describe('add', () => {
     test.each(['/playwright/.auth/', 'playwright/.auth', '/playwright/'])(
         'sees that .gitignore covers saved logins with "%s"',
         async (line) => {
-            await writeFile(path.join(dir, '.gitignore'), `node_modules/\n${line}\n`);
+            await writeFile(path.join(dir, '.gitignore'), `node_modules/\n.env\n${line}\n`);
             expect((await run('add', 'auth')).stdout).not.toContain('.gitignore');
         },
     );

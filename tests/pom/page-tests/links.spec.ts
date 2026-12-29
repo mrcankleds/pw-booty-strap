@@ -3,6 +3,7 @@
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { stripVTControlCharacters } from 'node:util';
+import { defineConfig } from '../../../src/define-config.ts';
 import {
     definePage,
     expect,
@@ -130,6 +131,23 @@ test('links and images that work pass, and each address is asked for once', asyn
         expect(found.map(({ address }) => address.replace(origin, ''))).toEqual(['/about', '/']);
         expect(asked.toSorted()).toEqual(['HEAD /', 'HEAD /about']);
     });
+});
+
+test('a generated link test leaves out paths from the current config', async ({ web }) => {
+    defineConfig({ ui: { links: { ignore: ['/old/*'] } } });
+    try {
+        await withSite(
+            { '/': '<a href="/old/help">Help</a><a href="/about">About</a>' },
+            async ({ origin }) => {
+                const [links] = LinkTests.all({ ShopPage: pageAt(origin) }, {});
+                expect(links).toBeDefined();
+                const found = await links?.collect({ web });
+                expect(found).toEqual([expect.objectContaining({ address: `${origin}/about` })]);
+            },
+        );
+    } finally {
+        defineConfig({});
+    }
 });
 
 test('what does not work is named, with the page and the text', async ({ web }) => {

@@ -47,5 +47,6 @@
     "disableSources": true,
     "useCodeBlocks": true,
     "expandParameters": true,
+    "maxTypeConversionDepth": 14,
     "blockTagsPreserveOrder": ["@example"]
 }

@@ -359,7 +359,9 @@ test('the Lighthouse settings of a page are handed on, and `false` skips its tes
         new PageTests('UsersPage', UsersPage, settings);
 
     expect(tests({}).lighthouseOptions()).toEqual({});
-    expect(tests({ lighthouse: { seo: false } }).lighthouseOptions()).toEqual({ seo: false });
+    expect(tests({ lighthouse: { mobile: { seo: false } } }).lighthouseOptions()).toEqual({
+        mobile: { seo: false },
+    });
     expect(() => tests({ lighthouse: false }).lighthouseOptions()).toThrow(
         'page-data.ts turns Lighthouse off for UsersPage.',
     );
@@ -377,12 +379,12 @@ test('the title of a Lighthouse test names the scores of the config and of the p
     };
 
     expect(needed([{}])).toBe(' (performance 50, best practices 80, SEO 80)');
-    expect(needed([{ performance: 70 }], { lighthouse: { seo: false } })).toBe(
-        ' (performance 70, best practices 80)',
-    );
+    expect(
+        needed([{ mobile: { performance: 70 } }], { lighthouse: { mobile: { seo: false } } }),
+    ).toBe(' (performance 70, best practices 80)');
     // Projects that agree have one answer.
-    expect(needed([{ seo: 90 }, { seo: 90 }])).toContain('SEO 90');
-    expect(needed([{ seo: 90 }, { seo: 70 }])).toBe('');
+    expect(needed([{ mobile: { seo: 90 } }, { mobile: { seo: 90 } }])).toContain('SEO 90');
+    expect(needed([{ mobile: { seo: 90 } }, { mobile: { seo: 70 } }])).toBe('');
     expect(needed([])).toBe('');
     expect(needed([{}], { lighthouse: false })).toBe('');
     keepRunningSettings({});

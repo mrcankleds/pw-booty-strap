@@ -176,23 +176,21 @@ responses, and the shop's API also has a `PATCH`. See [API Testing](api-testing.
 import { expect, test } from './fixtures.js';
 import { TAGS } from './tags.js';
 
-test(
-    'a product can be created, read, updated and deleted',
-    { tag: [TAGS.layer.api] },
-    async ({ api }) => {
-        const products = api.shop.endpoint('/products');
-        const details = { name: 'Milk jug', price: 11, stock: 2 };
+test('a product can be created, read, updated and deleted', { tag: [TAGS.layer.api] }, async ({
+    api,
+}) => {
+    const products = api.shop.endpoint('/products');
+    const details = { name: 'Milk jug', price: 11, stock: 2 };
 
-        const { id } = await products.post(details);
-        expect(await products.get(id)).toEqual({ ...details, id });
+    const { id } = await products.post(details);
+    expect(await products.get(id)).toEqual({ ...details, id });
 
-        await products.put(id, { ...details, price: 9 });
-        expect(await products.get(id)).toEqual({ ...details, id, price: 9 });
+    await products.put(id, { ...details, price: 9 });
+    expect(await products.get(id)).toEqual({ ...details, id, price: 9 });
 
-        await products.delete(id);
-        await expect(products.get(id)).rejects.toMatchObject({ status: 404 });
-    },
-);
+    await products.delete(id);
+    await expect(products.get(id)).rejects.toMatchObject({ status: 404 });
+});
 
 test('products can be found by name', { tag: [TAGS.layer.api] }, async ({ api }) => {
     const found = await api.shop.endpoint('/products').filterBy({ name: 'Kettle' });
@@ -227,29 +225,27 @@ import { DELIVERY_URL } from '../env.js';
 import { expect, test } from './fixtures.js';
 import { TAGS } from './tags.js';
 
-test(
-    'a parcel can be found by its order number',
-    { tag: [TAGS.layer.api] },
-    async ({ api, parcel }) => {
-        const found = await api.delivery.endpoint('/parcels').filterBy({ orderId: parcel.orderId });
+test('a parcel can be found by its order number', { tag: [TAGS.layer.api] }, async ({
+    api,
+    parcel,
+}) => {
+    const found = await api.delivery.endpoint('/parcels').filterBy({ orderId: parcel.orderId });
 
-        expect(found).toEqual([parcel]);
-    },
-);
+    expect(found).toEqual([parcel]);
+});
 
-test(
-    'each service accepts only its own token',
-    { tag: [TAGS.layer.api] },
-    async ({ auth, request }) => {
-        const statusWith = async (api: 'shop' | 'delivery'): Promise<number> => {
-            const headers = { authorization: await auth.header(api) };
-            return (await request.get(`${DELIVERY_URL}/api/parcels`, { headers })).status();
-        };
+test('each service accepts only its own token', { tag: [TAGS.layer.api] }, async ({
+    auth,
+    request,
+}) => {
+    const statusWith = async (api: 'shop' | 'delivery'): Promise<number> => {
+        const headers = { authorization: await auth.header(api) };
+        return (await request.get(`${DELIVERY_URL}/api/parcels`, { headers })).status();
+    };
 
-        expect(await statusWith('delivery')).toBe(200);
-        expect(await statusWith('shop')).toBe(401);
-    },
-);
+    expect(await statusWith('delivery')).toBe(200);
+    expect(await statusWith('shop')).toBe(401);
+});
 ```
 
 ## Permissions
@@ -300,7 +296,6 @@ export const TEST_DATA: TApiTestData<'delivery', typeof test> = {
 This part of `tests/generated/api/delivery/parcels/permissions.spec.ts` checks that nobody else can
 delete a parcel:
 
-<!-- prettier-ignore -->
 ```ts
 for (const person of DATA.refused('/parcels', 'delete')) {
     test(`DELETE /parcels/{id} as ${person.title} is refused`, { tag: [TAGS.crud.delete, TAGS.check.negative] }, async ({ api, apiAs }) => {

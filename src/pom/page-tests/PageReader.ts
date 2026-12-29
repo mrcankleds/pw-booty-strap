@@ -20,7 +20,7 @@ import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
 import { addressOf, isPageClass, type TPageClass } from './page-class.ts';
 import { endpointOf, listOf } from './page-list.ts';
-import { partsOf } from './page-parts.ts';
+import { partIsListed, partsOf } from './page-parts.ts';
 import { hasSavedLogin, isRefusal, lookSignedOut, visibleParts } from './sign-in/index.ts';
 import type { IAnyPageSettings, IPageTestFixtures, TPageModule } from './types.ts';
 
@@ -278,7 +278,7 @@ export class PageReader {
         this.#seenSignedIn = isSignedIn ? seen : undefined;
         const unseen = all.filter((name) => !seen.includes(name));
         // Only what `page-data.ts` does not say yet.
-        const hidden = unseen.filter((name) => !hiddenAtFirst.includes(name));
+        const hidden = unseen.filter((name) => !partIsListed(name, hiddenAtFirst));
         const isRead = dataFrom !== undefined || found.api?.methods.includes('get') === true;
         const endpoint = isRead ? endpointOf(this.#pageClass, dataFrom) : undefined;
         return endpoint === undefined

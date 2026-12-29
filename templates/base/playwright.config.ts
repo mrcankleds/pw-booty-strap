@@ -1,6 +1,6 @@
-{{configImports}}
+import { defineConfig } from 'pw-booty-strap';
+import { ENV } from './env.js';
 
-// Full reference: https://playwright.dev/docs/test-configuration
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -8,10 +8,9 @@ export default defineConfig({
   retries: process.env['CI'] ? 2 : 0,
 {{reporter}}
   use: {
-{{siteAddress}}
+    baseURL: ENV.BASE_URL,
 {{trace}}
   },
-  projects: [
-{{projects}}
-  ],{{settings}}
+  // Set BROWSERS in .env to select a list from env.ts.
+  browsers: ENV.BROWSERS,{{settings}}
 });

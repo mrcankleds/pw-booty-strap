@@ -10,8 +10,6 @@ import {
     apiConfigLines,
     CONFIG_IMPORTS,
     identitiesLines,
-    lighthouseLines,
-    projectLines,
     siteAddressLines,
     uiConfigLines,
 } from '../config-settings.ts';
@@ -182,22 +180,14 @@ const TRACE_OFF = "trace: 'off'";
  */
 function useEdits(options: IScaffoldOptions): readonly (readonly string[])[] {
     const { api, auth, pom, url } = options;
-    const lighthouse = lighthouseLines(options);
-    if (lighthouse.length === 0 && url === undefined) {
+    if (url === undefined) {
         return [];
     }
     // These layers have a section before this one, which names the config.
     const place = api || pom ? 'And to its `use`' : 'In your Playwright config, add to its `use`';
     // In the same block, because a second `use` in the config would replace the first.
     const trace = api || auth ? [`    ${TRACE_OFF}, // a trace can store tokens`] : [];
-    return [
-        [
-            url === undefined ? `${place}:` : `${place}, in place of any baseURL there:`,
-            ...(url === undefined ? [] : siteAddressLines(url)),
-            ...trace,
-            ...lighthouse,
-        ],
-    ];
+    return [[`${place}, in place of any baseURL there:`, ...siteAddressLines(url), ...trace]];
 }
 
 /**
@@ -235,7 +225,7 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
         ...(options.api || options.pom
             ? [
                   [
-                      "In your Playwright config, use these imports. Remove defineConfig from your own import of '@playwright/test', and do not import devices twice:",
+                      "In your Playwright config, use these imports. Remove defineConfig from your own import of '@playwright/test':",
                       ...CONFIG_IMPORTS.map((line) => `  ${line}`),
                       'Then add to its settings:',
                       ...(options.api ? apiConfigLines(options.testsDir, hasIdentities) : []),
@@ -247,11 +237,8 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
         ...(options.api || options.pom
             ? [
                   [
-                      'To run some tests once instead of in every browser, change its projects to these. Keep your own settings and browsers.',
-                      'If your projects choose tests by tag already, add these tags to theirs, as in withTag(TAGS.layer.api, TAGS.check.accessibility, TAGS.check.performance):',
-                      '  projects: [',
-                      ...projectLines(options),
-                      '  ],',
+                      'You can opt into browser selection by setting browsers: ENV.BROWSERS and importing ENV from your environment module.',
+                      'This adds browser projects. Remove any old entries with the same names and move any custom settings you need before switching.',
                   ],
               ]
             : []),
@@ -302,6 +289,7 @@ function manualEdits(plan: IAdditionPlan): string {
                   ],
               ]),
         ...(plan.createsConfig ? [NEW_CONFIG_NOTE] : configEdits(plan)),
+        ...environmentNotes(plan).map((note) => [note]),
         ...(plan.ignored.length === 0
             ? []
             : [['Add to .gitignore:', ...plan.ignored.map((line) => `  ${line}`)]]),
@@ -310,6 +298,36 @@ function manualEdits(plan: IAdditionPlan): string {
         ],
     ];
     return sections.map((lines) => lines.join('\n')).join('\n\n');
+}
+
+/**
+ * Shows the environment settings to add without reading or printing existing values.
+ *
+ * @param plan - The files being added.
+ * @returns The messages for preserved files and Git ignore rules.
+ */
+function environmentNotes(plan: IAdditionPlan): readonly string[] {
+    const names = [
+        'BASE_URL',
+        'BROWSERS',
+        'CI',
+        ...(plan.options.auth ? ['EXAMPLE_CLIENT_SECRET'] : []),
+    ];
+    return [
+        ...plan.keptEnv.map((file) => {
+            if (file === '.env') {
+                return 'Keeping .env. To opt into loading a test environment file, select it in your environment module and import that module from the Playwright config.';
+            }
+            return file === '.env.example'
+                ? `Keeping ${file}. Add these example entries if missing:\n${names.map((name) => `  ${name}=`).join('\n')}`
+                : `Keeping ${file}. To use the suggested settings, define BASE_URL and BROWSERS in your environment module.`;
+        }),
+        ...(plan.ignored.some((entry) => entry.endsWith('.env'))
+            ? [
+                  'Git does not ignore .env. Add the .env rule to .gitignore before putting credentials in it.',
+              ]
+            : []),
+    ];
 }
 
 /** The commands that install what the layers need. */
@@ -330,7 +348,7 @@ async function installationFor(plan: IAdditionPlan): Promise<IInstallation> {
     const { packageManager } = plan.options;
     const needsOwn = plan.dependencies.some(([name]) => name === OWN_PACKAGE_NAME);
     // A checkout puts itself in package.json first, so it is not fetched from the registry.
-    const local = needsOwn ? await localInstall(plan.options) : { steps: [], note: '' };
+    const local = needsOwn ? await localInstall() : { steps: [], note: '' };
     const packages = plan.dependencies.filter(
         ([name]) => name !== OWN_PACKAGE_NAME || local.steps.length === 0,
     );
@@ -445,7 +463,7 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
     }
     const installation = await installationFor(plan);
     if (values['dry-run'] === true) {
-        LOGGER.info(plan.files.map((file) => file.path).join('\n'));
+        LOGGER.info([...plan.files.map((file) => file.path), ...environmentNotes(plan)].join('\n'));
         if (isInstalling) {
             previewCommands(installation.commands);
         }

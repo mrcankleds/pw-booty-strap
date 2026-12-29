@@ -4,9 +4,11 @@ import { defineConfig } from './define-config.ts';
 import { join, resolve } from 'node:path';
 import {
     CLEAN_UP_ENV,
+    ignoredUiLinks,
     lighthouseSettings,
     API_SETTINGS_KEY,
     PAGE_READING_ENV,
+    smallScreenWidth,
     UI_SETTINGS_KEY,
 } from './lib/settings/index.ts';
 import { TAGS, withTag } from './tags.ts';
@@ -134,10 +136,10 @@ describe('defineConfig', () => {
 });
 
 describe('the Lighthouse settings of the running tests', () => {
-    const shared = { performance: 70 };
+    const shared = { desktop: { performance: 70 } };
 
     test('are those of the config, or the defaults', () => {
-        defineConfig({ use: { lighthouseOptions: shared } });
+        defineConfig({ ui: { lighthouse: shared } });
         expect(lighthouseSettings()).toEqual([shared]);
 
         defineConfig({});
@@ -145,10 +147,10 @@ describe('the Lighthouse settings of the running tests', () => {
     });
 
     test('are those of the projects that run these tests, which may have their own', () => {
-        const own = { performance: 90 };
+        const own = { desktop: { performance: 90 } };
 
         defineConfig({
-            use: { lighthouseOptions: shared },
+            ui: { lighthouse: shared },
             projects: [
                 { name: 'chromium', grepInvert: withTag(TAGS.check.performance) },
                 { name: 'staging', grep: withTag(TAGS.check.performance) },
@@ -158,6 +160,36 @@ describe('the Lighthouse settings of the running tests', () => {
 
         expect(lighthouseSettings()).toEqual([shared, own]);
     });
+
+    test('explains where to move shared scores from 0.5', () => {
+        const load = () =>
+            defineConfig({
+                // @ts-expect-error -- shared scores must be moved into a device.
+                use: { lighthouseOptions: { performance: 70 } },
+            });
+        expect(load).toThrow(
+            'Move `use.lighthouseOptions.performance` under both `ui.lighthouse.desktop.performance` and `ui.lighthouse.mobile.performance`',
+        );
+    });
+});
+
+test('reads settings for generated UI checks from the running config', () => {
+    defineConfig({});
+    expect(smallScreenWidth()).toBe(320);
+    expect(ignoredUiLinks()).toEqual([]);
+
+    const ui = {
+        accessibility: { failOn: 'never' },
+        smallScreens: { width: 375 },
+        links: { ignore: ['/old/*'] },
+    } as const;
+    const config = defineConfig({ ui, use: { baseURL: 'http://localhost:3000' } });
+    expect(config.use).toMatchObject({
+        baseURL: 'http://localhost:3000',
+        accessibilityOptions: ui.accessibility,
+    });
+    expect(smallScreenWidth()).toBe(375);
+    expect(ignoredUiLinks()).toEqual(['/old/*']);
 });
 
 describe('reading page objects', () => {

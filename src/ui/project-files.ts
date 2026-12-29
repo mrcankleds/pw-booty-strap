@@ -8,7 +8,6 @@ import {
     DEFAULT_PAGES,
     GENERATED_UI_TESTS,
     PAGE_DATA_FILE,
-    SMALL_SCREEN_WIDTH,
 } from '../lib/settings/index.ts';
 import { parseUiSettings, UI_TEST_KINDS, type TUiTestKind } from './settings.ts';
 
@@ -35,10 +34,6 @@ export interface IUiProject {
     readonly hasApi: boolean;
     /** The kinds of tests to write. */
     readonly kinds: ReadonlySet<TUiTestKind>;
-    /** The paths that the test of links and images leaves alone. */
-    readonly ignoredLinks: readonly string[];
-    /** How wide a small screen is, in CSS pixels. */
-    readonly smallScreenWidth: number;
 }
 
 /**
@@ -66,21 +61,12 @@ function hasLighthouse(cwd: string): boolean {
  */
 function wantedKinds(ui: IUiOptions, cwd: string): ReadonlySet<TUiTestKind> {
     return new Set(
-        UI_TEST_KINDS.filter((kind) =>
-            kind === 'lighthouse' ? (ui[kind] ?? hasLighthouse(cwd)) : ui[kind] !== false,
+        UI_TEST_KINDS.filter(
+            (kind) =>
+                ui[kind] !== false &&
+                (kind !== 'lighthouse' || ui.lighthouse !== undefined || hasLighthouse(cwd)),
         ),
     );
-}
-
-/**
- * Reads how wide the screen is in the tests of small screens.
- *
- * @param ui - The settings.
- * @returns The width, in CSS pixels.
- */
-function screenWidth(ui: IUiOptions): number {
-    const screen = typeof ui.smallScreens === 'object' ? ui.smallScreens : {};
-    return screen.width ?? SMALL_SCREEN_WIDTH;
 }
 
 /**
@@ -122,8 +108,6 @@ export function findUiFiles(
         apiTests: join(testDir, GENERATED_TESTS),
         hasApi: apis.length > 0,
         kinds: wantedKinds(ui, cwd),
-        ignoredLinks: (typeof ui.links === 'object' ? ui.links.ignore : undefined) ?? [],
-        smallScreenWidth: screenWidth(ui),
     };
 }
 

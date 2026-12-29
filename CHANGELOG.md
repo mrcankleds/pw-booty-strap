@@ -4,6 +4,32 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.0 - 2026-12-29
+
+See [Upgrading from 0.5](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/upgrading-from-0.5.md) for the config edits and how to regenerate UI tests.
+
+### Added
+
+- `defineEnv` loads an optional environment file and resolves typed defaults. New starters include
+  `env.ts` and a secret-free `.env.example`. `add` keeps existing environment files and shows the
+  entries to add
+- `browsers` adds Playwright projects from engines, installed Chrome and Edge channels, and devices.
+  Pick a named list in `.env` or CI with `BROWSERS`
+- `within` scopes a section's typed page-object parts to a container. Drafted page objects can also
+  group repeated names under distinct landmarks when each part is unambiguous in its own landmark
+
+### Changed
+
+- Set accessibility and Lighthouse options in `ui`. Lighthouse scores now belong to each device.
+  Use `'report'` instead of `0` and omit scores previously set to `true`
+- Settings such as the small-screen width and ignored links apply on the next run.
+  Regenerate UI tests after adding or removing a test kind
+- `@playwright/test` is now a required peer dependency, because every new project uses it
+- Biome formats the repository and documentation samples. ESLint continues to run the existing
+  Playwright, TypeScript and TSDoc rules
+- The Release workflow relies on checks from the matching CI run, tests the packed package, and
+  drafts release notes from this changelog after staging on npm
+
 ## 0.5.2 - 2026-12-29
 
 A new look, and test titles that say what a page is held to. After you upgrade, run
@@ -177,10 +203,10 @@ backend.
 - `add` puts new files in the `testDir` of your Playwright config, no longer always in `tests/`. See
   [Test Folder](docs/existing-projects.md#test-folder).
 - The next `generate-ui` changes these generated tests:
-    - The Lighthouse test of each page becomes two, whose titles end in `on desktop` and `on mobile`. If
-      `skip` in `page-data.ts` has the old title, change it.
-    - Page classes that were left out before get tests. To leave one out, do not export it from the file
-      that `ui.pages` names.
+  - The Lighthouse test of each page becomes two, whose titles end in `on desktop` and `on mobile`. If
+    `skip` in `page-data.ts` has the old title, change it.
+  - Page classes that were left out before get tests. To leave one out, do not export it from the file
+    that `ui.pages` names.
 - Generated API tests compare the fields inside a request body such as `{ "data": { … } }`. Before,
   they checked only the status.
 

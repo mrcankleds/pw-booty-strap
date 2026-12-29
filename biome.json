@@ -1,0 +1,33 @@
+{
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "includes": ["**", "!bun.lock", "!LICENSE", "!templates", "!examples/tests/generated"],
+        "ignoreUnknown": true
+    },
+    "formatter": {
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 100
+    },
+    "linter": { "enabled": false },
+    "assist": { "enabled": false },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "single",
+            "jsxQuoteStyle": "double",
+            "semicolons": "always",
+            "trailingCommas": "all"
+        }
+    },
+    "markdown": {
+        "formatter": { "enabled": true, "formatEmbeds": false, "proseWrap": "preserve" }
+    },
+    "yaml": {
+        "formatter": { "enabled": true, "quoteStyle": "single" }
+    }
+}

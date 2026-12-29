@@ -85,14 +85,14 @@ function find(root: Locator | Page, query: IRoleQuery): Locator {
 /**
  * Counts what the page object would find.
  *
- * @param page - The browser page.
+ * @param root - Where to look.
  * @param query - The role and the name.
  * @returns How many elements there are.
  */
-async function countOf(page: Page, query: IRoleQuery): Promise<number> {
+async function countOf(root: Page | Locator, query: IRoleQuery): Promise<number> {
     const roles = TEXT_ROLES.includes(query.role) ? TEXT_ROLES : [query.role];
     const counts = await Promise.all(
-        roles.map(async (role) => find(page, { ...query, role }).count()),
+        roles.map(async (role) => find(root, { ...query, role }).count()),
     );
     return counts.reduce((sum, count) => sum + count, 0);
 }
@@ -113,8 +113,11 @@ async function pinDown(page: Page, found: IFoundPart): Promise<IFoundPart | unde
             (await find(page, part).and(page.locator('form *')).count()) === 1;
         return isInForm ? { part, area: { role: 'form' } } : found;
     }
+    if (found.fromPage === true) {
+        return undefined;
+    }
     const inside = find(page, area);
-    return (await inside.count()) === 1 && (await find(inside, part).count()) === 1
+    return (await inside.count()) === 1 && (await countOf(inside, part)) === 1
         ? { area, part: { ...part, within: area } }
         : undefined;
 }
@@ -128,8 +131,8 @@ async function pinDown(page: Page, found: IFoundPart): Promise<IFoundPart | unde
 function byArea(parts: readonly IFoundPart[]): readonly (readonly IFoundPart[])[] {
     const groups = new Map<string, IFoundPart[]>();
     for (const found of parts) {
-        const { role, name } = found.area;
-        const key = JSON.stringify([role, name]);
+        const { role, name, piece } = found.area;
+        const key = JSON.stringify([role, name, piece]);
         groups.set(key, [...(groups.get(key) ?? []), found]);
     }
     return [...groups.values()];
@@ -155,6 +158,28 @@ function firstOfEach(
 }
 
 /**
+ * Scopes all parts to the same landmark when it keeps duplicates apart and every part is there.
+ *
+ * @param page - The browser page.
+ * @param area - The landmark and its candidate parts.
+ * @returns The draft area, with whole-section scoping where it is safe.
+ */
+async function scopeArea(page: Page, area: IPageArea): Promise<IPageArea> {
+    const { parts, ...root } = area;
+    if (!parts.some(({ within }) => within !== undefined)) {
+        return area;
+    }
+    // A part that already needs the scope has established that the landmark is unique.
+    const inside = find(page, root);
+    const matches = await Promise.all(
+        parts.map(async (part) => part.within !== undefined || (await countOf(inside, part)) === 1),
+    );
+    return matches.every(Boolean)
+        ? { ...root, scoped: true, parts: parts.map((part) => ({ ...part, within: undefined })) }
+        : area;
+}
+
+/**
  * Keeps what the page object can tell apart.
  *
  * @param page - The browser page.
@@ -169,11 +194,12 @@ async function nameable(page: Page, finder: PartFinder): Promise<readonly IPageA
     const answers = await Promise.all(asked.map(async (found) => pinDown(page, found)));
     const pinned = answers.filter((found) => found !== undefined);
     finder.leaveOut('ambiguous', answers.length - pinned.length);
-    return firstOfEach(finder, pinned, MOST_PARTS).flatMap((group) => {
+    const areas = firstOfEach(finder, pinned, MOST_PARTS).flatMap((group) => {
         const [first] = group;
         const parts = group.map(({ part }) => part);
         return first === undefined ? [] : [{ ...first.area, parts }];
     });
+    return await Promise.all(areas.map(async (area) => scopeArea(page, area)));
 }
 
 /**

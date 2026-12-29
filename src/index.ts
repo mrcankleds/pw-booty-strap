@@ -35,3 +35,11 @@ export {
     type TTagList,
     type TTags,
 } from './tags.ts';
+export {
+    defineEnv,
+    type IEnvDefaults,
+    type IEnvOptions,
+    type TBrowserLists,
+    type TDefinedEnv,
+} from './env/define-env.ts';
+export type { TBrowser } from './browsers/names.ts';

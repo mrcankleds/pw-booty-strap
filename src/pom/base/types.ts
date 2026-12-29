@@ -47,9 +47,9 @@ export type TConfigDefinitions<
                 : string extends keyof TDefinitions
                   ? {
                         // An optional open map keeps only its index signature.
-                        [
-                            TName in keyof TDefinitions as string extends TName ? TName : never
-                        ]: TDefinitions[TName];
+                        [TName in keyof TDefinitions as string extends TName
+                            ? TName
+                            : never]: TDefinitions[TName];
                     }
                   : TNoElementDefinitions
             : TNoElementDefinitions
@@ -67,9 +67,11 @@ export type TConfigDefinitions<
  * @public
  */
 export type TDefinitionMaps<TBase> = {
-    readonly [
-        TKey in keyof TBase as string extends keyof Exclude<TBase[TKey], undefined> ? TKey : never
-    ]-?: Exclude<TBase[TKey], undefined> extends Readonly<Record<string, infer TDefinition>>
+    readonly [TKey in keyof TBase as string extends keyof Exclude<TBase[TKey], undefined>
+        ? TKey
+        : never]-?: Exclude<TBase[TKey], undefined> extends Readonly<
+        Record<string, infer TDefinition>
+    >
         ? Exclude<TDefinition, undefined>
         : never;
 };
@@ -289,9 +291,8 @@ export type TItemLocators<
  * @typeParam TElements - The configured element definitions.
  * @internal
  */
-export interface IExtraElements<
-    TElements extends TElementDefinitions,
-> extends IElementMap<TElements> {
+export interface IExtraElements<TElements extends TElementDefinitions>
+    extends IElementMap<TElements> {
     /** Each exposed locator name paired with its configuration entry, for `assertUniqueLocatorNames`. */
     readonly sources: readonly TLocatorNameSource[];
 }

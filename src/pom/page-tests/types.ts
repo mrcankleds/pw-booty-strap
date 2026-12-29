@@ -3,6 +3,8 @@
 import type { Locator, TestType } from '@playwright/test';
 import type { TTag } from '../../tags.ts';
 import type { IAccessibilityOptions } from '../accessibility/index.ts';
+import type { BaseComponent } from '../base/BaseComponent.ts';
+import type { WITHIN_PARTS } from '../base/within.ts';
 import type { WebFixture } from '../fixtures/index.ts';
 import type { ILighthouseOptions, TLighthouseDevice } from '../lighthouse/index.ts';
 import type { BasePage } from '../templates/BasePage.ts';
@@ -38,8 +40,8 @@ export type TPageNameOf<TPages> = {
     string;
 
 /**
- * The names of the parts of a page that `definePage` made: `section.part`, or the name of a section
- * that is one component.
+ * The names of the parts of a page that `definePage` made: `section.part` for the parts of a group,
+ * and `section` for a section with its own locator.
  *
  * @typeParam TPage - The page object.
  *
@@ -47,13 +49,19 @@ export type TPageNameOf<TPages> = {
  */
 export type TSectionPartName<TPage> = {
     [TName in Exclude<keyof TPage, keyof BasePage> & string]: TPage[TName] extends
-        Locator | ((...args: never) => unknown)
+        | Locator
+        | ((...args: never) => unknown)
         ? never
         : TPage[TName] extends {
                 /** The outermost element of a component. */
                 readonly root: Locator;
             }
-          ? TName
+          ? TPage[TName] extends {
+                /** The scoped section's named parts. @internal */
+                readonly [WITHIN_PARTS]: readonly string[];
+            }
+              ? TName | `${TName}.${Exclude<keyof TPage[TName], keyof BaseComponent> & string}`
+              : TName
           : TPage[TName] extends object
             ? `${TName}.${keyof TPage[TName] & string}`
             : never;
@@ -99,9 +107,8 @@ export type TElementName<TParent> = {
  */
 export type TFieldPartName<TPage> =
     | {
-          [
-              TName in Exclude<keyof TPage, keyof BasePage> & string
-          ]: TPage[TName] extends TPageElement
+          [TName in Exclude<keyof TPage, keyof BasePage> &
+              string]: TPage[TName] extends TPageElement
               ? TName
               : TPage[TName] extends (...args: never) => unknown
                 ? never

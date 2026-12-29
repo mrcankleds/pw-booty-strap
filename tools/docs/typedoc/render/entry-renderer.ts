@@ -423,6 +423,6 @@ function memberTitle(member: DeclarationReflection): string {
 function declarationOf(item: DeclarationReflection, writer: TypeWriter): string {
     const type = item.type ? writer.type(item.type) : 'unknown';
     return item.kindOf(ReflectionKind.Variable)
-        ? `const ${item.name}: ${type};`
+        ? `declare const ${item.name}: ${type};`
         : `type ${item.name}${writer.typeParameters(item.typeParameters)} = ${type};`;
 }

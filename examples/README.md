@@ -48,7 +48,6 @@ generated tests in `tests/generated/` are in Git, and so are `auth.ts` and `test
 
 Each schema declares its service's endpoints, and each endpoint gets the methods that the schema gives
 it. Tests reach them in two ways:
-
 - **From a page.** `CataloguePage` names its endpoint, so `shop.api.filterBy({ stock: 0 })` finds
   the sold out products, and `shop.api.post(...)` adds a product before the page is opened
 - **Without a page.** `api.shop.endpoint('/products')` has the same `get`, `post`, `put`, `patch`, `delete`

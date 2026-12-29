@@ -50,14 +50,12 @@ export type TItemEndpoint<
         ? {
               /** The operations on an item, by HTTP method. */
               readonly methods: {
-                  readonly [
-                      TMethod in keyof TEndpoint['methods'] as TPath extends TPathOfOperation<
-                          TOperations,
-                          TFormId<TEndpoint['methods'][TMethod], 'item'>
-                      >
-                          ? TMethod
-                          : never
-                  ]: {
+                  readonly [TMethod in keyof TEndpoint['methods'] as TPath extends TPathOfOperation<
+                      TOperations,
+                      TFormId<TEndpoint['methods'][TMethod], 'item'>
+                  >
+                      ? TMethod
+                      : never]: {
                       /** The operation on one item. */
                       readonly item: TFormId<TEndpoint['methods'][TMethod], 'item'>;
                   };

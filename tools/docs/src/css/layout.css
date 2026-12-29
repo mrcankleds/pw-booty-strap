@@ -1,7 +1,7 @@
 /* What surrounds an article: the bar at the top, the menu, the contents list and the footer. */
-@import '@fontsource-variable/bitter/index.css';
-@import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
-@import '@fontsource-variable/atkinson-hyperlegible-mono/index.css';
+@import "@fontsource-variable/bitter/index.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
+@import "@fontsource-variable/atkinson-hyperlegible-mono/index.css";
 
 html:root {
     --ifm-navbar-height: 3.75rem;
@@ -41,13 +41,14 @@ html {
 }
 
 .curtain::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: calc(100% - 1px) 0 auto;
     z-index: 1;
     height: 16px;
-    background: radial-gradient(circle at 50% 0, var(--bg-stage) 15.5px, transparent 16px) 50% 0 /
-        32px 16px repeat-x;
+    background:
+        radial-gradient(circle at 50% 0, var(--bg-stage) 15.5px, transparent 16px) 50% 0 / 32px 16px
+        repeat-x;
 }
 
 /* ---- The bar at the top ---- */
@@ -92,7 +93,7 @@ html {
 }
 
 .navbar__link.icon-link::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     background: var(--brand-white);
@@ -105,11 +106,11 @@ html {
 }
 
 .icon-link--github {
-    --mask: url('./github.svg');
+    --mask: url("./github.svg");
 }
 
 .icon-link--npm {
-    --mask: url('./npm.svg');
+    --mask: url("./npm.svg");
 }
 
 /* ---- Search ---- */
@@ -156,20 +157,20 @@ mark {
 }
 
 /* The page with all results. Its class names end in a code that changes. */
-[class*='searchResultItem_'] {
+[class*="searchResultItem_"] {
     max-width: var(--text-width);
     border-color: var(--border-subtle);
 }
 
-[class*='searchResultItem_'] h2 {
+[class*="searchResultItem_"] h2 {
     font-size: var(--size-larger);
 }
 
-[class*='searchResultItem_'] [class*='searchResultItemSummary_'] {
+[class*="searchResultItem_"] [class*="searchResultItemSummary_"] {
     font-style: normal;
 }
 
-[class*='searchQueryInput_'] {
+[class*="searchQueryInput_"] {
     max-width: var(--text-width);
     border-color: var(--border-strong);
     font-family: inherit;
@@ -278,14 +279,14 @@ mark {
     position: relative;
 
     &::before {
-        content: '';
+        content: "";
         position: absolute;
         top: 50%;
         left: calc(-0.5rem - 0.5px);
         width: 0.9375rem;
         height: 0.9375rem;
         background: var(--brand-white);
-        mask: url('./boot.svg') center / contain no-repeat;
+        mask: url("./boot.svg") center / contain no-repeat;
         transform: translate(-25%, -50%);
     }
 }
@@ -327,7 +328,7 @@ mark {
     cursor: auto;
 }
 
-.theme-doc-sidebar-container :is(button[class*='collapse'], .sidebar-expand) {
+.theme-doc-sidebar-container :is(button[class*="collapse"], .sidebar-expand) {
     position: absolute;
     z-index: 2;
     top: calc(var(--ifm-navbar-height) + 0.75rem);
@@ -346,7 +347,7 @@ mark {
     }
 
     &::before {
-        content: '';
+        content: "";
         position: absolute;
         inset: 0;
         background: currentcolor;
@@ -358,7 +359,7 @@ mark {
     }
 }
 
-.theme-doc-sidebar-container button[class*='collapse'] {
+.theme-doc-sidebar-container button[class*="collapse"] {
     right: 0.75rem;
 }
 
@@ -428,7 +429,7 @@ mark {
 
 .table-of-contents__left-border > li:has(> .table-of-contents__link--active)::before,
 .table-of-contents__left-border > li:has(li > .table-of-contents__link--active)::before {
-    content: '';
+    content: "";
     position: absolute;
     top: 0.2rem;
     left: -2px;
@@ -460,11 +461,11 @@ mark {
 }
 
 .pagination-nav__link--prev .pagination-nav__label::before {
-    content: '← ';
+    content: "← ";
 }
 
 .pagination-nav__link--next .pagination-nav__label::after {
-    content: ' →';
+    content: " →";
 }
 
 /* ---- The footer ---- */

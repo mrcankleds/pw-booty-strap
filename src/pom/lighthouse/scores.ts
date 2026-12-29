@@ -1,6 +1,12 @@
 // Reads the scores in a Lighthouse result, and words the message of a check that fails.
 
-import type { ILighthouseOptions, ILighthouseScores, TLighthouseDevice } from './types.ts';
+import { isRecord, nearestMatch } from '../../lib/values/index.ts';
+import type {
+    ILighthouseOptions,
+    ILighthouseScores,
+    TLighthouseCheck,
+    TLighthouseDevice,
+} from './types.ts';
 
 /**
  * Each score: its option, Lighthouse's name for it, the lowest value that passes by default, and what
@@ -11,17 +17,20 @@ import type { ILighthouseOptions, ILighthouseScores, TLighthouseDevice } from '.
 export const SCORES: readonly (readonly [
     option: keyof ILighthouseScores,
     id: string,
-    minimum: number,
+    minimum: Exclude<TLighthouseCheck, false>,
     name: string,
 ])[] = [
     ['performance', 'performance', 50, 'performance'],
     // The `accessibility` fixture checks more, and a problem should not fail two tests.
-    ['accessibility', 'accessibility', 0, 'accessibility'],
+    ['accessibility', 'accessibility', 'report', 'accessibility'],
     ['bestPractices', 'best-practices', 80, 'best practices'],
     ['seo', 'seo', 80, 'SEO'],
     // Lighthouse calls it "still under development", so an update must not fail tests.
-    ['agenticBrowsing', 'agentic-browsing', 0, 'agentic browsing'],
+    ['agenticBrowsing', 'agentic-browsing', 'report', 'agentic browsing'],
 ];
+
+/** Names used in settings, in the order of the generated config. */
+const SCORE_NAMES = SCORES.map(([name]) => name);
 
 /** The most findings that a message lists for one score. The attachment has them all. */
 const LISTED_FINDINGS = 5;
@@ -109,14 +118,19 @@ export function scoresFor(
     device: TLighthouseDevice,
     ...all: readonly ILighthouseOptions[]
 ): ILighthouseScores | undefined {
+    for (const options of all) {
+        const problem = lighthouseProblem(options, 'Lighthouse settings');
+        if (problem !== undefined) {
+            throw new Error(problem);
+        }
+    }
     const isOff =
         all.map(({ [device]: own }) => own).findLast((own) => own !== undefined) === false;
     return isOff
         ? undefined
         : all.reduce<ILighthouseScores>(
-              (scores, { [device]: own, ...shared }) => ({
+              (scores, { [device]: own }) => ({
                   ...scores,
-                  ...shared,
                   ...(typeof own === 'object' ? own : {}),
               }),
               {},
@@ -124,29 +138,137 @@ export function scoresFor(
 }
 
 /**
- * Finds the lowest scores that pass.
+ * Explains how to change a score to a supported setting.
+ *
+ * @param value - The score, before validation.
+ * @param path - Where it was set.
+ * @returns The problem, if any.
+ */
+function scoreProblem(value: unknown, path: string): string | undefined {
+    if (value === true) {
+        return `Remove \`${path}\` to use its default score.`;
+    }
+    if (value === 0) {
+        return `Set \`${path}\` to \`'report'\` to show the score without failing.`;
+    }
+    return value === undefined ||
+        value === 'report' ||
+        value === false ||
+        (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100)
+        ? undefined
+        : `\`${path}\` must be \`'report'\`, \`false\` or a whole number from 1 to 100.`;
+}
+
+/**
+ * Checks all settings for a device.
+ *
+ * @param options - The device setting.
+ * @param path - Where the device was set.
+ * @returns The first problem, if any.
+ */
+function deviceProblem(options: unknown, path: string): string | undefined {
+    if (options === undefined || typeof options === 'boolean') {
+        return undefined;
+    }
+    if (!isRecord(options)) {
+        return `\`${path}\` must be a boolean or an object with scores.`;
+    }
+    for (const [name, value] of Object.entries(options)) {
+        if (!SCORE_NAMES.some((known) => known === name)) {
+            const meant = nearestMatch(name, SCORE_NAMES, 1);
+            const hint = meant === undefined ? '' : ` Did you mean \`${meant}\`?`;
+            return `\`${path}.${name}\` is not a Lighthouse score.${hint}`;
+        }
+        const problem = scoreProblem(value, `${path}.${name}`);
+        if (problem !== undefined) {
+            return problem;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Checks one top-level Lighthouse setting.
+ *
+ * @param name - The name of the setting.
+ * @param value - The value of the setting.
+ * @param path - Where the options were set.
+ * @param replacementPath - Where to put migrated shared scores.
+ * @returns The problem, if any.
+ */
+function optionProblem(
+    name: string,
+    value: unknown,
+    path: string,
+    replacementPath: string,
+): string | undefined {
+    const option = `${path}.${name}`;
+    if (name === 'desktop' || name === 'mobile') {
+        return deviceProblem(value, option);
+    }
+    if (name === 'fullReport') {
+        return value === undefined || typeof value === 'boolean'
+            ? undefined
+            : `\`${option}\` must be a boolean.`;
+    }
+    if (SCORE_NAMES.some((key) => key === name)) {
+        if (value === true) {
+            return scoreProblem(value, option);
+        }
+        const desktop = `${replacementPath}.desktop.${name}`;
+        const mobile = `${replacementPath}.mobile.${name}`;
+        const setting = value === 0 ? " and set both to `'report'`" : '';
+        return `Move \`${option}\` under both \`${desktop}\` and \`${mobile}\`${setting}.`;
+    }
+    return `\`${option}\` is not a Lighthouse setting.`;
+}
+
+/**
+ * Checks the shape of Lighthouse settings and gives replacements for settings from 0.5.
+ *
+ * @param options - The settings, before validation.
+ * @param path - Where they were set.
+ * @param replacementPath - Where to put migrated shared settings.
+ * @returns The first problem, if any.
+ *
+ * @internal
+ */
+export function lighthouseProblem(
+    options: unknown,
+    path: string,
+    replacementPath = path,
+): string | undefined {
+    if (!isRecord(options)) {
+        return `\`${path}\` must be an object with settings for \`desktop\`, \`mobile\` or \`fullReport\`.`;
+    }
+    for (const [key, value] of Object.entries(options)) {
+        const problem = optionProblem(key, value, path, replacementPath);
+        if (problem !== undefined) {
+            return problem;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Finds the lowest scores that pass. A zero minimum is used internally to report a score.
  *
  * @param scores - The settings of the check, as {@link scoresFor} gives them.
  * @returns Lighthouse's name for each score to check, and its lowest value.
- * @throws A `RangeError` for a value that is not a whole number from 0 to 100, because Lighthouse's own
- *   scores go from 0 to 1, and with `0.9` every page would pass.
+ * @throws A `RangeError` for an unsupported setting.
  *
  * @internal
  */
 export function minimumScores(scores: ILighthouseScores): ReadonlyMap<string, number> {
     const minimums = new Map<string, number>();
     for (const [option, id, usual] of SCORES) {
-        const { [option]: wanted = true } = scores;
-        if (
-            typeof wanted === 'number' &&
-            !(Number.isInteger(wanted) && wanted >= 0 && wanted <= 100)
-        ) {
-            throw new RangeError(
-                `\`${option}\` in the Lighthouse settings must be \`true\`, \`false\` or a whole number from 0 to 100, such as 80. It is ${String(wanted)}.`,
-            );
+        const { [option]: wanted = usual } = scores;
+        const problem = scoreProblem(wanted, option);
+        if (problem !== undefined) {
+            throw new RangeError(problem);
         }
         if (wanted !== false) {
-            minimums.set(id, wanted === true ? usual : wanted);
+            minimums.set(id, wanted === 'report' ? 0 : wanted);
         }
     }
     return minimums;
@@ -154,7 +276,7 @@ export function minimumScores(scores: ILighthouseScores): ReadonlyMap<string, nu
 
 /**
  * Names the scores that a check needs, for the title of a test. Those that are only reported are left
- * out. A value that is no score is not refused here but by the check, so that it fails only that test.
+ * out.
  *
  * @param device - How to look at the page.
  * @param all - The settings, as for {@link scoresFor}.
@@ -170,10 +292,10 @@ export function neededScores(
     if (scores === undefined) {
         return '';
     }
-    return SCORES.flatMap(([option, , usual, name]) => {
-        const { [option]: wanted = true } = scores;
-        const minimum = wanted === true ? usual : Number(wanted);
-        return minimum === 0 ? [] : [`${name} ${String(minimum)}`];
+    const minimums = minimumScores(scores);
+    return SCORES.flatMap(([, id, , name]) => {
+        const minimum = minimums.get(id);
+        return minimum === undefined || minimum === 0 ? [] : [`${name} ${String(minimum)}`];
     }).join(', ');
 }
 

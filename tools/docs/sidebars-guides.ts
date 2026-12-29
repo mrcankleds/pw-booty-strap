@@ -47,7 +47,7 @@ const SIDEBARS: SidebarsConfig = {
             type: 'category',
             label: 'Reference',
             collapsed: false,
-            items: ['stability'],
+            items: ['stability', 'upgrading-from-0.5'],
         },
     ],
 };

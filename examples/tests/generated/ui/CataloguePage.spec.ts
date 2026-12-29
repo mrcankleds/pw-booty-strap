@@ -28,8 +28,8 @@ test.describe('CataloguePage', { tag: PAGE.tags() }, () => {
         await accessibility.check(undefined, options);
     });
 
-    test('fits on a small screen (320 pixels wide)', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
-        await PAGE.expectFitsSmallScreen({ web, api }, 320);
+    test(`fits on a small screen (${PAGE.smallScreenWidth()} pixels wide)`, { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectFitsSmallScreen({ web, api });
     });
 
     for (const device of ['desktop', 'mobile'] as const) {

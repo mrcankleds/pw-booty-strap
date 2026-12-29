@@ -104,7 +104,11 @@ const OTHER_PAGES: readonly IPageDefinition[] = [
         module: 'pom',
         label: 'definePage',
         lead: 'definePage',
-        sources: ['src/pom/templates/define-page.ts', 'src/pom/templates/types.ts'],
+        sources: [
+            'src/pom/templates/define-page.ts',
+            'src/pom/templates/types.ts',
+            'src/pom/base/within.ts',
+        ],
         supporting: [
             'IConfiguredPage',
             'TDefinedPage',

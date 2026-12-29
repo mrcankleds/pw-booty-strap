@@ -42,8 +42,6 @@ test('a project without settings has the default files and every kind of test', 
         hasApi: false,
         // Not `lighthouse`, which this project does not have.
         kinds: new Set(['accessibility', 'smallScreens', 'links', 'signIn', 'apiData']),
-        ignoredLinks: [],
-        smallScreenWidth: 320,
     });
 });
 
@@ -65,18 +63,20 @@ test('a kind of test that the settings turn off is left out, and no other', () =
     ]);
 });
 
-test('a small screen is as wide as the settings say', () => {
-    expect(find({ ui: { smallScreens: { width: 375 } } }).smallScreenWidth).toBe(375);
-    for (const smallScreens of [true, false, {}]) {
-        expect(find({ ui: { smallScreens } }).smallScreenWidth).toBe(320);
-    }
-    expect(find({ ui: { smallScreens: { width: 375 } } }).kinds.has('smallScreens')).toBe(true);
+test('small screen and accessibility options enable their tests', () => {
+    expect([
+        ...find({ ui: { smallScreens: { width: 375 }, accessibility: { failOn: 'never' } } }).kinds,
+    ]).toContain('smallScreens');
+    expect(find({ ui: { accessibility: { failOn: 'never' } } }).kinds.has('accessibility')).toBe(
+        true,
+    );
 });
 
 test('Lighthouse tests are on once the project has Lighthouse, or when the settings say so', async () => {
     const hasLighthouse = (ui?: unknown) => find({ ui }).kinds.has('lighthouse');
     expect(hasLighthouse()).toBe(false);
     expect(hasLighthouse({ lighthouse: true })).toBe(true);
+    expect(hasLighthouse({ lighthouse: { mobile: false } })).toBe(true);
 
     const folder = join(root, 'node_modules/lighthouse');
     await mkdir(folder, { recursive: true });
@@ -102,14 +102,11 @@ test('a path is shown from the project root', () => {
     expect(shownPath(root, join(root, 'tests', 'pages', 'index.ts'))).toBe('tests/pages/index.ts');
 });
 
-test('the test of links is on, off, or leaves paths alone', () => {
-    const read = (links: unknown) => {
-        const { ignoredLinks, kinds } = find({ ui: { links } });
-        return { ignoredLinks, isOn: kinds.has('links') };
-    };
+test('the test of links is on unless disabled', () => {
+    const hasLinks = (links: unknown): boolean => find({ ui: { links } }).kinds.has('links');
 
-    expect(read(true)).toEqual({ ignoredLinks: [], isOn: true });
-    expect(read({})).toEqual({ ignoredLinks: [], isOn: true });
-    expect(read({ ignore: ['/old/*'] })).toEqual({ ignoredLinks: ['/old/*'], isOn: true });
-    expect(read(false)).toEqual({ ignoredLinks: [], isOn: false });
+    expect(hasLinks(true)).toBe(true);
+    expect(hasLinks({})).toBe(true);
+    expect(hasLinks({ ignore: ['/old/*'] })).toBe(true);
+    expect(hasLinks(false)).toBe(false);
 });

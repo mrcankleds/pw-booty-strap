@@ -59,7 +59,6 @@ under `/products CRUD tests`.
 This comes from the example shop's `products/crud.spec.ts`, with only its `PUT` test. It replaces a
 product and reads it back:
 
-<!-- prettier-ignore -->
 ```ts
 import { TAGS } from 'pw-booty-strap';
 // `test` and `expect` come from tests/api/index.ts, and `DATA` from the API's data.ts.
@@ -124,7 +123,6 @@ times are not compared, because servers hide them or write them in another way. 
 object that holds one, such as the `attributes` of JSON:API.
 
 Some tests are left out, because they would prove nothing or could harm real data:
-
 - The test of an unknown identifier, when the schema's `maximum` for it is below `2147483647` or its
   `maxLength` below `8`, as the value might be a real record. It is also left out when the identifier
   has a `pattern`, allowed values or a text format other than `uuid`
@@ -158,7 +156,6 @@ A list gets a test for each query parameter that has the name and type of a fiel
 `GET /products?name=`. The test asks for the value of a record. The answer must not be empty, and every
 record in it must match. For text, a record also matches when the field contains the value, whatever its
 capitals, because many APIs search that way.
-
 - The test needs another record with a different value, or it would prove nothing. It creates a second
   one, which has a different value when the values are [unique](#better-tests-from-a-better-schema), such as
   names. If no other value is in the list, the test is skipped. To avoid that, let `post` in
@@ -280,7 +277,6 @@ export default defineConfig({
 | `brokenValues` | Its body breaks a rule of the schema      | `400` or `422`                                |
 | `noSignIn`     | Nobody is signed in                       | `401` or `403`                                |
 | `unknownId`    | The record does not exist, or was deleted | `404`, or for a deleted record `404` or `410` |
-
 - Generate again after changing it
 - To set it for one API, put `refusals` in its entry under `api`. A kind that you leave out there
   follows `apiOptions`
@@ -320,7 +316,6 @@ Here neither API gets tests with broken values, and `search` gets none with unkn
 | `noSignIn`     | A request without a sign-in is refused                                   |
 | `permissions`  | Each identity can do what it may, and [nothing else](#permissions)       |
 | `unknownId`    | A request for a record that does not exist is refused                    |
-
 - The tests that each method works are always written
 - Generate again after changing it. Tests of a kind that you turn off are deleted
 - An API follows `apiOptions` for each kind that its own entry does not name
@@ -378,7 +373,6 @@ browser logins. These tests have the tag `@security/auth`, and `@negative` when 
 refused. They never have `@no-changes`, because signing in may change something.
 
 Some limits:
-
 - A list in pages may not show a new record. Then the "leaves out somebody else's" test is skipped
 - That test is not written for an endpoint under another, such as `/users/{id}/orders`, or when the
   listed items have no identifier
@@ -389,7 +383,6 @@ Some limits:
 
 A test that cannot run is skipped, not failed. The reason in the report says what to add to
 `test-data.ts`.
-
 - **Changes that stay.** A `POST` to an endpoint without a `DELETE` is skipped, because what it creates
   cannot be deleted. Allow it with [`allowPermanent`](#throwaway-environments)
 - **Values that are never invented.** A required reference to another record, such as `customerId`,

@@ -1,0 +1,10 @@
+# Copy to .env to override the defaults in env.ts.
+# Address of the site under test.
+# BASE_URL=http://localhost:3000
+
+# A list from env.ts or a comma-separated selection such as mobile,firefox.
+# BROWSERS=default
+
+# Playwright treats focused tests as errors and retries failures in CI.
+# CI=1
+{{authEnv}}
