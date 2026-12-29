@@ -45,7 +45,7 @@ export class LoginPage extends definePage({
         form: {
             email: textInput('Email'),
             password: textInput('Password'),
-            signIn: button('Sign in'),
+            submit: button('Sign in'),
         },
     },
 }) {}
@@ -184,7 +184,7 @@ test('sign in', async ({ page }) => {
     const login = await new LoginPage(page).goto();
     await login.form.email.fill('ada@example.com');
     await login.form.password.fill('correct horse');
-    await login.form.signIn.click();
+    await login.form.submit.click();
 });
 ```
 

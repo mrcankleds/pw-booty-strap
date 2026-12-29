@@ -126,7 +126,7 @@ const PROGRAMME: readonly IAct[] = [
 const WAYS_TO_HELP: readonly IEntry[] = [
     {
         title: 'Report a Bug',
-        text: 'Something does not work or does not behave in accordance with how the guides say it should.',
+        text: 'Something is broken, or does not work the way the guides say it does.',
         to: LINKS.bug,
     },
     {

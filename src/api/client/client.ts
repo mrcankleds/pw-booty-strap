@@ -21,12 +21,6 @@ import type { TRequestSource } from './fetch/index.ts';
  * `ApiError`, and a request or response body that does not match the schema rejects with an
  * `ApiValidationError`.
  *
- * The one type assertion (`as unknown as TApiClient<...>`) is at the end. The SDK functions are generic over `ThrowOnError` and are stored as
- * `(options: never) => Promise<unknown>`, which TypeScript cannot relate to
- * `TApiClient`. Each entry is built from the definition's own operation ids, and the generator
- * emits `TOperations` and the SDK together, so the assertion only restores what generation
- * guarantees.
- *
  * `client.endpoint('/users')` calls the same operations by path and HTTP method. The client of an
  * endpoint is built on first use and then reused.
  *
@@ -80,6 +74,10 @@ export function createApiClient<
         return client;
     };
     const operations = Object.keys(definition.sdk).map((id) => [id, bind(id)] as const);
+    // The SDK functions are generic over `ThrowOnError` and are stored as
+    // `(options: never) => Promise<unknown>`, which TypeScript cannot relate to `TApiClient`. Each
+    // entry is built from the definition's own operation ids, and the generator emits `TOperations` and
+    // the SDK together, so the assertion only restores what generation guarantees.
     return { ...Object.fromEntries(operations), endpoint } as unknown as TApiClient<
         TOperations,
         TEndpoints,

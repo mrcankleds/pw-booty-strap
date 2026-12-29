@@ -178,7 +178,7 @@ const CONFIG: Config = {
             ],
             // `src/theme/Footer/Copyright.tsx` puts the name and the version above it.
             copyright:
-                'Released under the MIT licence. Independent project; not affiliated with Microsoft or Playwright team.',
+                'Released under the MIT licence. Independent project; not affiliated with Microsoft or the Playwright team.',
         },
         // `src/css/custom.css` has the colours. A theme here would repeat them on every word of every page.
         prism: { theme: { plain: {}, styles: [] }, additionalLanguages: ['bash', 'json'] },

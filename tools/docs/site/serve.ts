@@ -13,7 +13,8 @@ const TYPES: Readonly<Record<string, string>> = {
     '.txt': 'text/plain; charset=utf-8',
 };
 
-const PORT = 3000;
+/** Not the port of `docs:dev`, so that both can run at once. */
+const PORT = 3001;
 const folder = resolve(process.argv[2] ?? join(import.meta.dirname, '..', 'build'));
 
 /** The file for an address: a page is a folder with an `index.html`, with or without the slash. */
