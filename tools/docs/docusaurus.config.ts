@@ -7,14 +7,20 @@ import { rehypeStackedTables } from './rehype-stacked-tables.ts';
 import { thirdPartyNoticesPlugin } from './third-party-notices-plugin.ts';
 
 /**
- * Docusaurus configuration. Playwright's own documentation is built with Docusaurus, so the
- * look and feel matches by using the classic preset with a Playwright-green palette
- * (see `src/css/custom.css`).
+ * Docusaurus configuration: the classic preset with the colours of the logo (see
+ * `src/css/custom.css`).
  */
 const CONFIG: Config = {
     title: 'pw-booty-strap',
-    tagline: 'A starter and toolkit for Playwright Test.',
-    favicon: 'img/favicon.svg',
+    tagline: 'Kick-start your Playwright tests',
+    favicon: 'img/logo.svg',
+    headTags: [
+        // The icon on the home screen of a phone, which cannot be an SVG.
+        {
+            tagName: 'link',
+            attributes: { rel: 'apple-touch-icon', href: '/pw-booty-strap/img/icon.png' },
+        },
+    ],
     // GitHub Pages serves a project site at https://<owner>.github.io/<repo>/.
     url: 'https://mrcankleds.github.io',
     baseUrl: '/pw-booty-strap/',
@@ -68,7 +74,7 @@ const CONFIG: Config = {
         ],
     ],
     themeConfig: {
-        image: 'img/social-card.png',
+        image: 'img/social-card.png', // also the social preview on GitHub, uploaded there by hand
         colorMode: { respectPrefersColorScheme: true },
         docs: { sidebar: { hideable: true } },
         navbar: {

@@ -1,5 +1,6 @@
-/* Playwright-style palette: green accent, near-black dark mode, tight system-font typography. */
+/* The palette of the logo: green for links and buttons, red for a rare accent. The dark mode is near-black. */
 :root {
+    --brand-red: #940810; /* the logo red */
     --ifm-color-primary: #208025;
     --ifm-color-primary-dark: #1d7321;
     --ifm-color-primary-darker: #1b6d1f;
@@ -15,6 +16,7 @@
 }
 
 [data-theme='dark'] {
+    --brand-red: #f0776d;
     --ifm-color-primary: #45ba4b;
     --ifm-color-primary-dark: #3fae44;
     --ifm-color-primary-darker: #3ca441;
@@ -61,10 +63,6 @@
     background-color: #1a1a1a;
 }
 
-.navbar__logo img {
-    border-radius: 6px;
-}
-
 .navbar__link--active {
     color: var(--ifm-color-primary);
 }
@@ -81,7 +79,7 @@
 
 .menu__link--active:not(.menu__link--sublist) {
     color: var(--ifm-color-primary);
-    background: rgb(46 173 51 / 10%);
+    background: rgb(45 171 50 / 10%);
 }
 
 /* Reading column and headings. */
@@ -416,12 +414,12 @@ pre code {
 
 /* Green on a grey background needs a stronger green than green on the page. */
 .breadcrumbs__item--active .breadcrumbs__link,
-.markdown a > code {
+a > code {
     color: var(--ifm-color-primary-darkest);
 }
 
 [data-theme='dark'] .breadcrumbs__item--active .breadcrumbs__link,
-[data-theme='dark'] .markdown a > code {
+[data-theme='dark'] a > code {
     color: var(--ifm-color-primary-lightest);
 }
 

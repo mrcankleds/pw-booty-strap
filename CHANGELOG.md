@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.2 - Unreleased
+
+A new look. Nothing in the package itself changes.
+
+### Changed
+
+- **A logo**: meet Maskman, a winking theatre mask who tips his cowboy boot like a top hat.
+- **A new front page for the documentation site**, which shows what you write and which tests you get for it.
+
 ## 0.5.1 - 2026-12-28
 
 Shorter generated tests with clearer names. **After you upgrade, run `npx pw-booty-strap generate` once.** The

@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- The source of static/img/social-card.png. The command that writes it is in README.md. -->
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Social card</title>
+    <style>
+        /* Twice the size of the layout below, so that the picture is sharp on every screen. */
+        html {
+            zoom: 2;
+        }
+
+        body {
+            box-sizing: border-box;
+            width: 1280px;
+            height: 640px;
+            margin: 0;
+            padding: 64px 72px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            align-items: center;
+            gap: 48px;
+            color: #fff;
+            background: #1a1a1a;
+            border: solid #2dab32;
+            border-width: 14px 0;
+            border-bottom-color: #940810;
+            font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        .name {
+            margin: 0;
+            font-size: 34px;
+            font-weight: 700;
+            color: #5ec263;
+        }
+
+        h1 {
+            margin: 14px 0 22px;
+            font-size: 82px;
+            font-weight: 800;
+            line-height: 1.03;
+            letter-spacing: -0.035em;
+        }
+
+        .text {
+            margin: 0 0 34px;
+            font-size: 31px;
+            line-height: 1.35;
+            color: #d0d0d0;
+        }
+
+        code {
+            display: inline-block;
+            padding: 18px 26px;
+            border: 1px solid #444;
+            border-radius: 14px;
+            background: #2b2b2b;
+            color: #8fd493;
+            font:
+                600 29px ui-monospace,
+                Menlo,
+                Consolas,
+                monospace;
+        }
+    </style>
+    <body>
+        <div>
+            <p class="name">pw-booty-strap</p>
+            <h1>Kick-start your Playwright&nbsp;tests</h1>
+            <p class="text">
+                One command to a passing test. Page objects, API tests and sign-in when you want
+                them.
+            </p>
+            <code>npx pw-booty-strap my-tests</code>
+        </div>
+        <img src="static/img/logo.svg" alt="" width="400" height="400" />
+    </body>
+</html>

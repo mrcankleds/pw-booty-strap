@@ -353,7 +353,20 @@ test('the sample checker reports a wrong export, member and argument', () => {
     expect(codes).toHaveLength(3);
 }, 60_000);
 
-test('TypeScript samples in the guides compile against the package', () => {
+/** The front page of the documentation site. */
+const FRONT_PAGE = read('tools/docs/src/pages/index.tsx');
+
+test('the front page lists tests that generate-ui writes', () => {
+    const list = /GENERATED_TESTS = \[([^\]]*)\]/u.exec(FRONT_PAGE)?.[1] ?? '';
+    const titles = [...list.matchAll(/'([^']+)'/gu)].map((match) => match[1] ?? '');
+    expect(titles).not.toEqual([]);
+    const known = read('src/pom/page-tests/types.ts');
+    // The type of the titles has a placeholder where a Lighthouse test names its device.
+    const written = titles.map((title) => title.replace(/(?<= on )(?:desktop|mobile)$/u, ''));
+    expect(written.filter((title) => !known.includes(title))).toEqual([]);
+});
+
+test('TypeScript samples in the guides and on the front page compile against the package', () => {
     // These pages show whole files from examples/, which examples-guide.test.ts compares.
     const wholeFiles = new Set(['docs/examples.md', 'docs/examples-api.md']);
     const samples = PAGES.filter((file) => !wholeFiles.has(file)).flatMap((file) =>
@@ -368,6 +381,9 @@ test('TypeScript samples in the guides compile against the package', () => {
             ]),
     );
     expect(samples.length).toBeGreaterThan(0);
+    const frontPage = /SAMPLE = `([^`]+)`/u.exec(FRONT_PAGE)?.[1] ?? '';
+    expect(frontPage).toContain('definePage');
+    samples.push([sampleName('front-page'), frontPage]);
     expect(sampleProblems(new Map(samples))).toEqual([]);
 }, 60_000);
 

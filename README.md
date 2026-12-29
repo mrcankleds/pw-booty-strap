@@ -1,5 +1,9 @@
 # pw-booty-strap
 
+<p align="center">
+    <img src="https://mrcankleds.github.io/pw-booty-strap/img/logo.svg" alt="Maskman, a winking theatre mask who tips a red cowboy boot like a top hat" width="180" />
+</p>
+
 pw-booty-strap is a starter and toolkit for Playwright Test.
 
 [![CI](https://github.com/mrcankleds/pw-booty-strap/actions/workflows/ci.yml/badge.svg)](https://github.com/mrcankleds/pw-booty-strap/actions/workflows/ci.yml)
