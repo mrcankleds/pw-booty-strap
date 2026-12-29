@@ -1,12 +1,13 @@
 {
     "name": "pw-booty-strap",
     "version": "0.5.1",
-    "description": "A starter and toolkit for Playwright Test: project scaffolding, typed page objects, API testing and sign-in.",
+    "description": "Kick-start your Playwright tests: create a TypeScript project with one command, then add typed page objects, API testing from OpenAPI, sign-in and generated tests.",
     "keywords": [
         "playwright",
         "playwright-test",
         "testing",
         "e2e",
+        "e2e-testing",
         "scaffold",
         "cli",
         "page-object",
@@ -17,6 +18,8 @@
         "test-automation",
         "authentication",
         "accessibility",
+        "lighthouse",
+        "test-generator",
         "starter"
     ],
     "author": "mrcankleds",

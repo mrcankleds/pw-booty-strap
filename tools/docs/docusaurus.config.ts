@@ -4,7 +4,6 @@ import type { PluginOptions as SearchOptions } from '@easyops-cn/docusaurus-sear
 import PACKAGE from '../../package.json';
 import { RESTORE_SCRIPT } from './code-language.ts';
 import { CODE_THEME } from './code-theme.ts';
-import { GUIDE_DESCRIPTIONS } from './guide-descriptions.ts';
 import { BASE_URL, LINKS } from './links.ts';
 import { rehypeAnchorTargets } from './rehype-anchor-targets.ts';
 import { rehypeDropContents } from './rehype-drop-contents.ts';
@@ -12,7 +11,12 @@ import { rehypeStackedTables } from './rehype-stacked-tables.ts';
 import { rehypeWholeFlags } from './rehype-whole-flags.ts';
 import { remarkJavaScript } from './remark-javascript.ts';
 import { RESTORE_SCROLL_SCRIPT } from './restore-scroll.ts';
+import { searchMetadataOf } from './search-metadata.mts';
 import { thirdPartyNoticesPlugin } from './third-party-notices-plugin.ts';
+
+/** The picture of a shared link in words, for people who cannot see it. */
+const SOCIAL_CARD_TEXT =
+    'pw-booty-strap: kick-start your Playwright tests. A smiling theatre mask tips a red cowboy boot like a hat.';
 
 /**
  * Docusaurus configuration: the classic preset with the colours of the logo (see
@@ -43,12 +47,8 @@ const CONFIG: Config = {
         hooks: { onBrokenMarkdownLinks: 'throw' },
         parseFrontMatter: async (params) => {
             const result = await params.defaultParseFrontMatter(params);
-            const guide = /[\\/]docs[\\/]([^\\/]+\.md)$/.exec(params.filePath)?.[1] ?? '';
-            const description = GUIDE_DESCRIPTIONS[guide];
-            if (description !== undefined) {
-                result.frontMatter['description'] = description;
-            }
-            return result;
+            const metadata = searchMetadataOf(params.filePath, params.fileContent);
+            return { ...result, frontMatter: { ...result.frontMatter, ...metadata } };
         },
     },
     // The version that the site describes, for the footer.
@@ -81,6 +81,8 @@ const CONFIG: Config = {
                     rehypePlugins: [rehypeAnchorTargets, rehypeStackedTables, rehypeWholeFlags],
                 },
                 blog: false,
+                // The search page tells search engines to leave it out, so it is not offered to them.
+                sitemap: { ignorePatterns: [`${BASE_URL}search/`] },
                 // The drawing keeps its hidden eye and the names of its parts (see Maskman.tsx).
                 svgr: { svgrConfig: { svgo: false } },
                 theme: {
@@ -112,6 +114,13 @@ const CONFIG: Config = {
     ],
     themeConfig: {
         image: 'img/social-card.png', // also the social preview on GitHub, uploaded there by hand
+        // What a shared link shows beside the title, the description and the picture of its page.
+        metadata: [
+            { property: 'og:site_name', content: PACKAGE.name },
+            { property: 'og:type', content: 'website' },
+            { property: 'og:image:alt', content: SOCIAL_CARD_TEXT },
+            { name: 'twitter:image:alt', content: SOCIAL_CARD_TEXT },
+        ],
         // Docusaurus is light, with a switch, unless it is told otherwise.
         colorMode: { defaultMode: 'dark', disableSwitch: true },
         docs: { sidebar: { hideable: true } },

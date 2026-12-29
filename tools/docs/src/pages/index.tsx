@@ -1,10 +1,37 @@
 import type { ReactNode } from 'react';
+import Head from '@docusaurus/Head';
 import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import CodeBlock from '@theme/CodeBlock';
 import Layout from '@theme/Layout';
 import Maskman from '../components/Maskman';
 import { LINKS } from '../../links';
 import styles from './index.module.css';
+
+const DESCRIPTION =
+    'Create a Playwright Test project with one command. Add typed page objects, OpenAPI-based API testing, sign-in and generated tests when you want them.';
+
+/** The package as search engines read it (https://schema.org/SoftwareSourceCode). */
+function StructuredData(): ReactNode {
+    const data = {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareSourceCode',
+        name: 'pw-booty-strap',
+        description: DESCRIPTION,
+        url: useBaseUrl('/', { absolute: true }),
+        image: useBaseUrl('/img/social-card.png', { absolute: true }),
+        codeRepository: LINKS.repository,
+        sameAs: LINKS.npm,
+        license: 'https://spdx.org/licenses/MIT.html',
+        programmingLanguage: 'TypeScript',
+        runtimePlatform: 'Node.js',
+    };
+    return (
+        <Head>
+            <script type="application/ld+json">{JSON.stringify(data)}</script>
+        </Head>
+    );
+}
 
 /** The page object that the page sells. `docs-quality.test.ts` compiles it against the package. */
 const SAMPLE = `import { button, definePage, textInput } from 'pw-booty-strap/pom';
@@ -133,10 +160,8 @@ function Results(): ReactNode {
 /** Landing page: what the package does, what you write and get, its features and how to help. */
 export default function Home(): ReactNode {
     return (
-        <Layout
-            title="Kick-Start Your Playwright Tests"
-            description="Create a Playwright Test project with one command. Add typed page objects, OpenAPI-based API testing, sign-in and generated tests when you want them."
-        >
+        <Layout title="Kick-Start Your Playwright Tests" description={DESCRIPTION}>
+            <StructuredData />
             <header className={`curtain ${styles.stage} ${styles.hero}`}>
                 <div className={`container ${styles.heroGrid}`}>
                     <div className={styles.lines}>

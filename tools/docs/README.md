@@ -71,8 +71,8 @@ export, using the plugin in `tools/docs/typedoc/`:
 
 Docusaurus then builds two sets of pages: these, in the order of `sidebars.ts`, and the guides in
 `docs/`, in the order of `sidebars-guides.ts`. List a new guide in `sidebars-guides.ts` to place it
-in the sidebar, and give it a search description in `guide-descriptions.ts`. The `rehype-*.ts` plugins fix the
-reference's anchor targets, make tables readable on phones, and leave out the "On this page" links of a
+in the sidebar, and give it a search title and description in `search-metadata.mts`. The `rehype-*.ts` plugins fix the
+reference's anchor targets, put tables in a panel and make them readable on phones, and leave out the "On this page" links of a
 guide, because the site has its own list. `bun run typecheck` covers the site and that plugin.
 
 ## TypeScript and JavaScript Samples
