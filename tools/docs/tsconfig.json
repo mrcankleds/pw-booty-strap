@@ -1,6 +1,18 @@
 {
-    "extends": "@docusaurus/tsconfig",
-    "compilerOptions": { "ignoreDeprecations": "6.0", "allowImportingTsExtensions": true },
+    // The options of `@docusaurus/tsconfig`, without the one that TypeScript 7 removed. An editor
+    // reads this file with version 7, and the site is checked with version 6.
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": ["ES2022", "DOM"],
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "jsx": "preserve",
+        "strict": true,
+        "allowImportingTsExtensions": true,
+        "skipLibCheck": true,
+        "noEmit": true,
+        "paths": { "@site/*": ["./*"] }
+    },
     "include": ["*.ts", "src"],
     "exclude": [".docusaurus", "build"]
 }

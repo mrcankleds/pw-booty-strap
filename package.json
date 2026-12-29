@@ -67,7 +67,7 @@
         "prepublishOnly": "npm run build",
         "api:fixture": "node tests/api/generate-fixture.ts",
         "pretypecheck": "bun run api:fixture && bun run examples:generate",
-        "typecheck": "tsc --noEmit && tsc -p examples && tsc -p tools/docs/typedoc",
+        "typecheck": "tsc --noEmit && tsc -p examples && tsc -p tools/docs/typedoc && tsc -p tools/docs",
         "prelint": "bun run api:fixture && bun run examples:generate",
         "lint": "bun tools/lint/node_modules/eslint/bin/eslint.js --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs .",
         "lint:size": "bun tools/lint/node_modules/eslint/bin/eslint.js -c tools/lint/eslint.config.mjs .",

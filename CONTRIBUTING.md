@@ -109,7 +109,7 @@ on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>
 | `bun run check`             | `check:static`, then the unit tests with coverage and the Playwright suites      |
 | `bun run check:static`      | The checks without tests: types, lint, unused code, API docs, formatting         |
 | `bun run fix`               | Corrects what ESLint can, then formats with Prettier                             |
-| `bun run typecheck`         | Type-checks the package, examples and docs generator (TypeScript 7, strict)      |
+| `bun run typecheck`         | Type-checks the package, examples and documentation site (TypeScript 7, strict)  |
 | `bun run lint`              | ESLint, type-aware, zero warnings allowed; complexity at most 10 per function    |
 | `bun run lint:size`         | Advisory: lists files over 600 lines (shown as warnings in the editor)           |
 | `bun run knip`              | Finds unused files, exports and dependencies                                     |
