@@ -9,7 +9,6 @@ export const LINKS = {
     npm: 'https://www.npmjs.com/package/pw-booty-strap',
     changelog: `${REPOSITORY}/blob/main/CHANGELOG.md`,
     contributing: `${REPOSITORY}/blob/main/CONTRIBUTING.md`,
-    translating: `${REPOSITORY}/blob/main/tools/docs/README.md#languages`,
     security: `${REPOSITORY}/blob/main/SECURITY.md`,
     discussions: `${REPOSITORY}/discussions`,
     bug: `${REPOSITORY}/issues/new?template=bug-report.yml`,

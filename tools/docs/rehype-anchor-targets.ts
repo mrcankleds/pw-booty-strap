@@ -1,9 +1,4 @@
-/** The parts of a syntax-tree node this plugin reads. */
-interface INode {
-    readonly name?: string | null;
-    readonly children?: readonly INode[];
-    data?: { _mdxExplicitJsx?: boolean };
-}
+import type { INode } from './syntax-tree.ts';
 
 /** Clears MDX's "written as JSX" mark from every `<a>` element at or below the node. */
 const unmarkAnchors = (node: INode): void => {

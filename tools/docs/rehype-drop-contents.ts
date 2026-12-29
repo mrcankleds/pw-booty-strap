@@ -1,9 +1,4 @@
-/** The parts of a syntax-tree node this plugin reads and writes. */
-interface INode {
-    readonly tagName?: string;
-    readonly value?: string;
-    children?: readonly INode[];
-}
+import type { INode } from './syntax-tree.ts';
 
 /** The words that open the list of links at the top of a guide. */
 const OPENING = 'On this page:';

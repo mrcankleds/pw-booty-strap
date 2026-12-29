@@ -4,10 +4,8 @@ import type { PluginOptions as SearchOptions } from '@easyops-cn/docusaurus-sear
 import PACKAGE from '../../package.json';
 import { RESTORE_SCRIPT } from './code-language.ts';
 import { CODE_THEME } from './code-theme.ts';
-import { devLanguagesPlugin } from './dev-languages-plugin.ts';
 import { GUIDE_DESCRIPTIONS } from './guide-descriptions.ts';
 import { BASE_URL, LINKS } from './links.ts';
-import { LANGUAGES } from './languages.ts';
 import { rehypeAnchorTargets } from './rehype-anchor-targets.ts';
 import { rehypeDropContents } from './rehype-drop-contents.ts';
 import { rehypeStackedTables } from './rehype-stacked-tables.ts';
@@ -21,7 +19,7 @@ import { thirdPartyNoticesPlugin } from './third-party-notices-plugin.ts';
  * `src/css/tokens.css`).
  */
 const CONFIG: Config = {
-    title: 'pw-booty-strap',
+    title: PACKAGE.name,
     tagline: 'Kick-start your Playwright tests',
     favicon: 'img/logo.svg',
     headTags: [
@@ -53,19 +51,10 @@ const CONFIG: Config = {
             return result;
         },
     },
-    // Every language but English has a folder in `i18n/`. What is not translated shows in English.
-    i18n: {
-        defaultLocale: 'en',
-        locales: Object.keys(LANGUAGES),
-        localeConfigs: Object.fromEntries(
-            Object.entries(LANGUAGES).map(([locale, label]) => [locale, { label }]),
-        ),
-    },
     // The version that the site describes, for the footer.
     customFields: { version: PACKAGE.version },
     plugins: [
         thirdPartyNoticesPlugin,
-        devLanguagesPlugin,
         [
             // The hand-written guides live in the repository's top-level `docs/` folder, so they
             // read well on GitHub and npm as well as here. The generated API reference stays in
@@ -113,7 +102,6 @@ const CONFIG: Config = {
                 docsRouteBasePath: ['docs', '/'],
                 docsDir: ['../../docs', 'docs'],
                 indexBlog: false,
-                language: Object.keys(LANGUAGES), // how each language shortens its words
                 hashed: 'filename', // so that a browser never keeps an old index
                 explicitSearchResultPath: true,
                 // The label of the top bar would open the path of every result, and the JavaScript samples
@@ -124,16 +112,15 @@ const CONFIG: Config = {
     ],
     themeConfig: {
         image: 'img/social-card.png', // also the social preview on GitHub, uploaded there by hand
+        // Docusaurus is light, with a switch, unless it is told otherwise.
         colorMode: { defaultMode: 'dark', disableSwitch: true },
         docs: { sidebar: { hideable: true } },
         navbar: {
-            title: 'pw-booty-strap',
             items: [
                 { to: '/docs/', label: 'Guides', position: 'left', activeBasePath: 'docs' },
                 { to: '/api', label: 'API Reference', position: 'left' },
                 // Without this line the search comes last, after the links.
                 { type: 'search', position: 'right' },
-                { type: 'localeDropdown', position: 'right' },
                 {
                     href: LINKS.repository,
                     label: 'GitHub',

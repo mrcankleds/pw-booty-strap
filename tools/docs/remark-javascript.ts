@@ -1,15 +1,6 @@
 import { stripTypeScriptTypes } from 'node:module';
 import { format } from 'prettier';
-
-/** The parts of a syntax-tree node this plugin reads and writes. */
-interface INode {
-    readonly type: string;
-    readonly name?: string;
-    readonly attributes?: readonly unknown[];
-    readonly lang?: string | null;
-    readonly value?: string;
-    children?: readonly INode[];
-}
+import { type INode, textOf } from './syntax-tree.ts';
 
 /** The name of a file of the reader's own, in a comment or a setting. */
 const OWN_FILE = /^(\/\/ \S+)\.ts\b|('tests\/[\w/-]+)\.ts(?=')/gmu;
@@ -32,10 +23,6 @@ const toJavaScript = async (sample: string): Promise<string> => {
               });
     return tidy.trim().replaceAll(OWN_FILE, '$1$2.js');
 };
-
-/** The words of a paragraph or a heading. */
-const textOf = ({ value = '', children = [] }: INode): string =>
-    value + children.map((child) => textOf(child)).join('');
 
 /** The line that opens the examples of a page in the API reference. */
 const EXAMPLE = /^Examples?$/u;

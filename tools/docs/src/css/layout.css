@@ -6,7 +6,6 @@
 html:root {
     --ifm-navbar-height: 3.75rem;
     --ifm-navbar-shadow: none;
-    --ifm-dropdown-background-color: var(--bg-raised);
     --ifm-navbar-search-input-background-color: var(--bg-surface);
     --ifm-navbar-search-input-color: var(--text-primary);
     --ifm-navbar-search-input-placeholder-color: var(--text-secondary);
@@ -22,6 +21,11 @@ html:root {
     --ifm-breadcrumb-color-active: var(--text-secondary);
     --ifm-footer-background-color: var(--bg-surface);
     --ifm-footer-link-color: var(--text-secondary);
+}
+
+/* The underline of every link clears the letters. The top bar has room for more. */
+html {
+    text-underline-offset: 0.2em;
 }
 
 /* One ring for the keyboard, everywhere. A mouse click does not show it. */
@@ -107,65 +111,6 @@ html:root {
     --mask: url('./npm.svg');
 }
 
-/* The languages. The arrow turns while the menu is open, and the current language has a tick. */
-.flag {
-    flex: none;
-    width: 21px;
-    height: 14px;
-    border-radius: 2px;
-}
-
-.language-button,
-.dropdown__link:has(> .flag) {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-}
-
-.language-button {
-    padding: 0.4rem 0.5rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-}
-
-.language-button:hover {
-    background: var(--bg-tint);
-    border-radius: var(--radius-small);
-}
-
-.menu__link > .flag {
-    margin-right: 0.6rem;
-}
-
-.language-button::after,
-.dropdown__link--active:has(> .flag)::after {
-    content: '';
-    width: 1rem;
-    height: 1rem;
-    background: currentcolor;
-    mask: var(--mask) center / contain no-repeat;
-}
-
-.language-button::after {
-    --mask: var(--icon-chevron);
-
-    rotate: 180deg;
-}
-
-.language-button[aria-expanded='true']::after {
-    rotate: none;
-}
-
-.dropdown__link--active:has(> .flag)::after {
-    --mask: var(--icon-tick);
-
-    margin-left: auto;
-}
-
-.dropdown__menu {
-    border: 1px solid var(--border-subtle);
-}
-
 /* ---- Search ---- */
 .navbar__search-input {
     height: 2.25rem;
@@ -211,7 +156,7 @@ mark {
 
 /* The page with all results. Its class names end in a code that changes. */
 [class*='searchResultItem_'] {
-    max-width: 46rem;
+    max-width: var(--text-width);
     border-color: var(--border-subtle);
 }
 
@@ -224,7 +169,7 @@ mark {
 }
 
 [class*='searchQueryInput_'] {
-    max-width: 46rem;
+    max-width: var(--text-width);
     border-color: var(--border-strong);
     font-family: inherit;
 }
@@ -326,8 +271,8 @@ mark {
     margin-top: 0;
 }
 
-/* A boot stands on the line, before the name of the page you are on. The line runs through it, a quarter of the way along.
-   The weight of the name stays, so that no name wraps. */
+/* A boot stands on the line, before the name of the page you are on. The line runs through it, a
+   quarter of the way along. The weight of the name stays, so that no name wraps. */
 .menu__list .menu__list > li > .menu__link--active:not(.menu__link--sublist) {
     position: relative;
 
@@ -511,7 +456,6 @@ mark {
 
 .pagination-nav__link:hover .pagination-nav__label {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 .pagination-nav__link--prev .pagination-nav__label::before {
@@ -597,7 +541,6 @@ mark {
 
 .footer__link-item:hover {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 @media (max-width: 996px) {

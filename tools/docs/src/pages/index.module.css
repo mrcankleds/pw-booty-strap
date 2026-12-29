@@ -83,7 +83,6 @@
 
 .buttons a:hover {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 .logo {
@@ -179,7 +178,6 @@
 /* Colour alone does not show a link to everybody. */
 .note a {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 .results {
@@ -261,7 +259,6 @@
 
 .entry:hover h4 {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 .entry p {

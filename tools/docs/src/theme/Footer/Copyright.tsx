@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
-import { translate } from '@docusaurus/Translate';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { LINKS } from '../../../links';
 
@@ -12,10 +11,7 @@ export default function FooterCopyright({ copyright }: { readonly copyright: str
         <div className="footer__copyright">
             <p className="footer__name">
                 <b>{siteConfig.title}</b>{' '}
-                <Link
-                    to={LINKS.changelog}
-                    aria-label={`${version}: ${translate({ message: 'What changed' })}`}
-                >
+                <Link to={LINKS.changelog} aria-label={`${version}: What changed`}>
                     {version}
                 </Link>
             </p>

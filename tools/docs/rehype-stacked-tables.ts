@@ -1,10 +1,4 @@
-/** The parts of a syntax-tree node this plugin reads and writes. */
-interface INode {
-    readonly tagName?: string;
-    readonly value?: string;
-    readonly children?: readonly INode[];
-    properties?: Record<string, unknown>;
-}
+import { type INode, textOf } from './syntax-tree.ts';
 
 /** The ARIA role of each table element. */
 const ROLES: Readonly<Record<string, string>> = {
@@ -21,10 +15,6 @@ const elements = (node: INode, tagName: string): readonly INode[] => [
     ...(node.tagName === tagName ? [node] : []),
     ...(node.children ?? []).flatMap((child) => elements(child, tagName)),
 ];
-
-/** Joins the text at or below the node. */
-const textOf = (node: INode): string =>
-    node.value ?? (node.children ?? []).map((child) => textOf(child)).join('');
 
 /** Adds a role to every table element at or below the node. */
 const addRoles = (node: INode): void => {

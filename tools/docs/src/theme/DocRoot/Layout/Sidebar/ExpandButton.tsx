@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { translate } from '@docusaurus/Translate';
+
+/** What the button does, for the mouse and for screen readers. */
+const NAME = 'Expand sidebar';
 
 /**
  * The button that brings the menu back. The one of Docusaurus is not a real button, and also opens
@@ -10,16 +12,12 @@ export default function ExpandButton({
 }: {
     readonly toggleSidebar: () => void;
 }): ReactNode {
-    const name = translate({
-        id: 'theme.docs.sidebar.expandButtonTitle',
-        message: 'Expand sidebar',
-    });
     return (
         <button
             type="button"
             className="sidebar-expand"
-            title={name}
-            aria-label={name}
+            title={NAME}
+            aria-label={NAME}
             onClick={toggleSidebar}
         />
     );

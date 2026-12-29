@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
-import Translate from '@docusaurus/Translate';
 import Maskman from '../../components/Maskman';
 import styles from './Content.module.css';
 
@@ -9,30 +8,20 @@ export default function NotFoundContent(): ReactNode {
     return (
         <main className={`container ${styles.page}`}>
             <Maskman className={styles.logo} />
-            <h1>
-                <Translate>This Page Has Left the Stage</Translate>
-            </h1>
+            <h1>This Page Has Left the Stage</h1>
             <p>
-                <Translate>
-                    The address may be old, or have a typing mistake in it. Search from the bar
-                    above, or start from one of these:
-                </Translate>
+                The address may be old, or have a typing mistake in it. Search from the bar above,
+                or start from one of these:
             </p>
             <ul>
                 <li>
-                    <Link to="/docs/getting-started">
-                        <Translate>Get Started</Translate>
-                    </Link>
+                    <Link to="/docs/getting-started">Get Started</Link>
                 </li>
                 <li>
-                    <Link to="/docs/">
-                        <Translate>All Guides</Translate>
-                    </Link>
+                    <Link to="/docs/">All Guides</Link>
                 </li>
                 <li>
-                    <Link to="/api">
-                        <Translate>API Reference</Translate>
-                    </Link>
+                    <Link to="/api">API Reference</Link>
                 </li>
             </ul>
         </main>

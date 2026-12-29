@@ -1,4 +1,3 @@
-import { translate } from '@docusaurus/Translate';
 import { type MouseEvent, type ReactNode, useSyncExternalStore } from 'react';
 import { CODE_LANGUAGES, STORAGE_KEY, type TCodeLanguage } from '../../code-language';
 import styles from './CodeLanguage.module.css';
@@ -43,11 +42,7 @@ export default function CodeLanguage({ children }: { readonly children: ReactNod
     const chosen = useSyncExternalStore(watch, chosenNow, () => 'ts');
     return (
         <div className={styles.sample}>
-            <div
-                className={styles.switch}
-                role="group"
-                aria-label={translate({ message: 'Language of the samples' })}
-            >
+            <div className={styles.switch} role="group" aria-label="Language of the samples">
                 {LANGUAGES.map((language) => (
                     <button
                         key={language}

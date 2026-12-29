@@ -13,9 +13,9 @@ html:root {
     --ifm-container-width-xl: 1360px;
 }
 
-/* A line of text stops where it is still easy to find the next one. Code and tables may go on. */
+/* Text stops where it is still easy to find the next line. Code and tables may go on. */
 .theme-doc-markdown :is(p, ul, ol, blockquote) {
-    max-width: 46rem;
+    max-width: var(--text-width);
     margin-bottom: 0.85rem;
 }
 
@@ -80,17 +80,12 @@ html:root {
     overflow-wrap: anywhere;
 }
 
-.theme-doc-markdown hr {
-    display: none; /* the generated "***" separators duplicate the rule of the next heading */
-}
-
 /* ---- Text ---- */
 
 /* Colour alone does not show a link to everybody. */
 .markdown a:not(.hash-link) {
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
-    text-underline-offset: 0.2em;
 }
 
 .markdown a:hover {
@@ -103,21 +98,6 @@ html:root {
 
 .theme-doc-markdown li::marker {
     color: var(--border-strong);
-}
-
-/* Above a page that has no translation yet. */
-.untranslated {
-    margin-bottom: 1.25rem;
-    padding: 0.5rem 0.9rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-small);
-    background: var(--bg-surface);
-    font-size: 0.9rem;
-}
-
-.untranslated a {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
 }
 
 /* ---- What there is to know about a function or a member: titles at the side, facts beside them ---- */

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
-import Translate, { translate } from '@docusaurus/Translate';
 import CodeBlock from '@theme/CodeBlock';
 import Layout from '@theme/Layout';
 import Maskman from '../components/Maskman';
@@ -50,65 +49,47 @@ interface IAct {
 /** The features as a theatre programme, in two acts: flags and commands. */
 const PROGRAMME: readonly IAct[] = [
     {
-        title: translate({ message: 'Flags for a New Project' }),
+        title: 'Flags for a New Project',
         features: [
             {
-                title: translate({ message: 'Page Objects in a Few Lines' }),
+                title: 'Page Objects in a Few Lines',
                 name: '--pom',
-                text: translate({
-                    message:
-                        'Say what is on a page and use it by name. Dialogs, tables, menus and date pickers are ready-made.',
-                }),
+                text: 'Say what is on a page and use it by name. Dialogs, tables, menus and date pickers are ready-made.',
                 to: '/docs/page-objects',
             },
             {
-                title: translate({ message: 'API Calls That Check Themselves' }),
+                title: 'API Calls That Check Themselves',
                 name: '--api',
-                text: translate({
-                    message:
-                        'Get a typed client from your OpenAPI document. A response that breaks the schema fails the test.',
-                }),
+                text: 'Get a typed client from your OpenAPI document. A response that breaks the schema fails the test.',
                 to: '/docs/api-testing',
             },
             {
-                title: translate({ message: 'Sign-In, Sorted' }),
+                title: 'Sign-In, Sorted',
                 name: '--auth',
-                text: translate({
-                    message:
-                        'Say who a test runs as. Tokens and logins are fetched, saved, refreshed and shared between workers.',
-                }),
+                text: 'Say who a test runs as. Tokens and logins are fetched, saved, refreshed and shared between workers.',
                 to: '/docs/authentication',
             },
         ],
     },
     {
-        title: translate({ message: 'Commands for Any Time' }),
+        title: 'Commands for Any Time',
         features: [
             {
-                title: translate({ message: 'Still Plain Playwright' }),
+                title: 'Still Plain Playwright',
                 name: 'add',
-                text: translate({
-                    message:
-                        'The standard test runner, in files that are yours to edit. Add it to a project that you already have.',
-                }),
+                text: 'The standard test runner, in files that are yours to edit. Add it to a project that you already have.',
                 to: '/docs/existing-projects',
             },
             {
-                title: translate({ message: 'Tests Written for You' }),
+                title: 'Tests Written for You',
                 name: 'generate',
-                text: translate({
-                    message:
-                        'Get tests for every endpoint and every page, then turn off the kinds that you do not want.',
-                }),
+                text: 'Get tests for every endpoint and every page, then turn off the kinds that you do not want.',
                 to: '/docs/generated-tests',
             },
             {
-                title: translate({ message: 'No Mess Left Behind' }),
+                title: 'No Mess Left Behind',
                 name: 'clean-up',
-                text: translate({
-                    message:
-                        'Tests delete what they create through your API, even when they fail. This finds what a stopped run left.',
-                }),
+                text: 'Tests delete what they create through your API, even when they fail. This finds what a stopped run left.',
                 to: '/docs/cleaning-up',
             },
         ],
@@ -117,26 +98,18 @@ const PROGRAMME: readonly IAct[] = [
 
 const WAYS_TO_HELP: readonly IEntry[] = [
     {
-        title: translate({ message: 'Report a Bug' }),
-        text: translate({
-            message:
-                'Something does not work or does not behave in accordance with how the guides say it should.',
-        }),
+        title: 'Report a Bug',
+        text: 'Something does not work or does not behave in accordance with how the guides say it should.',
         to: LINKS.bug,
     },
     {
-        title: translate({ message: 'Suggest a Feature' }),
-        text: translate({
-            message: 'Tell us what gets in your way and what you think we could add to help.',
-        }),
+        title: 'Suggest a Feature',
+        text: 'Tell us what gets in your way and what you think we could add to help.',
         to: LINKS.feature,
     },
     {
-        title: translate({ message: 'Write Some Code' }),
-        text: translate({
-            message:
-                'The contributor guide takes you from cloning the project through to making a pull request.',
-        }),
+        title: 'Write Some Code',
+        text: 'The contributor guide takes you from cloning the project through to making a pull request.',
         to: LINKS.contributing,
     },
 ];
@@ -144,7 +117,7 @@ const WAYS_TO_HELP: readonly IEntry[] = [
 /** The generated tests as they pass, with the limits that a title names set apart. */
 function Results(): ReactNode {
     return (
-        <ul className={styles.results} lang="en">
+        <ul className={styles.results}>
             {GENERATED_TESTS.map((title) => {
                 const [name, limits = ''] = title.split(/ (?=\()/u);
                 return (
@@ -161,33 +134,18 @@ function Results(): ReactNode {
 export default function Home(): ReactNode {
     return (
         <Layout
-            title={translate({ message: 'Kick-Start Your Playwright Tests' })}
-            description={translate({
-                message:
-                    'Create a Playwright Test project with one command. Add typed page objects, OpenAPI-based API testing, sign-in and generated tests when you want them.',
-            })}
+            title="Kick-Start Your Playwright Tests"
+            description="Create a Playwright Test project with one command. Add typed page objects, OpenAPI-based API testing, sign-in and generated tests when you want them."
         >
             <header className={`curtain ${styles.stage} ${styles.hero}`}>
                 <div className={`container ${styles.heroGrid}`}>
                     <div className={styles.lines}>
                         <h1 className={styles.title}>
-                            <Translate
-                                values={{
-                                    start: (
-                                        <span>
-                                            <Translate>Kick-start</Translate>
-                                        </span>
-                                    ),
-                                }}
-                            >
-                                {'{start} your Playwright tests'}
-                            </Translate>
+                            <span>Kick-start</span> your Playwright tests
                         </h1>
                         <p className={styles.tagline}>
-                            <Translate>
-                                One command gives you a project with a passing test. Add typed page
-                                objects, API tests and sign-in when you want them.
-                            </Translate>
+                            One command gives you a project with a passing test. Add typed page
+                            objects, API tests and sign-in when you want them.
                         </p>
                         <CodeBlock language="bash" className={styles.ticket}>
                             npx pw-booty-strap my-tests
@@ -197,62 +155,43 @@ export default function Home(): ReactNode {
                                 className={`button button--lg ${styles.primary}`}
                                 to="/docs/getting-started"
                             >
-                                <Translate>Get Started</Translate>
+                                Get Started
                             </Link>
                             <Link className={`button button--lg ${styles.secondary}`} to="/docs/">
-                                <Translate>Read the Guides</Translate>
+                                Read the Guides
                             </Link>
                         </div>
                     </div>
                     <Maskman
                         className={styles.logo}
-                        label={translate({
-                            message:
-                                'Maskman, a winking theatre mask who tips a red cowboy boot like a top hat',
-                        })}
+                        label="Maskman, a winking theatre mask who tips a red cowboy boot like a top hat"
                         onStage
                     />
                 </div>
             </header>
             <main>
                 <section className={`container ${styles.section}`}>
-                    <h2>
-                        <Translate>Describe a Page, Get Its Tests</Translate>
-                    </h2>
+                    <h2>Describe a Page, Get Its Tests</h2>
                     <div className={styles.pair}>
                         <div>
-                            <h3>
-                                <Translate>You Write</Translate>
-                            </h3>
+                            <h3>You Write</h3>
                             <CodeBlock language="ts">{SAMPLE}</CodeBlock>
                         </div>
                         <div>
-                            <h3>
-                                <Translate>You Get</Translate>
-                            </h3>
+                            <h3>You Get</h3>
                             <Results />
                         </div>
                     </div>
                     <p className={styles.note}>
-                        <Translate
-                            values={{
-                                command: (
-                                    <Link to="/docs/generated-ui-tests">
-                                        <code>generate-ui</code>
-                                    </Link>
-                                ),
-                            }}
-                        >
-                            {
-                                'Real Playwright tests, written to your project by {command}. Use the same page object in tests of your own.'
-                            }
-                        </Translate>
+                        Real Playwright tests, written to your project by{' '}
+                        <Link to="/docs/generated-ui-tests">
+                            <code>generate-ui</code>
+                        </Link>
+                        . Use the same page object in tests of your own.
                     </p>
                 </section>
                 <section className={`container ${styles.section}`}>
-                    <h2>
-                        <Translate>Take Only What You Need</Translate>
-                    </h2>
+                    <h2>Take Only What You Need</h2>
                     <div className={styles.programme}>
                         {PROGRAMME.map(({ title: act, features }) => (
                             <div key={act}>
@@ -272,9 +211,7 @@ export default function Home(): ReactNode {
                 </section>
                 <section className={`curtain ${styles.stage} ${styles.help}`}>
                     <div className="container">
-                        <h2>
-                            <Translate>Help It Grow</Translate>
-                        </h2>
+                        <h2>Help It Grow</h2>
                         <div className={styles.cards}>
                             {WAYS_TO_HELP.map(({ title, text, to }) => (
                                 <Link key={title} className={styles.card} to={to}>

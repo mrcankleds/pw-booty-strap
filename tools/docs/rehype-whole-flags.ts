@@ -1,10 +1,4 @@
-/** The parts of a syntax-tree node this plugin reads and writes. */
-interface INode {
-    readonly tagName?: string;
-    readonly value?: string;
-    properties?: Record<string, unknown>;
-    readonly children?: readonly INode[];
-}
+import type { INode } from './syntax-tree.ts';
 
 /** A flag of a command on its own, such as `--pom`. */
 const FLAG = /^--[a-z-]+$/u;
@@ -21,9 +15,7 @@ export const rehypeWholeFlags = (): ((tree: INode) => void) => {
         if (node.tagName === 'code' && FLAG.test(only)) {
             node.properties = { ...node.properties, className: ['whole'] };
         }
-        for (const child of node.children ?? []) {
-            mark(child);
-        }
+        node.children?.forEach(mark);
     };
     return mark;
 };

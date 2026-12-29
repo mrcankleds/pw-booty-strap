@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect } from 'react';
-import { translate } from '@docusaurus/Translate';
 import OriginalSearchBar from '@theme-original/SearchBar';
 
 /** Tells screen readers which part of the box below the search is the list of results. */
@@ -12,7 +11,7 @@ const nameResults = ({ target }: Event): void => {
     if (box && list) {
         list.id = `${box.id}-results`;
         list.setAttribute('role', 'listbox');
-        list.setAttribute('aria-label', translate({ message: 'Results' }));
+        list.setAttribute('aria-label', 'Results');
     }
     box?.removeAttribute('role');
     target.setAttribute('aria-controls', (list ?? box)?.id ?? '');

@@ -25,14 +25,11 @@ A new look, and test titles that say what a page is held to. After you upgrade, 
   old line are still recognised, so the next run replaces them as usual.
 - **A logo**: meet Maskman, a winking theatre mask who tips his cowboy boot like a top hat.
 - **A new README**, which shows the commands and the tests that you get from them.
-- **The documentation site has a new look and a search.** Press `Ctrl+K`, or `⌘K` on a Mac. The search runs in your
+- **The documentation site has a new, dark look and a search.** Press `Ctrl+K`, or `⌘K` on a Mac. The search runs in your
   browser and sends nothing to anybody.
 - **The documentation shows its samples in TypeScript or JavaScript.** A sample that differs between the
   two has a switch above it. One choice changes them all and is remembered.
-- **The documentation site speaks Spanish, French and German** in its menus, front page and Get Started guide. The
-  other guides are in English until somebody [translates them](tools/docs/README.md#languages).
 - **The API reference is shorter to read.** What a method takes, returns and throws is one small list.
-- **The documentation site is dark only.**
 
 ## 0.5.1 - 2026-12-28
 
