@@ -40,7 +40,8 @@
                 "@theme/*",
                 "typedoc-plugin-coverage",
                 "typedoc-docusaurus-theme",
-                "@docusaurus/*"
+                "@docusaurus/*",
+                "@fontsource-variable/*"
             ]
         }
     }

@@ -1,0 +1,20 @@
+{
+    "sidebar.guides.category.Start": {
+        "message": "Einstieg"
+    },
+    "sidebar.guides.category.Page Objects": {
+        "message": "Page Objects"
+    },
+    "sidebar.guides.category.API": {
+        "message": "API"
+    },
+    "sidebar.guides.category.Sign-In": {
+        "message": "Anmeldung"
+    },
+    "sidebar.guides.category.Running": {
+        "message": "Ausführung"
+    },
+    "sidebar.guides.category.Reference": {
+        "message": "Referenz"
+    }
+}

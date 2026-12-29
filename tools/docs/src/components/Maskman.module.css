@@ -1,0 +1,104 @@
+/* The parts are classes in static/img/logo.svg. There he winks, so that is how he starts. */
+.maskman :global(.maskman-open) {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.maskman:hover :global(.maskman-open),
+a:hover > .maskman :global(.maskman-open) {
+    opacity: 1;
+}
+
+.maskman:hover :global(.maskman-wink),
+a:hover > .maskman :global(.maskman-wink) {
+    opacity: 0;
+}
+
+/* On the stage he has no tile, and the red boot gets a white edge against the velvet. */
+.onStage :global(.maskman-tile) {
+    display: none;
+}
+
+.onStage :global(.maskman-keyline) {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .maskman :global(.maskman-open),
+    .maskman :global(.maskman-wink) {
+        transition: opacity 0.12s;
+    }
+
+    .onStage {
+        animation: lean 2.2s ease-in-out 0.3s backwards;
+        transform-origin: 50% 85%;
+    }
+
+    .onStage :global(.maskman-open) {
+        animation: open 2.2s ease-in-out 0.3s;
+    }
+
+    .onStage :global(.maskman-wink) {
+        animation: make-way 2.2s ease-in-out 0.3s;
+    }
+}
+
+@keyframes lean {
+    from {
+        transform: rotate(-9deg);
+    }
+
+    25%,
+    60% {
+        transform: rotate(5deg);
+    }
+
+    80% {
+        transform: rotate(-2deg);
+    }
+}
+
+/* The eye opens, looks at the visitor and shuts. The wink is gone for exactly as long. */
+@keyframes open {
+    0%,
+    14% {
+        opacity: 0;
+        transform: scaleY(0.2);
+    }
+
+    15% {
+        opacity: 1;
+        transform: scaleY(0.2);
+    }
+
+    20%,
+    61% {
+        opacity: 1;
+        transform: none;
+    }
+
+    65% {
+        opacity: 1;
+        transform: scaleY(0.2);
+    }
+
+    66%,
+    100% {
+        opacity: 0;
+        transform: scaleY(0.2);
+    }
+}
+
+@keyframes make-way {
+    0%,
+    14%,
+    66%,
+    100% {
+        opacity: 1;
+    }
+
+    15%,
+    65% {
+        opacity: 0;
+    }
+}

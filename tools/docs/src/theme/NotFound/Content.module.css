@@ -1,0 +1,35 @@
+.page {
+    padding-block: 3.5rem 5rem;
+    text-align: center;
+}
+
+.logo {
+    width: 10rem;
+    height: auto;
+}
+
+.page h1 {
+    margin: 1.5rem 0 0.75rem;
+    font-weight: 800;
+}
+
+.page p {
+    max-width: 32rem;
+    margin-inline: auto;
+    color: var(--text-secondary);
+}
+
+.page ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 2rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.page a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}

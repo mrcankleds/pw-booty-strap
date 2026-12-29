@@ -96,6 +96,7 @@
         "docs:check": "bun tools/docs/node_modules/typedoc/bin/typedoc --options config/typedoc.json --emit none",
         "docs:build": "bun run docs && cd tools/docs && node node_modules/@docusaurus/core/bin/docusaurus.mjs build",
         "docs:dev": "bun run docs && cd tools/docs && node node_modules/@docusaurus/core/bin/docusaurus.mjs start",
+        "docs:serve": "bun tools/docs/serve.ts",
         "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p config/tsconfig.build.json",
         "verify": "bun run check && bun run dts:check && bun run e2e",
         "check:static": "bun run typecheck && bun run lint && bun run knip && bun run docs:check && bun run format:check",

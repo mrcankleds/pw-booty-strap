@@ -2,6 +2,9 @@ import { expect, test } from 'bun:test';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript6';
+import { SMALL_SCREEN_WIDTH } from './lib/ui-files.ts';
+import type { TPageTestTitle } from './pom/index.ts';
+import { neededScores } from './pom/lighthouse/scores.ts';
 
 const ROOT = path.resolve(import.meta.dir, '..');
 /** Root Markdown files that git tracks. Other root Markdown is ignored by `.gitignore`. */
@@ -356,14 +359,29 @@ test('the sample checker reports a wrong export, member and argument', () => {
 /** The front page of the documentation site. */
 const FRONT_PAGE = read('tools/docs/src/pages/index.tsx');
 
-test('the front page lists tests that generate-ui writes', () => {
+/** The generated tests of a sign-in page: the title, and the numbers that follow it by default. */
+const SIGN_IN_TESTS: readonly (readonly [title: TPageTestTitle, numbers?: string])[] = [
+    ['opens and shows its parts'],
+    ['has no accessibility problems'],
+    ['fits on a small screen', `${String(SMALL_SCREEN_WIDTH)} pixels wide`],
+    ['meets its minimum Lighthouse scores on desktop', neededScores('desktop')],
+    ['meets its minimum Lighthouse scores on mobile', neededScores('mobile')],
+];
+
+test('the front page and the picture in the README show tests that generate-ui writes', () => {
+    const written = SIGN_IN_TESTS.map(([title, numbers]) =>
+        numbers === undefined ? title : `${title} (${numbers})`,
+    );
     const list = /GENERATED_TESTS = \[([^\]]*)\]/u.exec(FRONT_PAGE)?.[1] ?? '';
-    const titles = [...list.matchAll(/'([^']+)'/gu)].map((match) => match[1] ?? '');
-    expect(titles).not.toEqual([]);
-    const known = read('src/pom/page-tests/types.ts');
-    // The type of the titles has a placeholder where a Lighthouse test names its device.
-    const written = titles.map((title) => title.replace(/(?<= on )(?:desktop|mobile)$/u, ''));
-    expect(written.filter((title) => !known.includes(title))).toEqual([]);
+    expect([...list.matchAll(/'([^']+)'/gu)].map((match) => match[1])).toEqual(written);
+
+    // In the picture, a long title goes on in a line of its own.
+    const text = read('tools/docs/static/img/demo-ui.svg').replace(/<[^>]*>|\s+/gu, ' ');
+    const lines = text.replace(/\s+/gu, ' ').split('✓ LoginPage › ').slice(1);
+    expect(lines).toHaveLength(written.length);
+    written.forEach((title, index) => {
+        expect(lines[index]).toStartWith(title);
+    });
 });
 
 test('TypeScript samples in the guides and on the front page compile against the package', () => {

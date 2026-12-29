@@ -131,6 +131,7 @@ on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>
 | `bun run docs:check`        | Fails on a public symbol without TSDoc or a page, and on a broken `{@link}`      |
 | `bun run docs:build`        | Builds the documentation site; broken links and anchors fail                     |
 | `bun run docs:dev`          | Serves the documentation site locally while you edit                             |
+| `bun run docs:serve`        | Serves the site that `docs:build` made, with its search                          |
 | `bun run examples:generate` | Generates the examples' API clients (runs before other scripts)                  |
 | `bun run targets:fetch`     | Downloads the pinned files for `test:targets`, once                              |
 | `bun run api:fixture`       | Regenerates the API fixture if anything changed (runs before other scripts)      |

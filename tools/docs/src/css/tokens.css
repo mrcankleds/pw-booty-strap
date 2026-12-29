@@ -1,0 +1,112 @@
+/*
+ * The design tokens: every colour, font and corner radius of the site and its pictures. Use them by
+ * name. The SVG pictures cannot read this file, so they repeat the values.
+ *
+ * `src/docs-theme.test.ts` finds a colour that is written elsewhere, a picture that differs, and
+ * text that is too weak to read on its background.
+ */
+:root {
+    /* The logo. White and red both have a contrast of at least 3:1 with the green. */
+    --brand-green: #2dab32;
+    --brand-red: #940810;
+    --brand-white: #fff;
+
+    /* Bitter is a slab, like the letters of an old playbill. Its dash sits in the middle of the small
+       letters, which matters in a name with two of them. Atkinson Hyperlegible was drawn for readers
+       with low vision, so 1, l and I or 0 and O never look the same. */
+    --font-display: 'Bitter Variable', Georgia, serif;
+    --font-text: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+    --font-code: 'Atkinson Hyperlegible Mono Variable', Menlo, Consolas, monospace;
+
+    --radius-small: 4px;
+    --radius-medium: 10px;
+
+    /* Icons that take the colour of the text beside them. */
+    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10l4-4 4 4'/%3E%3C/svg%3E");
+    --icon-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
+    --icon-panel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='2.5' y='3.5' width='15' height='13' rx='2'/%3E%3Cpath d='M7.5 3.5v13'/%3E%3C/svg%3E");
+
+    /* Charcoal without a colour cast, and text that is not pure white, which glares. */
+    --bg-canvas: #18191b;
+    --bg-surface: #202225;
+    --bg-raised: #2a2c30;
+    --bg-tint: #26362a;
+
+    --text-primary: #dfdfdc;
+    --text-secondary: #b1b3ae;
+
+    --border-subtle: #34373b;
+    --border-strong: #7e828a;
+
+    /* Links and controls. Text on a filled control takes the colour of the page. */
+    --accent: #7fce83;
+    --accent-hover: #a5e0a8;
+
+    /* The stage behind Maskman is velvet. The bright green of the logo is for him and never for a
+       large area. */
+    --bg-stage: #123822;
+    --text-on-stage: #f6efdd;
+
+    /* Red, for one word at a time. It never carries a meaning alone. */
+    --flourish: #f2a099;
+
+    /* No red beside green: keywords are purple, so they stay apart from strings for every reader. */
+    --code-comment: #999d96;
+    --code-keyword: #c6a8f2;
+    --code-string: #95d29a;
+    --code-function: #92c6ea;
+    --code-number: #e3b778;
+
+    --shadow-raised: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 32px -8px rgb(0 0 0 / 70%);
+}
+
+/* ---- The names that Docusaurus and its search use for the same things. `html:root` outranks theirs. ---- */
+html:root {
+    --ifm-font-family-base: var(--font-text);
+    --ifm-font-family-monospace: var(--font-code);
+    --ifm-heading-font-family: var(--font-display);
+
+    --ifm-background-color: var(--bg-canvas);
+    --ifm-background-surface-color: var(--bg-canvas);
+    --ifm-color-content: var(--text-primary);
+    --ifm-color-content-secondary: var(--text-secondary);
+    --ifm-hover-overlay: var(--bg-tint);
+    --ifm-global-radius: var(--radius-medium);
+
+    --ifm-color-primary: var(--accent);
+    --ifm-color-primary-dark: var(--accent-hover);
+    --ifm-color-primary-darker: var(--accent-hover);
+    --ifm-color-primary-darkest: var(--accent-hover);
+    --ifm-color-primary-light: var(--accent);
+    --ifm-color-primary-lighter: var(--accent);
+    --ifm-color-primary-lightest: var(--accent-hover);
+
+    --ifm-color-emphasis-0: var(--bg-canvas);
+    --ifm-color-emphasis-100: var(--bg-surface);
+    --ifm-color-emphasis-200: var(--border-subtle);
+    --ifm-color-emphasis-300: var(--border-subtle);
+    --ifm-color-emphasis-400: var(--border-strong);
+    --ifm-color-emphasis-500: var(--border-strong);
+    --ifm-color-emphasis-600: var(--text-secondary);
+    --ifm-color-emphasis-700: var(--text-secondary);
+    --ifm-color-emphasis-800: var(--text-secondary);
+    --ifm-color-emphasis-900: var(--text-primary);
+    --ifm-color-emphasis-1000: var(--text-primary);
+
+    --ifm-toc-border-color: var(--border-subtle);
+    --ifm-table-border-color: var(--border-subtle);
+    --ifm-table-stripe-background: transparent;
+    --ifm-code-background: var(--bg-surface);
+    --ifm-code-border-radius: var(--radius-small);
+    --docusaurus-highlighted-code-line-bg: var(--bg-tint);
+
+    --search-local-modal-background: var(--bg-raised);
+    --search-local-modal-shadow: var(--shadow-raised);
+    --search-local-hit-background: transparent;
+    --search-local-hit-shadow: none;
+    --search-local-hit-color: var(--text-primary);
+    --search-local-hit-active-color: var(--bg-canvas);
+    --search-local-highlight-color: var(--accent);
+    --search-local-muted-color: var(--text-secondary);
+    --search-local-input-active-border-color: var(--accent);
+}

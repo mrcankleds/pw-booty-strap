@@ -185,7 +185,13 @@ export default tseslint.config(
         // The logger is the one place that writes to the process streams. Tests and scripts
         // outside src/ (e2e runners, fixture generators, child-process helpers) are standalone
         // programs with no logger to use, so they may write directly.
-        files: ['src/log/settings.ts', 'src/**/*.test.ts', 'tests/**/*.ts', 'examples/**/*.ts'],
+        files: [
+            'src/log/settings.ts',
+            'src/**/*.test.ts',
+            'tests/**/*.ts',
+            'examples/**/*.ts',
+            'tools/docs/serve.ts',
+        ],
         rules: { 'no-restricted-syntax': 'off' },
     },
     {

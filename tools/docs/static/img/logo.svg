@@ -1,18 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
   <!-- Maskman, an original drawing. Never replace him with the mask from the Playwright logo: that belongs to Microsoft. -->
-  <rect fill="#2dab32" width="128" height="128" rx="28"/>
+  <!-- The site moves the parts with a class: see src/components/Maskman.module.css. -->
+  <!-- `logo.svg#stage` is him on the velvet: no tile, and a white edge round the boot (social-card.html). -->
+  <style>#stage:target ~ .maskman-tile { display: none } #stage:target ~ g .maskman-keyline { opacity: 1 }</style>
+  <g id="stage"/>
+  <rect class="maskman-tile" fill="#2dab32" width="128" height="128" rx="28"/>
   <g transform="translate(62.31 73.66) scale(1.03)">
     <!-- Legs -->
     <path fill="none" stroke="#fff" stroke-width="5" d="M-9 34L-10 43.5H-16M9 34L10 43.5H16"/>
     <g transform="rotate(-8)">
-      <!-- The arm at his side, the mask, the open eye, the wink and the smile -->
+      <!-- The arm at his side, the mask, his eyes and the smile. He winks, so the second open eye is hidden. -->
       <path fill="none" stroke="#fff" stroke-width="5" d="M-30 6C-37 8-40 15-39 26"/>
       <path fill="#fff" stroke="#fff" stroke-width="6" d="M-29-31C-12-24 12-24 29-31C35 6 22 38 0 38C-22 38-35 6-29-31Z"/>
       <ellipse fill="#2dab32" cx="-13" cy="-6" rx="5.5" ry="7.5"/>
-      <path fill="none" stroke="#2dab32" stroke-width="5" d="M6-4C9-11 17-11 20-4"/>
+      <ellipse class="maskman-open" fill="#2dab32" opacity="0" cx="13" cy="-6" rx="5.5" ry="7.5"/>
+      <path class="maskman-wink" fill="none" stroke="#2dab32" stroke-width="5" d="M6-4C9-11 17-11 20-4"/>
       <path fill="#2dab32" stroke="#2dab32" stroke-width="2.5" d="M-17 10C-7 15 7 15 17 10C16 22 9 28 0 28C-9 28-16 22-17 10Z"/>
       <!-- The cowboy boot he tips like a top hat, with a strap and a star -->
       <g transform="translate(-6.76 -57.84) rotate(-14) scale(0.35)">
+        <path class="maskman-keyline" opacity="0" fill="#fff" stroke="#fff" stroke-width="24" d="M11 8C20 8 28 15 38 15C48 15 57 7 67 6C66 21 59 34 58 50C57 64 65 72 77 77C92 82 109 88 118 97C121 101 119 104 114 104C98 106 82 106 70 104C59 102 52 97 42 96L38 110L22 110L18 98C15 89 14 81 17 70C20 52 16 29 11 8Z"/>
         <path fill="#940810" stroke="#940810" stroke-width="10" d="M11 8C20 8 28 15 38 15C48 15 57 7 67 6C66 21 59 34 58 50C57 64 65 72 77 77C92 82 109 88 118 97C121 101 119 104 114 104C98 106 82 106 70 104C59 102 52 97 42 96L38 110L22 110L18 98C15 89 14 81 17 70C20 52 16 29 11 8Z"/>
         <path fill="#fff" d="M9.0 24L69.0 24L66.0 35L10.9 35Z"/>
         <path fill="#fff" stroke="#fff" stroke-width="3" d="M37.5 43.5L42.3 53.3L53.2 54.9L45.3 62.5L47.2 73.3L37.5 68.3L27.8 73.3L29.7 62.5L21.8 54.9L32.7 53.3Z"/>

@@ -1,144 +1,362 @@
-/* The green and red of the logo. Red marks one word or edge at a time, and never carries meaning alone. */
+/* ---- The stage: Maskman and the first command open the page, and three cards close it ---- */
+.stage {
+    color: var(--text-on-stage);
+    background: var(--bg-stage);
+}
+
+.stage :focus-visible {
+    outline-color: var(--text-on-stage);
+}
+
 .hero {
-    padding: 4.5rem 0 4rem;
-    background: radial-gradient(circle at 80% 40%, rgb(45 171 50 / 16%), transparent 55%);
-    border-bottom: 1px solid var(--ifm-toc-border-color);
+    padding: 4rem 0 4.5rem;
 }
 
 .heroGrid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 3rem;
+    gap: 2rem;
     align-items: center;
 }
 
 .title {
-    font-size: clamp(2.5rem, 6vw, 4.25rem);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1.05;
     margin-bottom: 1.25rem;
+    font-size: clamp(2.6rem, 6vw, 4.75rem);
+    font-weight: 800;
+    letter-spacing: -0.012em;
+    line-height: 1;
+    text-wrap: balance;
 }
 
-.kick {
-    color: var(--brand-red);
+.title span {
+    color: var(--accent);
 }
 
 .tagline {
-    font-size: 1.3rem;
-    max-width: 36rem;
-    margin-bottom: 1.5rem;
-    color: var(--ifm-color-emphasis-800);
+    max-width: 42rem;
+    margin-bottom: 1.75rem;
+    font-size: 1.25rem;
+    line-height: 1.45;
+    text-wrap: pretty;
 }
 
-.command {
-    max-width: 30rem;
+/* The command is a ticket, with a bite out of each short side. */
+.ticket {
+    max-width: 28rem;
+    border: 0;
+    border-radius: var(--radius-small);
+    mask:
+        radial-gradient(circle at 0 50%, transparent 9px, black 9.5px) 0 0 / 51% 100% no-repeat,
+        radial-gradient(circle at 100% 50%, transparent 9px, black 9.5px) 100% 0 / 51% 100%
+            no-repeat;
+}
+
+.ticket pre {
+    padding-inline: 1rem;
+    background: var(--bg-raised) !important; /* over the block's own, to stand out from the stage */
     font-size: 1.05rem;
 }
 
 .buttons {
     display: flex;
-    gap: 1rem;
     flex-wrap: wrap;
+    gap: 0.75rem;
     margin-top: 1.5rem;
 }
 
+.buttons a {
+    border: 2px solid var(--text-on-stage);
+    border-radius: var(--radius-small);
+    font-size: 1.05rem;
+}
+
+.primary,
+.primary:hover {
+    color: var(--bg-stage);
+    background: var(--text-on-stage);
+}
+
+.secondary,
+.secondary:hover {
+    color: var(--text-on-stage);
+}
+
+.buttons a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
 .logo {
-    width: clamp(9rem, 28vw, 22.5rem);
+    width: clamp(8rem, 28vw, 25rem);
     height: auto;
 }
 
-.section {
-    padding-top: 4rem;
+/* The curtain goes up once: the lines follow each other, while Maskman greets (see Maskman.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+    .lines > * {
+        animation: enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+
+    .lines > :nth-child(2) {
+        animation-delay: 0.07s;
+    }
+
+    .lines > :nth-child(3) {
+        animation-delay: 0.14s;
+    }
+
+    .lines > :nth-child(4) {
+        animation-delay: 0.21s;
+    }
 }
 
-.section:last-child {
-    padding-bottom: 5rem;
+@keyframes enter {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem);
+    }
+}
+
+/* ---- The rest of the page ---- */
+.section {
+    padding-top: 4.5rem;
 }
 
 .section h2 {
-    font-size: 2rem;
-    letter-spacing: -0.02em;
     margin-bottom: 1.5rem;
 }
 
-.section h3 {
-    font-size: 1.1rem;
+.section h2,
+.help h2 {
+    font-size: clamp(1.7rem, 3vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
 }
 
 .pair {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    gap: 2.5rem;
+    gap: 2rem 2.5rem;
 }
 
-.pair pre {
-    font-size: 0.8rem;
+/* The code gets the room that its longest line needs. */
+@media (min-width: 997px) {
+    .pair {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    .pair pre {
+        font-size: 0.83rem;
+    }
+}
+
+/* Both boxes are as tall as the taller one, and what is in them stands in the middle. */
+.pair > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.pair > div > :last-child {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    margin: 0;
+}
+
+.pair h3,
+.programme h3 {
+    color: var(--text-secondary);
+    font-family: var(--font-text);
+    font-size: 1.05rem;
+}
+
+.note {
+    margin: 1.25rem 0 0;
 }
 
 /* Colour alone does not show a link to everybody. */
-.pair p a {
+.note a {
     text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
-.tests {
+.results {
+    padding: 0.4rem 1.1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-medium);
     list-style: none;
-    padding: 0;
 }
 
-.tests li {
-    padding: 0.6rem 0;
-    border-bottom: 1px solid var(--ifm-toc-border-color);
+.results li {
+    position: relative;
+    padding: 0.7rem 0 0.7rem 1.75rem;
 }
 
-.tests li::before {
+.results li + li {
+    border-top: 1px solid var(--border-subtle);
+}
+
+.results li::before {
     content: '✓';
-    margin-right: 0.75rem;
+    position: absolute;
+    left: 0;
+    color: var(--accent);
     font-weight: 700;
-    color: var(--ifm-color-primary);
+}
+
+.results small {
+    color: var(--text-secondary);
+    font-family: var(--font-code);
+    font-size: 0.82em;
+}
+
+/* A theatre programme: each name is joined by dots to what brings it on. */
+.programme {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 2rem 3.5rem;
+}
+
+.entry {
+    display: block;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--border-subtle);
+    color: inherit;
+}
+
+.entry:hover {
+    color: inherit;
+    text-decoration: none;
+}
+
+.billing {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 0.4rem;
+}
+
+.billing h4 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.billing::before {
+    content: '';
+    flex: 1;
+    order: 1;
+    min-width: 1rem;
+    border-bottom: 2px dotted var(--border-strong);
+}
+
+.billing code {
+    order: 2;
+    padding-inline: 0;
+    background: none;
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+.entry:hover h4 {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.entry p {
+    max-width: 34rem;
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.help {
+    margin-top: 4rem;
+    padding: 2rem 0;
+}
+
+.help > div {
+    display: grid;
+    gap: 1rem;
+}
+
+.help h2 {
+    margin: 0;
 }
 
 .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+}
+
+@media (min-width: 997px) {
+    .help > div {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 2.5rem;
+        align-items: center;
+    }
 }
 
 .card {
-    padding: 1.5rem;
-    border: 1px solid var(--ifm-color-emphasis-300);
-    border-radius: 14px;
-    color: inherit;
-    transition: border-color 0.15s;
+    padding: 0.9rem 1.1rem;
+    border-radius: var(--radius-medium);
+    color: var(--text-primary);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-raised);
+    transition: transform 0.15s;
 }
 
 .card:hover {
-    border-color: var(--ifm-color-primary);
+    color: var(--text-primary);
     text-decoration: none;
-    color: inherit;
+    transform: translateY(-3px);
 }
 
 .card h3 {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+    color: var(--accent);
+    font-size: 1.05rem;
+}
+
+.card h3::after {
+    content: ' →';
 }
 
 .card p {
     margin: 0;
-    color: var(--ifm-color-emphasis-800);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.4;
 }
 
 @media (max-width: 768px) {
     .hero {
-        padding: 2.5rem 0;
+        padding: 1.5rem 0 2.5rem;
     }
 
     .heroGrid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 1.5rem;
+        gap: 1rem;
     }
 
     .logo {
         order: -1;
+    }
+
+    .tagline {
+        font-size: 1.1rem;
+    }
+
+    .buttons a {
+        --ifm-button-padding-horizontal: 0.75rem;
+
+        flex: 1;
+        white-space: nowrap;
+    }
+
+    .section {
+        padding-top: 3.5rem;
     }
 
     /* Code wraps on a phone, as in the guides. */

@@ -5,7 +5,7 @@ import type { IClassEntry, IReferencePage } from '../pages/index.ts';
 import { ClassRenderer } from './class-renderer.ts';
 import type { EntryRenderer } from './entry-renderer.ts';
 import { SECTION_IDS, TYPE_GROUPS } from './ids.ts';
-import { heading, joinBlocks, label } from './markdown.ts';
+import { factList, heading, joinBlocks } from './markdown.ts';
 import { TypeWriter } from './type-writer.ts';
 
 /** Exports that exist at run time, so they are not imported with `import type`. */
@@ -147,7 +147,7 @@ export class PageRenderer {
         }
         if (lead.kindOf(ReflectionKind.Interface)) {
             return joinBlocks([
-                this.entries.typeParameterTable(lead.typeParameters),
+                factList([this.entries.typeParameters(lead.typeParameters)]),
                 classes.members(lead),
             ]);
         }
@@ -157,15 +157,14 @@ export class PageRenderer {
         const writer = new TypeWriter();
         const usage = lead.signatures
             ? this.call(lead, writer)
-            : this.entries.code.add(
-                  'statement',
-                  `const ${lead.name}: ${lead.type ? writer.type(lead.type) : 'unknown'};`,
-              );
-        return joinBlocks([
-            heading(2, 'Usage', SECTION_IDS.usage),
-            usage,
-            this.entries.typeLinks(writer, lead),
-        ]);
+            : joinBlocks([
+                  this.entries.code.add(
+                      'statement',
+                      `const ${lead.name}: ${lead.type ? writer.type(lead.type) : 'unknown'};`,
+                  ),
+                  factList([this.entries.types(writer, lead)]),
+              ]);
+        return joinBlocks([heading(2, 'Usage', SECTION_IDS.usage), usage]);
     }
 
     /** Renders a lead function's signatures, without repeating what the top of the page says. */
@@ -174,15 +173,12 @@ export class PageRenderer {
         if (!signature || overloads.length > 0) {
             return this.entries.functionCalls(lead, writer);
         }
-        const returns = this.entries.comments.tag(signature.comment, '@returns');
         return joinBlocks([
             this.entries.code.add(
                 'statement',
                 `${writer.signature(signature, `function ${lead.name}`)};`,
             ),
-            this.entries.parameterTable(signature.parameters),
-            this.entries.typeParameterTable(signature.typeParameters),
-            returns && joinBlocks([label('Returns'), returns]),
+            factList([...this.entries.signatureFacts(signature), this.entries.types(writer, lead)]),
         ]);
     }
 

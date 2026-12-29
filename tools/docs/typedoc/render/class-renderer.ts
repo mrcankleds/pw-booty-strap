@@ -5,7 +5,7 @@ import type { IClassEntry, IReferencePage } from '../pages/index.ts';
 import { isProperty } from './entry-renderer.ts';
 import type { EntryRenderer } from './entry-renderer.ts';
 import { SECTION_IDS } from './ids.ts';
-import { heading, joinBlocks } from './markdown.ts';
+import { factList, heading, joinBlocks } from './markdown.ts';
 import { TypeWriter } from './type-writer.ts';
 
 /** Where a class's sections sit on its page. */
@@ -59,9 +59,10 @@ export class ClassRenderer {
             `${isNew ? `new ${owner.name}` : start}${writer.parameters(signature.parameters)};`;
         return joinBlocks([
             this.title('Usage', SECTION_IDS.usage),
-            this.entries.calls(signatures, isNew ? 'constructor' : 'member', writer, write),
-            this.entries.typeParameterTable(owner.typeParameters),
-            this.entries.typeLinks(writer, owner),
+            this.entries.calls(signatures, isNew ? 'constructor' : 'member', writer, write, () => [
+                this.entries.typeParameters(owner.typeParameters),
+                this.entries.types(writer, owner),
+            ]),
         ]);
     }
 
@@ -86,8 +87,10 @@ export class ClassRenderer {
                 'interface',
                 `interface ${options.name}${writer.typeParameters(options.typeParameters)}`,
             ),
-            this.entries.typeParameterTable(options.typeParameters),
-            this.entries.typeLinks(writer, options),
+            factList([
+                this.entries.typeParameters(options.typeParameters),
+                this.entries.types(writer, options),
+            ]),
             ...[...required, ...optional].map((member) =>
                 this.entries.member(member, this.placement.level + 1, { hideInheritance: true }),
             ),

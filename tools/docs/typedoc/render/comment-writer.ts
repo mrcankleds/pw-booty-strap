@@ -1,7 +1,8 @@
 import { translateTagName } from 'typedoc';
 import type { Comment, CommentDisplayPart, TagString } from 'typedoc';
 import type { MarkdownThemeContext } from 'typedoc-plugin-markdown';
-import { joinBlocks, label } from './markdown.ts';
+import { joinBlocks } from './markdown.ts';
+import type { IFact } from './markdown.ts';
 
 /** Tags that have a place of their own in an entry, or that readers do not need. */
 const PLACED_TAGS: ReadonlySet<TagString> = new Set<TagString>([
@@ -53,16 +54,17 @@ export class CommentWriter {
     }
 
     /**
-     * Writes the tags without a place of their own, such as `@throws`, under a label each.
+     * Writes the tags without a place of their own, such as `@throws`, as one fact each.
      *
      * @param comment - The comment, if there is one.
-     * @returns The labelled paragraphs.
+     * @returns The facts.
      */
-    public notes(comment: Comment | undefined): string {
+    public notes(comment: Comment | undefined): readonly IFact[] {
         const tags = comment?.blockTags.filter(({ tag }) => !PLACED_TAGS.has(tag)) ?? [];
-        return joinBlocks(
-            tags.flatMap(({ tag, content }) => [label(translateTagName(tag)), this.parts(content)]),
-        );
+        return tags.map(({ tag, content }) => ({
+            title: translateTagName(tag),
+            content: this.parts(content),
+        }));
     }
 
     /**

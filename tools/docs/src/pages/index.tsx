@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
-import useBaseUrl from '@docusaurus/useBaseUrl';
+import Translate, { translate } from '@docusaurus/Translate';
 import CodeBlock from '@theme/CodeBlock';
 import Layout from '@theme/Layout';
+import Maskman from '../components/Maskman';
+import { LINKS } from '../../links';
 import styles from './index.module.css';
-
-const REPOSITORY = 'https://github.com/mrcankleds/pw-booty-strap';
 
 /** The page object that the page sells. `docs-quality.test.ts` compiles it against the package. */
 const SAMPLE = `import { button, definePage, textInput } from 'pw-booty-strap/pom';
@@ -25,79 +25,135 @@ export class LoginPage extends definePage({
 const GENERATED_TESTS = [
     'opens and shows its parts',
     'has no accessibility problems',
-    'fits on a screen 320 pixels wide',
-    'meets its minimum Lighthouse scores on desktop',
-    'meets its minimum Lighthouse scores on mobile',
+    'fits on a small screen (320 pixels wide)',
+    'meets its minimum Lighthouse scores on desktop (performance 50, best practices 80, SEO 80)',
+    'meets its minimum Lighthouse scores on mobile (performance 50, best practices 80, SEO 80)',
 ];
 
-interface ICard {
+interface IEntry {
     readonly title: string;
     readonly text: string;
     readonly to: string;
 }
 
-const FEATURES: readonly ICard[] = [
+/** A line of the programme: also what you type to bring the feature on. */
+interface IFeature extends IEntry {
+    readonly name: string;
+}
+
+/** A part of the programme. */
+interface IAct {
+    readonly title: string;
+    readonly features: readonly IFeature[];
+}
+
+/** The features as a theatre programme, in two acts: flags and commands. */
+const PROGRAMME: readonly IAct[] = [
     {
-        title: 'Page Objects in a Few Lines',
-        text: 'Say what is on a page and use it by name. Dialogs, tables, menus and date pickers are ready-made.',
-        to: '/docs/page-objects',
+        title: translate({ message: 'Flags for a New Project' }),
+        features: [
+            {
+                title: translate({ message: 'Page Objects in a Few Lines' }),
+                name: '--pom',
+                text: translate({
+                    message:
+                        'Say what is on a page and use it by name. Dialogs, tables, menus and date pickers are ready-made.',
+                }),
+                to: '/docs/page-objects',
+            },
+            {
+                title: translate({ message: 'API Calls That Check Themselves' }),
+                name: '--api',
+                text: translate({
+                    message:
+                        'Get a typed client from your OpenAPI document. A response that breaks the schema fails the test.',
+                }),
+                to: '/docs/api-testing',
+            },
+            {
+                title: translate({ message: 'Sign-In, Sorted' }),
+                name: '--auth',
+                text: translate({
+                    message:
+                        'Say who a test runs as. Tokens and logins are fetched, saved, refreshed and shared between workers.',
+                }),
+                to: '/docs/authentication',
+            },
+        ],
     },
     {
-        title: 'API Calls That Check Themselves',
-        text: 'Get a typed client from your OpenAPI document. A response that breaks the schema fails the test.',
-        to: '/docs/api-testing',
-    },
-    {
-        title: 'Tests Written for You',
-        text: 'Generate tests for every endpoint and every page, then turn off the kinds that you do not want.',
-        to: '/docs/generated-tests',
-    },
-    {
-        title: 'Sign-In, Sorted',
-        text: 'Say who a test runs as. Tokens and logins are fetched, saved, refreshed and shared between workers.',
-        to: '/docs/authentication',
-    },
-    {
-        title: 'No Mess Left Behind',
-        text: 'What a test creates through your API is deleted afterwards, even when the test fails.',
-        to: '/docs/cleaning-up',
-    },
-    {
-        title: 'Still Plain Playwright',
-        text: 'The standard test runner, in files that are yours to edit. Add it to a project that you already have.',
-        to: '/docs/existing-projects',
+        title: translate({ message: 'Commands for Any Time' }),
+        features: [
+            {
+                title: translate({ message: 'Still Plain Playwright' }),
+                name: 'add',
+                text: translate({
+                    message:
+                        'The standard test runner, in files that are yours to edit. Add it to a project that you already have.',
+                }),
+                to: '/docs/existing-projects',
+            },
+            {
+                title: translate({ message: 'Tests Written for You' }),
+                name: 'generate',
+                text: translate({
+                    message:
+                        'Get tests for every endpoint and every page, then turn off the kinds that you do not want.',
+                }),
+                to: '/docs/generated-tests',
+            },
+            {
+                title: translate({ message: 'No Mess Left Behind' }),
+                name: 'clean-up',
+                text: translate({
+                    message:
+                        'Tests delete what they create through your API, even when they fail. This finds what a stopped run left.',
+                }),
+                to: '/docs/cleaning-up',
+            },
+        ],
     },
 ];
 
-const WAYS_TO_HELP: readonly ICard[] = [
+const WAYS_TO_HELP: readonly IEntry[] = [
     {
-        title: 'Report a Bug',
-        text: 'Something does not work as the guides say it should.',
-        to: `${REPOSITORY}/issues/new?template=bug-report.yml`,
+        title: translate({ message: 'Report a Bug' }),
+        text: translate({
+            message:
+                'Something does not work or does not behave in accordance with how the guides say it should.',
+        }),
+        to: LINKS.bug,
     },
     {
-        title: 'Suggest a Feature',
-        text: 'Say what gets in your way and what would help.',
-        to: `${REPOSITORY}/issues/new?template=feature-request.yml`,
+        title: translate({ message: 'Suggest a Feature' }),
+        text: translate({
+            message: 'Tell us what gets in your way and what you think we could add to help.',
+        }),
+        to: LINKS.feature,
     },
     {
-        title: 'Write Some Code',
-        text: 'The contributor guide takes you from a clone to a pull request.',
-        to: `${REPOSITORY}/blob/main/CONTRIBUTING.md`,
+        title: translate({ message: 'Write Some Code' }),
+        text: translate({
+            message:
+                'The contributor guide takes you from cloning the project through to making a pull request.',
+        }),
+        to: LINKS.contributing,
     },
 ];
 
-/** A grid of linked cards. */
-function Cards({ items }: { readonly items: readonly ICard[] }): ReactNode {
+/** The generated tests as they pass, with the limits that a title names set apart. */
+function Results(): ReactNode {
     return (
-        <div className={styles.cards}>
-            {items.map(({ title, text, to }) => (
-                <Link key={title} className={styles.card} to={to}>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
-                </Link>
-            ))}
-        </div>
+        <ul className={styles.results} lang="en">
+            {GENERATED_TESTS.map((title) => {
+                const [name, limits = ''] = title.split(/ (?=\()/u);
+                return (
+                    <li key={title}>
+                        {name} {limits !== '' && <small>{limits}</small>}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 
@@ -105,75 +161,129 @@ function Cards({ items }: { readonly items: readonly ICard[] }): ReactNode {
 export default function Home(): ReactNode {
     return (
         <Layout
-            title="Kick-Start Your Playwright Tests"
-            description="Create a Playwright Test project with one command. Add typed page objects, OpenAPI-based API testing, sign-in and generated tests when you want them."
+            title={translate({ message: 'Kick-Start Your Playwright Tests' })}
+            description={translate({
+                message:
+                    'Create a Playwright Test project with one command. Add typed page objects, OpenAPI-based API testing, sign-in and generated tests when you want them.',
+            })}
         >
-            <header className={styles.hero}>
+            <header className={`curtain ${styles.stage} ${styles.hero}`}>
                 <div className={`container ${styles.heroGrid}`}>
-                    <div>
+                    <div className={styles.lines}>
                         <h1 className={styles.title}>
-                            <span className={styles.kick}>Kick-start</span> your Playwright tests
+                            <Translate
+                                values={{
+                                    start: (
+                                        <span>
+                                            <Translate>Kick-start</Translate>
+                                        </span>
+                                    ),
+                                }}
+                            >
+                                {'{start} your Playwright tests'}
+                            </Translate>
                         </h1>
                         <p className={styles.tagline}>
-                            One command gives you a project with a passing test. Add typed page
-                            objects, API tests and sign-in when you want them.
+                            <Translate>
+                                One command gives you a project with a passing test. Add typed page
+                                objects, API tests and sign-in when you want them.
+                            </Translate>
                         </p>
-                        <CodeBlock language="bash" className={styles.command}>
+                        <CodeBlock language="bash" className={styles.ticket}>
                             npx pw-booty-strap my-tests
                         </CodeBlock>
                         <div className={styles.buttons}>
                             <Link
-                                className="button button--primary button--lg"
+                                className={`button button--lg ${styles.primary}`}
                                 to="/docs/getting-started"
                             >
-                                Get Started
+                                <Translate>Get Started</Translate>
                             </Link>
-                            <Link className="button button--secondary button--lg" to="/docs/">
-                                Read the Guides
+                            <Link className={`button button--lg ${styles.secondary}`} to="/docs/">
+                                <Translate>Read the Guides</Translate>
                             </Link>
                         </div>
                     </div>
-                    <img
+                    <Maskman
                         className={styles.logo}
-                        src={useBaseUrl('/img/logo.svg')}
-                        alt="Maskman, a winking theatre mask who tips a red cowboy boot like a top hat"
-                        width="360"
-                        height="360"
+                        label={translate({
+                            message:
+                                'Maskman, a winking theatre mask who tips a red cowboy boot like a top hat',
+                        })}
+                        onStage
                     />
                 </div>
             </header>
-            <main className="container">
-                <section className={styles.section}>
-                    <h2>Describe a Page, Get Its Tests</h2>
+            <main>
+                <section className={`container ${styles.section}`}>
+                    <h2>
+                        <Translate>Describe a Page, Get Its Tests</Translate>
+                    </h2>
                     <div className={styles.pair}>
                         <div>
-                            <h3>You Write</h3>
+                            <h3>
+                                <Translate>You Write</Translate>
+                            </h3>
                             <CodeBlock language="ts">{SAMPLE}</CodeBlock>
                         </div>
                         <div>
-                            <h3>You Get</h3>
-                            <ul className={styles.tests}>
-                                {GENERATED_TESTS.map((title) => (
-                                    <li key={title}>{title}</li>
-                                ))}
-                            </ul>
-                            <p>
-                                Real Playwright tests, written to your project by{' '}
-                                <Link to="/docs/generated-ui-tests">
-                                    <code>generate-ui</code>
-                                </Link>
-                                . Use the same page object in tests of your own.
-                            </p>
+                            <h3>
+                                <Translate>You Get</Translate>
+                            </h3>
+                            <Results />
                         </div>
                     </div>
+                    <p className={styles.note}>
+                        <Translate
+                            values={{
+                                command: (
+                                    <Link to="/docs/generated-ui-tests">
+                                        <code>generate-ui</code>
+                                    </Link>
+                                ),
+                            }}
+                        >
+                            {
+                                'Real Playwright tests, written to your project by {command}. Use the same page object in tests of your own.'
+                            }
+                        </Translate>
+                    </p>
                 </section>
-                <section className={styles.section}>
-                    <h2>Take Only What You Need</h2>
-                    <Cards items={FEATURES} />
+                <section className={`container ${styles.section}`}>
+                    <h2>
+                        <Translate>Take Only What You Need</Translate>
+                    </h2>
+                    <div className={styles.programme}>
+                        {PROGRAMME.map(({ title: act, features }) => (
+                            <div key={act}>
+                                <h3>{act}</h3>
+                                {features.map(({ title, name, text, to }) => (
+                                    <Link key={title} className={styles.entry} to={to}>
+                                        <div className={styles.billing}>
+                                            <h4>{title}</h4>
+                                            <code>{name}</code>
+                                        </div>
+                                        <p>{text}</p>
+                                    </Link>
+                                ))}
+                            </div>
+                        ))}
+                    </div>
                 </section>
-                <section className={styles.section}>
-                    <h2>Help It Grow</h2>
-                    <Cards items={WAYS_TO_HELP} />
+                <section className={`curtain ${styles.stage} ${styles.help}`}>
+                    <div className="container">
+                        <h2>
+                            <Translate>Help It Grow</Translate>
+                        </h2>
+                        <div className={styles.cards}>
+                            {WAYS_TO_HELP.map(({ title, text, to }) => (
+                                <Link key={title} className={styles.card} to={to}>
+                                    <h3>{title}</h3>
+                                    <p>{text}</p>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
                 </section>
             </main>
         </Layout>

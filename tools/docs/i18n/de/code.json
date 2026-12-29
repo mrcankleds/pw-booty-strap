@@ -1,0 +1,161 @@
+{
+    "Language of the samples": {
+        "message": "Sprache der Beispiele"
+    },
+    "Flags for a New Project": {
+        "message": "Optionen für ein neues Projekt"
+    },
+    "Page Objects in a Few Lines": {
+        "message": "Page Objects in wenigen Zeilen"
+    },
+    "Say what is on a page and use it by name. Dialogs, tables, menus and date pickers are ready-made.": {
+        "message": "Beschreibe, was auf einer Seite ist, und verwende es beim Namen. Dialoge, Tabellen, Menüs und Datumsauswahl sind schon fertig."
+    },
+    "API Calls That Check Themselves": {
+        "message": "API-Aufrufe, die sich selbst prüfen"
+    },
+    "Get a typed client from your OpenAPI document. A response that breaks the schema fails the test.": {
+        "message": "Du bekommst einen typisierten Client aus deinem OpenAPI-Dokument. Eine Antwort, die gegen das Schema verstößt, lässt den Test fehlschlagen."
+    },
+    "Sign-In, Sorted": {
+        "message": "Anmeldung? Erledigt"
+    },
+    "Say who a test runs as. Tokens and logins are fetched, saved, refreshed and shared between workers.": {
+        "message": "Sag, als wer ein Test läuft. Tokens und Anmeldungen werden geholt, gespeichert, erneuert und zwischen Workern geteilt."
+    },
+    "Commands for Any Time": {
+        "message": "Befehle für jederzeit"
+    },
+    "Still Plain Playwright": {
+        "message": "Weiterhin reines Playwright"
+    },
+    "The standard test runner, in files that are yours to edit. Add it to a project that you already have.": {
+        "message": "Der normale Test-Runner, in Dateien, die du bearbeiten kannst. Füge ihn einem bestehenden Projekt hinzu."
+    },
+    "Tests Written for You": {
+        "message": "Tests, die für dich geschrieben werden"
+    },
+    "Get tests for every endpoint and every page, then turn off the kinds that you do not want.": {
+        "message": "Du bekommst Tests für jeden Endpunkt und jede Seite. Schalte die Arten ab, die du nicht willst."
+    },
+    "No Mess Left Behind": {
+        "message": "Kein Durcheinander"
+    },
+    "Tests delete what they create through your API, even when they fail. This finds what a stopped run left.": {
+        "message": "Tests löschen, was sie über deine API anlegen, auch wenn sie fehlschlagen. Dieser Befehl findet, was ein abgebrochener Lauf übrig gelassen hat."
+    },
+    "Report a Bug": {
+        "message": "Einen Fehler melden"
+    },
+    "Something does not work or does not behave in accordance with how the guides say it should.": {
+        "message": "Etwas funktioniert nicht oder verhält sich anders, als die Anleitungen sagen."
+    },
+    "Suggest a Feature": {
+        "message": "Eine Funktion vorschlagen"
+    },
+    "Tell us what gets in your way and what you think we could add to help.": {
+        "message": "Sag uns, was dich stört und was wir ergänzen könnten, um zu helfen."
+    },
+    "Write Some Code": {
+        "message": "Code schreiben"
+    },
+    "The contributor guide takes you from cloning the project through to making a pull request.": {
+        "message": "Der Leitfaden für Beiträge führt dich vom Klonen des Projekts bis zum Pull Request."
+    },
+    "Kick-Start Your Playwright Tests": {
+        "message": "Starte deine Playwright-Tests"
+    },
+    "Create a Playwright Test project with one command. Add typed page objects, OpenAPI-based API testing, sign-in and generated tests when you want them.": {
+        "message": "Erstelle ein Playwright-Test-Projekt mit einem Befehl. Ergänze typisierte Page Objects, API-Tests auf Basis von OpenAPI, Anmeldung und generierte Tests, wann du willst."
+    },
+    "{start} your Playwright tests": {
+        "message": "{start} deine Playwright-Tests"
+    },
+    "Kick-start": {
+        "message": "Starte"
+    },
+    "One command gives you a project with a passing test. Add typed page objects, API tests and sign-in when you want them.": {
+        "message": "Ein Befehl gibt dir ein Projekt mit einem erfolgreichen Test. Ergänze typisierte Page Objects, API-Tests und Anmeldung, wann du willst."
+    },
+    "Get Started": {
+        "message": "Erste Schritte"
+    },
+    "Read the Guides": {
+        "message": "Anleitungen lesen"
+    },
+    "Maskman, a winking theatre mask who tips a red cowboy boot like a top hat": {
+        "message": "Maskman, eine zwinkernde Theatermaske, die einen roten Cowboystiefel wie einen Zylinder zieht"
+    },
+    "Describe a Page, Get Its Tests": {
+        "message": "Beschreibe eine Seite und bekomme ihre Tests"
+    },
+    "You Write": {
+        "message": "Du schreibst"
+    },
+    "You Get": {
+        "message": "Du bekommst"
+    },
+    "Real Playwright tests, written to your project by {command}. Use the same page object in tests of your own.": {
+        "message": "Echte Playwright-Tests, die {command} in dein Projekt schreibt. Verwende dasselbe Page Object in eigenen Tests."
+    },
+    "Take Only What You Need": {
+        "message": "Nimm nur, was du brauchst"
+    },
+    "Help It Grow": {
+        "message": "Hilf mit"
+    },
+    "Results": {
+        "message": "Ergebnisse"
+    },
+    "This page is only in English so far. {help}.": {
+        "message": "Diese Seite gibt es bisher nur auf Englisch. {help}."
+    },
+    "Help translate it": {
+        "message": "Hilf beim Übersetzen"
+    },
+    "What changed": {
+        "message": "Was sich geändert hat"
+    },
+    "This Page Has Left the Stage": {
+        "message": "Diese Seite ist von der Bühne abgegangen"
+    },
+    "The address may be old, or have a typing mistake in it. Search from the bar above, or start from one of these:": {
+        "message": "Die Adresse ist vielleicht veraltet oder enthält einen Tippfehler. Suche oben in der Leiste oder beginne hier:"
+    },
+    "All Guides": {
+        "message": "Alle Anleitungen"
+    },
+    "API Reference": {
+        "message": "API-Referenz"
+    },
+    "theme.SearchPage.existingResultsTitle": {
+        "message": "Suchergebnisse für „{query}“"
+    },
+    "theme.SearchPage.emptyResultsTitle": {
+        "message": "Dokumentation durchsuchen"
+    },
+    "theme.SearchPage.searchContext.everywhere": {
+        "message": "Überall"
+    },
+    "theme.SearchPage.documentsFound.plurals": {
+        "message": "1 Seite gefunden|{count} Seiten gefunden"
+    },
+    "theme.SearchPage.noResultsText": {
+        "message": "Keine Seiten gefunden"
+    },
+    "theme.SearchBar.noResultsText": {
+        "message": "Keine Ergebnisse"
+    },
+    "theme.SearchBar.seeAllOutsideContext": {
+        "message": "Alle Ergebnisse außerhalb von „{context}“"
+    },
+    "theme.SearchBar.searchInContext": {
+        "message": "Alle Ergebnisse in „{context}“"
+    },
+    "theme.SearchBar.seeAll": {
+        "message": "Alle Ergebnisse"
+    },
+    "theme.SearchBar.label": {
+        "message": "Suchen"
+    }
+}

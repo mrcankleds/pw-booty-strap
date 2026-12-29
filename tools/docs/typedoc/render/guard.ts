@@ -22,14 +22,6 @@ const TEXT_RULES: readonly IRule[] = [
         isBroken: (line) =>
             /\]\([^)]*\)[`\\<>|&,\s]*\[[^\]]+\]\(/.test(line) && !line.startsWith('|'),
     },
-    {
-        problem: 'a table that is not Name | Description',
-        isBroken: (line) => /^\|.*\bType\b.*\|$/.test(line) && !line.includes('`'),
-    },
-    {
-        problem: 'a table row that does not start with a plain name',
-        isBroken: (line) => line.startsWith('| `') && !/^\| `[\w$.]+` \|/.test(line),
-    },
 ];
 
 /** Rules for the inside of code blocks. */

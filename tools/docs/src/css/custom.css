@@ -1,153 +1,77 @@
-/* The palette of the logo: green for links and buttons, red for a rare accent. The dark mode is near-black. */
-:root {
-    --brand-red: #940810; /* the logo red */
-    --ifm-color-primary: #208025;
-    --ifm-color-primary-dark: #1d7321;
-    --ifm-color-primary-darker: #1b6d1f;
-    --ifm-color-primary-darkest: #165a1a;
-    --ifm-color-primary-light: #238d29;
-    --ifm-color-primary-lighter: #259329;
-    --ifm-color-primary-lightest: #2aa030;
-    --ifm-font-family:
-        -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    --ifm-code-font-size: 90%;
-    --ifm-navbar-height: 3.5rem;
-    --docusaurus-highlighted-code-line-bg: rgb(0 0 0 / 8%);
-}
-
-[data-theme='dark'] {
-    --brand-red: #f0776d;
-    --ifm-color-primary: #45ba4b;
-    --ifm-color-primary-dark: #3fae44;
-    --ifm-color-primary-darker: #3ca441;
-    --ifm-color-primary-darkest: #318737;
-    --ifm-color-primary-light: #5ec263;
-    --ifm-color-primary-lighter: #6ec673;
-    --ifm-color-primary-lightest: #8fd493;
-    --ifm-background-color: #1a1a1a;
-    --ifm-background-surface-color: #1f1f1f;
-    --docusaurus-highlighted-code-line-bg: rgb(255 255 255 / 10%);
-}
-
-.navbar {
-    box-shadow: none;
-    border-bottom: 1px solid var(--ifm-toc-border-color);
-}
-
-.navbar__title {
-    font-weight: 700;
-}
-
-.menu__link--active {
-    font-weight: 600;
-}
-
-.theme-doc-markdown h1 {
-    font-size: 2.25rem;
-    letter-spacing: -0.02em;
-}
-
-/* ---- Playwright-docs polish ---- */
-:root {
-    --ifm-font-family:
-        Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+/* The article: its headings, text, tables and code. */
+html:root {
+    --ifm-line-height-base: 1.6;
+    --ifm-leading: 0.85rem;
+    --ifm-spacing-vertical: 0.85rem;
+    --ifm-heading-line-height: 1.2;
     --ifm-heading-font-weight: 700;
-    --ifm-code-border-radius: 6px;
-    --ifm-pre-padding: 1rem 1.25rem;
-    --ifm-table-border-color: var(--ifm-color-emphasis-200);
-    --ifm-menu-color-background-active: transparent;
-    --ifm-menu-color-background-hover: var(--ifm-color-emphasis-100);
-}
-
-[data-theme='dark'] .navbar {
-    background-color: #1a1a1a;
-}
-
-.navbar__link--active {
-    color: var(--ifm-color-primary);
-}
-
-/* Sidebar: flat, quiet, with a green marker on the active page. */
-.theme-doc-sidebar-container {
-    border-right: 1px solid var(--ifm-toc-border-color) !important;
-}
-
-.menu__link {
-    border-radius: 6px;
-    font-size: 0.925rem;
-}
-
-.menu__link--active:not(.menu__link--sublist) {
-    color: var(--ifm-color-primary);
-    background: rgb(45 171 50 / 10%);
-}
-
-/* Reading column and headings. */
-.theme-doc-markdown h2 {
-    margin-top: 2.5rem;
-    padding-bottom: 0.4rem;
-    border-bottom: 1px solid var(--ifm-toc-border-color);
-}
-
-.theme-doc-markdown th {
-    text-align: left;
-    background: var(--ifm-color-emphasis-100);
-}
-
-code {
-    border: none;
-    background: var(--ifm-color-emphasis-200);
-}
-
-pre code {
-    background: transparent;
-}
-
-.theme-code-block {
-    border-radius: 8px;
-    box-shadow: none;
-    border: 1px solid var(--ifm-color-emphasis-200);
-}
-
-.pagination-nav__link {
-    border-radius: 8px;
-}
-
-.pagination-nav__link:hover {
-    border-color: var(--ifm-color-primary);
-}
-
-.table-of-contents__link--active {
-    color: var(--ifm-color-primary);
-    font-weight: 600;
-}
-
-.footer {
-    border-top: 1px solid var(--ifm-toc-border-color);
-}
-
-/* ---- Dense reference layout: less air, clearer hierarchy ---- */
-:root {
-    --ifm-line-height-base: 1.5;
-    --ifm-leading: 0.75rem; /* default paragraph/list spacing is 1.25rem */
-    --ifm-spacing-vertical: 0.75rem;
-    --ifm-table-cell-padding: 0.3rem 0.6rem;
-    --ifm-table-head-padding: 0.35rem 0.6rem;
-    --ifm-pre-padding: 0.6rem 0.9rem;
-    --ifm-code-padding-vertical: 0.05rem;
-}
-
-.theme-doc-markdown {
-    font-size: 0.94rem;
-}
-
-.container {
+    --ifm-code-font-size: 0.88em;
+    --ifm-code-padding-vertical: 0.1rem;
+    --ifm-code-padding-horizontal: 0.3rem;
+    --ifm-pre-padding: 0.85rem 1.1rem;
+    --ifm-table-cell-padding: 0.45rem 1.25rem 0.45rem 0;
     --ifm-container-width-xl: 1360px;
 }
 
+/* A line of text stops where it is still easy to find the next one. Code and tables may go on. */
+.theme-doc-markdown :is(p, ul, ol, blockquote) {
+    max-width: 46rem;
+    margin-bottom: 0.85rem;
+}
+
+/* ---- Headings ---- */
 .theme-doc-markdown h1 {
-    font-size: 1.9rem;
     margin-bottom: 0.75rem;
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.theme-doc-markdown h2 {
+    margin: 2.5rem 0 0.75rem;
+    font-size: 1.55rem;
+}
+
+/* Member names (methods, properties): ruled headings, so that entries are easy to tell apart. */
+.theme-doc-markdown :is(h3, h4, h5) {
+    margin: 1.6rem 0 0.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+    font-family: var(--font-text);
+}
+
+.theme-doc-markdown h3 {
+    font-size: 1.15rem;
+}
+
+.theme-doc-markdown h4 {
+    font-size: 1.02rem;
+}
+
+.theme-doc-markdown h5 {
+    font-size: 0.95rem;
+}
+
+.theme-doc-markdown h2 + h3,
+.theme-doc-markdown h3 + h4,
+.theme-doc-markdown h4 + h5 {
+    margin-top: 0.85rem;
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* The groups that divide a section of types by kind. */
+.theme-doc-markdown h3:is([id$='-interfaces'], [id$='-type-aliases']) {
+    border-top: 0;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
+/* Supporting types come second: smaller, quieter headings and text. The errors that may follow
+   them are not part of the section. */
+.theme-doc-markdown h2[id='supporting-types'] ~ :is(h4, p, ul):not(h2[id='errors'] ~ *) {
+    color: var(--text-secondary);
+    font-size: 0.93em;
 }
 
 /* Long names and inline code wrap, so that the page never scrolls sideways. */
@@ -156,84 +80,171 @@ pre code {
     overflow-wrap: anywhere;
 }
 
-.theme-doc-markdown h2 {
-    font-size: 1.35rem;
-    margin: 1.75rem 0 0.6rem;
-    padding-bottom: 0.25rem;
-}
-
-/* Member names (methods, properties): ruled headings, so that entries are easy to tell apart. */
-.theme-doc-markdown h3,
-.theme-doc-markdown h4,
-.theme-doc-markdown h5 {
-    margin: 1.5rem 0 0.5rem;
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--ifm-color-emphasis-200);
-}
-
-.theme-doc-markdown h3 {
-    font-size: 1.1rem;
-}
-
-.theme-doc-markdown h4 {
-    font-size: 1rem;
-}
-
-.theme-doc-markdown h5 {
-    font-size: 0.92rem;
-}
-
-.theme-doc-markdown h2 + h3,
-.theme-doc-markdown h3 + h4,
-.theme-doc-markdown h4 + h5 {
-    border-top: none;
-    padding-top: 0;
-    margin-top: 0.75rem;
-}
-
-/* The groups that divide a section of types by kind. */
-.theme-doc-markdown h3[id$='-interfaces'],
-.theme-doc-markdown h3[id$='-type-aliases'] {
-    border-top: none;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ifm-color-emphasis-700);
-}
-
-/* Supporting types come second: smaller, quieter headings and text. The errors that may follow
-   them are not part of the section. */
-.theme-doc-markdown h2[id='supporting-types'] ~ :is(h4, p, ul):not(h2[id='errors'] ~ *) {
-    font-size: 0.9em;
-    color: var(--ifm-color-emphasis-700);
-}
-
-/* The links below a piece of code to the types it names. */
-.theme-doc-markdown small {
-    display: block;
-    margin-bottom: 0.7rem;
-    color: var(--ifm-color-emphasis-700);
-}
-
 .theme-doc-markdown hr {
-    display: none; /* the generated "***" separators duplicate the h3 rule */
+    display: none; /* the generated "***" separators duplicate the rule of the next heading */
 }
 
-.theme-doc-markdown p,
-.theme-doc-markdown ul,
-.theme-doc-markdown ol,
-.theme-doc-markdown table,
-.theme-doc-markdown .theme-code-block {
-    margin-bottom: 0.7rem;
+/* ---- Text ---- */
+
+/* Colour alone does not show a link to everybody. */
+.markdown a:not(.hash-link) {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+    text-underline-offset: 0.2em;
+}
+
+.markdown a:hover {
+    text-decoration-color: currentcolor;
 }
 
 .theme-doc-markdown li + li {
-    margin-top: 0.15rem;
+    margin-top: 0.25rem;
 }
 
+.theme-doc-markdown li::marker {
+    color: var(--border-strong);
+}
+
+/* Above a page that has no translation yet. */
+.untranslated {
+    margin-bottom: 1.25rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-small);
+    background: var(--bg-surface);
+    font-size: 0.9rem;
+}
+
+.untranslated a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+/* ---- What there is to know about a function or a member: titles at the side, facts beside them ---- */
+.facts,
+.names {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.4rem 1rem;
+    margin: 0 0 1rem;
+    font-size: 0.93rem;
+    line-height: 1.45;
+}
+
+.names {
+    grid-template-columns: fit-content(12rem) minmax(0, 1fr);
+    margin: 0;
+    font-size: inherit;
+}
+
+.facts dt {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.names dt {
+    font-weight: 400;
+}
+
+.facts dd {
+    margin: 0;
+}
+
+.facts dd > * {
+    margin-bottom: 0.4rem;
+}
+
+.facts dd > :last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+    .facts,
+    .names {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.1rem;
+    }
+
+    .facts dd:not(:last-child) {
+        margin-bottom: 0.6rem;
+    }
+}
+
+.theme-doc-markdown blockquote {
+    padding: 0.75rem 1.1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-medium);
+    background: var(--bg-surface);
+}
+
+.theme-doc-markdown blockquote > :last-child {
+    margin-bottom: 0;
+}
+
+.theme-doc-markdown blockquote code {
+    background: var(--bg-canvas);
+}
+
+.theme-doc-markdown blockquote strong {
+    color: var(--flourish);
+}
+
+/* ---- Code ---- */
+code {
+    border: 0;
+    vertical-align: baseline;
+}
+
+/* A flag such as `--pom` moves to the next line whole (see `rehype-whole-flags.ts`). */
+code.whole {
+    white-space: nowrap;
+}
+
+.theme-code-block {
+    --ifm-code-border-radius: var(--radius-medium);
+    --ifm-global-shadow-lw: none;
+    --ifm-leading: 1rem;
+
+    border: 1px solid var(--border-subtle);
+}
+
+.theme-code-block pre {
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.theme-code-block pre code {
+    background: transparent;
+}
+
+/* One language of each sample shows, by the switch above it. JavaScript follows its TypeScript. */
+html:not([data-code='js']) .language-ts + .language-js,
+html[data-code='js'] .language-ts:has(+ .language-js) {
+    display: none;
+}
+
+/* ---- Tables ---- */
 .theme-doc-markdown table {
+    font-size: 0.93rem;
+    line-height: 1.45;
+}
+
+.theme-doc-markdown table :is(tr, th, td) {
+    border: 0;
+}
+
+.theme-doc-markdown tbody tr {
+    border-top: 1px solid var(--border-subtle);
+}
+
+.theme-doc-markdown tbody tr:first-child {
+    border-top-color: var(--border-strong);
+}
+
+.theme-doc-markdown th {
+    color: var(--text-secondary);
     font-size: 0.88rem;
-    line-height: 1.4;
+    text-align: left;
 }
 
 /* Tables scroll inside their own box, so words and names in them never break. */
@@ -256,59 +267,6 @@ pre code {
     white-space: nowrap;
 }
 
-.theme-doc-markdown .theme-code-block pre {
-    font-size: 0.85rem;
-    line-height: 1.45;
-}
-
-.theme-doc-markdown blockquote {
-    margin-bottom: 0.7rem;
-    padding: 0.4rem 0.9rem;
-}
-
-/* Right-hand contents: tighter, with each level set apart by indentation, weight and size. */
-.table-of-contents {
-    font-size: 0.8rem;
-}
-
-.table-of-contents li {
-    margin: 0.2rem 0;
-}
-
-.table-of-contents__link {
-    display: block;
-    min-height: 24px; /* the smallest target that WCAG 2.2 accepts */
-    padding-block: 0.15rem;
-    overflow-wrap: anywhere;
-}
-
-.table-of-contents > li > .table-of-contents__link {
-    font-weight: 600;
-}
-
-.table-of-contents ul {
-    padding-left: 0.75rem;
-    border-left: 1px solid var(--ifm-toc-border-color);
-}
-
-.table-of-contents ul ul {
-    font-size: 0.75rem;
-}
-
-/* Sidebar: denser rows. */
-.menu__link {
-    padding: 0.25rem 0.6rem;
-    font-size: 0.88rem;
-}
-
-.menu__list .menu__list {
-    margin-top: 0.1rem;
-}
-
-.theme-doc-breadcrumbs {
-    margin-bottom: 0.5rem;
-}
-
 /* On a phone, each table row stacks its cells, so nothing needs sideways scrolling. The header row
    stays available to screen readers, and rehype-stacked-tables.ts labels the cells of wider
    tables. */
@@ -329,18 +287,17 @@ pre code {
         }
 
         td {
-            padding-block: 0.15rem;
-            border-block: 0;
+            padding: 0.15rem 0;
             overflow-wrap: anywhere;
         }
 
         td:first-child {
-            padding-top: 0.45rem;
+            padding-top: 0.55rem;
             font-weight: 600;
         }
 
         td:last-child {
-            padding-bottom: 0.45rem;
+            padding-bottom: 0.55rem;
         }
 
         td:empty {
@@ -357,8 +314,8 @@ pre code {
         td[data-label]::before {
             content: attr(data-label);
             display: block;
-            font-size: 0.75rem;
-            color: var(--ifm-color-emphasis-700);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
         }
 
         tr:has(> td:first-child > code) > td:nth-child(2)::after {
@@ -369,7 +326,7 @@ pre code {
     /* Code wraps, with continued lines indented. Plain text keeps its layout and scrolls. */
     .theme-doc-markdown .theme-code-block:not(.language-text) {
         pre {
-            font-size: 0.78rem;
+            font-size: 0.8rem;
         }
 
         code {
@@ -383,47 +340,4 @@ pre code {
             text-indent: -2ch;
         }
     }
-}
-
-/* Where the sidebar becomes a menu, its rows and the page contents are sized for a thumb. */
-@media (max-width: 996px) {
-    .menu__link,
-    .table-of-contents__link {
-        padding-block: 0.55rem;
-    }
-
-    .table-of-contents li {
-        margin: 0;
-    }
-
-    .navbar-sidebar__close {
-        padding: 0.75rem 0.75rem 0.75rem 0;
-        margin: -0.75rem -0.75rem -0.75rem auto;
-    }
-}
-
-/* Some colours of the code theme are too weak to read, comments most of all. `!important` is needed
-   because the theme writes its colours into each element. */
-.theme-code-block .token.comment {
-    color: #a5adcb !important;
-}
-
-.theme-code-block .token:is(.boolean, .tag) {
-    color: #ff7a90 !important;
-}
-
-/* Green on a grey background needs a stronger green than green on the page. */
-.breadcrumbs__item--active .breadcrumbs__link,
-a > code {
-    color: var(--ifm-color-primary-darkest);
-}
-
-[data-theme='dark'] .breadcrumbs__item--active .breadcrumbs__link,
-[data-theme='dark'] a > code {
-    color: var(--ifm-color-primary-lightest);
-}
-
-/* Colour alone does not show a link to everybody. */
-.markdown a:not(.hash-link) {
-    text-decoration: underline;
 }

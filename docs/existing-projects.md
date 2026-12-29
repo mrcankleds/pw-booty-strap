@@ -321,8 +321,9 @@ test('buys the offer', async ({ web }) => {
 - **Settings that name a file.** The defaults end in `.ts`, so name yours if it is JavaScript:
   `pages: 'tests/pages/index.js'` in `ui`, and `identities: 'tests/auth/identities.js'` in
   `apiOptions`.
-- **Samples in these guides.** They are TypeScript. Leave out `public`, `private`, `readonly`,
-  `import type` lines and the types after a colon, and the rest is JavaScript.
+- **Samples in these guides.** On the [documentation site](https://mrcankleds.github.io/pw-booty-strap/docs/),
+  choose **JS** in the top bar to see them all in JavaScript. Elsewhere they are TypeScript: leave out
+  `public`, `private`, `readonly`, `import type` lines and the types after a colon.
 - **Mistakes in your editor.** Names are completed in JavaScript too. To also have wrong names marked
   as you type, install `@types/node`, which `add` lists, and create this file:
 

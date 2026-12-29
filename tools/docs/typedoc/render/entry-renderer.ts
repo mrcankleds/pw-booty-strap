@@ -12,7 +12,8 @@ import type { MarkdownThemeContext } from 'typedoc-plugin-markdown';
 import { inheritanceOf } from '../pages/index.ts';
 import type { CodeBlocks, TFragmentKind } from './code-blocks.ts';
 import { CommentWriter } from './comment-writer.ts';
-import { descriptionTable, heading, joinBlocks, label } from './markdown.ts';
+import { factList, heading, joinBlocks, label, nameList } from './markdown.ts';
+import type { IFact } from './markdown.ts';
 import { TypeWriter } from './type-writer.ts';
 
 /** The code that shows how one signature is written. */
@@ -77,18 +78,24 @@ export class EntryRenderer {
         options: { readonly hideInheritance?: boolean } = {},
     ): string {
         const writer = new TypeWriter();
+        const more = (): readonly IFact[] => [
+            this.types(writer),
+            ...(options.hideInheritance === true ? [] : [this.inheritedFrom(member)]),
+        ];
         return joinBlocks([
             heading(level, memberTitle(member), this.anchor(member)),
             member.signatures
-                ? this.calls(member.signatures, 'member', writer, (signature) =>
-                      writer.memberSignature(member, signature),
+                ? this.calls(
+                      member.signatures,
+                      'member',
+                      writer,
+                      (signature) => writer.memberSignature(member, signature),
+                      more,
                   )
                 : joinBlocks([
                       this.code.add('member', writer.member(member)),
-                      this.documentation(member.comment ?? member.getSignature?.comment),
+                      this.documentation(member.comment ?? member.getSignature?.comment, more()),
                   ]),
-            this.typeLinks(writer),
-            options.hideInheritance === true ? '' : this.inheritedFrom(member),
         ]);
     }
 
@@ -108,8 +115,7 @@ export class EntryRenderer {
             return joinBlocks([
                 title,
                 this.generics(item.typeParameters),
-                this.documentation(item.comment),
-                this.typeParameterTable(item.typeParameters),
+                this.documentation(item.comment, [this.typeParameters(item.typeParameters)]),
                 this.callForms(item),
                 this.extends(item),
                 ...(item.children ?? [])
@@ -119,19 +125,16 @@ export class EntryRenderer {
         }
         if (item.signatures) {
             const writer = new TypeWriter();
-            return joinBlocks([
-                title,
-                this.functionCalls(item, writer),
-                this.typeLinks(writer, item),
-            ]);
+            return joinBlocks([title, this.functionCalls(item, writer)]);
         }
         const writer = new TypeWriter({ comments: true });
         return joinBlocks([
             title,
             this.code.add('statement', declarationOf(item, writer)),
-            this.documentation(item.comment),
-            this.typeParameterTable(item.typeParameters),
-            this.typeLinks(writer, item),
+            this.documentation(item.comment, [
+                this.typeParameters(item.typeParameters),
+                this.types(writer, item),
+            ]),
         ]);
     }
 
@@ -148,17 +151,18 @@ export class EntryRenderer {
             'statement',
             writer,
             (signature) => `${writer.signature(signature, `function ${item.name}`)};`,
+            () => [this.types(writer, item)],
         );
     }
 
     /**
-     * Renders overloads, each as its own code block above its description, parameters, return
-     * value and example.
+     * Renders overloads, each as its own code block above its description, facts and example.
      *
      * @param signatures - The overloads.
      * @param kind - What the code is.
      * @param writer - Writes the code, and collects the types it names.
      * @param write - Writes one signature.
+     * @param more - Facts about all the overloads. It is called once every signature is written.
      * @returns The blocks.
      */
     public calls(
@@ -166,22 +170,39 @@ export class EntryRenderer {
         kind: TFragmentKind,
         writer: TypeWriter,
         write: TSignatureCode,
+        more: () => readonly IFact[],
     ): string {
-        return joinBlocks(
-            signatures.flatMap((signature, index) => [
-                signatures.length > 1 ? label(`Overload ${String(index + 1)}`) : undefined,
-                this.code.add(kind, write(signature, writer)),
-                this.comments.description(signature.comment),
-                this.parameterTable(signature.parameters),
-                // A class's constructor repeats the type parameters of its class.
-                signature.parent.kindOf(ReflectionKind.Constructor)
-                    ? undefined
-                    : this.typeParameterTable(signature.typeParameters),
-                this.returns(signature),
-                this.comments.notes(signature.comment),
-                this.example(signature.comment),
+        const isOverloaded = signatures.length > 1;
+        const blocks = signatures.flatMap((signature, index) => [
+            isOverloaded ? label(`Overload ${String(index + 1)}`) : undefined,
+            this.code.add(kind, write(signature, writer)),
+            this.comments.description(signature.comment),
+            factList([
+                ...this.signatureFacts(signature),
+                ...this.comments.notes(signature.comment),
+                ...(isOverloaded ? [] : more()),
             ]),
-        );
+            this.example(signature.comment),
+        ]);
+        return joinBlocks([...blocks, isOverloaded ? factList(more()) : undefined]);
+    }
+
+    /**
+     * Collects what a signature takes and returns.
+     *
+     * @param signature - One way of calling a function, method or constructor.
+     * @returns The parameters, type parameters and return value.
+     */
+    public signatureFacts(signature: SignatureReflection): readonly IFact[] {
+        return [
+            this.parameters(signature.parameters),
+            // A class's constructor repeats the type parameters of its class.
+            ...(signature.parent.kindOf(ReflectionKind.Constructor)
+                ? []
+                : [this.typeParameters(signature.typeParameters)]),
+            // The type is in the code above, so only the words.
+            { title: 'Returns', content: this.comments.tag(signature.comment, '@returns') },
+        ];
     }
 
     /**
@@ -197,40 +218,21 @@ export class EntryRenderer {
     }
 
     /**
-     * Renders what each parameter is for. Its type is in the code above the table.
-     *
-     * @param parameters - The parameters, if there are any.
-     * @returns The labelled table, or nothing.
-     */
-    public parameterTable(parameters: readonly ParameterReflection[] = []): string {
-        return this.table(
-            'Parameters',
-            parameters.map((parameter) => ({
-                name: parameter.name,
-                description: joinBlocks([
-                    this.comments.description(parameter.comment),
-                    parameter.defaultValue === undefined
-                        ? undefined
-                        : `Default: \`${parameter.defaultValue}\``,
-                ]),
-            })),
-        );
-    }
-
-    /**
-     * Renders what each type parameter is for. Its constraint is in the code above the table.
+     * Says what each type parameter is for. Its constraint is in the code above.
      *
      * @param parameters - The type parameters, if there are any.
-     * @returns The labelled table, or nothing.
+     * @returns The fact, which is empty when none has a description.
      */
-    public typeParameterTable(parameters: readonly TypeParameterReflection[] = []): string {
-        return this.table(
-            'Type Parameters',
-            parameters.map((parameter) => ({
-                name: parameter.name,
-                description: this.comments.description(parameter.comment),
-            })),
-        );
+    public typeParameters(parameters: readonly TypeParameterReflection[] = []): IFact {
+        return {
+            title: 'Type Parameters',
+            content: nameList(
+                parameters.map((parameter) => ({
+                    name: parameter.name,
+                    description: this.comments.description(parameter.comment),
+                })),
+            ),
+        };
     }
 
     /**
@@ -245,16 +247,16 @@ export class EntryRenderer {
     }
 
     /**
-     * Renders links to the documented types that a piece of code names.
+     * Links to the documented types that a piece of code names.
      *
      * @remarks
      * The page's own lead needs no link.
      *
      * @param writer - The writer that wrote the code.
      * @param except - The export being described, which needs no link to itself.
-     * @returns The line, or nothing.
+     * @returns The fact, which is empty when there is nothing to link to.
      */
-    public typeLinks(writer: TypeWriter, except?: Reflection): string {
+    public types(writer: TypeWriter, except?: Reflection): IFact {
         const links = [...writer.references]
             .filter(
                 (reference) =>
@@ -263,7 +265,7 @@ export class EntryRenderer {
                     this.context.router.hasUrl(reference),
             )
             .map((reference) => `[${reference.name}](${this.context.urlTo(reference)})`);
-        return links.length > 0 ? note(`Types: ${[...new Set(links)].join(' · ')}`) : '';
+        return { title: 'Types', content: [...new Set(links)].join(' · ') };
     }
 
     /**
@@ -301,24 +303,43 @@ export class EntryRenderer {
     }
 
     /**
-     * Writes a comment's description and notes.
+     * Writes a comment's description and facts.
      *
      * @param comment - The comment, if there is one.
-     * @returns The paragraphs.
+     * @param more - Facts that the comment does not hold.
+     * @returns The paragraphs, then the list.
      */
-    public about(comment: DeclarationReflection['comment']): string {
-        return joinBlocks([this.comments.description(comment), this.comments.notes(comment)]);
+    public about(comment: DeclarationReflection['comment'], more: readonly IFact[] = []): string {
+        return joinBlocks([
+            this.comments.description(comment),
+            factList([...this.comments.notes(comment), ...more]),
+        ]);
     }
 
-    /** Renders the description, notes and examples of something without signatures. */
-    private documentation(comment: DeclarationReflection['comment']): string {
-        return joinBlocks([this.about(comment), this.example(comment)]);
+    /** Renders the description, facts and examples of something without signatures. */
+    private documentation(
+        comment: DeclarationReflection['comment'],
+        more: readonly IFact[],
+    ): string {
+        return joinBlocks([this.about(comment, more), this.example(comment)]);
     }
 
-    /** Renders what a signature returns. The type is in the code above, so only the words. */
-    private returns(signature: SignatureReflection): string {
-        const description = this.comments.tag(signature.comment, '@returns');
-        return description && joinBlocks([label('Returns'), description]);
+    /** Says what each parameter is for. Its type is in the code above. */
+    private parameters(parameters: readonly ParameterReflection[] = []): IFact {
+        return {
+            title: 'Parameters',
+            content: nameList(
+                parameters.map((parameter) => ({
+                    name: parameter.name,
+                    description: joinBlocks([
+                        this.comments.description(parameter.comment),
+                        parameter.defaultValue === undefined
+                            ? undefined
+                            : `Default: \`${parameter.defaultValue}\``,
+                    ]),
+                })),
+            ),
+        };
     }
 
     /** Renders the ways to call or construct an interface that is also a function. */
@@ -329,35 +350,32 @@ export class EntryRenderer {
         );
         const signatures = [...(item.signatures ?? []), ...(constructor?.signatures ?? [])];
         return signatures.length > 0
-            ? joinBlocks([
-                  this.calls(signatures, 'signature', writer, (signature) => {
+            ? this.calls(
+                  signatures,
+                  'signature',
+                  writer,
+                  (signature) => {
                       const isNew = signature.kindOf(ReflectionKind.ConstructorSignature);
                       return `${writer.signature(signature, isNew ? 'new ' : '')};`;
-                  }),
-                  this.typeLinks(writer),
-              ])
+                  },
+                  () => [this.types(writer)],
+              )
             : '';
     }
 
-    /** Renders a table under a label, unless none of its rows says anything. */
-    private table(title: string, rows: Parameters<typeof descriptionTable>[0]): string {
-        return rows.some(({ description }) => description !== '')
-            ? joinBlocks([label(title), descriptionTable(rows)])
-            : '';
-    }
-
-    /** Renders where an inherited member is declared. */
-    private inheritedFrom(member: DeclarationReflection): string {
+    /** Says where an inherited member is declared. The fact is empty for a member of its own. */
+    private inheritedFrom(member: DeclarationReflection): IFact {
+        const title = 'Inherited From';
         const source = originOf(member);
         const target = source?.reflection;
         // The model names the declaring type: the source says `Pick` for a picked member.
         const owner = target?.parent?.name ?? source?.name.split('.')[0];
         if (owner === undefined) {
-            return '';
+            return { title, content: '' };
         }
         return target && this.context.router.hasUrl(target)
-            ? `Inherited from [${owner}](${this.context.urlTo(target)})`
-            : `Inherited from \`${owner}\``;
+            ? { title, content: `[${owner}](${this.context.urlTo(target)})` }
+            : { title, content: `\`${owner}\`` };
     }
 
     /** Links to a type by name alone, or names it as code when it is not documented here. */
@@ -369,9 +387,6 @@ export class EntryRenderer {
             : `\`${new TypeWriter().type(type).replace(/"/g, "'")}\``;
     }
 }
-
-/** Marks a line as secondary to the text around it, so that the site can style it. */
-const note = (markdown: string): string => `<small>${markdown}</small>`;
 
 /** Follows an inherited member back to the class or interface that first declares it. */
 function originOf(member: DeclarationReflection): DeclarationReflection['inheritedFrom'] {

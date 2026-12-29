@@ -1,0 +1,35 @@
+/* The switch is part of the sample below it: two tabs on its top edge. */
+.sample {
+    margin-bottom: var(--ifm-leading);
+}
+
+.sample > :last-child,
+.sample > div:not(.switch) {
+    margin-bottom: 0;
+}
+
+.switch {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.25rem;
+}
+
+.switch button {
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-small);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.switch button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.switch button[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--bg-canvas);
+    background: var(--accent);
+}

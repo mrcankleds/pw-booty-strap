@@ -1,0 +1,644 @@
+/* What surrounds an article: the bar at the top, the menu, the contents list and the footer. */
+@import '@fontsource-variable/bitter/index.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/index.css';
+
+html:root {
+    --ifm-navbar-height: 3.75rem;
+    --ifm-navbar-shadow: none;
+    --ifm-dropdown-background-color: var(--bg-raised);
+    --ifm-navbar-search-input-background-color: var(--bg-surface);
+    --ifm-navbar-search-input-color: var(--text-primary);
+    --ifm-navbar-search-input-placeholder-color: var(--text-secondary);
+    --ifm-menu-color: var(--text-secondary);
+    --ifm-menu-color-background-active: transparent;
+    --ifm-menu-color-background-hover: var(--bg-tint);
+    --ifm-menu-link-padding-horizontal: 0.75rem;
+    --ifm-menu-link-padding-vertical: 0.24rem;
+    --ifm-menu-link-sublist-icon-filter: none;
+    --doc-sidebar-hidden-width: 0px; /* with a unit, for `calc()` */
+    --ifm-breadcrumb-item-background-active: transparent;
+    --ifm-breadcrumb-padding-horizontal: 0;
+    --ifm-breadcrumb-color-active: var(--text-secondary);
+    --ifm-footer-background-color: var(--bg-surface);
+    --ifm-footer-link-color: var(--text-secondary);
+}
+
+/* One ring for the keyboard, everywhere. A mouse click does not show it. */
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-small);
+}
+
+/* The scalloped edge of a theatre curtain, in the colour of what it hangs from. */
+.curtain {
+    position: relative;
+}
+
+.curtain::after {
+    content: '';
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    z-index: 1;
+    height: 16px;
+    background: radial-gradient(circle at 50% 0, var(--bg-stage) 15.5px, transparent 16px) 50% 0 /
+        32px 16px repeat-x;
+}
+
+/* ---- The bar at the top ---- */
+.navbar {
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.navbar__logo {
+    width: 2rem;
+}
+
+.navbar__title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* The page you are on has a line below it. Bold letters would be wider and push the rest along. */
+.navbar__link {
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.navbar__link--active {
+    box-shadow: 0 0.35rem 0 -0.2rem var(--accent);
+}
+
+.navbar__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+}
+
+/* GitHub and npm are white icons. Screen readers still get the words, also for "opens in a new tab". */
+.navbar__link.icon-link {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
+    overflow: hidden;
+    font-size: 0;
+}
+
+.navbar__link.icon-link::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--brand-white);
+    mask: var(--mask) center / 1.35rem no-repeat;
+}
+
+.navbar__link.icon-link svg {
+    position: absolute;
+    clip-path: inset(50%);
+}
+
+.icon-link--github {
+    --mask: url('./github.svg');
+}
+
+.icon-link--npm {
+    --mask: url('./npm.svg');
+}
+
+/* The languages. The arrow turns while the menu is open, and the current language has a tick. */
+.flag {
+    flex: none;
+    width: 21px;
+    height: 14px;
+    border-radius: 2px;
+}
+
+.language-button,
+.dropdown__link:has(> .flag) {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.language-button {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.language-button:hover {
+    background: var(--bg-tint);
+    border-radius: var(--radius-small);
+}
+
+.menu__link > .flag {
+    margin-right: 0.6rem;
+}
+
+.language-button::after,
+.dropdown__link--active:has(> .flag)::after {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    background: currentcolor;
+    mask: var(--mask) center / contain no-repeat;
+}
+
+.language-button::after {
+    --mask: var(--icon-chevron);
+
+    rotate: 180deg;
+}
+
+.language-button[aria-expanded='true']::after {
+    rotate: none;
+}
+
+.dropdown__link--active:has(> .flag)::after {
+    --mask: var(--icon-tick);
+
+    margin-left: auto;
+}
+
+.dropdown__menu {
+    border: 1px solid var(--border-subtle);
+}
+
+/* ---- Search ---- */
+.navbar__search-input {
+    height: 2.25rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small);
+    font-family: inherit;
+    font-size: 0.9rem;
+}
+
+/* In the middle of the bar, as wide as the links on both sides allow. */
+@media (min-width: 997px) {
+    .navbar__items--right > div:has(> .navbar__search) {
+        position: absolute;
+        left: 50%;
+        width: clamp(9rem, 100vw - 56rem, 34rem);
+        padding: 0;
+        transform: translateX(-50%);
+    }
+
+    .navbar__search {
+        --search-local-modal-width: max(100%, 30rem);
+
+        margin: 0;
+    }
+
+    .navbar__search > span,
+    .navbar__search-input {
+        width: 100%;
+    }
+}
+
+.navbar__search kbd {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.75rem;
+}
+
+mark {
+    color: inherit;
+    background: var(--bg-tint);
+}
+
+/* The page with all results. Its class names end in a code that changes. */
+[class*='searchResultItem_'] {
+    max-width: 46rem;
+    border-color: var(--border-subtle);
+}
+
+[class*='searchResultItem_'] h2 {
+    font-size: 1.2rem;
+}
+
+[class*='searchResultItem_'] [class*='searchResultItemSummary_'] {
+    font-style: normal;
+}
+
+[class*='searchQueryInput_'] {
+    max-width: 46rem;
+    border-color: var(--border-strong);
+    font-family: inherit;
+}
+
+/* Where the links fold into a menu, Docusaurus lays the search over the end of the bar. */
+@media (max-width: 996px) {
+    .navbar__items--right {
+        padding-right: 9.5rem;
+    }
+}
+
+/* On a phone it is a button, and needs the room of the name when it is open. */
+@media (max-width: 576px) {
+    .navbar__items--right {
+        padding-right: 2.75rem;
+    }
+
+    .navbar__title {
+        font-size: 1rem;
+    }
+
+    .navbar:has(.navbar__search-input:focus) .navbar__title {
+        clip-path: inset(50%);
+    }
+}
+
+/* The narrowest screens have room for the logo only. Screen readers still get the name. */
+@media (max-width: 359px) {
+    .navbar__title {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+}
+
+/* ---- The menu ---- */
+.theme-doc-sidebar-container {
+    background: var(--bg-surface);
+}
+
+/* Docusaurus leaves the right side to the scrollbar. A Mac has none there, so the rows ran into the
+   line beside the menu. */
+.theme-doc-sidebar-container .menu {
+    padding: 1rem 0.75rem 3.5rem;
+    font-weight: 400;
+}
+
+.menu__link {
+    border-radius: var(--radius-small);
+    font-size: 0.93rem;
+}
+
+/* A group and its arrow are one row, with one background. */
+.menu__list-item-collapsible {
+    border-radius: var(--radius-small);
+}
+
+.menu__list-item-collapsible--active,
+.menu__caret:hover {
+    background: transparent;
+}
+
+.menu__list-item-collapsible--active:hover {
+    background: var(--ifm-menu-color-background-hover);
+}
+
+.menu__link--sublist-caret::after,
+.menu__caret::before,
+.theme-doc-toc-mobile > button::after {
+    width: 1rem;
+    min-width: 1rem;
+    height: 1rem;
+    background: currentcolor;
+    mask: var(--icon-chevron) center / contain no-repeat;
+}
+
+.menu__caret {
+    color: var(--text-secondary);
+}
+
+/* The groups at the top level are headings, and their pages hang from a line below them. */
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible .menu__link {
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+.menu__list > .theme-doc-sidebar-item-category-level-1:not(:first-child) {
+    margin-top: 0.5rem;
+}
+
+.menu__list .menu__list {
+    margin: 0.1rem 0 0 0.75rem;
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--border-subtle);
+}
+
+.menu__list-item:not(:first-child) {
+    margin-top: 0;
+}
+
+/* A boot stands on the line, before the name of the page you are on. The line runs through it, a quarter of the way along.
+   The weight of the name stays, so that no name wraps. */
+.menu__list .menu__list > li > .menu__link--active:not(.menu__link--sublist) {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: calc(-0.5rem - 0.5px);
+        width: 0.9375rem;
+        height: 0.9375rem;
+        background: var(--brand-white);
+        mask: url('./boot.svg') center / contain no-repeat;
+        transform: translate(-25%, -50%);
+    }
+}
+
+/* The first row names the menu. It stays in view, level with the button that folds the menu away. */
+.theme-doc-sidebar-menu > li:first-child > .menu__link,
+.theme-doc-sidebar-menu > li:first-child > .menu__list-item-collapsible {
+    position: sticky;
+    top: -1rem; /* over the padding of the menu */
+    z-index: 1;
+    margin: -1rem 0 0.25rem;
+    padding: 1.1rem 2.75rem 0.5rem 0.75rem;
+    border-radius: 0;
+    background: var(--bg-surface);
+}
+
+.theme-doc-sidebar-menu > li:first-child > .menu__list-item-collapsible > .menu__link {
+    padding: 0;
+    background: none;
+}
+
+.theme-doc-sidebar-menu > li:first-child > .menu__link,
+.theme-doc-sidebar-menu > li:first-child > .menu__list-item-collapsible > .menu__link {
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+
+    &:hover,
+    &.menu__link--active {
+        color: var(--accent);
+    }
+}
+
+/* The whole menu folds away, and the same button at the edge of the page brings it back. */
+.theme-doc-sidebar-container:has(.sidebar-expand) {
+    border: 0;
+    clip-path: none;
+    cursor: auto;
+}
+
+.theme-doc-sidebar-container :is(button[class*='collapse'], .sidebar-expand) {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--ifm-navbar-height) + 0.75rem);
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-small);
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--accent);
+        background: var(--bg-tint);
+    }
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: currentcolor;
+        mask: var(--icon-panel) center / 1.25rem no-repeat;
+    }
+
+    > svg {
+        display: none;
+    }
+}
+
+.theme-doc-sidebar-container button[class*='collapse'] {
+    right: 0.75rem;
+}
+
+.sidebar-expand {
+    left: 0.25rem;
+}
+
+@media (min-width: 997px) {
+    .theme-doc-sidebar-container + main > .container {
+        padding-inline: 2.5rem;
+    }
+}
+
+/* ---- Where you are, above the title ---- */
+.theme-doc-breadcrumbs {
+    margin-bottom: 1rem;
+}
+
+.breadcrumbs__link {
+    color: var(--text-secondary);
+}
+
+.breadcrumbs__link:any-link:hover {
+    color: var(--accent);
+}
+
+/* ---- The contents of the page ---- */
+.table-of-contents {
+    font-size: 0.83rem;
+}
+
+.table-of-contents li {
+    margin: 0.15rem 0;
+}
+
+.table-of-contents__link {
+    display: block;
+    min-height: 24px; /* the smallest target that WCAG 2.2 accepts */
+    padding-block: 0.15rem;
+    overflow-wrap: anywhere;
+}
+
+.table-of-contents ul {
+    padding-left: 0.85rem;
+}
+
+/* The line at the side carries the marker, so nothing moves when it changes. */
+.table-of-contents__left-border {
+    padding-left: 0;
+}
+
+.table-of-contents__left-border > li > .table-of-contents__link {
+    margin-left: 0.85rem;
+}
+
+.table-of-contents__left-border > li > ul {
+    padding-left: 1.7rem;
+}
+
+.table-of-contents__link--active {
+    color: var(--accent);
+}
+
+.table-of-contents__left-border > li {
+    position: relative;
+}
+
+.table-of-contents__left-border > li:has(> .table-of-contents__link--active)::before,
+.table-of-contents__left-border > li:has(li > .table-of-contents__link--active)::before {
+    content: '';
+    position: absolute;
+    top: 0.2rem;
+    left: -2px;
+    width: 3px;
+    height: 1.4em;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+/* ---- The previous and the next page ---- */
+.pagination-nav {
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.pagination-nav__link {
+    padding: 0.5rem 0;
+    border: 0;
+}
+
+.pagination-nav__label {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+}
+
+.pagination-nav__link:hover .pagination-nav__label {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.pagination-nav__link--prev .pagination-nav__label::before {
+    content: '← ';
+}
+
+.pagination-nav__link--next .pagination-nav__label::after {
+    content: ' →';
+}
+
+/* ---- The footer ---- */
+.footer {
+    padding-block: 3rem;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.93rem;
+}
+
+/* The project at the left, and its links beside it. */
+.footer > .container {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+    gap: 2.5rem 5rem;
+    max-width: var(--ifm-container-width-xl);
+}
+
+.footer__bottom {
+    order: -1;
+    text-align: left !important; /* the class of Docusaurus that centres it is `!important` too */
+}
+
+.footer__logo {
+    margin: 0;
+}
+
+.footer__copyright {
+    max-width: 22rem;
+    color: var(--text-secondary);
+}
+
+.footer__name {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+
+/* The version stands beside the name, in a box. */
+.footer__copyright a {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-small);
+    color: var(--text-secondary);
+    font-family: var(--font-code);
+    font-size: 0.78rem;
+    line-height: 1.4;
+
+    &:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+}
+
+.footer__title {
+    margin-bottom: 0.5rem;
+}
+
+.footer__name b,
+.footer__title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.footer__links {
+    margin-bottom: 0;
+}
+
+.footer__link-item {
+    display: inline-block;
+    line-height: 2;
+}
+
+.footer__link-item:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+@media (max-width: 996px) {
+    .footer {
+        padding-inline: 0;
+    }
+
+    .footer > .container {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .footer__links {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); /* the longest link */
+    }
+
+    .footer__col {
+        margin-bottom: 1.5rem;
+    }
+}
+
+/* Where the sidebar becomes a menu, its rows and the page contents are sized for a thumb. */
+@media (max-width: 996px) {
+    .menu__link,
+    .table-of-contents__link {
+        padding-block: 0.55rem;
+    }
+
+    .table-of-contents li {
+        margin: 0;
+    }
+
+    .navbar-sidebar__close {
+        padding: 0.75rem 0.75rem 0.75rem 0;
+        margin: -0.75rem -0.75rem -0.75rem auto;
+    }
+
+    /* The list that opens above an article. */
+    .theme-doc-toc-mobile {
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+    }
+}

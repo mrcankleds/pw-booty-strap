@@ -1,0 +1,44 @@
+{
+    "link.title.Learn": {
+        "message": "Aprender"
+    },
+    "link.title.Get Help": {
+        "message": "Ayuda"
+    },
+    "link.title.Project": {
+        "message": "Proyecto"
+    },
+    "link.item.label.Get Started": {
+        "message": "Empezar"
+    },
+    "link.item.label.Guides": {
+        "message": "Guías"
+    },
+    "link.item.label.API Reference": {
+        "message": "Referencia de la API"
+    },
+    "link.item.label.Search": {
+        "message": "Buscar"
+    },
+    "link.item.label.Troubleshooting": {
+        "message": "Solución de problemas"
+    },
+    "link.item.label.Ask a Question": {
+        "message": "Hacer una pregunta"
+    },
+    "link.item.label.Report a Bug": {
+        "message": "Informar de un error"
+    },
+    "link.item.label.Contribute": {
+        "message": "Colaborar"
+    },
+    "link.item.label.Security": {
+        "message": "Seguridad"
+    },
+    "link.item.label.Third-Party Notices": {
+        "message": "Avisos de terceros"
+    },
+    "copyright": {
+        "message": "Publicado bajo la licencia MIT. Proyecto independiente, no afiliado a Microsoft ni al equipo de Playwright."
+    }
+}
