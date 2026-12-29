@@ -77,10 +77,10 @@ const SERVICE = ts.createLanguageService({
 
 /** Lists what the editor offers at the `|` in some code, in alphabetical order. */
 function completionsAt(code: string): string[] {
-    const position = HEADER.length + code.indexOf('|');
-    source = HEADER + code.replace('|', '');
+    const cursor = code.indexOf('|');
+    source = HEADER + code.slice(0, cursor) + code.slice(cursor + 1);
     version += 1;
-    const found = SERVICE.getCompletionsAtPosition(FILE, position, {});
+    const found = SERVICE.getCompletionsAtPosition(FILE, HEADER.length + cursor, {});
     return (found?.entries ?? []).map(({ name }) => name).sort();
 }
 

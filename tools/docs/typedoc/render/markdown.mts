@@ -16,7 +16,7 @@ export const joinBlocks = (blocks: readonly (string | undefined)[]): string =>
  * @returns The heading.
  */
 export const heading = (level: number, title: string, id: string): string =>
-    `${'#'.repeat(level)} ${title.replace(/[<>{}*_[\]]/g, '\\$&')} {#${id}}`;
+    `${'#'.repeat(level)} ${title.replace(/[\\<>{}*_[\]]/g, '\\$&')} {#${id}}`;
 
 /**
  * Writes a small label above part of an entry. Unlike a heading, it cannot be linked to.

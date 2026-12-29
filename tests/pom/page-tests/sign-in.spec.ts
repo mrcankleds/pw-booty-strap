@@ -79,16 +79,19 @@ const SITE: Partial<
     '/stored': (response) => response.writeHead(200, HTML).end(TITLE + SCRIPT),
 };
 
+/** The same by path, so that only a path of the site finds something. */
+const ANSWERS = new Map(Object.entries(SITE));
+
 /** The address of the site. */
 let origin = '';
 
 const SERVER = createServer((request, response) => {
     const isSignedIn = request.headers.cookie?.includes('session=sam') === true;
-    const answer = SITE[request.url ?? ''];
-    if (answer === undefined) {
-        response.writeHead(404).end();
-    } else {
+    const answer = ANSWERS.get(request.url ?? '');
+    if (typeof answer === 'function') {
         answer(response, isSignedIn, request);
+    } else {
+        response.writeHead(404).end();
     }
 });
 

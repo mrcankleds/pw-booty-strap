@@ -47,6 +47,7 @@ async function withSite(
 ): Promise<void> {
     const asked: string[] = [];
     const headers: IncomingMessage['headers'][] = [];
+    const contents = new Map(Object.entries(pages));
     const server = createServer((request, response) => {
         const path = request.url ?? '/';
         // Browsers say what a request is for, and the requests of the test do not.
@@ -55,12 +56,14 @@ async function withSite(
             asked.push(`${request.method ?? ''} ${path}`);
             headers.push(request.headers);
         }
-        const content = pages[path];
+        const content = contents.get(path);
         if (typeof content === 'string') {
             response.writeHead(200, { 'content-type': 'text/html' });
             response.end(`<!doctype html><title>Shop</title><h1>Shop</h1>${content}`);
+        } else if (typeof content === 'function') {
+            content(response);
         } else {
-            (content ?? fallback)(response);
+            fallback(response);
         }
     });
     await new Promise<void>((resolve) => {
