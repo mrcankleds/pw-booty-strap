@@ -10,6 +10,9 @@ const ROLES: Readonly<Record<string, string>> = {
     td: 'cell',
 };
 
+/** The most characters of code that a first column keeps on one line. Longer code is a message. */
+const LONGEST_NAME = 30;
+
 /** Lists the elements with a tag name at or below the node. */
 const elements = (node: INode, tagName: string): readonly INode[] => [
     ...(node.tagName === tagName ? [node] : []),
@@ -25,9 +28,19 @@ const addRoles = (node: INode): void => {
     node.children?.forEach(addRoles);
 };
 
-/** Prepares one table for stacking. */
+/** Marks the long messages in a table, so that the stylesheet lets them wrap. */
+const markMessages = (table: INode): void => {
+    for (const code of elements(table, 'code')) {
+        if (textOf(code).length > LONGEST_NAME) {
+            code.properties = { ...code.properties, className: ['message'] };
+        }
+    }
+};
+
+/** Prepares one table for its panel and for stacking. */
 const prepare = (table: INode): void => {
     addRoles(table);
+    markMessages(table);
     const headers = elements(table, 'th').map(textOf);
     // With two columns, the first names what the second describes, so neither needs a label.
     if (headers.length < 3) {
@@ -42,8 +55,26 @@ const prepare = (table: INode): void => {
     }
 };
 
+/** Puts every table below the node in a panel, which has the border and scrolls a wide table. */
+const addPanels = (node: INode): void => {
+    node.children = node.children?.map((child) => {
+        if (child.tagName !== 'table') {
+            addPanels(child);
+            return child;
+        }
+        prepare(child);
+        return {
+            type: 'element',
+            tagName: 'div',
+            properties: { className: ['table-panel'] },
+            children: [child],
+        };
+    });
+};
+
 /**
- * Rehype plugin: prepares tables for phones, where the stylesheet stacks each row's cells.
+ * Rehype plugin: puts each table in a panel, and prepares it for phones, where the stylesheet
+ * stacks each row's cells.
  *
  * @remarks
  * Stacking hides the header row, so in a table of three or more columns each cell carries its
@@ -52,6 +83,4 @@ const prepare = (table: INode): void => {
  *
  * @returns The transformer that updates each page's tree in place.
  */
-export const rehypeStackedTables = (): ((tree: INode) => void) => (tree) => {
-    elements(tree, 'table').forEach(prepare);
-};
+export const rehypeStackedTables = (): ((tree: INode) => void) => addPanels;

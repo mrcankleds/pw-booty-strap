@@ -9,7 +9,7 @@ html:root {
     --ifm-code-padding-vertical: 0.1rem;
     --ifm-code-padding-horizontal: 0.3rem;
     --ifm-pre-padding: 0.85rem 1.1rem;
-    --ifm-table-cell-padding: 0.45rem 1.25rem 0.45rem 0;
+    --ifm-table-cell-padding: 0.6rem 0.9rem;
     --ifm-container-width-xl: 1360px;
 }
 
@@ -204,9 +204,21 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
 }
 
 /* ---- Tables ---- */
+/* A panel like the one around a code sample, as wide as the text. rehype-stacked-tables.ts adds it. */
+.table-panel {
+    margin-block: 0.75rem 1.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-medium);
+    overflow-x: auto;
+    background: var(--bg-surface);
+}
+
 .theme-doc-markdown table {
+    display: table;
+    width: 100%;
+    margin: 0;
     font-size: 0.93rem;
-    line-height: 1.45;
+    line-height: 1.5;
 }
 
 .theme-doc-markdown table :is(tr, th, td) {
@@ -217,34 +229,44 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
     border-top: 1px solid var(--border-subtle);
 }
 
-.theme-doc-markdown tbody tr:first-child {
-    border-top-color: var(--border-strong);
+.theme-doc-markdown thead tr,
+.theme-doc-markdown table code {
+    background: var(--bg-raised);
+}
+
+/* A name in bold starts a group of rows, such as a command above its flags. */
+.theme-doc-markdown tr:has(> td:first-child > strong) {
+    background: var(--bg-tint);
+
+    strong code {
+        padding-left: 0;
+        background: transparent;
+    }
 }
 
 .theme-doc-markdown th {
     color: var(--text-secondary);
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     text-align: left;
 }
 
-/* Tables scroll inside their own box, so words and names in them never break. */
+.theme-doc-markdown td {
+    vertical-align: top;
+}
+
+/* Tables scroll inside their panel, so words and names in them never break. */
 .theme-doc-markdown table :is(th, td, code) {
     overflow-wrap: normal;
     word-break: normal;
 }
 
-/* Beside a column of names, a floor under the prose keeps it readable on a phone. Cells ignore
-   `min-width`, so an empty block holds the column open. */
-.theme-doc-markdown tr:has(> td:first-child > code) > td:nth-child(2)::after {
-    content: '';
-    display: block;
-    width: 12rem;
+/* A name stays on one line. A message, which rehype-stacked-tables.ts marks, wraps like text. */
+.theme-doc-markdown td:first-child :is(code:not(.message), strong code) {
+    white-space: nowrap;
 }
 
-/* A name stays on one line: every API Reference name, and code in a guide's first column. */
-.plugin-id-default .theme-doc-markdown td:first-child,
-.theme-doc-markdown td:first-child code {
-    white-space: nowrap;
+.theme-doc-markdown td code {
+    box-decoration-break: clone;
 }
 
 /* On a phone, each table row stacks its cells, so nothing needs sideways scrolling. The header row
@@ -267,26 +289,25 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
         }
 
         td {
-            padding: 0.15rem 0;
+            padding-block: 0.15rem;
             overflow-wrap: anywhere;
         }
 
         td:first-child {
-            padding-top: 0.55rem;
+            padding-top: 0.7rem;
             font-weight: 600;
         }
 
         td:last-child {
-            padding-bottom: 0.55rem;
+            padding-bottom: 0.7rem;
         }
 
         td:empty {
             display: none;
         }
 
-        td:first-child,
         td code,
-        td:first-child code {
+        td:first-child :is(code:not(.message), strong code) {
             white-space: normal;
             overflow-wrap: anywhere;
         }
@@ -296,10 +317,6 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
             display: block;
             font-size: 0.8rem;
             color: var(--text-secondary);
-        }
-
-        tr:has(> td:first-child > code) > td:nth-child(2)::after {
-            display: none;
         }
     }
 
