@@ -50,10 +50,10 @@ Each schema declares its service's endpoints, and each endpoint gets the methods
 it. Tests reach them in two ways:
 
 - **From a page.** `CataloguePage` names its endpoint, so `shop.api.filterBy({ stock: 0 })` finds
-  the sold out products, and `shop.api.post(...)` adds a product before the page is opened.
+  the sold out products, and `shop.api.post(...)` adds a product before the page is opened
 - **Without a page.** `api.shop.endpoint('/products')` has the same `get`, `post`, `put`, `patch`, `delete`
   and `filterBy`, and `api.delivery` works the same. The `product` fixture uses it to create a product;
-  `cleanUp` in the config removes it afterwards.
+  `cleanUp` in the config removes it afterwards
 
 Both schemas declare `401`, `403`, `404` and `422` responses, and the shop's also has a `PATCH`. The shop's
 server creates the parcel of each order, so the `parcelOf` fixture finds it and tracks it for clean-up.

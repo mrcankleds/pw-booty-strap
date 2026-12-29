@@ -22,7 +22,7 @@ export type TPartFactory<TResult extends object = object> = (root: Locator) => T
  * - your own element class: `defineElement(PriceTag, (root) => root.locator('.price'))`;
  * - anything Playwright can find: `(root) => root.getByTestId('total')`, which becomes an
  *   {@link Element};
- * - a component: `(root) => new Dialog(root.getByRole('dialog'), { closeButton: 'Close' })`.
+ * - a component: `(root) => new Dialog(root.getByRole('dialog'), { closeButton: 'Close' })`
  *
  * @public
  */

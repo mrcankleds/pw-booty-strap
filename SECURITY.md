@@ -18,9 +18,9 @@ One person maintains this project in spare time, so a reply may take a while.
 
 Include:
 
-- The package version and the Node.js, Playwright and package manager versions you used.
-- The steps needed to reproduce the problem, with a minimal example if possible.
-- What you expected to happen, and what happened instead.
-- The likely impact, as far as you can tell.
+- The package version and the Node.js, Playwright and package manager versions you used
+- The steps needed to reproduce the problem, with a minimal example if possible
+- What you expected to happen, and what happened instead
+- The likely impact, as far as you can tell
 
 Do not paste tokens, passwords, cookies, saved sign-in files (such as files under `playwright/.auth`) or other secrets into the report. Replace them with placeholders.

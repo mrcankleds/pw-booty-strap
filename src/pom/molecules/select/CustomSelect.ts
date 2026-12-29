@@ -140,10 +140,10 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
      * - One name, defined by an accessible name: the trigger's text. A string must equal the whole
      *   text (whitespace-normalised, so `York` does not match `New York`), and a regular
      *   expression must match it. This works while closed, and for widgets that never set
-     *   `aria-selected`.
+     *   `aria-selected`
      * - Anything else (a locator or resolver definition, several names, or an empty list): each
      *   option's `aria-selected`. Options can only be read while the popup is open, so call
-     *   {@link CustomSelect.open} first. No other configured option may be selected.
+     *   {@link CustomSelect.open} first. No other configured option may be selected
      *
      * If the trigger shows more than the option's label, such as `Size: Large`, a string definition
      * does not match it. Open the popup and use `options.<name>.expectSelected()` instead.

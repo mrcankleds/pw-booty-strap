@@ -139,9 +139,32 @@ test('a typed sample gets a JavaScript version, and one without types stays alon
     });
     const [typed, ...others] = page.children ?? [];
     expect(typed?.name).toBe('CodeLanguage');
-    expect(typed?.children?.map(({ lang }) => lang)).toEqual(['ts', 'js']);
+    expect(typed?.children?.map(({ lang }) => lang)).toEqual(['ts', 'ts']);
     expect(typed?.children?.[1]?.value).toBe("// login.spec.js\nconst name = 'Ada';");
     expect(others.map(({ type }) => type)).toEqual(['code', 'code', 'code']);
+});
+
+test('a sample that differs only in the names of files is shown once, and names both', () => {
+    const page = inJavaScript({
+        type: 'root',
+        children: [
+            sample("// playwright.config.ts\nexport default defineConfig({ testDir: './tests' });"),
+            sample("// playwright.config.ts\nconst ui = { pages: 'tests/pages/index.ts' };"),
+        ],
+    });
+    expect(page.children?.map(({ value }) => value)).toEqual([
+        "// playwright.config.(js|ts)\nexport default defineConfig({ testDir: './tests' });",
+        // The path still works when it is copied.
+        "// playwright.config.(js|ts)\n// .ts or .js\nconst ui = { pages: 'tests/pages/index.ts' };",
+    ]);
+});
+
+test('a sample written in JavaScript has the same colours as the others', () => {
+    const page = inJavaScript({
+        type: 'root',
+        children: [{ ...sample("const name = 'Ada';"), lang: 'js' }],
+    });
+    expect(page.children).toEqual([sample("const name = 'Ada';")]);
 });
 
 test('in the API reference, only examples get a JavaScript version', () => {

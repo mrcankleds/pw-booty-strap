@@ -321,10 +321,10 @@ export interface IUntypedApiUtility<TUntyped> {
  * The `api` member of a page, chosen by the page's options.
  *
  * @remarks
- * - `{ api: slug | definition }` gives the typed client for that API.
- * - `{ api, endpoint }` gives the client for that endpoint.
- * - `{ apiUrl }` alone gives `TUntyped`, the untyped `ApiClient`.
- * - Neither gives `unknown`, which adds nothing to an intersection, so there is no `api`.
+ * - `{ api: slug | definition }` gives the typed client for that API
+ * - `{ api, endpoint }` gives the client for that endpoint
+ * - `{ apiUrl }` alone gives `TUntyped`, the untyped `ApiClient`
+ * - Neither gives `unknown`, which adds nothing to an intersection, so there is no `api`
  *
  * @typeParam TOptions - The page's options type.
  * @typeParam TUntyped - The untyped client type, passed in to keep this module free of Playwright.

@@ -290,7 +290,7 @@ function contextOptionsOf(
  * - the source text of the login function, its `maxAge` and its `inputs`, so that a login changed
  *   from one user to another is never answered with the first user's state;
  * - the settings `httpCredentials`, `extraHTTPHeaders` and `clientCertificates`, which can sign
- *   somebody in or choose a tenant, and `locale`, which sites often save with the login.
+ *   somebody in or choose a tenant, and `locale`, which sites often save with the login
  *
  * The other settings, such as the viewport, user agent or proxy, change how the site is shown or
  * reached but not who is logged in. They are left out so that projects for several browsers and

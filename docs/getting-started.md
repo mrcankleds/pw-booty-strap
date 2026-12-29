@@ -36,8 +36,8 @@ CI workflow. It installs packages and browsers only when you ask it to, with
 
 ## Requirements
 
-- Node.js 22.18 or newer, which the CLI runs on. `generate-api` and `generate-ui` also run on Bun.
-- npm, pnpm, yarn or bun for the project you generate.
+- Node.js 22.18 or newer, which the CLI runs on. `generate-api` and `generate-ui` also run on Bun
+- npm, pnpm, yarn or bun for the project you generate
 
 The tested versions are listed in [Supported Versions](stability.md#supported-versions).
 
@@ -129,13 +129,13 @@ of `npx`, such as `pnpm exec`, `yarn` or `bunx`.
 `--url` only writes the address to your config. It does not open the site, and it does not change where
 your API tests send requests: that is each API's own [`baseUrl`](api-testing.md).
 
-- Give the whole address, with `https://` or `http://`.
+- Give the whole address, with `https://` or `http://`
 - Leave out user names, passwords and anything from a `?` or `#` on. The config is a file that you
   share. For a site behind a browser login prompt, use Playwright's
   [`httpCredentials`](https://playwright.dev/docs/api/class-testoptions#test-options-http-credentials)
-  and read the password from an environment variable.
+  and read the password from an environment variable
 - If the address has a path, such as `https://example.com/shop/`, open pages with `./login`. Playwright
-  takes `/login` as `https://example.com/login`.
+  takes `/login` as `https://example.com/login`
 
 ## Get Tests Written for You
 
@@ -172,14 +172,14 @@ step 1, follow [what it prints](existing-projects.md), then run `draft`.
 
 ## Next Steps
 
-- Organise UI tests: [Page Objects](page-objects.md).
-- Add a layer to this project: [Existing Projects](existing-projects.md).
-- Test your backend: [API Testing](api-testing.md).
-- Run only some tests: [Tags](tags.md).
-- Check your pages: [Accessibility](accessibility.md) and [Lighthouse](lighthouse.md).
-- Sign in as different users: [Authentication](authentication.md).
-- Run on CI: [CI and Debugging](ci-and-debugging.md).
-- See a finished test project: [Examples](examples.md).
+- Organise UI tests: [Page Objects](page-objects.md)
+- Add a layer to this project: [Existing Projects](existing-projects.md)
+- Test your backend: [API Testing](api-testing.md)
+- Run only some tests: [Tags](tags.md)
+- Check your pages: [Accessibility](accessibility.md) and [Lighthouse](lighthouse.md)
+- Sign in as different users: [Authentication](authentication.md)
+- Run on CI: [CI and Debugging](ci-and-debugging.md)
+- See a finished test project: [Examples](examples.md)
 
 ## What You Get
 
@@ -279,9 +279,9 @@ One command writes the API client first, then the UI tests, which can use it:
 npx pw-booty-strap generate
 ```
 
-- It runs the API part if your config has `api`, and the UI part if it has `ui`. It says what it skips.
-- If the API part fails, it stops.
-- Start your site first, unless the config has a `webServer`.
+- It runs the API part if your config has `api`, and the UI part if it has `ui`. It says what it skips
+- If the API part fails, it stops
+- Start your site first, unless the config has a `webServer`
 
 A project made with both `--api` and `--pom` has it as a script: `npm run generate`. The next two
 sections explain each part, and how to run it alone.

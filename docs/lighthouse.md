@@ -60,7 +60,7 @@ Give each check one of these:
 
 - `true`: check it, with the lowest score in the table;
 - `false`: leave it out;
-- a whole number from 0 to 100: your own lowest score. With `0`, the score is only reported.
+- a whole number from 0 to 100: your own lowest score. With `0`, the score is only reported
 
 Changes apply on the next test run. There is no need to generate tests again. The titles of generated
 tests name the scores that they need, such as `… on desktop (performance 70, best practices 80)`. They
@@ -68,15 +68,15 @@ leave them out if your projects have different scores, or if a config uses Playw
 
 You can also give these settings elsewhere, and the two ways differ:
 
-- `test.use({ lighthouseOptions })` **replaces** the whole value. Settings from your config are not kept.
+- `test.use({ lighthouseOptions })` **replaces** the whole value. Settings from your config are not kept
 - An option passed to `check()`, or set for a page in `page-data.ts`, is **merged** over the config. It also wins
-  over what the config says about one device.
+  over what the config says about one device
 
 Two checks only report their score, unless you give them a number:
 
 - `accessibility`, because the [accessibility checks](accessibility.md) test more rules, also work in Firefox
   and WebKit, and name each element;
-- `agenticBrowsing`, because Lighthouse still changes what it looks at.
+- `agenticBrowsing`, because Lighthouse still changes what it looks at
 
 ## A First Check
 
@@ -148,14 +148,14 @@ of the page and every address that it loads. Do not share it if those are privat
 ## Things to Know
 
 - **Lighthouse opens the address again, in a browser of its own.** It has the cookies and local storage of
-  your test, so pages behind a sign-in work. It does not see what your test clicked, typed or mocked.
-- **Only Chromium.** In Firefox and WebKit, a test that uses `lighthouse` is skipped.
+  your test, so pages behind a sign-in work. It does not see what your test clicked, typed or mocked
+- **Only Chromium.** In Firefox and WebKit, a test that uses `lighthouse` is skipped
 - **Run them in one project.** The generated tests check both devices themselves, whatever the project
-  tests. A second project for phones would check everything twice.
+  tests. A second project for phones would check everything twice
 - **Phones score lower on speed.** Lighthouse slows the connection and the processor down, as on an average
-  phone. Give phones a limit of their own, such as `mobile: { performance: 40 }`.
+  phone. Give phones a limit of their own, such as `mobile: { performance: 40 }`
 - **Speed changes from run to run.** It depends on the computer and on what else is running. Set
-  `performance` a little below what you usually get.
+  `performance` a little below what you usually get
 - **Time.** A check takes a few seconds or more, so run these tests once and not in every browser. New
-  projects have a `lighthouse` project for that. See [Tags](tags.md).
-- **A development server is slower than your real site.** Check a production build for a fair score.
+  projects have a `lighthouse` project for that. See [Tags](tags.md)
+- **A development server is slower than your real site.** Check a production build for a fair score

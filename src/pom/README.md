@@ -69,11 +69,11 @@ them: `class X extends definePage({ path: '/' })<{ apiUrl: string }> {}`.
 
 ## Rules for Contributors
 
-- Keep each file focused on one job, and document public code with TSDoc comments.
-- A molecule does one small job; an organism is a region that holds or controls other content. Molecules must not import from `organisms/`, and atoms must import neither.
-- What a component's `index.ts` exports is public, and that file is the only place that names it. Every public name, types included, is in the snapshot of `src/public-names.test.ts`, which is where a change to them is reviewed. Run `bun test src/public-names.test.ts -u` after a change that you meant.
-- `base/` and `utilities/` also hold what only this package uses, so `index.ts` lists their public names itself.
-- Make a name public only when other people need it. The [code style](../../CONTRIBUTING.md#code-style) says when that is.
+- Keep each file focused on one job, and document public code with TSDoc comments
+- A molecule does one small job; an organism is a region that holds or controls other content. Molecules must not import from `organisms/`, and atoms must import neither
+- What a component's `index.ts` exports is public, and that file is the only place that names it. Every public name, types included, is in the snapshot of `src/public-names.test.ts`, which is where a change to them is reviewed. Run `bun test src/public-names.test.ts -u` after a change that you meant
+- `base/` and `utilities/` also hold what only this package uses, so `index.ts` lists their public names itself
+- Make a name public only when other people need it. The [code style](../../CONTRIBUTING.md#code-style) says when that is
 
 ## Adding a Component
 

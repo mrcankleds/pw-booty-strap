@@ -127,8 +127,8 @@ Some tests are left out, because they would prove nothing or could harm real dat
 
 - The test of an unknown identifier, when the schema's `maximum` for it is below `2147483647` or its
   `maxLength` below `8`, as the value might be a real record. It is also left out when the identifier
-  has a `pattern`, allowed values or a text format other than `uuid`.
-- A test of `PUT` or `PATCH`, when no value can differ from the existing one.
+  has a `pattern`, allowed values or a text format other than `uuid`
+- A test of `PUT` or `PATCH`, when no value can differ from the existing one
 
 The tests of a file run in turn on one record, which the file creates first. They read, replace and
 change it, and delete it last. Different files run in parallel, each with its own record. After a test
@@ -162,10 +162,10 @@ capitals, because many APIs search that way.
 - The test needs another record with a different value, or it would prove nothing. It creates a second
   one, which has a different value when the values are [unique](#better-tests-from-a-better-schema), such as
   names. If no other value is in the list, the test is skipped. To avoid that, let `post` in
-  [`test-data.ts`](#giving-your-own-values) be a function that gives each record its own value.
-- It needs a `GET` of one record that gives the field.
+  [`test-data.ts`](#giving-your-own-values) be a function that gives each record its own value
+- It needs a `GET` of one record that gives the field
 - Not tested: required parameters, times, and names that choose a page or an order, such as `limit` and
-  `sort`.
+  `sort`
 
 ## Running Tests by Tag
 
@@ -281,13 +281,13 @@ export default defineConfig({
 | `noSignIn`     | Nobody is signed in                       | `401` or `403`                                |
 | `unknownId`    | The record does not exist, or was deleted | `404`, or for a deleted record `404` or `410` |
 
-- Generate again after changing it.
+- Generate again after changing it
 - To set it for one API, put `refusals` in its entry under `api`. A kind that you leave out there
-  follows `apiOptions`.
+  follows `apiOptions`
 - Your list replaces the usual statuses, and those that the schema declares. So list every status that
-  is right.
+  is right
 - Only `400` to `499` are allowed. An API that answers `200` to a refused request, as GraphQL does,
-  cannot be checked by its status. [Leave out those kinds](#leave-out-kinds-of-tests).
+  cannot be checked by its status. [Leave out those kinds](#leave-out-kinds-of-tests)
 
 ## Leave Out Kinds of Tests
 
@@ -321,10 +321,10 @@ Here neither API gets tests with broken values, and `search` gets none with unkn
 | `permissions`  | Each identity can do what it may, and [nothing else](#who-may-do-what)   |
 | `unknownId`    | A request for a record that does not exist is refused                    |
 
-- The tests that each method works are always written.
-- Generate again after changing it. Tests of a kind that you turn off are deleted.
-- An API follows `apiOptions` for each kind that its own entry does not name.
-- To leave out single tests, list them under `skip` in [`test-data.ts`](#giving-your-own-values).
+- The tests that each method works are always written
+- Generate again after changing it. Tests of a kind that you turn off are deleted
+- An API follows `apiOptions` for each kind that its own entry does not name
+- To leave out single tests, list them under `skip` in [`test-data.ts`](#giving-your-own-values)
 
 ## Who May Do What
 
@@ -350,13 +350,13 @@ export const TEST_DATA: TApiTestData<'example', typeof test> = {
 ```
 
 - The actions are `list`, `get`, `post`, `put`, `patch` and `delete`. An endpoint that holds one thing
-  has `get` instead of `list`.
-- Everybody you name must be allowed. Every other identity must be refused.
+  has `get` instead of `list`
+- Everybody you name must be allowed. Every other identity must be refused
 - An action that you leave out is not tested. So leave out what everybody may do, such as reading a
-  public catalogue.
+  public catalogue
 - `'shopper:own'` means only the records that they created. They are allowed theirs and refused
   somebody else's, and a list must leave out somebody else's. The endpoint needs a `POST`, and they
-  must be allowed to use it.
+  must be allowed to use it
 
 Your editor completes the names and actions, and the type checker checks them. That is why the type
 has `typeof test`. Changes to `permissions` apply on the next test run, without generating again.
@@ -379,11 +379,11 @@ refused. They never have `@no-changes`, because signing in may change something.
 
 Some limits:
 
-- A list in pages may not show a new record. Then the "leaves out somebody else's" test is skipped.
+- A list in pages may not show a new record. Then the "leaves out somebody else's" test is skipped
 - That test is not written for an endpoint under another, such as `/users/{id}/orders`, or when the
-  listed items have no identifier.
-- An API that answers `401` where it means `403` fails for people that it knows.
-- Single fields, such as a price that only an administrator may see, are not tested.
+  listed items have no identifier
+- An API that answers `401` where it means `403` fails for people that it knows
+- Single fields, such as a price that only an administrator may see, are not tested
 
 ## Skipped Tests
 
@@ -391,16 +391,16 @@ A test that cannot run is skipped, not failed. The reason in the report says wha
 `test-data.ts`.
 
 - **Changes that stay.** A `POST` to an endpoint without a `DELETE` is skipped, because what it creates
-  cannot be deleted. Allow it with [`allowPermanent`](#throwaway-environments).
+  cannot be deleted. Allow it with [`allowPermanent`](#throwaway-environments)
 - **Values that are never invented.** A required reference to another record, such as `customerId`,
   and a text format that is not known, have no made-up value. Give them in
   [`test-data.ts`](#giving-your-own-values), unless the schema has an `example` or allowed values.
-  Until then the test is skipped, and the reason says which field it needs.
+  Until then the test is skipped, and the reason says which field it needs
 - **Forms.** Operations that need Swagger 2.0 form fields are skipped, with a reason, because tests
-  cannot send a form yet.
+  cannot send a form yet
 - **XML and streams.** Operations that only take or answer with XML, and those that answer with a stream
   (`text/event-stream`, or JSON Lines such as `application/jsonl`), are skipped, with a reason. When an operation offers JSON as well,
-  the tests use JSON.
+  the tests use JSON
 
 ## Better Tests from a Better Schema
 
@@ -415,11 +415,11 @@ postcode:
 ```
 
 - Limits such as `minLength` and `maximum` give you a test that must be accepted and one that must be
-  refused. A `pattern` gives you a refused one.
-- Names, emails and other texts get a unique ending, so parallel tests do not collide.
-- Only required fields are sent, or all of them when none is required.
+  refused. A `pattern` gives you a refused one
+- Names, emails and other texts get a unique ending, so parallel tests do not collide
+- Only required fields are sent, or all of them when none is required
 - Declare your error responses. When the schema declares only one of `400` and `422`, or of `401`
-  and `403`, only that status passes, unless your config has [`refusals`](#refusal-statuses).
+  and `403`, only that status passes, unless your config has [`refusals`](#refusal-statuses)
 
 ## Using the Values in Your Own Tests
 
@@ -444,14 +444,14 @@ test('a new product has a price', async ({ api }) => {
 ## Things to Know
 
 - The tests change real data at the API's address: see the warning under
-  [Turn Them On](#turn-them-on).
+  [Turn Them On](#turn-them-on)
 - Do not edit the generated files. Each run writes them again, and deletes the test files of an
-  endpoint that left the schema. Files of your own are left alone.
+  endpoint that left the schema. Files of your own are left alone
 - The number of tests grows with the rules in your schema. Each rule is checked up to three objects
   deep, for `POST` and for the change, so an object inside others adds tests to every endpoint that
-  sends it. For a quick run, leave them out with `npx playwright test --grep-invert @validation`.
-- Exclude `tests/generated/` from your linter. The files do not follow your code style.
+  sends it. For a quick run, leave them out with `npx playwright test --grep-invert @validation`
+- Exclude `tests/generated/` from your linter. The files do not follow your code style
 - To leave one API out, set `generateTests: false` on it: `shop: { generateTests: false }`. You can also
-  [leave out kinds of tests](#leave-out-kinds-of-tests).
+  [leave out kinds of tests](#leave-out-kinds-of-tests)
 - These are tests of your APIs. For tests of your pages, see
-  [Generated UI Tests](generated-ui-tests.md).
+  [Generated UI Tests](generated-ui-tests.md)

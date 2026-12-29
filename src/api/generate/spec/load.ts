@@ -248,9 +248,9 @@ function findDefaultFile(slug: string, cwd: string): string {
  * @remarks
  * - A URL is downloaded and snapshotted to `docs/api-schema/snapshots/<slug>.json`, which is written
  *   only when it changed. If the download fails, or `offline` is set, the snapshot is used instead,
- *   but not when the server refuses access.
- * - A file, or a list of files, is read and left untouched. Files of a list are merged.
- * - With no `schema`, `docs/api-schema/<slug>.{json,yaml,yml}` is used.
+ *   but not when the server refuses access
+ * - A file, or a list of files, is read and left untouched. Files of a list are merged
+ * - With no `schema`, `docs/api-schema/<slug>.{json,yaml,yml}` is used
  *
  * @param slug - The API's slug.
  * @param schema - The `schema` entry of the config, if any.

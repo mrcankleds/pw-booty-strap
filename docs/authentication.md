@@ -186,17 +186,17 @@ test.use({ identity: { ui: 'guest' } }); // signed out; the API is still the adm
 ```
 
 - **A side with no default is nobody.** It never uses the other side's identity. For one user on
-  both sides, name them twice: `{ api: 'admin', ui: 'admin' }`.
+  both sides, name them twice: `{ api: 'admin', ui: 'admin' }`
 - **`test.use` replaces the whole choice.** Inside a `test.describe`, set both sides again if the
-  file changed both.
+  file changed both
 - **Cookies stay apart.** When the two sides differ, API calls have cookies of their own. When they
-  are the same, a page's `api` shares the browser's cookies.
+  are the same, a page's `api` shares the browser's cookies
 - **API calls prefer a token.** When the two sides differ, an API identity with a token for every
-  API sends only its tokens. Otherwise, the cookies of its saved login, if it has one, are sent too.
+  API sends only its tokens. Otherwise, the cookies of its saved login, if it has one, are sent too
 - **API-only files can skip the browser login.** Playwright prepares the browser's login for every
   test, so a `defaultUiIdentity` signs in, once, even if no page is opened. Use
   `identity: { ui: 'guest' }` there to avoid it. A browser starts only when a login has to be made,
-  so API tests whose identities have no `uiLogin` need no browser.
+  so API tests whose identities have no `uiLogin` need no browser
 
 ## Providers
 
@@ -251,8 +251,8 @@ provider requests a token. It reads the inputs of a `uiLogin` once.
 `maxAge` is in milliseconds for `loginRequest`, for `jwt` and for `signJwt`, which signs a single
 JWT without an identity:
 
-- In `loginRequest` it is the lifetime of a token that states none. The default is one hour.
-- In `jwt` and `signJwt` it is required, and sets the `exp` claim.
+- In `loginRequest` it is the lifetime of a token that states none. The default is one hour
+- In `jwt` and `signJwt` it is required, and sets the `exp` claim
 
 ### Logging in Through the UI
 
@@ -292,22 +292,22 @@ it as an input, or a run for a new user could continue as the previous one. Only
 - **Settings.** The login runs in a fresh, signed-out browser context with the project's settings,
   such as `baseURL`, `locale`, `proxy`, `httpCredentials`, `ignoreHTTPSErrors` and `viewport`, but
   never its `storageState`. Projects for several browsers and devices share one login; if one of
-  those settings chooses the user or site, make it an input too.
-- **Browser.** It starts only when a login has to be made.
+  those settings chooses the user or site, make it an input too
+- **Browser.** It starts only when a login has to be made
 - **Time limit.** A login may take as long as one test, and that time is not taken from the test.
   The login stops just before that limit, to give you a clear error. End your function by waiting for
-  something that appears only once signed in.
+  something that appears only once signed in
 - **Errors.** A failed login names the identity and keeps the step that failed: the call of Playwright,
   the locator it waited for and the line of your function. The login's inputs and URL query strings are
   removed. The message of an error that is not from Playwright, such as one that you throw, is left
   out, because it could hold anything. A secret that the function gets elsewhere and puts in a
-  locator is not recognised, so make it an input.
+  locator is not recognised, so make it an input
 - **Failed attempts.** A login that fails three times in one run is not tried again, so that the site
   does not lock the account. A corrected input, such as a new password, starts again at once.
-  Otherwise the failures count for five minutes.
+  Otherwise the failures count for five minutes
 - **Nothing is recorded.** No report step, trace, screenshot, video or HAR file holds what the login
   does, so typed passwords do not reach them. This is also true when the API side starts the login,
-  such as `apiAs`. The saved state still holds the session, so keep it private.
+  such as `apiAs`. The saved state still holds the session, so keep it private
 
 Then add the identities to the `test` that your specs import. This works with the `test` from
 `pw-booty-strap/pom` or from `@playwright/test`:
@@ -418,18 +418,18 @@ playwright/.auth/pw-booty-strap/
 ```
 
 - The folders are created with mode `0o700` and each file with `0o600`. Writes go to a temporary
-  file that is then renamed, so a reader never sees a partial file.
+  file that is then renamed, so a reader never sees a partial file
 - Those modes let only your user read the files on Linux and macOS. Windows ignores them, and uses the
-  permissions of your project's folder. So keep the project where other users cannot read it.
+  permissions of your project's folder. So keep the project where other users cannot read it
 - The `.gitignore` inside the folder ignores everything in it, so the folder stays out of Git even
   without the root `.gitignore` entry (the scaffold adds that too). Other files in
-  `playwright/.auth/` are not covered by it. A folder with another `.gitignore` is refused.
+  `playwright/.auth/` are not covered by it. A folder with another `.gitignore` is refused
 - A token file name includes a 16-character HMAC-SHA256 of the provider's kind and settings. That
   covers secrets, also those read from the environment. The key is the salt in `.salt`, a file that is
-  created once with mode `0o600`.
-- Rotating a secret therefore starts a new cache file, and the old one is ignored. Corrupt files and files of an unknown version are replaced.
+  created once with mode `0o600`
+- Rotating a secret therefore starts a new cache file, and the old one is ignored. Corrupt files and files of an unknown version are replaced
 - To clear the cache, delete `playwright/.auth/pw-booty-strap/`. There is no CLI command for
-  it.
+  it
 
 ### Locks and Killed Runs
 
@@ -439,11 +439,11 @@ current and removes only its own lock.
 
 If a run is killed, its lock is recovered without help:
 
-- On the same machine, a lock whose process has ended is taken over at once.
+- On the same machine, a lock whose process has ended is taken over at once
 - From another machine or container, a lock is taken over once nothing has touched it for 30 seconds
-  (tokens) or 2 minutes (UI logins). So recovery takes 2 minutes at most.
+  (tokens) or 2 minutes (UI logins). So recovery takes 2 minutes at most
 - The same goes for a file system without hard links, such as FAT and exFAT. The lock may be left
-  empty there.
+  empty there
 
 ## API Integration
 
@@ -543,34 +543,34 @@ and only then. The request contexts of other identities copy `baseURL`, `extraHT
 - Traces record every API request and its headers, so a trace of an authenticated call contains
   the token. Playwright cannot redact traces, so `--auth` and `--api` starters set
   `trace: 'off'`. If you opt in with the commented line in `playwright.config.ts`, a CI retry
-  writes the token to `test-results/`.
+  writes the token to `test-results/`
 - An HTML report holds the token whenever a request got no response, whatever the trace setting.
-  `--auth` and `--api` starters therefore default to the `list` reporter.
+  `--auth` and `--api` starters therefore default to the `list` reporter
 - `list` does not redact. A failing call made directly with Playwright's `request`, or with `http`,
   prints its headers and saves them in `test-results/`. Treat CI logs of such tests, traces,
   reports and `playwright/.auth/` as secrets.
-  [Traces and Reports](ci-and-debugging.md#traces-and-reports) shows which settings record a token.
+  [Traces and Reports](ci-and-debugging.md#traces-and-reports) shows which settings record a token
 - The `directory` cannot be a symbolic link, and inside the working directory neither can a folder
-  above it. To share a directory outside the project, configure its path instead of linking to it.
+  above it. To share a directory outside the project, configure its path instead of linking to it
 - Token, OIDC discovery and `loginRequest` calls never follow redirects: a redirect is an error, so
   configure the final URL. A token endpoint found through `issuer` must
-  be `https`, or loopback `http`.
+  be `https`, or loopback `http`
 - Token requests run outside Playwright, so client secrets, passwords and token responses are not
   in traces. Their errors carry only the status and a recognised OAuth error code. Nothing that a
-  [`uiLogin`](#logging-in-through-the-ui) does is recorded either.
+  [`uiLogin`](#logging-in-through-the-ui) does is recorded either
 - Do not commit `playwright/.auth/`. Its `.gitignore` covers it, but a `git add -f` would still
   add it. The cache file names hold a salted hash of the secrets; the salt is in the same folder,
-  so keep the folder private. Never put it in a CI cache.
+  so keep the folder private. Never put it in a CI cache
 - `jwt()` checks that the key suits the algorithm:
-    - `HS256`: a shared secret.
-    - `RS256` and `PS256`: an RSA private key.
-    - `ES256`: a P-256 key.
-    - `EdDSA`: an Ed25519 or Ed448 key.
-- Unsigned (`alg: none`) tokens cannot be made.
+    - `HS256`: a shared secret
+    - `RS256` and `PS256`: an RSA private key
+    - `ES256`: a P-256 key
+    - `EdDSA`: an Ed25519 or Ed448 key
+- Unsigned (`alg: none`) tokens cannot be made
 
 ## Limitations
 
 - `undefined` does not unset a default identity, because it means "not set". Declare an identity
-  with no token or login, such as `guest: {}`, and choose that.
+  with no token or login, such as `guest: {}`, and choose that
 - Not supported: interactive Authorization Code with PKCE, the device code grant, token
-  revocation, and mutual TLS. For mTLS, use Playwright's `clientCertificates` option.
+  revocation, and mutual TLS. For mTLS, use Playwright's `clientCertificates` option

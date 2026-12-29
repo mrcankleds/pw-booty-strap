@@ -1,6 +1,6 @@
 import { ReflectionKind } from 'typedoc';
 import type { DeclarationReflection, SignatureReflection } from 'typedoc';
-import { inheritanceOf, isShownOn } from '../pages/index.ts';
+import { inheritanceOf, isInheritedOn } from '../pages/index.ts';
 import type { IClassEntry, IReferencePage } from '../pages/index.ts';
 import { isProperty } from './entry-renderer.ts';
 import type { EntryRenderer } from './entry-renderer.ts';
@@ -105,7 +105,9 @@ export class ClassRenderer {
      */
     public members(owner: DeclarationReflection): string {
         const members = (owner.children ?? []).filter(
-            (child) => !child.kindOf(ReflectionKind.Constructor) && isShownOn(child, this.page),
+            (child) =>
+                !child.kindOf(ReflectionKind.Constructor) &&
+                (!inheritanceOf(child) || isInheritedOn(child, this.page)),
         );
         const properties = members.filter(isProperty);
         const methods = members.filter((member) => !isProperty(member));
@@ -115,7 +117,7 @@ export class ClassRenderer {
         ]);
     }
 
-    /** Renders one kind of member: the class's own first, inherited ones below a subheading. */
+    /** Renders one kind of member: the class's own, then links to the inherited ones. */
     private group(
         title: 'Methods' | 'Properties',
         id: 'methods' | 'properties',
@@ -140,7 +142,7 @@ export class ClassRenderer {
                       `${this.placement.prefix}${SECTION_IDS[inheritedId]}`,
                   )
                 : undefined,
-            ...inherited.map((member) => this.entries.member(member, level + 2)),
+            this.entries.inherited(inherited),
         ]);
     }
 

@@ -9,7 +9,7 @@ import type {
     TypeParameterReflection,
 } from 'typedoc';
 import type { MarkdownThemeContext } from 'typedoc-plugin-markdown';
-import { inheritanceOf } from '../pages/index.ts';
+import { originOf } from '../pages/index.ts';
 import type { CodeBlocks, TFragmentKind } from './code-blocks.ts';
 import { CommentWriter } from './comment-writer.ts';
 import { factList, heading, joinBlocks, label, nameList } from './markdown.mts';
@@ -97,6 +97,25 @@ export class EntryRenderer {
                       this.documentation(member.comment ?? member.getSignature?.comment, more()),
                   ]),
         ]);
+    }
+
+    /**
+     * Names the members that a class inherits, below the class that describes them. Their entries are
+     * there and are not repeated.
+     *
+     * @param members - The inherited methods or properties.
+     * @returns One fact for each class, or nothing.
+     */
+    public inherited(members: readonly DeclarationReflection[]): string {
+        const links = new Map<string, string[]>();
+        for (const member of members) {
+            const owner = originOf(member)?.reflection?.parent?.name ?? '';
+            const link = `[${memberTitle(member)}](${this.context.urlTo(member)})`;
+            links.set(owner, [...(links.get(owner) ?? []), link]);
+        }
+        return factList(
+            [...links].map(([title, names]) => ({ title, content: names.join(' · ') })),
+        );
     }
 
     /**
@@ -392,14 +411,6 @@ export class EntryRenderer {
             ? `[${type.name}](${this.context.urlTo(type.reflection)})`
             : `\`${new TypeWriter().type(type).replace(/"/g, "'")}\``;
     }
-}
-
-/** Follows an inherited member back to the class or interface that first declares it. */
-function originOf(member: DeclarationReflection): DeclarationReflection['inheritedFrom'] {
-    const source = inheritanceOf(member);
-    const target = source?.reflection;
-    const earlier = target?.isDeclaration() === true ? originOf(target) : undefined;
-    return earlier?.reflection ? earlier : source;
 }
 
 /** Titles a member by name, as it is used: `close()`, or `Tooltip.forTrigger()` when static. */

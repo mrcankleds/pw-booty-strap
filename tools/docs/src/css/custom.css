@@ -129,6 +129,8 @@ code.whole {
 }
 
 .theme-code-block {
+    --prism-color: var(--text-primary);
+    --prism-background-color: var(--bg-surface);
     --ifm-code-border-radius: var(--radius-medium);
     --ifm-global-shadow-lw: none;
     --ifm-leading: 1rem;
@@ -143,10 +145,29 @@ code.whole {
     background: transparent;
 }
 
-/* One language of each sample shows, by the switch above it. JavaScript follows its TypeScript. */
-html:not([data-code='js']) .language-ts + .language-js,
-html[data-code='js'] .language-ts:has(+ .language-js) {
-    display: none;
+/* The words of a sample. A word can have several of these classes, and then the last rule counts. */
+.token:is(.function, .class-name, .property) {
+    color: var(--code-function);
+}
+
+.token:is(.number, .boolean, .constant) {
+    color: var(--code-number);
+}
+
+.token:is(.string, .regex) {
+    color: var(--code-string);
+}
+
+.token:is(.keyword, .atrule, .tag) {
+    color: var(--code-keyword);
+}
+
+.token:is(.punctuation, .operator) {
+    color: var(--text-secondary);
+}
+
+.token.comment {
+    color: var(--code-comment);
 }
 
 /* ---- Panels ---- */
@@ -219,6 +240,7 @@ html[data-code='js'] .language-ts:has(+ .language-js) {
 }
 
 .facts > dt {
+    overflow-wrap: anywhere; /* the name of a class can be long */
     /* The height of a line beside it, so that both start level. */
     line-height: 1.4rem;
 }

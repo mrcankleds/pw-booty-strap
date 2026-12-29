@@ -146,27 +146,27 @@ step that always runs. In GitHub Actions, with the same environment variables as
 ## Safety
 
 - Only identifiers that a test created, or that you tracked, are deleted. Nothing is searched for by
-  name.
-- Deletion happens only at an address that your config still uses for that API.
+  name
+- Deletion happens only at an address that your config still uses for that API
 - The records hold the API, address, endpoint, identifier, identity name and time. They never hold
-  bodies, tokens or headers. The folder ignores itself in Git.
+  bodies, tokens or headers. The folder ignores itself in Git
 - `404` and `410` count as gone. Any other refusal keeps the record and prints a warning. It does not
-  fail the test.
-- A `DELETE` that is redirected is not followed, and counts as refused.
-- A `DELETE` without an answer is given up after 10 seconds, and tried again by the next run.
+  fail the test
+- A `DELETE` that is redirected is not followed, and counts as refused
+- A `DELETE` without an answer is given up after 10 seconds, and tried again by the next run
 
 ## Limits
 
-- An item needs a `DELETE` in the schema.
+- An item needs a `DELETE` in the schema
 - An identifier that is a number beyond `Number.MAX_SAFE_INTEGER` is not used, because JavaScript
   rounds it and the result could be another record's. You are warned, and delete the item by hand.
-  An API that also sends a `Location` header is not affected.
+  An API that also sends a `Location` header is not affected
 - A `POST` that answers `200` with a record that already existed counts as a creation, so that record
-  is deleted. [Leave that API alone](#what-is-deleted) to prevent it.
-- Tests in `describe.serial` that share data lose it after the first test. Create it in `beforeAll`.
+  is deleted. [Leave that API alone](#what-is-deleted) to prevent it
+- Tests in `describe.serial` that share data lose it after the first test. Create it in `beforeAll`
 - Playwright's `request` fixture, browser contexts that you open yourself and your own `route.fetch`
-  are not seen. Use `cleanUp.track`.
-- The browser does not use its cache while clean-up is on.
+  are not seen. Use `cleanUp.track`
+- The browser does not use its cache while clean-up is on
 - In WebKit, a page that leaves before it has read the answer to a save may leave that item behind.
-  You are warned.
-- Records from another machine or a container are taken over only after 24 hours.
+  You are warned
+- Records from another machine or a container are taken over only after 24 hours

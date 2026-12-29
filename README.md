@@ -65,20 +65,20 @@ a product, and it [checks the permissions](docs/generated-tests.md) as well.
 
 ## What You Get
 
-- **A working start.** Config, strict TypeScript and an example test that passes offline.
+- **A working start.** Config, strict TypeScript and an example test that passes offline
 - **Less repetitive code.** Say what is on a page, and use [ready-made components](docs/components.md)
-  for dialogs, tables, date pickers and more.
+  for dialogs, tables, date pickers and more
 - **UI tests written for you.** They check your pages, their links, their
-  [accessibility](docs/accessibility.md), and their [speed and SEO](docs/lighthouse.md).
+  [accessibility](docs/accessibility.md), and their [speed and SEO](docs/lighthouse.md)
 - **API tests written for you.** Get them [for every endpoint](docs/generated-tests.md), with a typed
-  client that validates each response.
+  client that validates each response
 - **Tests that tidy up.** What a test creates through your API is
-  [deleted afterwards](docs/cleaning-up.md), even when it fails.
+  [deleted afterwards](docs/cleaning-up.md), even when it fails
 - **Sign-in handled for you.** Tokens are [fetched, cached, refreshed and shared](docs/authentication.md)
-  between workers.
-- **Safe to try.** Existing files are never overwritten, and `--dry-run` shows the plan first.
+  between workers
+- **Safe to try.** Existing files are never overwritten, and `--dry-run` shows the plan first
 - **Still plain Playwright.** You keep the standard test runner (`@playwright/test`), and every file
-  in the new project is yours to edit.
+  in the new project is yours to edit
 
 ## Quick Start
 
@@ -243,11 +243,11 @@ use it. This package starts in the same place and goes further:
 
 Choose something else if:
 
-- You want the lower-level `playwright` library, or component testing.
-- You use Yarn Plug'n'Play, which is not supported.
+- You want the lower-level `playwright` library, or component testing
+- You use Yarn Plug'n'Play, which is not supported
 - Your project has to stay on Zod 3 and you want API testing, which needs Zod 4. Without API testing,
-  see [Troubleshooting](docs/troubleshooting.md) for a setting that npm needs.
-- You need a stable 1.x API. This package is pre-1.0: see [Versions and Stability](docs/stability.md).
+  see [Troubleshooting](docs/troubleshooting.md) for a setting that npm needs
+- You need a stable 1.x API. This package is pre-1.0: see [Versions and Stability](docs/stability.md)
 
 ## Guides
 
@@ -275,11 +275,11 @@ delivers its parcels, with two sites and two APIs.
 You do not have to write code to help:
 
 - [Report a bug](https://github.com/mrcankleds/pw-booty-strap/issues/new?template=bug-report.yml), or
-  a guide that left you stuck.
-- [Suggest a feature](https://github.com/mrcankleds/pw-booty-strap/issues/new?template=feature-request.yml).
+  a guide that left you stuck
+- [Suggest a feature](https://github.com/mrcankleds/pw-booty-strap/issues/new?template=feature-request.yml)
 - [Ask a question](https://github.com/mrcankleds/pw-booty-strap/discussions). If you wondered,
-  somebody else did too.
-- Give the repository a star, so that others can find it.
+  somebody else did too
+- Give the repository a star, so that others can find it
 
 Want to write some? The [contributor guide](https://github.com/mrcankleds/pw-booty-strap/blob/main/CONTRIBUTING.md)
 takes you from a clone to a pull request. Please report security problems privately, as the

@@ -2,9 +2,9 @@
 
 Everyone is welcome to use, discuss and contribute to this project. To keep it a good place to be:
 
-- Be kind and patient, especially with people who are new.
-- Criticise ideas and code, not the people behind them.
-- Assume good intent, and ask before you conclude otherwise.
+- Be kind and patient, especially with people who are new
+- Criticise ideas and code, not the people behind them
+- Assume good intent, and ask before you conclude otherwise
 
 Harassment, insults, discrimination, sexual attention, threats, and sharing someone's private
 information without permission are not accepted.

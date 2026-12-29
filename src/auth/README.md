@@ -15,8 +15,8 @@ A provider is a function that returns an `ITokenProvider` (see [`types.ts`](type
    like `providers/oauth2/`.
 2. Return `kind`, `fingerprint`, `persist` and `acquire`, plus `refresh` if a token can be renewed.
     - `fingerprint` lists every option that changes which token you get. Pass secrets and getters
-      as they are: the token store resolves the getters and hashes the result.
-    - `persist: true` shares the token between workers and runs through the file cache.
+      as they are: the token store resolves the getters and hashes the result
+    - `persist: true` shares the token between workers and runs through the file cache
 3. Make the options extend `ITokenLifetimeOptions` (`tokenType` and `maxAge`). Durations are in
    milliseconds. Type secrets and per-environment settings as `TSecret`, and read them inside
    `acquire` with `resolveSecret(secret, label)`, so that nothing is read until it is needed.

@@ -81,9 +81,9 @@ export default defineConfig({
 You can also give these settings elsewhere, and the two ways differ:
 
 - `test.use({ accessibilityOptions })` **replaces** the whole value. Settings from your config are not
-  kept.
+  kept
 - An option passed to `check()` is **merged** over the config, for that check only. Its `known`
-  entries are added to those of the config.
+  entries are added to those of the config
 
 ## Known Problems
 

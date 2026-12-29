@@ -35,17 +35,17 @@ unpublish it: that breaks projects that already use it, and its number can never
 - **A new version of Playwright, axe, Lighthouse or Zod.** Dependabot raises only `devDependencies`.
   Raise the range in `peerDependencies` only to drop old versions, then update the table in
   [Supported Versions](../docs/stability.md#supported-versions): `src/supported-versions.test.ts`
-  compares them.
+  compares them
 - **A new `@hey-api` prerelease.** Move both packages together, to the same version in
   `devDependencies` and `peerDependencies`, and in that table. Read the notes on `js-yaml` in
   [`dependabot.yml`](dependabot.yml) first. Then check whether each workaround in
   `src/api/generate/analyse/hey-api-patches.ts` is still needed, and run `bun run verify` and
-  `bun run compat`.
+  `bun run compat`
 - **A new lowest Node.** Change `engines.node` in `package.json` and `src/lib/node-version.ts`, then
-  correct the pages that `src/supported-versions.test.ts` lists.
+  correct the pages that `src/supported-versions.test.ts` lists
 - **TypeScript 7 support in typescript-eslint or TypeDoc.** Until then each has a workspace with a
   TypeScript 6 of its own: see [`tools/lint`](../tools/lint/README.md) and
-  [`tools/docs`](../tools/docs/README.md#notes) for how to remove them.
+  [`tools/docs`](../tools/docs/README.md#notes) for how to remove them
 - **`overrides` in `package.json`** replaces four packages that Docusaurus installs in versions with
   known vulnerabilities. It changes only this repository, never a project that installs the package.
-  Remove an entry once `bun audit` stays clear of that package without it.
+  Remove an entry once `bun audit` stays clear of that package without it

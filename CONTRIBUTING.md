@@ -22,9 +22,9 @@ bun run test:pom
 
 - The page-object and sign-in suites run in all three browsers; the other suites need only Chromium.
   You install browsers yourself: local scripts report a missing one and do not download it, except
-  `bun run e2e`, which downloads Chromium.
-- On Linux, add `--with-deps` to the install command for the system libraries.
-- On Windows, turn on Developer Mode, because some unit tests create symbolic links to files.
+  `bun run e2e`, which downloads Chromium
+- On Linux, add `--with-deps` to the install command for the system libraries
+- On Windows, turn on Developer Mode, because some unit tests create symbolic links to files
 - In VS Code, install the ESLint extension and put this in `.vscode/settings.json`, which is yours and
   ignored by Git:
 
@@ -98,8 +98,8 @@ A checkout knows that it is one, so the steps this prints pack your copy and ins
 on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>` does the same.
 
 - To pick up a later change, build again and repeat the printed steps from `npm pack`, with a new
-  number in the file name. With the same name, npm, Yarn 1 and Bun keep the copy they installed before.
-- Keep the tarball with the project, or installing on another machine or in CI will fail.
+  number in the file name. With the same name, npm, Yarn 1 and Bun keep the copy they installed before
+- Keep the tarball with the project, or installing on another machine or in CI will fail
 
 ## Checks
 
@@ -137,12 +137,12 @@ on npm. In a project that exists, `node ../pw-booty-strap/dist/cli.js add <flag>
 | `bun run api:fixture`       | Regenerates the API fixture if anything changed (runs before other scripts)      |
 
 - Do not lower a threshold to make a build pass. Coverage counts only the files that unit tests load,
-  so it leaves out most page objects, which `test:pom` covers.
+  so it leaves out most page objects, which `test:pom` covers
 - The unit tests also check the documentation: samples compile against the package, links and anchors
   work, and the files, scripts and code that contributor pages name exist. A sample may leave out its
-  surroundings, such as where `page` comes from.
+  surroundings, such as where `page` comes from
 - [`tests/targets/NOTICE.md`](tests/targets/NOTICE.md) says what `test:targets` downloads, and under
-  which licences.
+  which licences
 
 CI runs these checks on Ubuntu and Windows, with Firefox and WebKit on Ubuntu only, and adds `compat`,
 `docs:build` and `test:targets`. A pull request gets only the jobs that its files can affect, by the
@@ -151,44 +151,44 @@ rules in [`tests/ci-rules.ts`](tests/ci-rules.ts).
 ### When a Test Fails
 
 - Run one Playwright spec: `bun run test:pom card --project=chromium`. Add `--headed` to watch
-  it, `--debug` to step through it, or `--trace on` to record a trace.
-- Run one unit test by its name: `bun run test <path> -t "<part of the name>"`.
+  it, `--debug` to step through it, or `--trace on` to record a trace
+- Run one unit test by its name: `bun run test <path> -t "<part of the name>"`
 - The `pom`, `api`, `auth` and `targets` suites write their results to
   `pw-booty-strap-<suite>-results` in the system's temporary folder. Open a trace with
-  `bunx playwright show-trace <trace.zip>`.
-- Set `PW_BOOTY_STRAP_LOG=debug` to see what the package does.
+  `bunx playwright show-trace <trace.zip>`
+- Set `PW_BOOTY_STRAP_LOG=debug` to see what the package does
 
 ### What a Meaningful Test Is
 
-- It asserts behaviour that a user can observe, not how the code is written.
-- One behaviour per test, with a title that says which.
-- Every bug fix comes with a regression test that fails without the fix.
-- No `.only` or `.skip`, and no sleeps or fixed waits. Lint enforces this.
+- It asserts behaviour that a user can observe, not how the code is written
+- One behaviour per test, with a title that says which
+- Every bug fix comes with a regression test that fails without the fix
+- No `.only` or `.skip`, and no sleeps or fixed waits. Lint enforces this
 - It passes on every operating system. Do not call a shell or a `.bin` script. Sort what you read from
   a folder, build expected paths with `join()`, compare file modes through `expectedMode`, link folders with the `'junction'` type,
   and delete temporary folders with `removeFolder`, because Windows can hold on to a file for a
-  moment. Both helpers are in `src/lib/testing/`.
+  moment. Both helpers are in `src/lib/testing/`
 - No network. Use local fixtures and local servers only. `test:targets` downloads its pinned files
-  before the run, and its tests then block every non-loopback browser request.
+  before the run, and its tests then block every non-loopback browser request
 
 ## Code Style
 
 - Prettier owns formatting: single quotes, 100 columns, 4 spaces. ESLint's rules are in
-  `tools/lint/eslint.config.mjs`. `bun run fix` applies both.
+  `tools/lint/eslint.config.mjs`. `bun run fix` applies both
 - Naming: `UPPER_SNAKE_CASE` constants, `camelCase` functions, `PascalCase` classes, an `I` prefix
   for interfaces and a `T` prefix for type aliases. Class files are named after the class
-  (`TokenStore.ts`); other files are `kebab-case`.
-- Every declaration in `src/` has a concise British-English TSDoc comment.
-- No `any`, unsafe casts, non-null assertions (`!`), `@ts-ignore` or blanket lint disables.
+  (`TokenStore.ts`); other files are `kebab-case`
+- Every declaration in `src/` has a concise British-English TSDoc comment
+- No `any`, unsafe casts, non-null assertions (`!`), `@ts-ignore` or blanket lint disables
 - Use the logger in `src/log`, never `console` or `process.stdout`/`process.stderr` directly.
-  Never log credentials.
+  Never log credentials
 - A utility extends Playwright and never repeats it. Before adding a helper, check that no Playwright
   call already does the same in one line. `util.network.wait.forResponse` stays, because it also waits
-  for a status and explains a timeout.
+  for a status and explains a timeout
 - Export a type only when a user has to write it, or when TypeScript may have to write it in the
   declaration files of a team that publishes its page objects. Users can reach the rest without an
   import: see [Types Without Importing Them](docs/components.md#types-without-importing-them).
-  `tests/consumer-import.ts` fails with TS2883 when a type that such a team needs is not exported.
+  `tests/consumer-import.ts` fails with TS2883 when a type that such a team needs is not exported
 
 ## Project Layout
 
@@ -220,17 +220,17 @@ config/               settings for tools that take a path; the rest stay in the 
 Some files are written by a script. Change what writes them, never the copy:
 
 - `examples/tests/generated/` is in Git. After a change to a generator, run
-  `bun run pretest:examples` and commit the result; CI fails when it is out of date.
+  `bun run pretest:examples` and commit the result; CI fails when it is out of date
 - `tests/api/.generated/` is not. It comes from `tests/api/generate-fixture.ts`, with
-  `tests/api/fixtures/users-spec.yaml` as its input, and the renderers in `src/api/generate/output/`.
-- A project made by the command comes from `templates/`.
+  `tests/api/fixtures/users-spec.yaml` as its input, and the renderers in `src/api/generate/output/`
+- A project made by the command comes from `templates/`
 
 ## Pull Requests
 
-- Open it against `main`. CI must pass, and the maintainer merges.
+- Open it against `main`. CI must pass, and the maintainer merges
 - Keep it to one change, of at most **20 files** and **500 lines** (added plus deleted). The
   `Pull request size` check in [`ci.yml`](.github/workflows/ci.yml) fails above that. `bun.lock` and
   `examples/tests/generated/` are not counted, and a binary file counts as one file and no lines. A
-  component and its spec can pass the limit, so open an issue first to agree how to split it.
+  component and its spec can pass the limit, so open an issue first to agree how to split it
 
 Releases and updates of what the package builds on are in [Maintaining](.github/MAINTAINING.md).

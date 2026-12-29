@@ -159,7 +159,7 @@ version 0.4.0. It leaves out what the client cannot send, and warns about each o
 
 - operations with the `QUERY` method, or with a method under `additionalOperations`
 - a parameter with `in: querystring`, which is the whole query string. If the operation needs it, the
-  operation is left out too.
+  operation is left out too
 
 If you have an older version of this package, update it, or tell your framework to write 3.1 or 3.0.
 
@@ -191,10 +191,10 @@ export default defineConfig({
 
 ## No Document Yet
 
-- **Your framework can write one.** Most of the packages above read it from the code that you already have.
+- **Your framework can write one.** Most of the packages above read it from the code that you already have
 - **You can write one yourself.** Start with the few endpoints that your tests use. The
-  `docs/api-schema/example.yaml` that `--api` creates shows the shape.
+  `docs/api-schema/example.yaml` that `--api` creates shows the shape
 - **You can do without.** Page objects, UI tests and sign-in need no document, and the
-  [`http` fixture](api-testing.md#choosing-a-client) calls any address without types.
+  [`http` fixture](api-testing.md#choosing-a-client) calls any address without types
 
 GraphQL, gRPC and event APIs have no OpenAPI document, so they get no typed client.

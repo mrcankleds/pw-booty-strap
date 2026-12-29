@@ -14,15 +14,15 @@ from, which is not in the package.
 | `tags/`                 | With `--pom` or `--api`, whose config projects use the tags |
 | `yarn/`                 | With `--package-manager yarn`, through `MANAGER_LAYERS`     |
 
-- A layer only adds files. Rendering fails if two layers hold the same path.
+- A layer only adds files. Rendering fails if two layers hold the same path
 - Files are copied as they are, except for `{{placeholders}}`. [`placeholders.ts`](placeholders.ts)
-  lists them and says what each one becomes.
+  lists them and says what each one becomes
 - `_gitignore` is written as `.gitignore`, because npm drops `.gitignore` files when publishing, and
-  `_yarnrc.yml` as `.yarnrc.yml`, so that Yarn does not read the template as its own config.
+  `_yarnrc.yml` as `.yarnrc.yml`, so that Yarn does not read the template as its own config
 - The root `package.json` supplies the version ranges of this package, Playwright, axe, Lighthouse,
-  Zod and `@hey-api/*`. `templates/base/package.json` supplies those of TypeScript and the Node types.
+  Zod and `@hey-api/*`. `templates/base/package.json` supplies those of TypeScript and the Node types
 - Templates use Playwright's own 2-space style. Prettier and Knip skip them, and ESLint checks only
-  their example specs, with the Playwright rules.
+  their example specs, with the Playwright rules
 
 After changing a template, run `bun run e2e`.
 

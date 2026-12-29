@@ -3,7 +3,6 @@ import type * as Preset from '@docusaurus/preset-classic';
 import type { PluginOptions as SearchOptions } from '@easyops-cn/docusaurus-search-local';
 import PACKAGE from '../../package.json';
 import { RESTORE_SCRIPT } from './code-language.ts';
-import { CODE_THEME } from './code-theme.ts';
 import { BASE_URL, LINKS } from './links.ts';
 import { rehypeDropContents } from './markdown/rehype-drop-contents.mts';
 import { rehypeStackedTables } from './markdown/rehype-stacked-tables.mts';
@@ -16,6 +15,10 @@ import { thirdPartyNoticesPlugin } from './third-party-notices-plugin.ts';
 /** The picture of a shared link in words, for people who cannot see it. */
 const SOCIAL_CARD_TEXT =
     'pw-booty-strap: kick-start your Playwright tests. A smiling theatre mask tips a red cowboy boot like a hat.';
+
+// The cache on disk grows to hundreds of megabytes, saves a few seconds, and hides the warnings of files
+// that did not change.
+process.env['DOCUSAURUS_NO_PERSISTENT_CACHE'] = 'true';
 
 /**
  * Docusaurus configuration: the classic preset with the colours of the logo (see
@@ -107,7 +110,7 @@ const CONFIG: Config = {
                 explicitSearchResultPath: true,
                 // The label of the top bar would open the path of every result, and the JavaScript samples
                 // would be found twice.
-                ignoreCssSelectors: ['.navbar', '.language-ts + .language-js'],
+                ignoreCssSelectors: ['.navbar', '[class*="sample_"] > :last-child'],
             } satisfies SearchOptions,
         ],
     ],
@@ -177,7 +180,8 @@ const CONFIG: Config = {
             copyright:
                 'Released under the MIT licence. Independent project; not affiliated with Microsoft or Playwright team.',
         },
-        prism: { theme: CODE_THEME, additionalLanguages: ['bash', 'json'] },
+        // `src/css/custom.css` has the colours. A theme here would repeat them on every word of every page.
+        prism: { theme: { plain: {}, styles: [] }, additionalLanguages: ['bash', 'json'] },
     } satisfies Preset.ThemeConfig,
 };
 

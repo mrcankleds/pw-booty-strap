@@ -9,7 +9,7 @@ your `playwright.config.ts` and writes:
   not imported at runtime);
 - a Zod schema per response, so the tests also check that the API keeps to its contract;
 - a typed client, by endpoint or by operation, that sends requests through Playwright's `request` context, so calls appear in
-  traces and, through a page's `request`, use its cookies.
+  traces and, through a page's `request`, use its cookies
 
 **On this page:** [Quick Start](#quick-start) · [Choosing a Client](#choosing-a-client) ·
 [Endpoints](#endpoints) · [Mocking in Page Tests](#mocking-in-page-tests) · [Filtering](#filtering) · [Testing Failures](#testing-failures) ·
@@ -167,16 +167,16 @@ await users.api.delete(ada.id);
 ```
 
 - **Arguments** always come in the order identifier, body, options, without those that the operation
-  does not have. The options are `query`, `headers` and `signal`.
+  does not have. The options are `query`, `headers` and `signal`
 - **Identifiers** have the name and type that the schema gives them, such as a number or a UUID. An
   item (`/users/{id}`) belongs to the endpoint above it (`/users`). A path with several takes an
   object: `orders.get({ id, orderId })` for `/users/{id}/orders/{orderId}`. An empty identifier is
-  refused, so `delete('')` never reaches `/users/`.
+  refused, so `delete('')` never reaches `/users/`
 - **Results** are the validated response body. `head` and `options` give the response's `Headers`
-  instead. An error status throws [`ApiError`](#errors).
+  instead. An error status throws [`ApiError`](#errors)
 - **The response** comes too with `.withResponse`, on every method:
   `const { data, response } = await users.post.withResponse({ name: 'Ada' });`
-- **One-off endpoints**, such as `/settings`, have no identifier: `get()` gives the object.
+- **One-off endpoints**, such as `/settings`, have no identifier: `get()` gives the object
 
 When a page names an `api`, `this.api` is the typed client, even if the page also has an `apiUrl`.
 
@@ -266,11 +266,11 @@ Choose `"local"` when a parameter shares its name with a field but means somethi
 `"auto"` cannot see the items that the API leaves out.
 
 - `filterBy` makes one request. When the API returns its list in pages it sees one page, so choose
-  the page, or a larger one, with `query`.
+  the page, or a larger one, with `query`
 - Values are compared exactly. For anything else, filter the result of `get()`. Fields that hold a
-  list are not offered.
+  list are not offered
 - The items may be the response itself or in a wrapper, such as `{ "items": [], "total": 0 }`. When
-  a wrapper has several lists there is no `filterBy`, and `generate-api` says so.
+  a wrapper has several lists there is no `filterBy`, and `generate-api` says so
 
 ## Testing Failures
 
@@ -291,16 +291,16 @@ expect(anonymous.status).toBe(401);
 ```
 
 - Neither the input nor the response is checked, and no status is an error. The result is
-  `{ status, headers, body }`, with `body` as `unknown`.
+  `{ status, headers, body }`, with `body` as `unknown`
 - Arguments keep the order of the typed call, so a method with a body takes its options second.
   Where a method works on both the endpoint and its items, a plain value that comes first is an
-  identifier, and `undefined` there is refused. An empty identifier, `"."` and `".."` are still refused.
-- The options are `query`, `headers`, `signal` and `anonymous`.
+  identifier, and `undefined` there is refused. An empty identifier, `"."` and `".."` are still refused
+- The options are `query`, `headers`, `signal` and `anonymous`
 - `{ anonymous: true }` sends no credentials, and none of the test's cookies, extra headers or HTTP
   credentials. Playwright's `clientCertificates` are still sent, because a server that requires one
-  would not answer at all.
-- A `401` is returned as it is: credentials are not renewed.
-- It still throws when there is no response, or a credential is missing.
+  would not answer at all
+- A `401` is returned as it is: credentials are not renewed
+- It still throws when there is no response, or a credential is missing
 
 Operations called by name, and `filterBy`, have no `raw`.
 
@@ -409,7 +409,7 @@ with Node, which allows less. In that file, and in files it imports:
 
 - import files by relative path, not by an alias such as `@/env`;
 - import types with `import type`;
-- use a plain object or constant in place of an `enum`.
+- use a plain object or constant in place of an `enum`
 
 Your tests and page objects have none of these limits, and neither does `generate-api` when Bun runs
 it.
@@ -481,15 +481,15 @@ export default defineConfig({
 ```
 
 - The identity needs a token: a credential named after the API, or else its main `token`, as for
-  [calls to the API](authentication.md#one-user-several-apis). A browser login cannot be used.
+  [calls to the API](authentication.md#one-user-several-apis). A browser login cannot be used
 - The token goes in `Authorization`, with its type, such as `Bearer`. For an API key, name its header:
-  `{ url, identity, header: 'X-API-Key' }`. The header then holds the token by itself.
+  `{ url, identity, header: 'X-API-Key' }`. The header then holds the token by itself
 - It is sent only to the schema's own origin, and is not saved in the snapshot. A `401` is retried once
-  with a new token.
+  with a new token
 - Without a usable token, or when the server answers `401` or `403`, the generator stops before it
-  changes any client. `--offline` needs no identity.
+  changes any client. `--offline` needs no identity
 - `generate-api` loads the identities file with Node, so that file has the same limits as
-  [the config file](#configuration).
+  [the config file](#configuration)
 
 ## Limits on External References
 
@@ -498,7 +498,7 @@ A schema is untrusted input, so generation stops with a `RefPolicyError` when a 
 - is a file with a `$ref` to a URL, or to a file outside the project and the schema's own folder;
 - is a URL with a `$ref`, or a redirect, to another origin;
 - is a URL that holds a user name or password (set an [identity](#schemas-behind-a-sign-in) instead);
-- pulls in more than 200 documents.
+- pulls in more than 200 documents
 
 A document over 32 MiB is refused and a request times out after 30 seconds. All the documents of
 one schema together may total 64 MiB, and loading them all may take two minutes. A YAML
@@ -534,7 +534,7 @@ Credentials are sent only to operations whose `security` lists the scheme:
 - an API key goes in the header, query parameter or cookie that the spec names. Playwright sends no
   other cookies with a request that has a cookie key, so not those of a browser login either;
 - an HTTP bearer token, and an OAuth 2 or OpenID Connect token, goes in `Authorization: Bearer`;
-- HTTP basic takes `"user:password"` from the function.
+- HTTP basic takes `"user:password"` from the function
 
 Other schemes, such as digest, are not supported: calls to operations that use them fail with an
 error. An `AbortSignal` cancels a call.
@@ -548,21 +548,21 @@ When a redirect leaves the API's origin, the toolkit drops:
 
 - `Authorization`, `Proxy-Authorization`, `Cookie` and the API's key headers;
 - every query parameter named after one of the API's query keys, ignoring case, whoever set it.
-  A parameter that the destination needs is dropped too if it has the same name.
+  A parameter that the destination needs is dropped too if it has the same name
 
 It also sends that hop through a temporary request context, so the test context's credentials stay
 behind: `extraHTTPHeaders`, cookies, `storageState` and `httpCredentials`. A user name or password
 in the `Location` is dropped. What follows from that:
 
 - Another port or scheme is another origin, so a redirect from `http` to `https` loses credentials.
-  Set the API's base URL to the final origin.
+  Set the API's base URL to the final origin
 - A single sign-on redirect does not see the browser's cookies, and the cookies that another origin
-  sets last only for that chain.
-- A hop back to the first origin uses the test's context again.
+  sets last only for that chain
+- A hop back to the first origin uses the test's context again
 - The temporary context takes `proxy`, `ignoreHTTPSErrors`, `userAgent` and client certificates
-  from `use`, not from a context that you created yourself.
+  from `use`, not from a context that you created yourself
 - A `307` or `308` resends the body to the new origin, and other headers that you passed to the
-  call go with it.
+  call go with it
 
 There is no option to forward credentials. Use `redirect: 'manual'` and send the next request
 yourself when you mean to. This covers typed clients only: `http`, and a page's `api` made from an
@@ -645,36 +645,36 @@ Playwright test or setup project.
 
 - 64-bit integers (`int64`, `uint64`) are typed and returned as `number`, and any whole number is
   accepted. JSON parsing rounds those beyond `Number.MAX_SAFE_INTEGER`, so do not compare their last
-  digits.
-- A `date-time` may end in `Z` or in an offset, such as `+01:00`.
+  digits
+- A `date-time` may end in `Z` or in an offset, such as `+01:00`
 - `deepObject` query parameters that are objects are sent as `deepObject`. A style that cannot be
-  sent, such as `deepObject` on a list, becomes `form`, with a warning.
-- `multipleOf` is not checked, in requests or responses, because hey-api does not generate it.
+  sent, such as `deepObject` on a list, becomes `form`, with a warning
+- `multipleOf` is not checked, in requests or responses, because hey-api does not generate it
 - A `pattern` that is not a JavaScript regular expression, such as `(?i)abc`, is not checked, and
-  `generate-api` warns about it.
-- A path parameter that the schema does not describe is typed as text, with a warning.
+  `generate-api` warns about it
+- A path parameter that the schema does not describe is typed as text, with a warning
 - XML is not supported: the client sends an XML body as JSON, and does not turn an XML answer into an
-  object. When an operation offers JSON as well, the client uses JSON.
+  object. When an operation offers JSON as well, the client uses JSON
 - `TRACE` operations are left out with a warning, because `fetch` cannot send them. So are
-  [some parts of OpenAPI 3.2](backends.md#openapi-32).
+  [some parts of OpenAPI 3.2](backends.md#openapi-32)
 - A schema with no operations still generates, with a warning, but its client has no methods. The
-  `schema` setting usually points at the wrong file.
-- An operation called `endpoint` is renamed `endpoint2`, because clients have a method of that name.
+  `schema` setting usually points at the wrong file
+- An operation called `endpoint` is renamed `endpoint2`, because clients have a method of that name
 - Credentials are sent through Playwright's request context, so traces and reports contain them,
   even though this package's errors do not. Playwright records each request's URL as a report
   step. When a request gets no response it also records every header, even if the test passes. The
   HTML report shows both, so `--api` and `--auth` starters use the `list` reporter and
   `trace: 'off'`. To opt in to HTML or traces, replace that line in `playwright.config.ts` with the
   commented one below it. Do not share traces, reports or `test-results/` from runs that use real
-  secrets.
-- `tests/api/<slug>/generated/` is replaced on every run. Keep nothing there.
+  secrets
+- `tests/api/<slug>/generated/` is replaced on every run. Keep nothing there
 - `generate-api` refuses to write through a symbolic link, in the output or snapshot paths, and
   then writes nothing. The project root may itself be a link, and so may your existing
-  `auth.ts`, which it never writes. With `--offline`, a linked snapshot can still be read.
+  `auth.ts`, which it never writes. With `--offline`, a linked snapshot can still be read
 - A mock for `/users/{id}` also catches literal paths such as `/users/me`. Playwright runs the
   most recently registered matching route first, so register the more specific mock afterwards and
-  it wins.
+  it wins
 - If an operation allows several credential alternatives, the first alternative whose credentials
-  are all non-empty is used.
+  are all non-empty is used
 - `generate-api` needs Node 22.18 or newer, the first release that loads a `.ts` config without a
-  flag. The check applies to `.ts`, `.js` and `.mjs` configs alike. It also runs under Bun.
+  flag. The check applies to `.ts`, `.js` and `.mjs` configs alike. It also runs under Bun

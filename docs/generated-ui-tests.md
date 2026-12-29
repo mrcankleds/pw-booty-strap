@@ -149,10 +149,10 @@ export class GuidePage {
 }
 ```
 
-- Fields marked `private` or `protected` are parts too. Getters, methods and `#private` fields are not.
-- Components and base classes get no tests. To leave out a page, do not export it from that file.
+- Fields marked `private` or `protected` are parts too. Getters, methods and `#private` fields are not
+- Components and base classes get no tests. To leave out a page, do not export it from that file
 - Only a `definePage` class can name an `endpoint`. For any other, say where its data comes from:
-  see [Pages Without a Typed API](#pages-without-a-typed-api).
+  see [Pages Without a Typed API](#pages-without-a-typed-api)
 
 A class with neither a `path` nor such a `goto()`, or that needs more than a `page`, needs `open` in
 [`page-data.ts`](#your-settings). The command names each one:
@@ -189,13 +189,13 @@ CheckoutPage should not scroll sideways on a screen of 320 pixels wide. Let its 
 ```
 
 - A table, a map or code may be wider if it scrolls in a box of its own, such as a `div` with
-  `overflow-x: auto`.
-- What a page cuts off with `overflow-x: hidden` does not count.
-- The test has the tag `@accessibility`, so it runs in the same one browser as those tests.
+  `overflow-x: auto`
+- What a page cuts off with `overflow-x: hidden` does not count
+- The test has the tag `@accessibility`, so it runs in the same one browser as those tests
 - For another width, set `ui: { smallScreens: { width: 375 } }` in your config and run `generate-ui`
-  again. A wider screen finds less, and is not what WCAG asks for.
+  again. A wider screen finds less, and is not what WCAG asks for
 - To leave it out for one page, set `smallScreens: false` in [`page-data.ts`](#your-settings). For all
-  pages, set `ui: { smallScreens: false }` in your config and run `generate-ui` again.
+  pages, set `ui: { smallScreens: false }` in your config and run `generate-ui` again
 
 ## Links and Images
 
@@ -207,14 +207,14 @@ CataloguePage (and 2 more) links to /offers (Old offers), which answers 404
 CataloguePage shows /cup.png (A blue cup), which answers 404
 ```
 
-- `404`, `410`, and `500` and above fail. `401` and `403` are fine, because the address exists.
+- `404`, `410`, and `500` and above fail. `401` and `403` are fine, because the address exists
 - It only reads, and asks as somebody who is **not signed in**. So a link that signs out or deletes
-  something does nothing, unless your site lets strangers do that.
-- Only your own site is checked. Links to other sites and to a place on a page (`#team`) are left out.
-- It checks at most 200 addresses, and notes in the report how many it left out.
+  something does nothing, unless your site lets strangers do that
+- Only your own site is checked. Links to other sites and to a place on a page (`#team`) are left out
+- It checks at most 200 addresses, and notes in the report how many it left out
 - Pages that [somebody else opens](#pages-behind-a-sign-in) get a test of their own, such as
-  `Links and images work for courier`.
-- It has no tag for one browser, so it runs in each browser that runs your other `@ui` tests.
+  `Links and images work for courier`
+- It has no tag for one browser, so it runs in each browser that runs your other `@ui` tests
 
 **Single-page apps:** many servers answer every address with the same page, also one that does not
 exist. Links cannot be checked there, so only the images are. A site that sends every stranger to its
@@ -253,12 +253,12 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 Then run `generate-ui` again. It opens the page with an empty list and with a failing API, and prints
 the parts that appeared, for you to add as `whenEmpty` and `whenApiFails`.
 
-- To find the address, open the network tab of your browser. The page must ask for it with a `GET`.
-- Only the path counts, not the host or the query. A `{name}` stands for any value: `/api/shops/{id}`.
+- To find the address, open the network tab of your browser. The page must ask for it with a `GET`
+- Only the path counts, not the host or the query. A `{name}` stands for any value: `/api/shops/{id}`
 - The empty list test needs an answer that is a list, or has exactly one list in it, such as
-  `{ "data": […], "total": 2 }`. Otherwise only the failing API test is written, and the command says so.
+  `{ "data": […], "total": 2 }`. Otherwise only the failing API test is written, and the command says so
 - If the page object also names an `endpoint`, `dataFrom` is used for these two tests. That helps when
-  the browser asks another address than your API's own.
+  the browser asks another address than your API's own
 
 ## Your Settings
 
@@ -360,15 +360,15 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
 };
 ```
 
-- Each page has at most one such test.
+- Each page has at most one such test
 - The page must be closed when it opens. The tests do not check what your API gives to strangers: for
-  that, see [the generated API tests](generated-tests.md).
+  that, see [the generated API tests](generated-tests.md)
 - It uses a second browser window without the saved login. What your fixtures add to `page`, such as
-  mocks, does not count there. The rest of your config does, such as `httpCredentials`.
+  mocks, does not count there. The rest of your config does, such as `httpCredentials`
 - A login that your tests type in themselves is not a saved login, so nothing is compared. Neither is one
-  that your site keeps in `sessionStorage`, which Playwright does not save.
+  that your site keeps in `sessionStorage`, which Playwright does not save
 - Your site may answer `500` without a sign-in. That is not a refusal: the command says so, and the test
-  fails.
+  fails
 
 To leave these tests out, set `ui: { signIn: false }` in your config and run `generate-ui` again.
 
@@ -382,8 +382,8 @@ that uses the API.
 
 ## Things to Know
 
-- These are first tests. Journeys, such as a checkout, are still yours to write.
-- Run the command again after you change a page object.
+- These are first tests. Journeys, such as a checkout, are still yours to write
+- Run the command again after you change a page object
 - Do not edit the generated files. Each run writes them again, and deletes the file of a page object
-  that is gone. Put your choices in `page-data.ts`.
-- Exclude `tests/generated/` from your linter.
+  that is gone. Put your choices in `page-data.ts`
+- Exclude `tests/generated/` from your linter

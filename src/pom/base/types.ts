@@ -125,7 +125,7 @@ export type TUnknownOption<TKey> =
  *
  * - an optional definition map with named entries (`elements?: { accept: … }`); open maps such as
  *   `TElementDefinitions` may stay optional;
- * - a union of configurations, such as `typeof a | typeof b`.
+ * - a union of configurations, such as `typeof a | typeof b`
  *
  * Each rejected property is typed `never`, so the error names it. An option that `TBase` does not
  * have is typed as a message instead (see {@link TUnknownOption}).

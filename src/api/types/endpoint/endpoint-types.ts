@@ -18,12 +18,12 @@ export type TEndpointMethod = Lowercase<THttpMethod>;
  *
  * @remarks
  * - `'auto'` sends every criterion that the API has a matching query parameter for, then checks all
- *   of them on the items that come back.
+ *   of them on the items that come back
  * - `'query'` sends every criterion and trusts the API's answer. The criteria are the endpoint's
  *   query parameters rather than the fields of an item. Use it when a parameter means something
- *   other than "equals", such as a search term.
+ *   other than "equals", such as a search term
  * - `'local'` sends no criterion and checks all of them on the items that come back. Use it when a
- *   parameter shares its name with a field but means something else.
+ *   parameter shares its name with a field but means something else
  *
  * @public
  */

@@ -171,7 +171,7 @@ export function positionalCall(form: IBoundForm, send: TSendForm): TPositionalCa
  * - none: a scalar is an item's identifier, and so is a list unless the endpoint takes a body;
  *   anything else is a body or options;
  * - one: a scalar identifies the endpoint, and an object names both parameters of an item;
- * - more: both take an object, and an item's has one more name in it.
+ * - more: both take an object, and an item's has one more name in it
  *
  * @param collection - The operation on the endpoint's own path.
  * @param item - The operation on one of its items.

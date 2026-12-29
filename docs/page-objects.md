@@ -122,11 +122,11 @@ grouped by the area of the page that they are in, and each name was found only o
 **What it leaves out,** and counts for you:
 
 - What is inside lists and table rows, because that is data. Links in the header, footer and navigation
-  are kept.
+  are kept
 - Names that look personal or may change, such as emails, prices, dates and "Hello, Sam". For a button
-  such as "Basket (2)" it keeps the start: `button(/^Basket/)`. It cannot recognise every private name.
-- Controls without an accessible name. People who use a screen reader miss that name too.
-- Names that several things share, and anything after the first 20 in one area.
+  such as "Basket (2)" it keeps the start: `button(/^Basket/)`. It cannot recognise every private name
+- Controls without an accessible name. People who use a screen reader miss that name too
+- Names that several things share, and anything after the first 20 in one area
 
 What is typed in a field is never written down. Content in an `<iframe>` is not seen.
 
@@ -189,13 +189,13 @@ does not fit this shape, extend `BasePage` by hand instead.
 ### How to Choose Areas
 
 - **Name what a person would point at**: `header`, `form`, `results`, `basket`. Avoid names for
-  kinds of control, such as `buttons`.
-- **One area is fine.** A small page may need only `form`.
+  kinds of control, such as `buttons`
+- **One area is fine.** A small page may need only `form`
 - **An area is only a name.** Everything in it is still looked up in the whole page. When the same
   name appears twice on the page, such as a "Save" button in two panels, make each panel
-  [a component](#components-with-definecomponent), which looks only inside its own root.
+  [a component](#components-with-definecomponent), which looks only inside its own root
 - **Some names are taken.** A section cannot be called `path`, `api`, `page`, `root`, `util`, `goto`
-  or `waitUntilReady`, because every page already has those. Names inside a section are free.
+  or `waitUntilReady`, because every page already has those. Names inside a section are free
 
 ### Your Own Locators and Methods
 
@@ -262,7 +262,7 @@ There is a short function for each kind of control: `button`, `link`, `textInput
 
 - a string, which is the exact accessible name: `button('Save')`;
 - a regular expression, for a name that changes: `button(/^Basket/)`;
-- a function, when there is no useful name: `button((root) => root.getByTestId('save'))`.
+- a function, when there is no useful name: `button((root) => root.getByTestId('save'))`
 
 `textInput` finds text, password, search and number inputs by name. `slider` also finds a native
 `<input type="range">`, and `progressBar` a native `<progress>`.
@@ -328,12 +328,12 @@ await shop.offers.kettle.rating.stars.expectText('4');
 ```
 
 - The constructor takes the component's root, and every part is looked up inside it. That is why the
-  two cards above do not get mixed up.
+  two cards above do not get mixed up
 - A part cannot be called `root`, `api`, `locators`, `isVisible`, `expectVisible`,
-  `expectHidden` or `requireLocator`, because every component already uses those names.
-- When a component does not fit this shape, extend `BaseComponent` by hand instead.
+  `expectHidden` or `requireLocator`, because every component already uses those names
+- When a component does not fit this shape, extend `BaseComponent` by hand instead
 - To share components between projects as a package, list `pw-booty-strap` in its
-  `peerDependencies`, so that each project has one copy of it.
+  `peerDependencies`, so that each project has one copy of it
 
 ## The `util` Toolkit
 
@@ -342,9 +342,9 @@ Every page has `this.util`, which adds two network helpers to Playwright:
 - `util.network.wait.forResponse(url, { status?, timeout? })` waits for a matching response. `url` is
   a regular expression or a string. Playwright matches a string as a glob against the whole URL, not
   as a substring. So use `'**/api/users'`, or a path that resolves against `baseURL`. A query string is part
-  of the URL. Start waiting before the action that sends the request.
+  of the URL. Start waiting before the action that sends the request
 - `util.network.mock.operation(api, id, body)` serves a response validated against a generated API
-  schema (see [API Testing](api-testing.md)).
+  schema (see [API Testing](api-testing.md))
 
 For everything else, use Playwright directly, such as `this.page`, `context.cookies()` or
 `page.route`.
@@ -352,10 +352,10 @@ For everything else, use Playwright directly, such as `this.page`, `context.cook
 A page whose options name an API also has `this.api`:
 
 - With `api` and `endpoint`: the methods that the schema declares for that endpoint, typed and
-  validated, and `filterBy` (see [Endpoints](api-testing.md#endpoints)).
-- With `api` alone: every operation of the generated API.
+  validated, and `filterBy` (see [Endpoints](api-testing.md#endpoints))
+- With `api` alone: every operation of the generated API
 - With `apiUrl`, which needs no schema: untyped `get`, `post`, `put`, `patch` and `delete`, which
-  take a path, and `url`.
+  take a path, and `url`
 
 A page linked to an endpoint of a generated API:
 
@@ -400,11 +400,11 @@ anything not covered here.
 
 - Actions: `click`, `press` and `hover`. Specialised wrappers add more: `TextInput` adds `fill`
   and `clear`, and `Checkable` adds `check` (`Checkbox` and `Switch` also add `uncheck`). These take
-  Playwright's options for the action, such as `{ timeout }`.
-- Reading: `text()`, which returns the element's `innerText`.
+  Playwright's options for the action, such as `{ timeout }`
+- Reading: `text()`, which returns the element's `innerText`
 - Assertions, which retry until they pass: `expectVisible`, `expectHidden`, `expectText` (contains),
   `expectExactText`, `expectValue`, `expectCount`, `expectEnabled` and `expectDisabled`. Each takes
-  `{ timeout }`.
+  `{ timeout }`
 
 ## Fixtures
 
@@ -412,18 +412,18 @@ anything not covered here.
 
 - `web`: `web.create(PageClass, ...options)` creates a page object, and
   `web.open(PageClass, ...options)` also calls `goto()`. Options are type-checked like the
-  constructor's (required when the page needs `apiUrl`).
+  constructor's (required when the page needs `apiUrl`)
 - `http`: an `ApiClient` relative to the `apiUrl` option. Set it with `use: { apiUrl }` in
   `playwright.config.ts` (`defineConfig<IBaseFixtureOptions>` types it) or with
   `test.use({ apiUrl })`. It uses Playwright's `request` fixture, so it launches no browser and
   does not share browser cookies (use a page's `api` for those). It fails with an explanation if
-  `apiUrl` is not set.
+  `apiUrl` is not set
 - `accessibility`: `accessibility.check()` checks the page, or one part of it. It needs the
   optional package `@axe-core/playwright`, and its settings are the `accessibilityOptions` option.
-  See [Accessibility](accessibility.md).
+  See [Accessibility](accessibility.md)
 - `lighthouse`: `lighthouse.check()` checks the page with Lighthouse, in Chromium. It needs the optional
   package `lighthouse`, and its settings are the `lighthouseOptions` option. See
-  [Lighthouse](lighthouse.md).
+  [Lighthouse](lighthouse.md)
 
 ```ts
 import { expect, test } from 'pw-booty-strap/pom';

@@ -153,6 +153,33 @@ test.each(PAGES)('%s uses Title Case in every heading', (file) => {
     expect(problems).toEqual([]);
 });
 
+/** A bullet with the lines that continue it, up to the next bullet, step, table, quote or gap. */
+const BULLET = /^ *- .*(?:\n(?! *(?:[-#|>]|\d+\.|$)).*)*/gmu;
+
+/** The last line of every bullet that ends with a full stop. */
+const bulletsWithFullStop = (prose: string): string[] =>
+    [...prose.matchAll(BULLET)]
+        .map(([bullet]) => bullet.trim().split('\n').at(-1) ?? '')
+        .filter((line) => /[^.]\.(?:\*\*)?$/u.test(line));
+
+test('the bullet check looks at the end of a bullet, and at nothing else', () => {
+    expect(bulletsWithFullStop('- One. Two\n- Three.\n- Four\n  goes on.\n\nText.')).toEqual([
+        '- Three.',
+        '  goes on.',
+    ]);
+    expect(bulletsWithFullStop('- And so on...\n1. A step.')).toEqual([]);
+});
+
+// NOTICE.md is about the licences of others.
+test.each(PAGES.filter((file) => !file.endsWith('NOTICE.md')))(
+    '%s has no full stop at the end of a bullet',
+    (file) => {
+        // What the changelog says about released versions stays as it was.
+        const [current = ''] = parse(file).prose.split('\n## 0.5.1 ');
+        expect(bulletsWithFullStop(current)).toEqual([]);
+    },
+);
+
 test.each(PAGES)('%s names a language for every code block', (file) => {
     const unnamed = parse(file).fences.filter((fence) => fence.language === '');
     expect(unnamed.map((fence) => `${file}:${fence.line}`)).toEqual([]);

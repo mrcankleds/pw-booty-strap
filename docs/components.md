@@ -59,24 +59,24 @@ Playwright's options, as do the component methods that perform one such action, 
 ## Strictness Rules
 
 - **Assertions never change the page.** They do not open, click or expand anything, so do that
-  first.
+  first
 - **A missing widget fails.** An assertion that could pass only because the component is not on the
   page first requires it to be there, and says so (`"Pagination is not on the page"`).
   `expectHidden` is the way to assert absence; `expectClosed` on a `Dialog`, `AlertDialog`,
-  `Drawer`, `Popover` or `Tooltip` also counts an absent panel as closed.
+  `Drawer`, `Popover` or `Tooltip` also counts an absent panel as closed
 - **`close()` with a trigger.** A component that can also open itself (`Menu`, `CustomSelect`,
   `Combobox`, `Popover`, `DatePicker`, a `Drawer` with a `trigger`) does nothing when already
-  closed.
+  closed
 - **`close()` without a trigger.** A `Dialog` or a trigger-less `Drawer` waits for it to open, then
   closes it, and fails with `"Dialog is not open"` or `"Drawer is not open"`. `AlertDialog.confirm()`
-  and `cancel()` do the same.
+  and `cancel()` do the same
 - **`rowWhere` with several matches.** A string matches a whole cell, and a regular expression part
   of one. If several rows match, acting or asserting on the row fails with Playwright's strict mode
   error (`cellTexts()` instead returns the cells of them all). Match on a column with unique values,
   narrow the row, `new Row(row.locator.filter({ hasText: 'London' }))`, or take one on purpose,
-  `new Row(row.locator.first())`.
+  `new Row(row.locator.first())`
 - **`CustomSelect` while closed.** `expectSelected` with one option, configured by name, reads the
-  trigger's text. For a list, or an option configured as a locator, call `open()` first.
+  trigger's text. For a list, or an option configured as a locator, call `open()` first
 
 ## Dialog
 
@@ -197,13 +197,13 @@ An organism is a region that holds or controls other content, such as a table, a
 Every component accepts `elements`, whether or not the table says so.
 
 - A `Drawer` is open when its panel is visible and in the viewport, so one that has slid off screen
-  is closed. `toggle` waits for the drawer to open or close.
+  is closed. `toggle` waits for the drawer to open or close
 - `Tabs` reads panel text from the visible `tabpanel`. When a panel holds tabs of its own, use the
-  `panel` option to say which panel is meant.
+  `panel` option to say which panel is meant
 - `next` and `previous` on a `Stepper` or `Pagination` wait for the current step or page to change.
   To test a step that refuses to move on, click the button itself:
-  `await stepper.nextButton.click()`.
-- `Combobox.search` only types. It does not wait for the options, so assert on them next.
+  `await stepper.nextButton.click()`
+- `Combobox.search` only types. It does not wait for the options, so assert on them next
 
 ## Component Libraries
 
@@ -331,20 +331,20 @@ const stock = new Table(page.getByRole('grid'), {
 ### Common Surprises
 
 - **A switch may be a checkbox.** MUI 5 draws a switch but gives it the `checkbox` role, so use
-  `checkbox` instead of `toggleSwitch`.
+  `checkbox` instead of `toggleSwitch`
 - **A control may not say that it is open.** `open` and `select` wait for `aria-expanded`, which a
   jQuery UI autocomplete and PrimeVue's menu button never set. Open it yourself, then choose:
-  `await more.trigger.click()`, then `await more.items.share.click()`.
+  `await more.trigger.click()`, then `await more.items.share.click()`
 - **A drawing may cover the real checkbox.** Web Awesome does this, and Playwright then says that
   something "intercepts pointer events". Click the label instead, then check the state:
-  `await page.getByText('Late arrival').click()`, then `await form.late.expectChecked()`.
+  `await page.getByText('Late arrival').click()`, then `await form.late.expectChecked()`
 
 In two cases, always say where the popup is, with `listbox`, `menu` or `dialog`:
 
 - **The page shows another one.** By default a popup is looked for on the whole page, because most
-  libraries put it at the end. A `<select multiple>` elsewhere is a `listbox` too.
+  libraries put it at the end. A `<select multiple>` elsewhere is a `listbox` too
 - **The component is in an iframe.** Popups are looked for in the main page. Start from the frame
-  instead: `listbox: () => page.frameLocator('#shop').getByRole('listbox')`.
+  instead: `listbox: () => page.frameLocator('#shop').getByRole('listbox')`
 
 ## Examples
 
@@ -411,14 +411,14 @@ Replace `[data-clone]` and `[data-active]` with whatever your carousel puts on t
 example `.swiper-slide-active` in Swiper, or `.slick-cloned` and `.slick-current` in Slick. With
 `activeSlide`:
 
-- `expectCurrent` proves which slide is marked as current, not where it sits on the screen.
+- `expectCurrent` proves which slide is marked as current, not where it sits on the screen
 - `next`, `previous` and `goTo` first wait for running CSS transitions to end (up to 2 seconds),
-  because these libraries ignore clicks while they move.
+  because these libraries ignore clicks while they move
 - A loop that rests on a clone needs a marker that also matches the real slide. Swiper 8 and
-  earlier have one: `.swiper-slide-active, .swiper-slide-duplicate-active`.
+  earlier have one: `.swiper-slide-active, .swiper-slide-duplicate-active`
 - `currentIndex` is a position in the document. Loops that reorder their slides, as Swiper's
   does, change it, so assert on names with `currentSlide` or `expectCurrent` there. For the same reason,
-  their pickers need `aria-controls` for `goTo` to choose the right tab.
+  their pickers need `aria-controls` for `goTo` to choose the right tab
 
 ### Build Your Own with `elements`
 

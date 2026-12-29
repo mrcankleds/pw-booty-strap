@@ -1,14 +1,14 @@
 import { ReflectionKind, Slugger } from 'typedoc';
 import type { DeclarationReflection, PageDefinition, ProjectReflection, Reflection } from 'typedoc';
 import { MemberRouter } from 'typedoc-plugin-markdown';
-import { inheritanceOf, isShownOn, PageMap } from '../pages/index.ts';
+import { inheritanceOf, originOf, PageMap } from '../pages/index.ts';
 import type { IClassEntry, IReferencePage } from '../pages/index.ts';
 import { RESERVED_IDS, SECTION_IDS, classSectionIds } from '../render/index.ts';
 
 /** The page kind that {@link ReferenceRouter} gives to pages covering a whole concept. */
 const REFERENCE_PAGE = 'reference';
 
-/** A class member that has no entry on the page of its class. */
+/** An inherited member, which has no entry on the page of its class. */
 interface IHidden {
     /** The member. */
     readonly member: DeclarationReflection;
@@ -43,9 +43,9 @@ export class ReferenceRouter extends MemberRouter {
         const pages = super.buildPages(project);
         const hidden: IHidden[] = [];
         const added = pageMap.pages.map((page) => this.addPage(page, hidden));
-        // Links to a member that is not listed lead to the class that declares it.
+        // Links to an inherited member lead to its entry on the class that declares it.
         for (const { member, owner } of hidden) {
-            const source = inheritanceOf(member)?.reflection;
+            const source = originOf(member)?.reflection;
             const target = source && this.fullUrls.has(source) ? source : owner;
             this.share(member, target);
         }
@@ -108,7 +108,7 @@ export class ReferenceRouter extends MemberRouter {
         return { kind: REFERENCE_PAGE, model, url };
     }
 
-    /** Gives each listed member of a class or interface, and each option, its own anchor. */
+    /** Gives each member that a class or interface declares, and each option, its own anchor. */
     private placeMembers(
         { declaration, options }: IClassEntry,
         page: IReferencePage,
@@ -125,7 +125,7 @@ export class ReferenceRouter extends MemberRouter {
             if (member.kindOf(ReflectionKind.Constructor)) {
                 const usage = `${prefix}${SECTION_IDS.usage}`;
                 this.place(member, url, usage);
-            } else if (isShownOn(member, page)) {
+            } else if (!inheritanceOf(member)) {
                 this.place(member, url, uniqueId(`${prefix}${member.name}`, ids));
             } else {
                 hidden.push({ member, owner: declaration });

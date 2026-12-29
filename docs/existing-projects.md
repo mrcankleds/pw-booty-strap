@@ -211,11 +211,11 @@ No command merges into a file, adds to one or replaces one that you wrote:
 | `draft`          | Creates one new file. If it exists, it writes nothing                 |
 
 - Do not edit a generated file: the next run replaces it. Your own values go in `test-data.ts` and
-  `page-data.ts`, which are written once and then left alone.
+  `page-data.ts`, which are written once and then left alone
 - If a file of yours has the name of a generated one, it is kept, and a warning says so. In the
-  `generated/` folder of an API client, which is emptied each time, it stops the run instead.
+  `generated/` folder of an API client, which is emptied each time, it stops the run instead
 - With a schema URL, `docs/api-schema/snapshots/<name>.json` holds the snapshot, which each download
-  replaces. A schema of your own in `docs/api-schema/` is never changed, also not after you switch that API to a URL.
+  replaces. A schema of your own in `docs/api-schema/` is never changed, also not after you switch that API to a URL
 
 **An app without Playwright.** Give the tests a folder with its own `package.json`, so that nothing in
 your app changes:
@@ -235,12 +235,12 @@ Run `add` in the package that holds the tests, or name it:
 npx pw-booty-strap add pom packages/e2e
 ```
 
-- The package manager comes from the nearest lockfile, so a lockfile at the root is found.
+- The package manager comes from the nearest lockfile, so a lockfile at the root is found
 - Only the `package.json` and `.gitignore` of that package are read. Put `playwright/.auth/` in
-  that `.gitignore`: the same line in the root file does not cover a nested folder.
+  that `.gitignore`: the same line in the root file does not cover a nested folder
 - Run the printed commands, `api:generate`, `ui:generate` and your tests from that package's folder.
-  Paths such as the generated files and the sign-in cache are relative to it.
-- Yarn Plug'n'Play is not supported. Set `nodeLinker: node-modules` in `.yarnrc.yml`.
+  Paths such as the generated files and the sign-in cache are relative to it
+- Yarn Plug'n'Play is not supported. Set `nodeLinker: node-modules` in `.yarnrc.yml`
 
 ### Projects Without a package.json
 
@@ -255,7 +255,7 @@ npx pw-booty-strap add pom apps/shop-e2e
 `project.json` or a Playwright config, so that a mistyped name does not create a project.
 
 - The new files go in the project's folder. Packages, scripts and the `.gitignore` line go beside that
-  `package.json`.
+  `package.json`
 - The scripts enter the project's folder first, because the paths in your settings start there:
 
     ```json
@@ -263,9 +263,9 @@ npx pw-booty-strap add pom apps/shop-e2e
     ```
 
 - If another project has that script already, yours gets a longer name, such as
-  `ui:generate:shop-e2e`.
+  `ui:generate:shop-e2e`
 - Always start your tests from the same folder. Saved logins, and the list of data to
-  [clean up](cleaning-up.md), are kept in `playwright/` in the folder where they start.
+  [clean up](cleaning-up.md), are kept in `playwright/` in the folder where they start
 
 ## JavaScript Projects
 
@@ -317,13 +317,13 @@ test('buys the offer', async ({ web }) => {
 
 - **The files from `add`.** They work as they are. To replace the example with pages of your own,
   delete `tests/example-pom.spec.ts` and the example's three files in `tests/pages/`. `generate-ui`
-  writes a new `page-data.ts`.
+  writes a new `page-data.ts`
 - **Settings that name a file.** The defaults end in `.ts`, so name yours if it is JavaScript:
   `pages: 'tests/pages/index.js'` in `ui`, and `identities: 'tests/auth/identities.js'` in
-  `apiOptions`.
+  `apiOptions`
 - **Samples in these guides.** On the [documentation site](https://mrcankleds.github.io/pw-booty-strap/docs/),
   choose **JS** in the top bar to see them all in JavaScript. Elsewhere they are TypeScript: leave out
-  `public`, `private`, `readonly`, `import type` lines and the types after a colon.
+  `public`, `private`, `readonly`, `import type` lines and the types after a colon
 - **Mistakes in your editor.** Names are completed in JavaScript too. To also have wrong names marked
   as you type, install `@types/node`, which `add` lists, and create this file:
 

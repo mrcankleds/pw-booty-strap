@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { ReflectionKind } from 'typedoc';
 import type { ProjectReflection, Reflection } from 'typedoc';
 import { MarkdownTheme, MarkdownThemeContext } from 'typedoc-plugin-markdown';
@@ -24,11 +25,14 @@ class ReferenceContext extends MarkdownThemeContext {
      */
     public override urlTo(reflection: Reflection): string {
         const own = this.router.getFullUrl(this.page.model);
-        const url = this.router.hasUrl(reflection) ? this.router.getFullUrl(reflection) : '';
-        if (url === own) {
-            return own.slice(own.lastIndexOf('/') + 1);
+        if (!this.router.hasUrl(reflection)) {
+            return super.urlTo(reflection);
         }
-        return url.startsWith(`${own}#`) ? url.slice(own.length) : super.urlTo(reflection);
+        const url = this.router.getFullUrl(reflection);
+        // By address and not by owner: the entry of an inherited member is on the page of another class.
+        return url.startsWith(`${own}#`)
+            ? url.slice(own.length)
+            : posix.relative(posix.dirname(own), url);
     }
 }
 

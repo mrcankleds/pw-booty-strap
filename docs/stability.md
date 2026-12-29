@@ -10,9 +10,9 @@ What can change between releases, what is supported and what is public.
 
 This package has not reached 1.0, so its API can still change.
 
-- A new minor version (`0.1` to `0.2`) may contain breaking changes.
+- A new minor version (`0.1` to `0.2`) may contain breaking changes
 - A patch version (`0.1.0` to `0.1.1`) is meant for fixes and small improvements. The changelog says when
-  you have to generate your tests again, as for 0.5.1.
+  you have to generate your tests again, as for 0.5.1
 
 A range such as `^0.1.0` in `package.json` takes new patches, not new minor versions. Read the
 [changelog](https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md) before you upgrade,
@@ -102,10 +102,10 @@ The `pw-booty-strap` command and its `generate`, `generate-api`, `generate-ui`, 
 
 ## Limits
 
-- Yarn Plug'n'Play is not supported.
+- Yarn Plug'n'Play is not supported
 - This package's page-object and sign-in suites run in Chromium, Firefox and WebKit. Its API and
-  example suites run in Chromium only.
-- `TRACE` operations are left out of generated API clients.
+  example suites run in Chromium only
+- `TRACE` operations are left out of generated API clients
 - Sign-in does not cover interactive Authorization Code with PKCE, the device code grant, token
-  revocation or mutual TLS. See [Authentication](authentication.md#limitations).
-- For schema and generation limits, see [API Testing](api-testing.md#things-to-know).
+  revocation or mutual TLS. See [Authentication](authentication.md#limitations)
+- For schema and generation limits, see [API Testing](api-testing.md#things-to-know)

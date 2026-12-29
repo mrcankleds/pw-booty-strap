@@ -8,6 +8,12 @@
     margin-bottom: 0;
 }
 
+/* One language shows, by the switch. JavaScript comes last. */
+:global(html:not([data-code='js'])) .sample > :last-child,
+:global(html[data-code='js']) .sample > :nth-child(2) {
+    display: none;
+}
+
 .switch {
     display: flex;
     gap: 0.25rem;
