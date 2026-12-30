@@ -325,7 +325,7 @@ async function checkManager(workDir: string, name: string, entry: IManager): Pro
     }
     const registry = startGuardRegistry();
     try {
-        for (const flags of [[], ['--pom'], ['--pom', '--api', '--auth']]) {
+        for (const flags of [[], ['--pom'], ['--pom', '--api', '--auth', '--lint']]) {
             const dir = path.join(workDir, `${name} project ${String(flags.length)}`);
             const env = { ...registry.env, PATH: searchPath };
             const place = { cwd: REPO_DIR, env };
@@ -340,6 +340,9 @@ async function checkManager(workDir: string, name: string, entry: IManager): Pro
             );
             await (isInstalling ? run(place, ...shellCommand(steps)) : runSteps(dir, steps, env));
             await run({ cwd: dir, env }, ...shellCommand(`${entry.manager} run typecheck`));
+            if (flags.includes('--lint')) {
+                await run({ cwd: dir, env }, ...shellCommand(`${entry.manager} run lint`));
+            }
             // The generator is an optional peer, which no package manager may install unasked.
             const hasGenerator = existsSync(path.join(dir, 'node_modules', '@hey-api'));
             if (hasGenerator !== flags.includes('--api')) {

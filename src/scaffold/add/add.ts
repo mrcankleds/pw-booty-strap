@@ -5,20 +5,17 @@
 import { spawnSync } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { isRecord } from '../../lib/values/index.ts';
+import { readIfPresent } from '../../lib/files/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
-import { findExistingProject, readIfPresent, type IExistingProject } from './existing-project.ts';
+import { planLint } from './add-lint.ts';
+import { findExistingProject, slashed, type IExistingProject } from './existing-project.ts';
+import { entriesOf, packagesFor, type IOutdatedPackage } from './listed-packages.ts';
+import { scriptsFor } from './scripts.ts';
 import { resolveOptions, type IScaffoldOptions } from '../options.ts';
 import { packageManagerOf, workspaceRootFlags } from '../install/index.ts';
 import { assertNoConflicts, exists, type IScaffoldPlan } from '../scaffold.ts';
-import {
-    GENERATE_ALL_SCRIPT,
-    generateScripts,
-    renderConfig,
-    renderLayers,
-    type TOptionalLayer,
-} from '../templates.ts';
-import { findTestsFolder } from './tests-folder.ts';
+import { renderConfig, renderLayers, type TOptionalLayer } from '../templates.ts';
+import { findTestsFolder, type ITestsFolder } from './tests-folder.ts';
 
 /**
  * What to add, and where.
@@ -26,8 +23,10 @@ import { findTestsFolder } from './tests-folder.ts';
  * @internal
  */
 export interface IAdditionRequest {
-    /** The layers to add, at least one. */
+    /** The layers to add. */
     readonly layers: readonly TOptionalLayer[];
+    /** Whether to add ESLint. Without a layer either, there is nothing to do. */
+    readonly lint?: boolean;
     /** The existing project's directory. */
     readonly targetDir: string;
     /**
@@ -38,18 +37,6 @@ export interface IAdditionRequest {
     readonly packageManager?: string | undefined;
     /** The address of the site to test. */
     readonly url?: string | undefined;
-}
-
-/**
- * A package that a project lists at a version this package does not support.
- */
-interface IOutdatedPackage {
-    /** The package's name. */
-    readonly name: string;
-    /** The version or range in the project's `package.json`. */
-    readonly listed: string;
-    /** The version or range that the layers need. */
-    readonly needed: string;
 }
 
 /**
@@ -82,6 +69,26 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly keptEnv: readonly string[];
     /** Lines that `.gitignore` lacks. */
     readonly ignored: readonly string[];
+    /** What else to know or do, one section per subject. */
+    readonly notes: readonly (readonly string[])[];
+}
+
+/**
+ * The project that something is added to.
+ *
+ * @internal
+ */
+export interface IAdditionPlace {
+    /** Absolute path of the project directory. */
+    readonly targetDir: string;
+    /** Its `package.json`. */
+    readonly project: IExistingProject;
+    /** Its Playwright config, relative to `targetDir`, or `undefined` if there is none. */
+    readonly config: string | undefined;
+    /** The folder of its tests. */
+    readonly tests: ITestsFolder;
+    /** The options to render files with. */
+    readonly options: IScaffoldOptions;
 }
 
 /** Where `pw-booty-strap/auth` caches tokens, which must never be committed. */
@@ -92,22 +99,6 @@ const AUTH_IGNORE_PATTERN = /^(?:\*\*\/|\/)?playwright\/(?:\.auth\/?)?$/u;
 
 /** Lines of a `.gitignore` that cover {@link AUTH_IGNORE_LINE} in every folder below, too. */
 const NESTED_AUTH_IGNORE_PATTERN = /^(?:\*\*\/playwright\/(?:\.auth\/?)?|playwright\/|\.auth\/?)$/u;
-
-/**
- * Reads the string entries of one object field of a `package.json`.
- *
- * @param manifest - The parsed manifest.
- * @param field - The field, such as `"scripts"`.
- * @returns Its names and values, or none if the field is missing.
- */
-function entriesOf(manifest: unknown, field: string): [string, string][] {
-    const value = isRecord(manifest) ? manifest[field] : undefined;
-    return isRecord(value)
-        ? Object.entries(value).flatMap(([name, text]): [string, string][] =>
-              typeof text === 'string' ? [[name, text]] : [],
-          )
-        : [];
-}
 
 /** A script that runs Playwright with a config of its own, such as `playwright test -c e2e/ci.config.ts`. */
 const OWN_CONFIG_SCRIPT = /\bplaywright\b.*\s(?:-c|--config)\b[\s=]*["']?([^\s"']*)/u;
@@ -142,58 +133,6 @@ async function playwrightConfigOf(
             )
             .find((name) => manifestDir === targetDir || !/^(?:\.\.(?:\/|$)|$)/u.test(name))
     );
-}
-
-/**
- * Writes a path with forward slashes.
- *
- * @param file - The path.
- * @returns The same path, as a script or config has it on every system.
- */
-const slashed = (file: string): string => file.split(path.sep).join('/');
-
-/**
- * Works out the scripts that the layers need.
- *
- * @param options - The options that the files are rendered with.
- * @param project - The project's `package.json`.
- * @param config - The project's config, or `undefined` for a new one.
- * @returns The scripts to add, and the names of those to run. In a `package.json` above the project, a
- * script goes to the project's folder first, and one whose name is taken gets the folder's name too.
- */
-function scriptsFor(
-    options: IScaffoldOptions,
-    project: IExistingProject,
-    config: string | undefined,
-): Pick<IAdditionPlan, 'scripts' | 'scriptsToRun'> {
-    const { targetDir } = options;
-    const { manifest, manifestDir } = project;
-    const configNames: readonly string[] = PLAYWRIGHT_CONFIG_NAMES;
-    const flag =
-        config === undefined || config === '' || configNames.includes(config)
-            ? ''
-            : ` --config ${config}`;
-    const listed = new Map(entriesOf(manifest, 'scripts'));
-    const folder = slashed(path.relative(manifestDir, targetDir));
-    // Double quotes, because a script also has to run in the Windows shell.
-    const enter =
-        folder === '' ? '' : `cd ${/^[\w@./-]+$/u.test(folder) ? folder : `"${folder}"`} && `;
-    const wanted = generateScripts(options).flatMap(([name, starterCommand]) => {
-        const command = `${enter}${starterCommand}${flag}`;
-        const isTaken = listed.has(name) && listed.get(name) !== command;
-        if (isTaken && enter === '' && name === GENERATE_ALL_SCRIPT) {
-            // Other tools, such as Prisma, use this name too. The scripts of the parts do the same.
-            return [];
-        }
-        const isTakenAbove = isTaken && enter !== '';
-        return [[isTakenAbove ? `${name}:${path.basename(targetDir)}` : name, command] as const];
-    });
-    const names = wanted.map(([name]) => name);
-    const all = names.find((name) => name.startsWith(GENERATE_ALL_SCRIPT));
-    return {
-        scripts: wanted.filter(([name]) => !listed.has(name)),
-        scriptsToRun: all === undefined ? names : [all],
-    };
 }
 
 /**
@@ -245,72 +184,6 @@ async function envIgnoreLines(folder: string): Promise<readonly string[]> {
 }
 
 /**
- * Reads the lowest version that a simple range allows.
- *
- * @param range - A version, optionally after `^`, `~` or `=`, such as `"^1.66.1"`.
- * @returns Its major, minor and patch numbers, or `undefined` for anything else, such as a tag,
- * `workspace:*` or a prerelease.
- */
-function lowestVersion(range: string): readonly number[] | undefined {
-    const parts = /^[\^~=]?\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?$/u.exec(range.trim())?.slice(1);
-    return parts?.map((part: string | undefined) => Number(part ?? 0));
-}
-
-/**
- * Tells whether a listed version is one that this package does not support.
- *
- * @param listed - The version or range in the project's `package.json`.
- * @param needed - The version or range that the layers need.
- * @returns `true` when it starts below the needed range, or when an exact prerelease is needed
- * and another version is listed. `false` when the listed text cannot be judged.
- */
-function isUnsupported(listed: string, needed: string): boolean {
-    const have = lowestVersion(listed);
-    if (have === undefined) {
-        // Another prerelease of a package that is needed at exactly one.
-        return (
-            lowestVersion(needed) === undefined && /^[\^~=]?\d/u.test(listed) && listed !== needed
-        );
-    }
-    const need = lowestVersion(needed);
-    if (need === undefined) {
-        return true;
-    }
-    const index = need.findIndex((part, at) => part !== have[at]);
-    return index !== -1 && (have[index] ?? 0) < (need[index] ?? 0);
-}
-
-/**
- * Compares the packages that the layers need with those that a project lists.
- *
- * @param starter - The `package.json` of a new project with the layers.
- * @param manifest - The project's parsed `package.json`.
- * @returns The packages to install, and those of them that are listed at an unsupported version.
- */
-function packagesFor(
-    starter: unknown,
-    manifest: unknown,
-): Pick<IAdditionPlan, 'dependencies' | 'outdated'> {
-    const listed = new Map(
-        ['dependencies', 'devDependencies'].flatMap((field) => entriesOf(manifest, field)),
-    );
-    // Playwright runs `.ts` files without TypeScript, and any release of the Node types will do.
-    const needed = entriesOf(starter, 'devDependencies').filter(([name]) => name !== 'typescript');
-    const outdated = needed.flatMap(([name, range]): IOutdatedPackage[] => {
-        const current = listed.get(name);
-        return current !== undefined && name !== '@types/node' && isUnsupported(current, range)
-            ? [{ name, listed: current, needed: range }]
-            : [];
-    });
-    return {
-        dependencies: needed.filter(
-            ([name]) => !listed.has(name) || outdated.some((entry) => entry.name === name),
-        ),
-        outdated,
-    };
-}
-
-/**
  * Selects the environment templates that can be added without touching existing files.
  *
  * @param folder - The existing project directory.
@@ -348,6 +221,97 @@ async function planEnvFiles(
  * they match what a new project gets. TypeScript is left out, because Playwright
  * runs `.ts` files without it.
  *
+ * @param place - The project.
+ * @param layers - The layers to add, at least one.
+ * @returns The plan.
+ */
+async function planLayers(
+    place: IAdditionPlace,
+    layers: readonly TOptionalLayer[],
+): Promise<IAdditionPlan> {
+    const { targetDir, project, config, tests, options } = place;
+    const { manifest, manifestDir } = project;
+    const createsConfig = config === undefined;
+    const base = await renderLayers(options, ['base']);
+    const env = await planEnvFiles(targetDir, base);
+    const starterText = base.find((file) => file.path === 'package.json')?.content;
+    const starter: unknown = JSON.parse(starterText ?? '{}');
+    return {
+        ...emptyPlan(place),
+        files: [
+            ...(createsConfig ? await renderConfig(options, env.preserveEnv) : []),
+            ...env.files,
+            ...(await renderLayers(options, layers)),
+        ],
+        createsConfig,
+        folderProblem: tests.problem,
+        hasIdentities:
+            options.auth ||
+            (await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts'))),
+        ...packagesFor(starter, manifest),
+        ...scriptsFor(options, project, config),
+        keptEnv: env.kept,
+        ignored: [
+            ...(await envIgnoreLines(targetDir)).map((line) =>
+                slashed(path.relative(manifestDir, path.join(targetDir, line))),
+            ),
+            ...(options.api || options.auth
+                ? await missingIgnoreLines(targetDir, manifestDir)
+                : []),
+        ],
+    };
+}
+
+/**
+ * Describes an addition to a project before anything is in it.
+ *
+ * @param place - The project.
+ * @returns The plan, which writes and asks for nothing.
+ */
+function emptyPlan(place: IAdditionPlace): IAdditionPlan {
+    const { targetDir, project, options } = place;
+    const { manifest, manifestDir } = project;
+    return {
+        targetDir,
+        options,
+        manifestDir,
+        installFlags: workspaceRootFlags(options.packageManager, manifestDir, manifest),
+        files: [],
+        createsConfig: false,
+        hasIdentities: false,
+        dependencies: [],
+        outdated: [],
+        scripts: [],
+        scriptsToRun: [],
+        keptEnv: [],
+        ignored: [],
+        notes: [],
+    };
+}
+
+/**
+ * Adds ESLint to the plan of the layers.
+ *
+ * @param plan - The plan so far.
+ * @param place - The project.
+ * @returns The plan with both.
+ */
+async function withLint(plan: IAdditionPlan, place: IAdditionPlace): Promise<IAdditionPlan> {
+    const lint = await planLint(place);
+    return {
+        ...plan,
+        files: [...plan.files, ...lint.files],
+        dependencies: [...plan.dependencies, ...lint.dependencies],
+        outdated: [...plan.outdated, ...lint.outdated],
+        scripts: [...plan.scripts, ...lint.scripts],
+        scriptsToRun: [...plan.scriptsToRun, ...lint.scriptsToRun],
+        notes: [...plan.notes, ...lint.notes],
+    };
+}
+
+/**
+ * Works out what an addition would write and what is left to the user, writing nothing.
+ *
  * @param request - What to add, and where.
  * @returns The plan, whose files can be passed to `writeFiles`.
  * @throws {@link OptionsError} If the directory has no readable `package.json` to use, or the package
@@ -360,7 +324,6 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
     const { layers } = request;
     const targetDir = path.resolve(request.targetDir);
     const project = await findExistingProject(targetDir);
-    const { manifest, manifestDir } = project;
     const config = await playwrightConfigOf(targetDir, project);
     const tests = await findTestsFolder(targetDir, config);
     const options = resolveOptions({
@@ -370,51 +333,16 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         url: request.url,
         ...Object.fromEntries(layers.map((layer) => [layer, true])),
     });
-    const createsConfig = config === undefined;
-    const base = await renderLayers(options, ['base']);
-    const env = await planEnvFiles(targetDir, base);
-    const files = [
-        ...(createsConfig ? await renderConfig(options, env.preserveEnv) : []),
-        ...env.files,
-        ...(await renderLayers(options, layers)),
-    ];
+    const place = { targetDir, project, config, tests, options };
+    const added = layers.length === 0 ? emptyPlan(place) : await planLayers(place, layers);
+    const plan = request.lint === true ? await withLint(added, place) : added;
     await assertNoConflicts(
         targetDir,
-        files.map((file) => file.path),
+        plan.files.map((file) => file.path),
         [
             'Move or rename these files first, then run the command again.',
             ...(layers.length > 1 ? ['If you have one of the layers already, leave it out.'] : []),
         ].join(' '),
     );
-
-    const starterText = base.find((file) => file.path === 'package.json')?.content;
-    const starter: unknown = JSON.parse(starterText ?? '{}');
-    return {
-        targetDir,
-        files,
-        options,
-        manifestDir,
-        installFlags: workspaceRootFlags(options.packageManager, manifestDir, manifest),
-        createsConfig,
-        folderProblem: tests.problem,
-        hasIdentities:
-            options.auth ||
-            (await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts'))),
-        ...packagesFor(starter, manifest),
-        ...scriptsFor(options, project, config),
-        keptEnv: env.kept,
-        ignored: [
-            ...(await envIgnoreLines(targetDir)).map((line) =>
-                manifestDir === targetDir
-                    ? line
-                    : path
-                          .relative(manifestDir, path.join(targetDir, line))
-                          .split(path.sep)
-                          .join('/'),
-            ),
-            ...(options.api || options.auth
-                ? await missingIgnoreLines(targetDir, manifestDir)
-                : []),
-        ],
-    };
+    return plan;
 }

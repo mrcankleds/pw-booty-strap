@@ -1,6 +1,7 @@
 // The choices and defaults of a new project are defined here once. Types are derived from the
 // constants, so the CLI help, validation and generated files cannot drift apart.
 
+import type { ILintSettings } from './lint/index.ts';
 import { isBrowser, unknownBrowser, type TBrowser } from '../browsers/names.ts';
 
 /** Browser engines and installed channels shown in the CLI help. @internal */
@@ -90,6 +91,8 @@ export interface IScaffoldOptions {
     readonly testsDir: string;
     /** The site's address for `baseURL`, or `undefined` to leave that setting commented out. */
     readonly url?: string | undefined;
+    /** How to write an ESLint config, or `undefined` for none. */
+    readonly lint?: ILintSettings | undefined;
 }
 
 /**
@@ -139,6 +142,12 @@ export interface IRawOptions {
     readonly testsDir?: string | undefined;
     /** The address of the site to test, such as `"https://staging.example.com"`. */
     readonly url?: string | undefined;
+    /**
+     * Add ESLint, with rules that find mistakes in tests.
+     *
+     * @defaultValue `false`
+     */
+    readonly lint?: boolean | undefined;
 }
 
 /**
@@ -286,6 +295,7 @@ export function resolveOptions(raw: IRawOptions): IScaffoldOptions {
         );
     }
 
+    const testsDir = raw.testsDir ?? DEFAULT_TESTS_DIR;
     return {
         targetDir: raw.targetDir,
         browsers: parseBrowsers(raw.browsers),
@@ -293,7 +303,9 @@ export function resolveOptions(raw: IRawOptions): IScaffoldOptions {
         pom: raw.pom ?? false,
         api: raw.api ?? false,
         auth: raw.auth ?? false,
-        testsDir: raw.testsDir ?? DEFAULT_TESTS_DIR,
+        testsDir,
         url: raw.url === undefined ? undefined : parseSiteAddress(raw.url),
+        // A new project has a `tsconfig.json` that includes its tests.
+        lint: raw.lint === true ? { files: `${testsDir}/**/*.ts`, hasTypes: true } : undefined,
     };
 }

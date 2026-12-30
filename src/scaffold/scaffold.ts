@@ -3,6 +3,7 @@ import path from 'node:path';
 import { isRecord } from '../lib/values/index.ts';
 import { isMissingPathError } from '../lib/files/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/settings/index.ts';
+import { ESLINT_CONFIG_NAMES } from './lint/index.ts';
 import { OptionsError, type IScaffoldOptions } from './options.ts';
 import { renderProject, type IGeneratedFile } from './templates.ts';
 
@@ -207,7 +208,12 @@ export async function planProject(options: IScaffoldOptions): Promise<IScaffoldP
     // Check our own files plus any Playwright config, even one with a different extension.
     await assertNoConflicts(
         targetDir,
-        [...files.map((file) => file.path), ...PLAYWRIGHT_CONFIG_NAMES],
+        [
+            ...files.map((file) => file.path),
+            ...PLAYWRIGHT_CONFIG_NAMES,
+            // ESLint reads one config only, so another name would leave the new one unused.
+            ...(options.lint === undefined ? [] : ESLINT_CONFIG_NAMES),
+        ],
         (await exists(path.join(targetDir, 'package.json'))) ? EXISTING_PROJECT_ADVICE : undefined,
     );
     return { targetDir, files };

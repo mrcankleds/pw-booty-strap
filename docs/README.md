@@ -39,11 +39,12 @@ guide stands alone and starts with a short summary.
 
 ## Running
 
-| Guide                                   | Read it when you want to                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------- |
-| [Tags](tags.md)                         | Group tests and run only some of them.                                     |
-| [CI and Debugging](ci-and-debugging.md) | Run tests on a build server, read traces and share logins between workers. |
-| [Troubleshooting](troubleshooting.md)   | Fix a common error or turn on debug logging.                               |
+| Guide                                   | Read it when you want to                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| [Tags](tags.md)                         | Group tests and run only some of them.                                        |
+| [Linting](linting.md)                   | Find mistakes such as a missing `await` before you run your tests (`--lint`). |
+| [CI and Debugging](ci-and-debugging.md) | Run tests on a build server, read traces and share logins between workers.    |
+| [Troubleshooting](troubleshooting.md)   | Fix a common error or turn on debug logging.                                  |
 
 ## Reference
 

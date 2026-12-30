@@ -137,6 +137,15 @@ describe('cli', () => {
         expect(stdout.trim().split('\n')).toContain('tests/pages/example.page.ts');
     });
 
+    test('--lint does not write beside an ESLint config of another name', async () => {
+        await writeFile(path.join(workDir, 'eslint.config.js'), '');
+        const { stderr, code } = await run(workDir, '--lint');
+        expect(code).toBe(2);
+        expect(stderr).toContain('  - eslint.config.js');
+        expect(await readdir(workDir)).toEqual(['eslint.config.js']);
+        expect((await run(workDir)).code).toBe(0);
+    });
+
     test('--api --dry-run lists the config and the schema folder', async () => {
         const { stdout, code } = await run(path.join(workDir, 'api'), '--api', '--dry-run');
         expect(code).toBe(0);

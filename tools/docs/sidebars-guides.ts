@@ -41,7 +41,7 @@ const SIDEBARS: SidebarsConfig = {
             type: 'category',
             label: 'Running',
             collapsed: false,
-            items: ['tags', 'ci-and-debugging', 'troubleshooting'],
+            items: ['tags', 'linting', 'ci-and-debugging', 'troubleshooting'],
         },
         {
             type: 'category',

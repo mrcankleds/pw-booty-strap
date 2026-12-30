@@ -91,6 +91,31 @@ describe('renderProject', () => {
     });
 });
 
+describe('renderProject with lint', () => {
+    test('adds ESLint, with TypeScript 7 beside the version that it needs', async () => {
+        const files = await renderProject(resolveOptions({ targetDir: 'demo', lint: true }));
+        const config = contentOf(files, 'eslint.config.mjs');
+        expect(config).toContain("files: ['tests/**/*.ts']");
+        expect(config).toContain("'@typescript-eslint/no-floating-promises': 'error'");
+        expect(config).not.toContain('{{');
+        expect(JSON.parse(contentOf(files, 'package.json'))).toMatchObject({
+            scripts: {
+                lint: 'eslint .',
+                typecheck: 'node node_modules/typescript7/bin/tsc --noEmit',
+            },
+            devDependencies: { typescript: '^6.0.3', typescript7: 'npm:typescript@^7.1.2' },
+        });
+    });
+
+    test('is off by default, with one TypeScript', async () => {
+        const files = await renderProject(resolveOptions({ targetDir: 'demo' }));
+        expect(files.some((file) => file.path.includes('eslint'))).toBe(false);
+        const text = contentOf(files, 'package.json');
+        expect(text).toContain('"typecheck": "tsc --noEmit"');
+        expect(text).not.toMatch(/eslint|typescript7/u);
+    });
+});
+
 describe('renderProject with pom', () => {
     test('is off by default: no page objects or optional UI dependencies', async () => {
         const files = await renderProject(resolveOptions({ targetDir: 'demo' }));

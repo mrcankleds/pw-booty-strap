@@ -94,6 +94,7 @@ const REMOTE_SPEC = {
 
 const API_PROJECT = 'api project';
 const PAGE_PROJECT = 'pom project';
+const LINT_PROJECT = 'combined project';
 
 /**
  * Each flag alone, then together. Shards take turns down this list, so the slow `--api` project and
@@ -103,7 +104,7 @@ const PROJECTS: readonly (readonly [string, readonly string[]])[] = [
     [API_PROJECT, ['--api']],
     [PAGE_PROJECT, ['--pom']],
     ['generated project', []],
-    ['combined project', ['--pom', '--api', '--auth', '--install']],
+    [LINT_PROJECT, ['--pom', '--api', '--auth', '--lint', '--install']],
     ['auth project', ['--auth']],
 ];
 
@@ -133,6 +134,26 @@ async function checkPageProject(pageProject: string): Promise<void> {
     }
     if (!withoutAxe.text.includes('4 passed')) {
         throw new Error(`Only the accessibility test needs axe:\n${withoutAxe.text}`);
+    }
+}
+
+/** A test with a missing `await`, which TypeScript accepts. */
+const CARELESS_SPEC = `import { expect, test } from "@playwright/test";
+
+test("careless", async ({ page }) => {
+    await page.goto("about:blank");
+    expect(page).toHaveTitle("");
+});
+`;
+
+/** Checks that ESLint accepts every file of ours and finds a missing `await`. */
+async function checkLint(lintProject: string): Promise<void> {
+    await run(lintProject, 'npm', 'run', 'lint', '--', '--max-warnings', '0');
+    await writeFile(path.join(lintProject, 'tests', 'careless.spec.ts'), CARELESS_SPEC);
+    await run(lintProject, 'npm', 'run', 'typecheck');
+    const careless = await attempt(lintProject, 'npm', 'run', 'lint');
+    if (careless.code === 0 || !careless.text.includes('no-floating-promises')) {
+        throw new Error(`ESLint missed a missing await:\n${careless.text}`);
     }
 }
 
@@ -260,12 +281,15 @@ try {
             throw new Error(`--install left more than the tests:\n${steps}`);
         }
         await run(place, ...shellCommand(steps));
-        await run(dir, 'npx', 'tsc', '--noEmit');
+        await run(dir, 'npm', 'run', 'typecheck');
     }
     REGISTRY.assertUnused();
 
     if (selected.some(([name]) => name === PAGE_PROJECT)) {
         await checkPageProject(path.join(WORK_DIR, PAGE_PROJECT));
+    }
+    if (selected.some(([name]) => name === LINT_PROJECT)) {
+        await checkLint(path.join(WORK_DIR, LINT_PROJECT));
     }
     if (selected.some(([name]) => name === API_PROJECT)) {
         const apiProject = path.join(WORK_DIR, API_PROJECT);

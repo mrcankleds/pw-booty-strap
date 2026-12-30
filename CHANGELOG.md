@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `index.ts` of your own still works, and is never replaced
 - **Several drafts at once**, as in `draft /login /basket /account`
 - **`draft --links /`** lists the pages that a page links to, and drafts the ones you pick
+- **ESLint, if you want it.** `--lint` for a new project, or `add lint` for one you have, finds mistakes
+  such as a missing `await` or a forgotten `test.only`. You keep TypeScript 7. If you have a linter, it
+  adds no other, and says how yours can check your tests
 
 ### Changed
 

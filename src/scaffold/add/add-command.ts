@@ -56,22 +56,30 @@ function parseAddArgs(argv: readonly string[]) {
     }
 }
 
+/** The name that `add` knows ESLint by. It is no layer, because it only checks what the others add. */
+const LINT = 'lint';
+
+/** Everything that can be named after `add`. */
+const ADDITIONS = [...OPTIONAL_LAYERS, LINT] as const;
+
 /** What the words after `add` ask for. */
 interface IAddWords {
     /** The layers, each once, in the order of {@link OPTIONAL_LAYERS}. */
     readonly layers: readonly TOptionalLayer[];
+    /** Whether ESLint is among them. */
+    readonly lint: boolean;
     /** The directory as typed, or `undefined` for the current one. */
     readonly directory: string | undefined;
 }
 
 /**
- * Tells whether a word names a layer.
+ * Tells whether a word names something to add.
  *
  * @param word - The word as typed.
- * @returns `true` for one of {@link OPTIONAL_LAYERS}.
+ * @returns `true` for one of {@link ADDITIONS}.
  */
-const isLayer = (word: string): word is TOptionalLayer =>
-    OPTIONAL_LAYERS.some((layer) => layer === word);
+const isAddition = (word: string): word is (typeof ADDITIONS)[number] =>
+    ADDITIONS.some((layer) => layer === word);
 
 /**
  * Checks the first word after `add`, which has to be a layer.
@@ -80,15 +88,15 @@ const isLayer = (word: string): word is TOptionalLayer =>
  * @throws {@link OptionsError} If it is missing or names no layer.
  */
 function assertLayer(word: string | undefined): void {
-    if (word !== undefined && isLayer(word)) {
+    if (word !== undefined && isAddition(word)) {
         return;
     }
-    const meant = word === undefined ? undefined : nearestMatch(word, OPTIONAL_LAYERS, 1);
+    const meant = word === undefined ? undefined : nearestMatch(word, ADDITIONS, 1);
     throw new OptionsError(
         [
             word === undefined ? 'add needs to know what to add.' : `Cannot add "${word}".`,
             ...(meant === undefined ? [] : [`Did you mean ${meant}?`]),
-            `Name one or more of ${OPTIONAL_LAYERS.join(', ')}, then the folder if it is not this one.`,
+            `Name one or more of ${ADDITIONS.join(', ')}, then the folder if it is not this one.`,
         ].join(' '),
     );
 }
@@ -104,21 +112,22 @@ function assertLayer(word: string | undefined): void {
  */
 function readWords(words: readonly string[]): IAddWords {
     assertLayer(words[0]);
-    const named = words.filter(isLayer);
+    const named = words.filter(isAddition);
     const twice = named.find((layer, index) => named.indexOf(layer) !== index);
     if (twice !== undefined) {
         throw new OptionsError(
             `${twice} is named twice. If one of them is a folder, write ./${twice}`,
         );
     }
-    const others = words.filter((word) => !isLayer(word));
+    const others = words.filter((word) => !isAddition(word));
     if (others.length > 1) {
         throw new OptionsError(
-            `Expected at most one directory, got ${others.length}: ${others.join(', ')}. The layers are ${OPTIONAL_LAYERS.join(', ')}.`,
+            `Expected at most one directory, got ${others.length}: ${others.join(', ')}. You can add ${ADDITIONS.join(', ')}.`,
         );
     }
     return {
         layers: OPTIONAL_LAYERS.filter((layer) => named.includes(layer)),
+        lint: named.includes(LINT),
         directory: others[0],
     };
 }
@@ -131,7 +140,7 @@ function readWords(words: readonly string[]): IAddWords {
  * @throws {@link OptionsError} If it was probably meant as a layer.
  */
 async function assertNotMistypedLayer(directory: string): Promise<void> {
-    const meant = nearestMatch(directory, OPTIONAL_LAYERS, 1);
+    const meant = nearestMatch(directory, ADDITIONS, 1);
     if (meant !== undefined && !(await exists(path.resolve(directory)))) {
         throw new OptionsError(`There is no folder "${directory}". Did you mean ${meant}?`);
     }
@@ -257,6 +266,7 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
  * @returns The text, one section per subject.
  */
 function manualEdits(plan: IAdditionPlan): string {
+    const { options } = plan;
     const sections = [
         ...(plan.manifestDir === plan.targetDir
             ? []
@@ -271,7 +281,7 @@ function manualEdits(plan: IAdditionPlan): string {
             ? []
             : [
                   [
-                      'Your package.json lists older or different versions than this package supports:',
+                      'Your package.json lists older or different versions than you need here:',
                       ...plan.outdated.map(
                           ({ name, listed, needed }) => `  ${name} ${listed} (needs ${needed})`,
                       ),
@@ -288,14 +298,19 @@ function manualEdits(plan: IAdditionPlan): string {
                       ),
                   ],
               ]),
+        ...plan.notes,
         ...(plan.createsConfig ? [NEW_CONFIG_NOTE] : configEdits(plan)),
         ...environmentNotes(plan).map((note) => [note]),
         ...(plan.ignored.length === 0
             ? []
             : [['Add to .gitignore:', ...plan.ignored.map((line) => `  ${line}`)]]),
-        [
-            `Browsers are not installed for you. If any is missing, run: ${PACKAGE_MANAGER_COMMANDS[plan.options.packageManager].exec} playwright install`,
-        ],
+        ...(options.pom || options.api || options.auth
+            ? [
+                  [
+                      `Browsers are not installed for you. If any is missing, run: ${PACKAGE_MANAGER_COMMANDS[options.packageManager].exec} playwright install`,
+                  ],
+              ]
+            : []),
     ];
     return sections.map((lines) => lines.join('\n')).join('\n\n');
 }
@@ -397,7 +412,9 @@ async function finishAddition(
 ): Promise<number> {
     const { commands, note } = installation;
     LOGGER.info(
-        `Added ${plan.files.length} files to ${plan.targetDir}\n${plan.files.map((file) => `  ${file.path}`).join('\n')}`,
+        plan.files.length === 0
+            ? 'No files were added.'
+            : `Added ${plan.files.length} ${plan.files.length === 1 ? 'file' : 'files'} to ${plan.targetDir}\n${plan.files.map((file) => `  ${file.path}`).join('\n')}`,
     );
     const { left, problem } = request.isInstalling
         ? await runCommands(commands, plan.manifestDir)
@@ -447,12 +464,13 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
         LOGGER.info(help);
         return 0;
     }
-    const { layers, directory } = readWords(positionals);
+    const { layers, lint, directory } = readWords(positionals);
     if (directory !== undefined) {
         await assertNotMistypedLayer(directory);
     }
     const plan = await planAddition({
         layers,
+        lint,
         targetDir: path.resolve(directory ?? '.'),
         packageManager: values['package-manager'],
         url: values.url,
@@ -463,7 +481,13 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
     }
     const installation = await installationFor(plan);
     if (values['dry-run'] === true) {
-        LOGGER.info([...plan.files.map((file) => file.path), ...environmentNotes(plan)].join('\n'));
+        LOGGER.info(
+            [
+                ...plan.files.map((file) => file.path),
+                ...plan.notes.flat(),
+                ...environmentNotes(plan),
+            ].join('\n'),
+        );
         if (isInstalling) {
             previewCommands(installation.commands);
         }

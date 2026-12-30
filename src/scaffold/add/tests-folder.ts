@@ -17,6 +17,8 @@ const LOG = LOGGER.child('tests-folder');
 export interface ITestsFolder {
     /** The folder, relative to the project root and with forward slashes. */
     readonly folder: string;
+    /** Whether the `testDir` is the whole project, which has tests outside {@link folder} then. */
+    readonly isProject?: boolean;
     /** Why it is not inside the `testDir` of the config, for the user to read. */
     readonly problem?: string;
 }
@@ -87,7 +89,7 @@ export async function findTestsFolder(
     // A config that uses its own location, as in `import.meta.dirname`, gives the real path.
     const roots = [targetDir, await realpath(targetDir)];
     if (roots.some((root) => contains(testDir, root))) {
-        return { folder: DEFAULT_TESTS_DIR };
+        return { folder: DEFAULT_TESTS_DIR, isProject: true };
     }
     const root = roots.find((candidate) => contains(candidate, testDir));
     if (root === undefined) {

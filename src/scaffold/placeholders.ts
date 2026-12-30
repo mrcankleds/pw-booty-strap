@@ -36,9 +36,18 @@ export interface IPlaceholders {
     readonly browsers: string;
     /**
      * What the layers add to `devDependencies`: this package with any layer, axe with `--pom`,
-     * Lighthouse with `--pom` and Chromium, and Zod and the generators with `--api`.
+     * Lighthouse with `--pom` and Chromium, Zod and the generators with `--api`, and ESLint with
+     * `--lint`.
      */
     readonly extraDevDependencies: string;
-    /** `api:generate` with `--api`, `ui:generate` with `--pom`, and `generate` with both. */
+    /** `lint` with `--lint`, `api:generate` with `--api`, `ui:generate` with `--pom`, and `generate` with both. */
     readonly extraScripts: string;
+    /** The entries for TypeScript in `devDependencies`. ESLint needs an older one beside it. */
+    readonly typescript: string;
+    /** The command that checks the types. */
+    readonly typecheck: string;
+    /** The files that ESLint checks. */
+    readonly lintFiles: string;
+    /** The rules of the ESLint config, and the setting that some of them need. */
+    readonly lintRules: string;
 }

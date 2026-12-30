@@ -35,6 +35,11 @@ export const GUIDES: Readonly<Record<string, ISearchMetadata>> = {
         description:
             'Find the OpenAPI address of Spring Boot, ASP.NET Core, FastAPI, Django, Laravel, Rails, NestJS and more for API tests.',
     },
+    'linting.md': {
+        title: 'Lint Playwright Tests with ESLint',
+        description:
+            'Find mistakes in Playwright tests before you run them, such as a missing await or a forgotten test.only, with ESLint beside TypeScript 7.',
+    },
     'ci-and-debugging.md': {
         title: 'Run Playwright Tests in CI and Debug Them',
         description:

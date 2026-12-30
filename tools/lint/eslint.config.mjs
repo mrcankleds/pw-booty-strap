@@ -97,6 +97,7 @@ export default tseslint.config(
             // (see the Playwright block below).
             'templates/base/playwright.config.ts',
             'templates/api/**',
+            'templates/lint/**',
             'templates/pom/tests/pages/**',
         ],
     },

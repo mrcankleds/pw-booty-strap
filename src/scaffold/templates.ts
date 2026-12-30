@@ -30,6 +30,15 @@ import {
     type IScaffoldOptions,
     type TPackageManager,
 } from './options.ts';
+import {
+    LINT_PACKAGES,
+    LINT_TYPESCRIPT_RANGE,
+    lintRuleLines,
+    NEW_TYPESCRIPT,
+    newTypescriptRange,
+    typecheckCommand,
+    TYPESCRIPT_RANGE,
+} from './lint/index.ts';
 import type { IPlaceholders } from './placeholders.ts';
 
 /**
@@ -61,6 +70,9 @@ const BASE_LAYER = 'base';
 
 /** Template folder with the project's own tags, for a config whose projects use them. */
 const TAGS_LAYER = 'tags';
+
+/** Template folder with the ESLint config, for `--lint`. */
+const LINT_LAYER = 'lint';
 
 /**
  * Optional template layers. Each name is both an option in {@link IScaffoldOptions} and a folder
@@ -267,8 +279,25 @@ function extraDevDependencies(
                   ['zod', manifest.zodRange] as const,
               ]
             : []),
+        ...(options.lint === undefined ? [] : Object.entries(LINT_PACKAGES)),
     ];
 }
+
+/**
+ * Lists the TypeScript versions of a new project.
+ *
+ * @param options - Validated options.
+ * @returns Each one's name and range: with ESLint, version 6 for its rules and version 7 for the project.
+ */
+const typescriptPackages = (
+    options: IScaffoldOptions,
+): readonly (readonly [name: string, range: string])[] =>
+    options.lint === undefined
+        ? [['typescript', TYPESCRIPT_RANGE]]
+        : [
+              ['typescript', LINT_TYPESCRIPT_RANGE],
+              [NEW_TYPESCRIPT, newTypescriptRange(TYPESCRIPT_RANGE)],
+          ];
 
 /**
  * Reads a nested value from parsed JSON without trusting its shape.
@@ -344,6 +373,37 @@ export async function localPackageFor(): Promise<ILocalPackage | undefined> {
 }
 
 /**
+ * Lists the script that runs ESLint.
+ *
+ * @param options - Validated options.
+ * @returns The script's name and command, or none without `--lint`.
+ */
+const lintScripts = (
+    options: IScaffoldOptions,
+): readonly (readonly [name: string, command: string])[] =>
+    options.lint === undefined ? [] : [['lint', 'eslint .']];
+
+/**
+ * Works out the placeholders that depend on `--lint`.
+ *
+ * @param options - Validated options.
+ * @returns Their values. Those of the ESLint config are empty without it.
+ */
+function lintPlaceholders(
+    options: IScaffoldOptions,
+): Pick<IPlaceholders, 'typescript' | 'typecheck' | 'lintFiles' | 'lintRules'> {
+    const { lint } = options;
+    return {
+        typescript: typescriptPackages(options)
+            .map(([name, range]) => `    "${name}": "${range}"`)
+            .join(',\n'),
+        typecheck: typecheckCommand(lint !== undefined),
+        lintFiles: lint?.files ?? '',
+        lintRules: lint === undefined ? '' : lintRuleLines(lint).join('\n'),
+    };
+}
+
+/**
  * Works out the value of every placeholder that the templates may use.
  *
  * @param options - Validated options.
@@ -384,9 +444,10 @@ async function placeholderValues(options: IScaffoldOptions): Promise<IPlaceholde
             .map(([name, range]) => `\n    "${name}": "${range}",`)
             .join(''),
         // Rendered straight after the previous script, so it starts with a comma.
-        extraScripts: generateScripts(options)
+        extraScripts: [...lintScripts(options), ...generateScripts(options)]
             .map(([name, command]) => `,\n    "${name}": "${command}"`)
             .join(''),
+        ...lintPlaceholders(options),
     };
 }
 
@@ -460,6 +521,7 @@ export async function renderProject(options: IScaffoldOptions): Promise<IGenerat
         ...(managerLayer === undefined ? [] : [managerLayer]),
         ...(options.pom || options.api ? [TAGS_LAYER] : []),
         ...OPTIONAL_LAYERS.filter((layer) => options[layer]),
+        ...(options.lint === undefined ? [] : [LINT_LAYER]),
     ];
     return renderLayers(options, layers);
 }

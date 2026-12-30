@@ -173,6 +173,8 @@ There are three layers. Use one, two or all of them:
 npx pw-booty-strap my-tests --pom --api --auth --install
 ```
 
+Add `--lint` for ESLint, which finds mistakes such as a missing `await`: see [Linting](docs/linting.md).
+
 Already have a project? [Add them to it](docs/existing-projects.md), in TypeScript or JavaScript:
 
 ```sh
@@ -244,6 +246,7 @@ use it. This package starts in the same place and goes further:
 | Typed API client from OpenAPI         | No                    | With `--api`                                                        |
 | Tests generated from pages and schema | No                    | [UI](docs/generated-ui-tests.md) and [API](docs/generated-tests.md) |
 | Token handling                        | No                    | With `--auth`                                                       |
+| Linter for common test mistakes       | No                    | [With `--lint`](docs/linting.md)                                    |
 
 Choose something else if:
 - You want the lower-level `playwright` library, or component testing

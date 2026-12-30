@@ -237,6 +237,7 @@ tests/example.spec.ts   self-contained example that passes offline
 | `--pom`  | `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts`, `tests/example-pom.spec.ts`, and `ui` in `playwright.config.ts` |
 | `--api`  | `docs/api-schema/`, and `api` in `playwright.config.ts`                                                                                            |
 | `--auth` | `tests/auth/identities.ts`, `tests/auth/example-auth.spec.ts`                                                                                      |
+| `--lint` | `eslint.config.mjs`, and a `lint` script                                                                                                           |
 
 `--pom` and `--api` also add `tests/tags.ts`, and Playwright projects that choose tests by
 [tag](tags.md). The `api` project (with `--api`) and the `accessibility` and `lighthouse` projects
@@ -274,11 +275,12 @@ current one, and every command takes `--help`.
 | `--pom`                                            | Add page objects, generated UI tests, accessibility and Lighthouse checks. See [Page Objects](page-objects.md).                     |
 | `--api`                                            | Add typed OpenAPI support. See [API Testing](api-testing.md).                                                                       |
 | `--auth`                                           | Add token handling. See [Authentication](authentication.md).                                                                        |
+| `--lint`                                           | Add ESLint, to find mistakes such as a missing `await`. See [Linting](linting.md).                                                  |
 | `--dry-run`, `-n`                                  | Check for conflicts and list the files that would be created. Writes nothing.                                                       |
 | `--verbose`                                        | Diagnostic output. See [Troubleshooting](troubleshooting.md#debugging).                                                             |
 | `--help`, `-h`                                     | Show usage.                                                                                                                         |
 | `--version`                                        | Print the version.                                                                                                                  |
-| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth` or several of them to a project you have. See [Existing Projects](existing-projects.md).                   |
+| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth`, `lint` or several of them to a project you have. See [Existing Projects](existing-projects.md).           |
 | `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                                           |
 | `--url <address>`                                  | The site to test. Goes in the config if `add` creates one, and is otherwise printed as a setting to add.                            |
 | `--install`                                        | Also install the packages, but no browsers.                                                                                         |

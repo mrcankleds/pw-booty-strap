@@ -1,8 +1,7 @@
 // Finds the `package.json` that a folder uses: its own, or that of the monorepo it belongs to.
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { isMissingPathError } from '../../lib/files/index.ts';
+import { readIfPresent } from '../../lib/files/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
 import { OptionsError } from '../options.ts';
 import { exists } from '../scaffold.ts';
@@ -21,26 +20,6 @@ export interface IExistingProject {
 
 /** Files that show that a folder without a `package.json` is a project. Nx writes the first. */
 const PROJECT_FILES = ['project.json', ...PLAYWRIGHT_CONFIG_NAMES] as const;
-
-/**
- * Reads a file of the existing project, if it is there.
- *
- * @param file - The file's path.
- * @returns Its contents, or `undefined` if it does not exist.
- * @throws Any other file system error.
- *
- * @internal
- */
-export async function readIfPresent(file: string): Promise<string | undefined> {
-    try {
-        return await readFile(file, 'utf8');
-    } catch (error: unknown) {
-        if (isMissingPathError(error)) {
-            return undefined;
-        }
-        throw error;
-    }
-}
 
 /**
  * Finds the nearest `package.json`.
@@ -103,3 +82,13 @@ export async function findExistingProject(targetDir: string): Promise<IExistingP
         throw new OptionsError(`The package.json in ${directory} is not valid JSON. Fix it first.`);
     }
 }
+
+/**
+ * Writes a path with forward slashes.
+ *
+ * @param file - The path.
+ * @returns The same path, as a script or config has it on every system.
+ *
+ * @internal
+ */
+export const slashed = (file: string): string => file.split(path.sep).join('/');

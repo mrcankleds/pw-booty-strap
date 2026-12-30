@@ -44,9 +44,9 @@ Usage: pw-booty-strap [directory] [options]
                       [--config <path>]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
 
-add puts one or more layers (pom, api, auth) into an existing project (with a package.json there or
-above), as in "add pom api". It writes only new files (with a Playwright config if there is none)
-and says what to install and what to change.
+add puts one or more layers (pom, api, auth) or ESLint (lint) into an existing project (with a
+package.json there or above), as in "add pom api". It writes only new files, with a Playwright config
+if there is none, and says what to install and what to change.
 generate writes everything that your Playwright config lists: first the API part, then the UI part.
 generate-api is the first alone: a typed client for each API, and tests for its endpoints when the
 config sets generateTests. generate-ui is the second: tests for your page objects.
@@ -67,6 +67,7 @@ Options:
   --pom                     Add a page-object starter, with accessibility and Lighthouse checks and a ui:generate script
   --api                     Add typed OpenAPI support: an api setting, a schema folder and an api:generate script
   --auth                    Add token handling: identities and an example spec using pw-booty-strap/auth
+  --lint                    Add ESLint, with rules that find mistakes such as a missing await
   --verbose                 Print diagnostic detail to stderr (same as PW_BOOTY_STRAP_LOG=debug)
   -n, --dry-run             Check for conflicts and list the files that would be created, writing nothing
   -h, --help                Show this help
@@ -84,6 +85,7 @@ const OPTIONS = {
     pom: { type: 'boolean' },
     api: { type: 'boolean' },
     auth: { type: 'boolean' },
+    lint: { type: 'boolean' },
     'dry-run': { type: 'boolean', short: 'n' },
     verbose: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
@@ -345,6 +347,7 @@ async function main(argv: readonly string[]): Promise<number> {
         pom: values.pom,
         api: values.api,
         auth: values.auth,
+        lint: values.lint,
     });
     const isInstalling = values.install === true;
     if (values['dry-run'] === true) {
