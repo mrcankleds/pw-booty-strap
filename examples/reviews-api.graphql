@@ -1,0 +1,63 @@
+"The money that a price is in."
+enum Currency {
+    GBP
+    EUR
+}
+
+"Something that the shop sells."
+type Product {
+    id: ID!
+    name: String!
+    "The price, in pounds unless you ask for another currency."
+    price(currency: Currency = GBP): Float!
+    reviews: [Review!]!
+}
+
+"What a customer thinks of a product."
+type Review {
+    id: ID!
+    "From 1 to 5."
+    rating: Int!
+    text: String!
+    product: Product
+}
+
+"One page of a list of reviews."
+type ReviewConnection {
+    edges: [ReviewEdge!]!
+    pageInfo: PageInfo!
+}
+
+type ReviewEdge {
+    cursor: String!
+    node: Review!
+}
+
+type PageInfo {
+    endCursor: String
+    hasNextPage: Boolean!
+}
+
+union SearchResult = Product | Review
+
+type Query {
+    products: [Product!]!
+    review(id: ID!): Review
+    "The reviews, oldest first. Pass the last `endCursor` as `after` for the next page."
+    reviews(productId: ID, first: Int = 10, after: String): ReviewConnection!
+    "Products and reviews with a word in their name or text."
+    search(text: String!): [SearchResult!]!
+}
+
+input ReviewInput {
+    productId: ID!
+    rating: Int!
+    text: String!
+}
+
+type Mutation {
+    "Anyone who is signed in to the shop can write a review."
+    createReview(input: ReviewInput!): Review!
+    "Only an administrator can delete one."
+    deleteReview(id: ID!): Boolean!
+}

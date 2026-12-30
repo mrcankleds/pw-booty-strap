@@ -248,6 +248,35 @@ async function addTestHelpers(dist: string): Promise<void> {
     }
 }
 
+/** Generates the client and tests of a GraphQL API with the lowest `graphql`, and lists the tests. */
+async function checkMinimumGraphql(dir: string): Promise<void> {
+    const manifest = z
+        .object({ peerDependencies: z.record(z.string(), z.string()) })
+        .parse(await Bun.file(path.join(REPO_DIR, 'package.json')).json());
+    const generators = Object.entries(manifest.peerDependencies)
+        .filter(([name]) => name.startsWith('@hey-api/'))
+        .map(([name, version]) => `${name}@${version}`);
+    const packages = [`graphql@${await lowestPeer('graphql')}`, ...generators];
+    await run(dir, 'npm', 'install', ...NPM_QUIET, ...packages);
+    // The command reads the versions that it needs from the package's own manifest.
+    await cp(path.join(REPO_DIR, 'package.json'), path.join(dir, 'package.json'));
+    const config = 'graphql.config.ts';
+    await writeFile(
+        path.join(dir, config),
+        `import { defineConfig } from 'pw-booty-strap';
+export default defineConfig({
+    testDir: './graphql',
+    api: {
+        library: { schema: 'tests/api/fixtures/library.graphql', baseUrl: 'http://localhost:1' },
+    },
+    apiOptions: { output: 'graphql/api', cleanUp: true, generateTests: true },
+});
+`,
+    );
+    await run(dir, 'node', 'dist/cli.js', 'generate-api', '--config', config);
+    await run(dir, 'npx', 'playwright', 'test', '-c', config, '--list', '--reporter=dot');
+}
+
 /**
  * Runs the Playwright suites against `dist/` on the lowest peers. The source is not used: old
  * Playwright cannot load its TypeScript, and consumers only ever receive the JavaScript.
@@ -295,6 +324,7 @@ async function checkMinimum(workDir: string): Promise<void> {
         place: dir,
         command: ['npx', 'playwright', 'install', 'chromium'],
     });
+    await checkMinimumGraphql(dir);
     for (const suite of ['tests/pom', 'tests/api', 'tests/auth']) {
         await run(
             dir,

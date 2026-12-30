@@ -79,8 +79,10 @@ export function writesTests(
  * @param config - The resolved config.
  * @param api - The API's config.
  * @returns A function that is `false` for a kind that the API leaves out, or else every API.
+ *
+ * @internal
  */
-function kindFilter(
+export function kindFilter(
     config: IResolvedApiConfig,
     api: IResolvedApiConfig['api'][string],
 ): ITestInput['writes'] {

@@ -1,7 +1,8 @@
 # Generated Tests
 
 Get tests for every endpoint of your API, written from its schema and run by Playwright with your
-own tests. [Back to the index](README.md).
+own tests. For a GraphQL API, see [GraphQL](graphql.md#generated-tests).
+[Back to the index](README.md).
 
 **On this page:** [Setup](#setup) · [A Generated Test](#a-generated-test) ·
 [Test Coverage](#test-coverage) · [Running Tests by Tag](#running-tests-by-tag) ·
@@ -285,8 +286,9 @@ export default defineConfig({
   follows `apiOptions`
 - Your list replaces the usual statuses, and those that the schema declares. So list every status that
   is right
-- Only `400` to `499` are allowed. An API that answers `200` to a refused request, as GraphQL does,
-  cannot be checked by its status. [Leave out those kinds](#excluding-tests)
+- Only `400` to `499` are allowed. An API that answers `200` to a refused request cannot be checked by
+  its status. [Leave out those kinds](#excluding-tests). For GraphQL, the tests
+  [read the errors](graphql.md#generated-tests) instead
 
 ## Excluding Tests
 

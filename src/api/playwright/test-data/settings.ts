@@ -1,7 +1,9 @@
 // Reads the values of `test-data.ts`, and skips the tests that lack one.
 
+import { test } from '@playwright/test';
 import { isRecord } from '../../../lib/values/index.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
+import { TAGS, type TTag } from '../../../tags.ts';
 import type { ITestDataFixtures } from '../../types/index.ts';
 import { fieldsOf } from '../pick.ts';
 
@@ -18,6 +20,33 @@ export async function valueOf(value: unknown, fixtures: ITestDataFixtures): Prom
     }
     const made: unknown = await Reflect.apply(value, undefined, [fixtures]);
     return made;
+}
+
+/**
+ * Lists the tags of a generated API test.
+ *
+ * @param given - The `tags` in `test-data.ts`, if any.
+ * @param own - The tags of this test.
+ * @returns The tags, each once.
+ */
+export function testTags(given: unknown, own: readonly TTag[]): string[] {
+    const added = Array.isArray(given) ? given.map(String) : [];
+    return [...new Set([TAGS.layer.api, ...own, TAGS.generated, ...added])];
+}
+
+/**
+ * Skips the running test when `test-data.ts` lists its title under `skip`.
+ *
+ * @param entries - What the file says about each thing that is tested.
+ */
+export function skipIfListed(entries: readonly unknown[]): void {
+    const { title } = test.info();
+    for (const entry of entries) {
+        const reason = fieldsOf(fieldsOf(entry)['skip'])[title];
+        if (typeof reason === 'string') {
+            skipTest(reason);
+        }
+    }
 }
 
 /**

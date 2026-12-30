@@ -11,7 +11,9 @@
 export {
     ApiError,
     ApiValidationError,
+    GraphqlError,
     createApiClient,
+    createGraphqlClient,
     tokenFor,
     type IApiClientOptions,
     type IApiOperationRef,
@@ -20,6 +22,7 @@ export {
 export type { TApiDefinitions, TBaseUrlOverrides } from './playwright/page-registry.ts';
 export { pick } from './playwright/pick.ts';
 export {
+    GraphqlTestData,
     OriginalValue,
     SharedRecord,
     TestData,
@@ -37,6 +40,8 @@ export {
     type ISearchedText,
     type ITestIdentities,
     type IValuePlace,
+    type TGraphqlArgsOf,
+    type TGraphqlNames,
     type TMakeTestData,
 } from './playwright/test-data/index.ts';
 export {

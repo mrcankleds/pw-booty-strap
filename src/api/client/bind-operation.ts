@@ -4,12 +4,11 @@
 import { ApiError, type IApiOperationRef } from './ApiError.ts';
 import { ApiValidationError, isZodError } from './ApiValidationError.ts';
 import {
+    createAnonymousFetch,
     createPlaywrightFetch,
     type IPlaywrightFetchOptions,
     type TCallObserver,
     type TPlaywrightFetch,
-    discard,
-    newCleanContext,
     type TRequestSource,
 } from './fetch/index.ts';
 import { readRawResponse } from './raw-response.ts';
@@ -415,26 +414,7 @@ export function createBinder<TOperations extends TOperationTypes<keyof TOperatio
             return { operation, meta, result, sent };
         };
     };
-    /**
-     * Sends one request as nobody.
-     *
-     * @param input - The request.
-     * @param init - Its options.
-     * @param id - The operation id.
-     * @returns The response.
-     */
-    const fetchAnonymously: TPlaywrightFetch = async (input, init, id = '') => {
-        const meta = operations[id];
-        const context = await newCleanContext();
-        try {
-            return await createPlaywrightFetch(context, {
-                ...fetchOptions,
-                operations: meta === undefined ? {} : { [id]: { ...meta, security: [] } },
-            })(input, init, id);
-        } finally {
-            await discard(context);
-        }
-    };
+    const fetchAnonymously = createAnonymousFetch(fetchOptions);
     /**
      * Binds the call that checks its input and its response.
      *

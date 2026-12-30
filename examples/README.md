@@ -14,8 +14,8 @@ bun install
 bun run test:examples
 ```
 
-This builds the package, generates a typed client from [shop-api.yaml](shop-api.yaml) and one
-from [delivery-api.yaml](delivery-api.yaml) into `tests/api/`, writes the generated tests into
+This builds the package, generates typed clients from [shop-api.yaml](shop-api.yaml),
+[delivery-api.yaml](delivery-api.yaml) and [reviews-api.graphql](reviews-api.graphql) into `tests/api/`, writes the generated tests into
 `tests/generated/`, and runs the specs. `generate-api` writes the API tests and `generate-ui` the
 UI tests.
 
@@ -26,12 +26,13 @@ generated tests in `tests/generated/` are in Git, and so are `auth.ts` and `test
 
 | To see                                 | Open                                                                                                             |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Both sites and both APIs in one config | [playwright.config.ts](playwright.config.ts)                                                                     |
+| Both sites and all APIs in one config  | [playwright.config.ts](playwright.config.ts)                                                                     |
 | A customer buying something            | [tests/checkout.spec.ts](tests/checkout.spec.ts)                                                                 |
 | A journey that crosses both services   | [tests/checkout.spec.ts](tests/checkout.spec.ts)                                                                 |
 | Testing the second site                | [tests/delivery.spec.ts](tests/delivery.spec.ts)                                                                 |
 | Searching, errors and mocked responses | [tests/catalogue.spec.ts](tests/catalogue.spec.ts)                                                               |
 | Testing the APIs themselves            | [tests/products-api.spec.ts](tests/products-api.spec.ts), [tests/parcels-api.spec.ts](tests/parcels-api.spec.ts) |
+| Testing a GraphQL API                  | [tests/reviews-api.spec.ts](tests/reviews-api.spec.ts)                                                           |
 | Page Objects                           | [tests/pages/](tests/pages)                                                                                      |
 | A page linked to its API endpoint      | [tests/pages/CataloguePage.ts](tests/pages/CataloguePage.ts)                                                     |
 | Adding a locator of your own to a page | [tests/pages/CheckoutPage.ts](tests/pages/CheckoutPage.ts)                                                       |
@@ -58,7 +59,10 @@ The shop also takes a photo of each product, and streams changes to its stock. T
 older API, whose schema is Swagger 2.0, with a form that proves a delivery. The generated tests upload
 made-up files, so none have to be supplied.
 
-Both schemas declare `401`, `403`, `404` and `422` responses, and the shop's also has a `PATCH`. The shop's
+What customers think of the products is a GraphQL API at the shop's `/graphql`, called with
+`api.reviews.query` and `api.reviews.mutation`.
+
+The first two schemas declare `401`, `403`, `404` and `422` responses, and the shop's also has a `PATCH`. The shop's
 server creates the parcel of each order, so the `parcelOf` fixture finds it and tracks it for clean-up.
 `tests/generated/` holds tests for each method and for what it refuses, written from the schemas; see
 [Generated Tests](../docs/generated-tests.md). Tests of the page objects are in

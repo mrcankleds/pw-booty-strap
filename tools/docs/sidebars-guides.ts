@@ -29,7 +29,7 @@ const SIDEBARS: SidebarsConfig = {
             type: 'category',
             label: 'API',
             collapsed: false,
-            items: ['api-testing', 'backends', 'generated-tests', 'cleaning-up'],
+            items: ['api-testing', 'graphql', 'backends', 'generated-tests', 'cleaning-up'],
         },
         {
             type: 'category',

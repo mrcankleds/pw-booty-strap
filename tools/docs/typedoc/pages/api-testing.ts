@@ -80,6 +80,34 @@ const ENTRIES: readonly TEntry[] = [
         supporting: ['IStreamMeta', 'IStreamTypes', 'TOnlyStreams', 'TStreamMember'],
     },
     {
+        label: 'GraphQL',
+        introduction:
+            'The client of a GraphQL API: a call per query and mutation, each giving the fields that you ask for.',
+        sources: [
+            'src/api/client/graphql/',
+            'src/api/types/graphql/client-types.ts',
+            'src/api/types/graphql/schema-types.ts',
+            'src/api/types/graphql/selection-types.ts',
+        ],
+        supporting: [
+            'IGraphqlField',
+            'IGraphqlFieldMeta',
+            'IGraphqlMeta',
+            'IGraphqlObject',
+            'TGraphqlArgs',
+            'TGraphqlCalls',
+            'TGraphqlFieldArgs',
+            'TGraphqlFields',
+            'TGraphqlFieldSelection',
+            'TGraphqlFieldType',
+            'TGraphqlInputs',
+            'TGraphqlKnown',
+            'TGraphqlMemberSelection',
+            'TGraphqlNamed',
+            'TGraphqlObjectResult',
+        ],
+    },
+    {
         label: 'Clean-Up',
         introduction:
             'The `cleanUp` setting and fixture, which delete what tests create once they end.',
@@ -94,6 +122,7 @@ const ENTRIES: readonly TEntry[] = [
             'src/api/playwright/test-data/',
             'src/api/playwright/pick.ts',
             'src/api/types/test-data-types.ts',
+            'src/api/types/graphql/test-data-types.ts',
         ],
         supporting: [
             'ICreatedRecord',
@@ -104,6 +133,9 @@ const ENTRIES: readonly TEntry[] = [
             'IPerson',
             'IRecordParts',
             'TEndpointTestData',
+            'TGraphqlArgsOf',
+            'TGraphqlNames',
+            'TGraphqlSchemaOf',
             'TMakeTestData',
             'TRequestOf',
             'TTestBody',

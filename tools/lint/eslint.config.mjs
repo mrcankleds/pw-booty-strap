@@ -87,6 +87,7 @@ export default tseslint.config(
             'tests/api/.generated/**',
             'examples/tests/api/*.ts',
             'examples/tests/api/*/index.ts',
+            'examples/tests/api/*/schema.ts',
             'examples/tests/api/*/generated/**',
             'examples/tests/generated/**',
             'coverage/**',

@@ -88,7 +88,7 @@ const PROGRAMME: readonly IAct[] = [
             {
                 title: 'API Calls That Check Themselves',
                 name: '--api',
-                text: 'Get a typed client from your OpenAPI document. A response that breaks the schema fails the test.',
+                text: 'Get a typed client from your OpenAPI or GraphQL schema. A response that breaks the schema fails the test.',
                 to: '/docs/api-testing',
             },
             {

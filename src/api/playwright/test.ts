@@ -21,8 +21,8 @@ import type {
 } from '../../auth/types.ts';
 import { expect, test as base, type WebFixture } from '../../pom/fixtures/index.ts';
 import {
-    createApiClient,
     hasTokenFor,
+    openClient,
     type IInternalClientOptions,
     type TRequestSource,
 } from '../client/index.ts';
@@ -300,7 +300,7 @@ export function createApiTest<
         const api = Object.fromEntries(
             Object.entries(withBaseUrls(registry, overrides)).map(([slug, definition]) => [
                 slug,
-                createApiClient(definition, requestFor(slug), clientOptions(identity, session)),
+                openClient(definition, requestFor(slug), clientOptions(identity, session)),
             ]),
         );
         // `Object.fromEntries` widens the keys to `string`. Every slug of the registry gets

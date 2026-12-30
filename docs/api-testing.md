@@ -1,6 +1,7 @@
 # API Testing
 
-Typed API tests from an OpenAPI document. [Back to the index](README.md).
+Typed API tests from an OpenAPI document. For a GraphQL API, see [GraphQL](graphql.md).
+[Back to the index](README.md).
 
 `generate-api` reads an OpenAPI 2.0 (Swagger), 3.0, 3.1 or 3.2 document for each API in
 your `playwright.config.ts` and writes:
@@ -440,6 +441,7 @@ Each API needs a camelCase name, such as `users` or `billingV2`, and tests call 
 | `api.<name>`            | Default                                               | Meaning                                                                                                                                                                                                                             |
 | ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `schema`                | `docs/api-schema/<name>.json`, `.yaml` or `.yml`      | A URL, a file or a list of files, or `{ url, identity }` for a [URL that needs a sign-in](#schemas-behind-a-sign-in). A URL is saved as a snapshot (see below).                                                                     |
+| `type`                  | what the schema looks like                            | `'openapi'` or `'graphql'`. Only for a [GraphQL address](graphql.md#schemas-from-an-address) that does not end in `/graphql`.                                                                                                       |
 | `baseUrl`               | the spec's first server, else `http://localhost:3000` | Absolute http(s) URL that requests go to. The generator warns when it falls back. Override per test with `test.use({ apiBaseUrls: { <name>: url } })`.                                                                              |
 | `filter`                | `apiOptions.filter`                                   | How [`filterBy`](#filtering) finds its matches in this API.                                                                                                                                                                         |
 | `includeErrorBody`      | `apiOptions.includeErrorBody`                         | Shows this API's [response bodies](#response-bodies-in-messages) in `ApiError` messages.                                                                                                                                            |

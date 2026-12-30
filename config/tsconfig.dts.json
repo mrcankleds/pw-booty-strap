@@ -9,6 +9,7 @@
     },
     "include": [
         "../tests/pom/types.spec.ts",
+        "../tests/api/graphql-types.check.ts",
         "../tests/api/types.check.ts",
         "../tests/auth/types.check.ts"
     ]

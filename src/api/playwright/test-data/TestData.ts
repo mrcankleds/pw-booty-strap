@@ -1,11 +1,10 @@
 // What generated API tests share: the values of `test-data.ts`, and the records that they create to
 // test with.
 
-import { test } from '@playwright/test';
 import { isRecord, isUnknownArray } from '../../../lib/values/index.ts';
 import { allowsPermanent } from '../../../lib/settings/index.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
-import { TAGS, type TTag } from '../../../tags.ts';
+import type { TTag } from '../../../tags.ts';
 import { parameterNames } from '../../path-pattern.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
 import { identifierOf, removalOf } from '../clean-up/index.ts';
@@ -28,7 +27,7 @@ import {
     type IRecordPlan,
     type TMakeTestData,
 } from './records.ts';
-import { merge, requireValues, skipWithout, valueOf } from './settings.ts';
+import { merge, requireValues, skipIfListed, skipWithout, testTags, valueOf } from './settings.ts';
 import { SharedRecord, type ICreatedRecord } from './SharedRecord.ts';
 
 /** What `test-data.ts` says about an endpoint, before it is known which endpoint that is. */
@@ -307,21 +306,12 @@ export class TestData<TName extends string = never> {
      * @returns The tags, each once.
      */
     public tags(endpoint: string, ...own: readonly TTag[]): string[] {
-        const given = this.#dataOf(endpoint)['tags'];
-        const added = Array.isArray(given) ? given.map(String) : [];
-        return [...new Set([TAGS.layer.api, ...own, TAGS.generated, ...added])];
+        return testTags(this.#dataOf(endpoint)['tags'], own);
     }
 
     /** Skips a test that `test-data.ts` lists under `skip`. Call it before each test. */
     public skipListed(): void {
-        const { title } = test.info();
-        for (const endpoint of Object.keys(this.#given)) {
-            const skipped = this.#dataOf(endpoint)['skip'];
-            const reason = isRecord(skipped) ? skipped[title] : undefined;
-            if (typeof reason === 'string') {
-                skipTest(reason);
-            }
-        }
+        skipIfListed(Object.values(this.#given));
     }
 
     /**

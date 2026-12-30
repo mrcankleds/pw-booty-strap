@@ -2,13 +2,13 @@
 // factory, its option types and the context helpers that the client shares leave this folder.
 
 export {
+    createAnonymousFetch,
     createPlaywrightFetch,
     type IPlaywrightFetchOptions,
     type TPlaywrightFetch,
     type TRequestSource,
 } from './playwright/index.ts';
 export { networkError, transportError } from './transport/index.ts';
-export { discard, newCleanContext } from './transport/fetch-response.ts';
 export {
     neverArrived,
     type IAnswer,

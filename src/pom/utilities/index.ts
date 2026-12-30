@@ -4,7 +4,7 @@
 
 import type { Page } from '@playwright/test';
 import type { TApiReference, TApiUtilitiesFor, TFilterMode } from '../../api/types/index.ts';
-import { createApiClient, createEndpointClient } from '../../api/client/index.ts';
+import { createEndpointClient, openClient } from '../../api/client/index.ts';
 import { resolveApi } from '../../api/playwright/page-registry.ts';
 import { ApiClient } from './ApiClient.ts';
 import type { NetworkUtility } from './NetworkUtility.ts';
@@ -89,7 +89,7 @@ export function createPageApi(page: Page, options: IBasePageOptions | undefined)
             const settings = { ...clientOptions, filter: options.filter };
             return createEndpointClient(definition, request, options.endpoint, settings);
         }
-        return createApiClient(definition, request, clientOptions);
+        return openClient(definition, request, clientOptions);
     }
     if (options?.endpoint !== undefined) {
         throw new Error(

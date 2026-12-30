@@ -324,13 +324,31 @@ const sampleName = (label: string): string =>
     path.join(ROOT, 'docs', `${label}.ts`).replaceAll('\\', '/');
 
 /** Stands in for a generated registry, which is what makes API names such as `'users'` valid. */
-const REGISTRY = `import type { IApiDefinition } from 'pw-booty-strap/api';
+const REGISTRY = `import type { IApiDefinition, IGraphqlDefinition } from 'pw-booty-strap/api';
 // Registers \`users\` with real endpoints, as a generated registry does.
 import type {} from '../tests/api/fixtures/users-wrapper.ts';
 declare module 'pw-booty-strap/api' {
     interface IApiRegistry {
         example: IApiDefinition;
+        reviews: IGraphqlDefinition<'reviews', IReviews>;
     }
+}
+interface IReview { name: 'Review'; fields: { id: { type: string } } }
+interface IReviews {
+    query: {
+        name: 'Query';
+        fields: { review: { type: IReview; args: { id: string } } };
+    };
+    mutation: {
+        name: 'Mutation';
+        fields: {
+            createReview: {
+                type: IReview;
+                args: { input: { productId: string; rating: number; text: string } };
+            };
+            deleteReview: { type: boolean; args: { id: string } };
+        };
+    };
 }`;
 
 /** Type-checks samples in memory against the package's source, as separate modules. */

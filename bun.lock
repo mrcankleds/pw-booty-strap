@@ -14,6 +14,7 @@
         "@playwright/test": "1.66.1",
         "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
+        "graphql": "17.2.0",
         "knip": "^6.57.0",
         "lighthouse": "13.9.1",
         "typescript": "7.1.2",
@@ -25,6 +26,7 @@
         "@hey-api/json-schema-ref-parser": "0.0.0-next-20260930190945",
         "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
         "@playwright/test": "^1.57.0",
+        "graphql": "^16.9.0 || ^17.0.0",
         "lighthouse": "^13.9.1",
         "zod": "^4.0.0",
       },
@@ -32,6 +34,7 @@
         "@axe-core/playwright",
         "@hey-api/json-schema-ref-parser",
         "@hey-api/openapi-ts",
+        "graphql",
         "lighthouse",
         "zod",
       ],
@@ -1595,6 +1598,8 @@
     "got": ["got@12.6.1", "", { "dependencies": { "@sindresorhus/is": "^5.2.0", "@szmarczak/http-timer": "^5.0.1", "cacheable-lookup": "^7.0.0", "cacheable-request": "^10.2.8", "decompress-response": "^6.0.0", "form-data-encoder": "^2.1.2", "get-stream": "^6.0.1", "http2-wrapper": "^2.1.10", "lowercase-keys": "^3.0.0", "p-cancelable": "^3.0.0", "responselike": "^3.0.0" } }, "sha512-mThBblvlAF1d4O5oqyvN+ZxLAYwIJK7bpMxgYqPD9okW0C3qm5FFn7k811QrcuEBwaogR3ngOFoCfs6mRv7teQ=="],
 
     "graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
+
+    "graphql": ["graphql@17.2.0", "", {}, "sha512-lK/IAo0D0XU7U9cdLRhPtcNT1YzqSf1F4sutsrZhYNDe/pro6sRWk3gWGX6bhximts3AVh7Td1sPoMNSr+w1/w=="],
 
     "gzip-size": ["gzip-size@6.0.0", "", { "dependencies": { "duplexer": "^0.1.2" } }, "sha512-ax7ZYomf6jqPTQ4+XCpUGyXKHk5WweS+e05MBO4/y3WJ5RkmPXNKvX+bx1behVILVwr6JSQvZAku021CHPXG3Q=="],
 

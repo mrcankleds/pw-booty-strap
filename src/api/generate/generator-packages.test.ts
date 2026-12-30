@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { GENERATOR_PACKAGES, ownManifest } from '../../scaffold/templates.ts';
 import {
     differentVersionsMessage,
+    missingGraphqlMessage,
     missingPackagesMessage,
     NEEDED_PACKAGES,
     uninstalledGeneratorPackages,
@@ -30,6 +31,15 @@ describe('uninstalledGeneratorPackages', () => {
             '@hey-api/openapi-ts',
         ]);
     });
+});
+
+test('missingGraphqlMessage gives the command, when a GraphQL API needs the package', async () => {
+    await writeFile(join(dir, 'package-lock.json'), '');
+    const { graphqlRange } = await ownManifest();
+    expect(await missingGraphqlMessage(dir)).toBeUndefined();
+    expect(await missingGraphqlMessage(dir, () => false)).toEndWith(
+        `npm install --save-dev --save-exact "graphql@${graphqlRange}"`,
+    );
 });
 
 describe('missingPackagesMessage', () => {

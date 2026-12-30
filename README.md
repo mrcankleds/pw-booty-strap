@@ -53,7 +53,7 @@ export class LoginPage extends definePage({
 
 ## Point It at an API, Get Its Tests
 
-Name your OpenAPI document in the config, and set `generateTests: true` under `apiOptions`.
+Name your OpenAPI document, or your [GraphQL schema](docs/graphql.md), in the config, and set `generateTests: true` under `apiOptions`.
 `generate-api` then writes a typed client from it, and tests for every endpoint: what it does, what it
 must refuse, and who it must keep out.
 
@@ -244,6 +244,7 @@ use it. This package starts in the same place and goes further:
 | JavaScript                            | Yes                   | [In your own project](docs/existing-projects.md)                    |
 | Page objects with components          | No                    | With `--pom`                                                        |
 | Typed API client from OpenAPI         | No                    | With `--api`                                                        |
+| Typed API client from GraphQL         | No                    | [With `--api`](docs/graphql.md)                                     |
 | Tests generated from pages and schema | No                    | [UI](docs/generated-ui-tests.md) and [API](docs/generated-tests.md) |
 | Token handling                        | No                    | With `--auth`                                                       |
 | Linter for common test mistakes       | No                    | [With `--lint`](docs/linting.md)                                    |

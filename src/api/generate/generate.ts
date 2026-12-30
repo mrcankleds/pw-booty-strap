@@ -18,7 +18,9 @@ import { CLEAN_UP_FILE, GENERATED_TESTS, TEST_DATA_FILE } from '../../lib/settin
 import { writesTests, writeTests, type ITestRun } from './crud-tests/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import type { ISchemaCredential } from './spec/bundle/index.ts';
-import { loadSpec, snapshotPathOf } from './spec/load.ts';
+import { loadSpec, snapshotPathOf, type ILoadedSpec } from './spec/load.ts';
+import { missingGraphqlMessage } from './generator-packages.ts';
+import { isGraphqlApi, isGraphqlFile } from './spec/schema-kind.ts';
 import { schemaCredentials } from './spec/schema-credentials.ts';
 import { describeSchema, schemaUrlOf } from './spec/schema-source.ts';
 import type { TJsonObject } from './spec/json.ts';
@@ -48,6 +50,9 @@ const LOG = LOGGER.child('generate');
  * @internal
  */
 const FALLBACK_BASE_URL = 'http://localhost:3000';
+
+/** The same for a GraphQL API, whose base URL is the one address that everything goes to. */
+const FALLBACK_GRAPHQL_URL = `${FALLBACK_BASE_URL}/graphql`;
 
 /**
  * Options for {@link generateApis}.
@@ -185,7 +190,11 @@ async function assertWriteTargets(
     }
     for (const [slug, api] of Object.entries(config.api)) {
         const folder = join(config.output, slug);
-        targets.push(join(folder, 'generated'), join(folder, 'index.ts'));
+        targets.push(
+            join(folder, 'generated'),
+            join(folder, 'index.ts'),
+            join(folder, 'schema.ts'),
+        );
         const hasTests = writesTests(config, api);
         if (hasTests) {
             targets.push(join(testsFolder, slug));
@@ -220,6 +229,16 @@ interface IRunContext extends ITestRun {
 }
 
 /**
+ * Warns that generated tests use an address that nobody chose for them.
+ *
+ * @param url - The address, from the schema.
+ * @returns The warning.
+ */
+function testAddressWarning(url: string): string {
+    return `no baseUrl is set, so generated tests will create, change and delete data on ${safeUrl(url)}, from the spec. Set baseUrl to a test server.`;
+}
+
+/**
  * Warns about a missing server URL or credentials embedded in the one the spec gives.
  *
  * @param api - The API's config.
@@ -246,9 +265,7 @@ function noteBaseUrlWarnings(
         note(credentialWarning);
     }
     if (hasTests && api.baseUrl === undefined && specUrl !== undefined) {
-        note(
-            `no baseUrl is set, so generated tests will create, change and delete data on ${safeUrl(specUrl)}, from the spec. Set baseUrl to a test server.`,
-        );
+        note(testAddressWarning(specUrl));
     }
 }
 
@@ -268,6 +285,88 @@ interface ILoadedApi {
     readonly document: TJsonObject;
     /** Records a warning about the API. */
     readonly note: (message: string) => void;
+}
+
+/**
+ * Passes on the warnings of a schema that was read, and notes a snapshot that it wrote.
+ *
+ * @param writer - Records what the run wrote.
+ * @param loaded - The schema.
+ * @param note - Receives each warning.
+ */
+function noteLoaded(
+    writer: FileWriter,
+    loaded: Omit<ILoadedSpec, 'document'>,
+    note: (message: string) => void,
+): void {
+    loaded.warnings.forEach(note);
+    if (loaded.snapshotPath !== undefined && loaded.snapshotChanged) {
+        writer.record(loaded.snapshotPath);
+    }
+}
+
+/**
+ * Finds the address of a GraphQL API that has no `baseUrl`: the one that was asked for the schema.
+ *
+ * @param api - The API's config.
+ * @param isTested - Whether tests are written that send requests there.
+ * @param note - Receives a warning about the address.
+ * @returns The address.
+ */
+function graphqlAddress(
+    api: IResolvedApiConfig['api'][string],
+    isTested: boolean,
+    note: (message: string) => void,
+): string {
+    const url = schemaUrlOf(api.schema);
+    if (url === undefined || isGraphqlFile(new URL(url).pathname)) {
+        note(
+            `the schema does not give the address of the API; using ${FALLBACK_GRAPHQL_URL}. Set baseUrl.`,
+        );
+        return FALLBACK_GRAPHQL_URL;
+    }
+    if (isTested) {
+        note(testAddressWarning(url));
+    }
+    return url;
+}
+
+/**
+ * Loads the schema of one GraphQL API.
+ *
+ * @param context - The shared state of the run.
+ * @param slug - The API's slug.
+ * @param api - The API's config.
+ * @param warnings - Receives the API's warnings, prefixed with the slug.
+ * @returns A function that writes the API's client and tests.
+ * @throws An `Error` when `graphql` is not installed, or the schema cannot be read.
+ */
+async function loadGraphqlApi(
+    context: IRunContext,
+    slug: string,
+    api: IResolvedApiConfig['api'][string],
+    warnings: string[],
+): Promise<() => Promise<void>> {
+    const { cwd, offline, resolved, signal, credentials } = context;
+    const missing = await missingGraphqlMessage(cwd);
+    if (missing !== undefined) {
+        throw new Error(missing);
+    }
+    const note = (message: string): void => {
+        warnings.push(`${slug}: ${message}`);
+    };
+    // Imported here, not at the top: it loads an optional package.
+    const { generateGraphql, loadGraphql } = await import('./graphql/index.ts');
+    const credential = credentials.get(slug);
+    const { schema, ...loaded } = await loadGraphql(slug, api.schema, {
+        cwd,
+        offline,
+        signal,
+        credential,
+    });
+    noteLoaded(context.writer, loaded, note);
+    const baseUrl = api.baseUrl ?? graphqlAddress(api, writesTests(resolved, api), note);
+    return async () => generateGraphql(context, { slug, api, baseUrl, schema });
 }
 
 /**
@@ -296,10 +395,7 @@ async function loadApi(
         signal,
         credential: credentials.get(slug),
     });
-    loaded.warnings.forEach(note);
-    if (loaded.snapshotPath !== undefined && loaded.snapshotChanged) {
-        writer.record(loaded.snapshotPath);
-    }
+    noteLoaded(writer, loaded, note);
     const version = detectSpecVersion(loaded.document);
     LOG.debug(`${slug}: spec version ${version}`);
     const normalised = normaliseSpec(loaded.document, version, api);
@@ -479,12 +575,37 @@ async function warnAboutOldClients(
         .filter(
             (name) =>
                 !slugs.includes(name) &&
-                existsSync(resolve(cwd, output, name, 'generated/sdk.gen.ts')),
+                ['generated/sdk.gen.ts', 'schema.ts'].some((file) =>
+                    existsSync(resolve(cwd, output, name, file)),
+                ),
         )
         .map(
             (name) =>
                 `${join(output, name)} belongs to an API that is no longer in the config. Move what you wrote there, then delete the folder.`,
         );
+}
+
+/**
+ * Loads the schema of every API, of either kind.
+ *
+ * @param context - The shared state of the run.
+ * @param warnings - Receives the warnings, prefixed with the slug of their API.
+ * @returns For each API, a function that writes its client and tests.
+ */
+async function loadAll(
+    context: IRunContext,
+    warnings: string[],
+): Promise<readonly (() => Promise<void>)[]> {
+    const writeAll: (() => Promise<void>)[] = [];
+    for (const [slug, api] of Object.entries(context.resolved.api)) {
+        if (await isGraphqlApi(slug, api, context.cwd)) {
+            writeAll.push(await loadGraphqlApi(context, slug, api, warnings));
+        } else {
+            const loaded = await loadApi(context, slug, api, warnings);
+            writeAll.push(async () => generateOneApi(context, loaded));
+        }
+    }
+    return writeAll;
 }
 
 /**
@@ -534,12 +655,8 @@ export async function generateApis(
         testsFolder,
     };
     // Every schema is read first, so that one that fails leaves no API half written.
-    const apis: ILoadedApi[] = [];
-    for (const [slug, api] of Object.entries(resolved.api)) {
-        apis.push(await loadApi(context, slug, api, warnings));
-    }
-    for (const api of apis) {
-        await generateOneApi(context, api);
+    for (const write of await loadAll(context, warnings)) {
+        await write();
     }
 
     // Also when `generateTests` is off, so that tests from an earlier run do not go on running.

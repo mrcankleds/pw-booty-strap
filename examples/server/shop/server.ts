@@ -2,7 +2,8 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readBody, redirect, sendPage, serve } from '../http.ts';
-import { handleApi, SESSION } from './api.ts';
+import { handleApi } from './api.ts';
+import { SESSION } from './products.ts';
 
 const page = (name: string): URL => new URL(`${name}.html`, import.meta.url);
 

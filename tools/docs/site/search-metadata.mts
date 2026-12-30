@@ -35,6 +35,11 @@ export const GUIDES: Readonly<Record<string, ISearchMetadata>> = {
         description:
             'Find the OpenAPI address of Spring Boot, ASP.NET Core, FastAPI, Django, Laravel, Rails, NestJS and more for API tests.',
     },
+    'graphql.md': {
+        title: 'Test a GraphQL API with Playwright',
+        description:
+            'Call a GraphQL API with typed queries in Playwright tests, and have tests written from its schema, with unions, pages and errors.',
+    },
     'linting.md': {
         title: 'Lint Playwright Tests with ESLint',
         description:

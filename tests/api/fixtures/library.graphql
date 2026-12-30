@@ -1,0 +1,102 @@
+# A schema with the parts of GraphQL that are hard to type: members whose fields clash, unions, pages,
+# inputs that hold themselves, and scalars of its own.
+
+"A date with a time."
+scalar DateTime
+scalar Money
+
+directive @oneOf on INPUT_OBJECT
+
+enum Kind {
+    BOOK
+    FILM
+}
+
+"""
+Something to borrow.
+It has a comment end */ in its description.
+"""
+interface Media {
+    id: ID!
+    title: String!
+    cover(size: Int = 1): String!
+}
+
+type Book implements Media {
+    id: ID!
+    title: String!
+    cover(size: Int = 1): String!
+    "In pages."
+    length: Int!
+    owner: Person
+    added: DateTime
+    price: Money
+}
+
+type Film implements Media {
+    id: ID!
+    title: String!
+    cover(size: Int = 1): String!
+    "Such as 2h 10m."
+    length: String!
+    owner: Studio
+}
+
+type Person {
+    id: ID!
+    name: String!
+    friends(first: Int!): [Person!]!
+}
+
+type Studio {
+    city: String!
+}
+
+union Found = Book | Film | Person
+
+type MediaPage {
+    nodes: [Media!]!
+    next: String
+}
+
+input Filter {
+    kind: Kind!
+    text: String
+    and: [Filter!]
+}
+
+"Exactly one of its fields."
+input Which @oneOf {
+    name: String
+    email: String
+}
+
+input NewBook {
+    title: String!
+    ownerId: ID!
+    kind: Kind!
+    contactEmail: String!
+    added: DateTime!
+}
+
+type Query {
+    count: Int!
+    media(id: ID!): Media
+    page(first: Int, after: String): MediaPage!
+    find(text: String!): [Found!]!
+    search(filter: Filter!): [Media!]!
+    people: [Person!]!
+    person(which: Which!): Person
+    old: Int @deprecated(reason: "Use count.")
+}
+
+type Mutation {
+    addBook(input: NewBook!): Book!
+    removeBook(id: ID!): Boolean!
+    archive(ids: [ID!]!): Int!
+    pay(amount: Money!): Boolean
+}
+
+type Subscription {
+    added: Book!
+}

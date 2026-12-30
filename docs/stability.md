@@ -35,6 +35,7 @@ only when you run `ui:generate`.
 | `@axe-core/playwright` (accessibility checks only) | 4.14.1 up to, but not including, 5                          | 4.14.1                                       |
 | `lighthouse` (Lighthouse checks only)              | 13.9.1 up to, but not including, 14, on at least Node 22.19 | 13.9.1                                       |
 | `zod` (API testing only)                           | 4.0 up to, but not including, 5                             | 4.0.0 and 4.6.7                              |
+| `graphql` (GraphQL APIs only)                      | 16.9 or newer, or 17                                        | 16.9.0 and 17.2.0                            |
 | `@hey-api/openapi-ts`                              | `0.0.0-next-20260930190945` exactly (generation only)       | That version                                 |
 | `@hey-api/json-schema-ref-parser`                  | `0.0.0-next-20260930190945` exactly (generation only)       | That version                                 |
 | npm                                                | The one that comes with your Node                           | 10 and 11                                    |
@@ -59,7 +60,7 @@ Yarn Plug'n'Play is not supported, so `--package-manager yarn` writes a `.yarnrc
 follows the oldest release line still maintained: Node 22 reaches its end of life on 30 April
 2027, after which the minimum is due to move to 24.
 
-`@playwright/test` provides the installed browser and device list. The axe, Lighthouse, Zod and
+`@playwright/test` provides the installed browser and device list. The axe, Lighthouse, Zod, `graphql` and
 `@hey-api` peers are optional and used by their corresponding layers. `@axe-core/playwright` has its own licence, MPL-2.0. So does `lighthouse`,
 Apache-2.0.
 

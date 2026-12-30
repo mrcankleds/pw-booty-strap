@@ -215,6 +215,8 @@ export interface IOwnManifest {
     readonly generatorVersions: Readonly<Record<TGeneratorPackage, string>>;
     /** The `peerDependencies` range of the package for accessibility checks, used by `--pom` starters. */
     readonly axeRange: string;
+    /** The `peerDependencies` range of `graphql`, for projects with a GraphQL API. */
+    readonly graphqlRange: string;
     /** The `peerDependencies` range of the package for Lighthouse checks, used by `--pom` starters. */
     readonly lighthouseRange: string;
 }
@@ -243,6 +245,7 @@ export async function ownManifest(): Promise<IOwnManifest> {
         playwrightRange: textAt('peerDependencies', '@playwright/test'),
         zodRange: textAt('peerDependencies', 'zod'),
         axeRange: textAt('peerDependencies', AXE_PACKAGE),
+        graphqlRange: textAt('peerDependencies', 'graphql'),
         lighthouseRange: textAt('peerDependencies', LIGHTHOUSE_PACKAGE),
         generatorVersions: {
             '@hey-api/json-schema-ref-parser': textAt(

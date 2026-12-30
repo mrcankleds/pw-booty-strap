@@ -23,7 +23,7 @@ const LOG = LOGGER.child('generate-api');
  *
  * @internal
  */
-const GENERATE_API_HELP = `Generate typed API wrappers from OpenAPI or Swagger schemas.
+const GENERATE_API_HELP = `Generate typed API clients from OpenAPI, Swagger or GraphQL schemas.
 
 Usage: pw-booty-strap generate-api [options]
 

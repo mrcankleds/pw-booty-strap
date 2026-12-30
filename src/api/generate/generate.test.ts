@@ -570,6 +570,27 @@ describe('generateApis', () => {
         expect(existsSync(join(project, 'renamed/api/before/generated'))).toBe(true);
     }, 120_000);
 
+    test('writes the client and the tests of a GraphQL API', async () => {
+        const schema = join(FIXTURES, 'library.graphql');
+        const baseUrl = 'http://localhost:4000/graphql';
+        const apiOptions = { output: 'graphql/api', cleanUp: true, generateTests: true };
+        const settings = {
+            apiOptions,
+            api: { library: { schema, baseUrl }, archive: { schema, includeErrorBody: true } },
+        };
+        const first = generate(settings, 'graphql');
+
+        expect(first.warnings.join('\n')).toContain(
+            'archive: the schema does not give the address of the API; using http://localhost:3000/graphql. Set baseUrl.',
+        );
+        expect(first.warnings.join('\n')).not.toContain('library: the schema does not');
+        await expectTypeChecks(first.written.filter((file) => file.endsWith('.ts')));
+
+        // `test-data.ts` and `auth.ts` belong to the user, and nothing else changes.
+        await writeFile(join(project, 'graphql/api/library/test-data.ts'), '// mine\n');
+        expect(generate(settings, 'graphql')).toMatchObject({ written: [], deleted: [] });
+    }, 120_000);
+
     test('refuses to write tests outside the project', () => {
         const apiOptions = { output: 'outside/api', cleanUp: true, generateTests: true };
         expect(() => generate({ ...config, apiOptions }, join('..', 'elsewhere'))).toThrow(

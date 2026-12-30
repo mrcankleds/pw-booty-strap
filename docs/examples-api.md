@@ -1,6 +1,6 @@
 # Examples: Identities and API Tests
 
-Who the example tests run as, the data they make and the tests of the two APIs.
+Who the example tests run as, the data they make and the tests of the three APIs.
 [Back to the index](README.md).
 
 These are whole files of the same [example project](examples.md), which describes the two sites and
@@ -23,6 +23,13 @@ import { defineIdentities, oauth2, uiLogin } from 'pw-booty-strap/auth';
 import { DELIVERY_URL, SHOP_URL } from '../env.js';
 import { CourierLoginPage, LoginPage } from './pages/index.js';
 
+// The shop's two APIs, the products and the reviews, accept the same token.
+const SHOP_TOKEN = oauth2.clientCredentials({
+    tokenUrl: `${SHOP_URL}/oauth/token`,
+    clientId: 'shop-tests',
+    clientSecret: () => process.env['SHOP_CLIENT_SECRET'] ?? 'demo-secret',
+});
+
 // Who the tests can run as. The fallbacks are the demo sites' credentials: with a real service,
 // read secrets from the environment only, using `env('NAME')`.
 export const IDENTITIES = defineIdentities(
@@ -31,11 +38,8 @@ export const IDENTITIES = defineIdentities(
         // name, so neither service is sent the other's. Tokens are cached and shared by workers.
         admin: {
             credentials: {
-                shop: oauth2.clientCredentials({
-                    tokenUrl: `${SHOP_URL}/oauth/token`,
-                    clientId: 'shop-tests',
-                    clientSecret: () => process.env['SHOP_CLIENT_SECRET'] ?? 'demo-secret',
-                }),
+                shop: SHOP_TOKEN,
+                reviews: SHOP_TOKEN,
                 delivery: oauth2.clientCredentials({
                     tokenUrl: `${DELIVERY_URL}/oauth/token`,
                     clientId: 'delivery-tests',
@@ -164,8 +168,8 @@ export const TAGS = defineTags({
 
 ## API Tests
 
-The typed clients are generated from the two schemas: OpenAPI 3 for the shop, and Swagger 2.0 for
-the delivery company. Both APIs declare `401`, `403`, `404` and `422`
+The typed clients are generated from three schemas: OpenAPI 3 for the shop, Swagger 2.0 for the delivery
+company, and [GraphQL](graphql.md) for the reviews of the shop. The first two declare `401`, `403`, `404` and `422`
 responses, and the shop's API also has a `PATCH`. See [API Testing](api-testing.md).
 
 ### `tests/products-api.spec.ts`
@@ -262,6 +266,70 @@ test('each service accepts only its own token', { tag: [TAGS.layer.api] }, async
 });
 ```
 
+### `tests/reviews-api.spec.ts`
+
+```ts
+// Tests of a GraphQL API: ask for the fields that you need, and the answer has just those.
+
+import { GraphqlError } from 'pw-booty-strap/api';
+import { expect, test } from './fixtures.js';
+import { TAGS } from './tags.js';
+
+test.describe('Reviews API', { tag: [TAGS.layer.api] }, () => {
+    test('a shopper can review a product', async ({ api, apiAs }) => {
+        const [mug] = await api.reviews.query.products({ id: true, name: true });
+
+        const review = await apiAs('shopper').reviews.mutation.createReview(
+            { input: { productId: mug?.id ?? '', rating: 5, text: 'Survived the dishwasher' } },
+            { id: true, rating: true, product: { name: true } },
+        );
+        await api.reviews.mutation.deleteReview({ id: review.id });
+
+        expect(review).toMatchObject({ rating: 5, product: { name: mug?.name } });
+    });
+
+    test('a price can be in another currency', async ({ api }) => {
+        const inPounds = await api.reviews.query.products({ price: true });
+
+        // The arguments of a field inside the selection go under `$`.
+        const inEuros = await api.reviews.query.products({ price: { $: { currency: 'EUR' } } });
+
+        expect(inEuros[0]?.price).toBeGreaterThan(inPounds[0]?.price ?? Infinity);
+    });
+
+    test('a search finds products and reviews', async ({ api }) => {
+        const found = await api.reviews.query.search(
+            { text: 'mug' },
+            // What to ask for depends on what was found.
+            { $on: { Product: { name: true }, Review: { text: true } } },
+        );
+
+        expect(found).toContainEqual({ __typename: 'Product', name: 'Mug' });
+        expect(found).toContainEqual({ __typename: 'Review', text: 'A good mug, but small' });
+    });
+
+    test('the second page starts where the first one ends', async ({ api }) => {
+        const page = { edges: { node: { id: true } }, pageInfo: { endCursor: true } } as const;
+        const first = await api.reviews.query.reviews({ first: 1 }, page);
+
+        const second = await api.reviews.query.reviews(
+            { first: 1, after: first.pageInfo.endCursor },
+            page,
+        );
+
+        expect(second.edges).toHaveLength(1);
+        expect(second.edges).not.toEqual(first.edges);
+    });
+
+    test('a shopper cannot delete a review', { tag: [TAGS.security.auth] }, async ({ apiAs }) => {
+        const refused = apiAs('shopper').reviews.mutation.deleteReview({ id: '1' });
+
+        await expect(refused).rejects.toBeInstanceOf(GraphqlError);
+        await expect(refused).rejects.toMatchObject({ errors: [{ code: 'FORBIDDEN' }] });
+    });
+});
+```
+
 ## Permissions
 
 Who may do what comes from your `test-data.ts`, one file for each API. `generate-api` writes
@@ -330,3 +398,37 @@ for (const person of DATA.refused('/parcels', 'delete')) {
 
 See [Generated Tests](generated-tests.md) for what each generated test checks, and
 [Examples](examples.md#generated-tests) for the list of generated files.
+
+### `tests/api/reviews/test-data.ts`
+
+```ts
+// Created once by pw-booty-strap. It is yours to edit and is never overwritten.
+// The generated tests of the reviews API use these values instead of those from its schema.
+import type { IGraphqlTestData } from 'pw-booty-strap/api';
+import type { test } from '../index.js';
+
+/** Your values, by query and mutation. A skipped test says what to add. */
+export const TEST_DATA: IGraphqlTestData<'reviews', typeof test> = {
+    mutation: {
+        // The schema does not say which mutation deletes what this one creates, so this does.
+        createReview: {
+            permissions: ['admin', 'shopper'],
+            undo: async ({ api, id }) => api.reviews.mutation.deleteReview({ id }),
+        },
+        deleteReview: {
+            permissions: ['admin'],
+            // Each test deletes a review of its own. One that was refused leaves it for `after`.
+            args: async ({ api, after }) => {
+                const [product] = await api.reviews.query.products({ id: true });
+                const { id } = await api.reviews.mutation.createReview(
+                    { input: { productId: product?.id ?? '', rating: 3, text: 'To be deleted' } },
+                    { id: true },
+                );
+                after(async () => api.reviews.mutation.deleteReview.raw({ id }));
+                return { id };
+            },
+            undo: false,
+        },
+    },
+};
+```

@@ -27,6 +27,7 @@ guide stands alone and starts with a short summary.
 | Guide                                 | Read it when you want to                                                                                 |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [API Testing](api-testing.md)         | Call endpoints with typed methods, link them to pages and mock them, from an OpenAPI document (`--api`). |
+| [GraphQL](graphql.md)                 | Call and test a GraphQL API, from its schema.                                                            |
 | [Backends](backends.md)               | Find the OpenAPI address of your framework: Java, .NET, Python, PHP, Ruby, Node.js or Go.                |
 | [Generated Tests](generated-tests.md) | Have API tests written from your OpenAPI document.                                                       |
 | [Cleaning Up](cleaning-up.md)         | Delete what your tests create through your APIs.                                                         |

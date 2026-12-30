@@ -1,6 +1,6 @@
 # Examples
 
-A test project for an online shop and the company that delivers its parcels: two sites, two APIs and
+A test project for an online shop and the company that delivers its parcels: two sites, three APIs and
 a journey that crosses them. [Back to the index](README.md).
 
 This page shows the setup, the page objects and the journeys.
@@ -82,10 +82,12 @@ export default defineConfig({
     browsers: ENV.BROWSERS,
 
     // The APIs under test: `generate-api` creates a typed client for each, and tests call them as
-    // `api.shop` and `api.delivery`. Run it after changing this or a schema.
+    // `api.shop`, `api.delivery` and `api.reviews`, which is a GraphQL API. Run it after changing this
+    // or a schema.
     api: {
         shop: { schema: 'shop-api.yaml', baseUrl: `${SHOP_URL}/api` },
         delivery: { schema: 'delivery-api.yaml', baseUrl: `${DELIVERY_URL}/api` },
+        reviews: { schema: 'reviews-api.graphql', baseUrl: `${SHOP_URL}/graphql` },
     },
     apiOptions: {
         identities: 'tests/identities.ts',

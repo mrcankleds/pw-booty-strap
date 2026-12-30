@@ -234,6 +234,7 @@ test("an editor completes Playwright's settings and this package's in one config
         'requireResponseFields',
         'resources',
         'schema',
+        'type',
     ]);
     expect(completionsAt("defineConfig({ apiOptions: { filter: '|' } });")).toEqual([
         'auto',

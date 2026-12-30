@@ -30,6 +30,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Streams.** `stream` reads `text/event-stream` and JSON Lines one typed item at a time, as in
   `api.shop.endpoint('/stock/updates').get.stream().take(3)`. Generated tests open them too. See
   [Streams](docs/api-testing.md#streams)
+- **GraphQL.** Name the schema, as in `reviews: { schema: 'docs/api-schema/reviews.graphql' }`, and call
+  `api.reviews.query.products({ id: true, name: true })`. The answer has just the fields that you asked
+  for, also for TypeScript. `generate-api` writes tests as well. It needs the package `graphql`. See
+  [GraphQL](docs/graphql.md)
 - **`sampleFile('image/png')`** makes a small, valid file to upload. Generated tests use it, so you
   supply none
 - **Generated tests for the forms of Swagger 2.0**, which were skipped before

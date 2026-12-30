@@ -7,6 +7,7 @@ export type * from './client-types.ts';
 export type * from './credential-types.ts';
 export type * from './definition-types.ts';
 export type * from './endpoint/index.ts';
+export type * from './graphql/index.ts';
 export type * from './operation-types.ts';
 export type * from './stream-types.ts';
 export type * from './test-data-types.ts';

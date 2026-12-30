@@ -2,6 +2,7 @@
 
 import type {
     TApiReference,
+    TDefinitionOf,
     TEndpointsOf,
     TFilterModeOf,
     TOperationIdOf,
@@ -24,6 +25,7 @@ import type {
     IOperationTypes,
     TOperationTypes,
 } from './operation-types.ts';
+import type { IGraphqlClient, IGraphqlMeta } from './graphql/index.ts';
 import type { TOnlyStreams, TStreamMember } from './stream-types.ts';
 
 /**
@@ -150,15 +152,20 @@ export type TApiClient<
  * @public
  */
 export type TApiClientOf<TApi extends TApiReference> =
-    TOperationsOf<TApi> extends infer TOperations
-        ? TOperations extends TOperationTypes<keyof TOperations>
-            ? TEndpointsOf<TApi> extends infer TEndpoints
-                ? TEndpoints extends TEndpointMap<keyof TEndpoints, keyof TOperations>
-                    ? TApiClient<TOperations, TEndpoints, TFilterModeOf<TApi>>
-                    : TApiClient<TOperations>
-                : never
-            : never
-        : never;
+    TDefinitionOf<TApi> extends {
+        /** The schema of a GraphQL API. */
+        readonly graphql: IGraphqlMeta<infer TSchema>;
+    }
+        ? IGraphqlClient<TSchema>
+        : TOperationsOf<TApi> extends infer TOperations
+          ? TOperations extends TOperationTypes<keyof TOperations>
+              ? TEndpointsOf<TApi> extends infer TEndpoints
+                  ? TEndpoints extends TEndpointMap<keyof TEndpoints, keyof TOperations>
+                      ? TApiClient<TOperations, TEndpoints, TFilterModeOf<TApi>>
+                      : TApiClient<TOperations>
+                  : never
+              : never
+          : never;
 
 /**
  * The client for one endpoint of the API that a {@link TApiReference} names, or `never` when the

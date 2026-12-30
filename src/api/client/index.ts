@@ -8,6 +8,8 @@ export {
     type IInternalClientOptions,
 } from './bind-operation.ts';
 export { createApiClient } from './client.ts';
+export { createGraphqlClient, GraphqlError } from './graphql/index.ts';
+export { openClient } from './open-client.ts';
 export { createEndpointClient } from './endpoint/index.ts';
 export {
     neverArrived,

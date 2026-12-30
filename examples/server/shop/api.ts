@@ -1,15 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { issueToken, readFields, readForm, refuse, sendJson } from '../http.ts';
-
-interface IProduct {
-    readonly id: number;
-    readonly name: string;
-    readonly price: number;
-    readonly stock: number;
-}
-
-export const SESSION = 'session=demo-session';
-const TOKEN = 'demo-token';
+import { isAdmin, isShopper, PRODUCTS, TOKEN, type IProduct } from './products.ts';
+import { handleGraphql } from './reviews.ts';
 
 /** The delivery company's API, and the token it gave the shop. */
 const DELIVERY = {
@@ -17,13 +9,6 @@ const DELIVERY = {
     authorization: 'Bearer demo-delivery-token',
 };
 
-const PRODUCTS = new Map<number, IProduct>(
-    [
-        { id: 1, name: 'Mug', price: 8, stock: 12 },
-        { id: 2, name: 'Kettle', price: 30, stock: 4 },
-        { id: 3, name: 'Teapot', price: 18, stock: 0 },
-    ].map((product) => [product.id, product]),
-);
 /** The photos that were uploaded, by product. */
 const PHOTOS = new Map<number, Buffer>();
 /** One white pixel, for a product without a photo. */
@@ -159,10 +144,6 @@ async function productById(
     }
 }
 
-function isShopper(request: IncomingMessage): boolean {
-    return request.headers.cookie?.includes(SESSION) === true;
-}
-
 async function orders(request: IncomingMessage, response: ServerResponse): Promise<void> {
     if (isShopper(request)) {
         await createOrder(request, response);
@@ -179,7 +160,7 @@ async function products(
     const [, id, photo] = /^\/api\/products\/(\d+)(\/photo)?$/.exec(url.pathname) ?? [];
     const name = url.searchParams.get('name');
     // Anyone may read the catalogue; only an administrator may change it.
-    if (request.method !== 'GET' && request.headers.authorization !== `Bearer ${TOKEN}`) {
+    if (request.method !== 'GET' && !isAdmin(request)) {
         refuse(response, isShopper(request));
     } else if (photo !== undefined) {
         await photoOf(request, response, Number(id));
@@ -200,6 +181,8 @@ export async function handleApi(
 ): Promise<void> {
     if (url.pathname === '/oauth/token') {
         issueToken(request, response, 'shop-tests:demo-secret', TOKEN);
+    } else if (url.pathname === '/graphql') {
+        await handleGraphql(request, response);
     } else if (url.pathname === '/api/orders') {
         await orders(request, response);
     } else if (url.pathname === '/api/stock/updates') {

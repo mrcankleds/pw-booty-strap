@@ -138,6 +138,9 @@ const TEST_KINDS_SCHEMA = z.strictObject({
 /** What `generateTests` accepts, for messages. */
 const TEST_KINDS_TEXT = `an object that leaves out kinds of tests, such as { brokenValues: false }. The kinds are ${Object.keys(TEST_KINDS_SCHEMA.shape).join(', ')}.`;
 
+/** The kinds of schema that `type` can name. */
+const API_TYPES = ['graphql', 'openapi'] as const;
+
 /**
  * The settings for one API.
  *
@@ -149,6 +152,7 @@ const API_ENTRY_SCHEMA = z.strictObject({
             error: 'Use a URL, a file, a list of files, or { url, identity } with an optional header name.',
         })
         .optional(),
+    type: z.enum(API_TYPES).optional(),
     baseUrl: z.url({ protocol: /^https?$/u }).optional(),
     requireBodies: z.boolean().default(true),
     requireResponseFields: z.boolean().default(false),

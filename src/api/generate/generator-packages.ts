@@ -80,6 +80,28 @@ export async function missingPackagesMessage(
 }
 
 /**
+ * Explains that a project with a GraphQL API needs `graphql`, when it is not installed.
+ *
+ * @param cwd - The project root, whose package manager the command is for.
+ * @param installed - Tells whether a package can be imported. Replaced in tests.
+ * @returns The message to show, or `undefined` when it is installed.
+ * @throws `Error` If this package's own `package.json` is unreadable or incomplete.
+ *
+ * @internal
+ */
+export async function missingGraphqlMessage(
+    cwd: string,
+    installed: (name: string) => boolean = isInstalled,
+): Promise<string | undefined> {
+    if (installed('graphql')) {
+        return undefined;
+    }
+    const { graphqlRange } = await ownManifest();
+    const command = addExactCommand(packageManagerOf(cwd), [['graphql', graphqlRange]]);
+    return `A GraphQL API needs the package graphql, which is not installed.\nInstall it, then run generate-api again:\n  ${commandText(command)}`;
+}
+
+/**
  * Reads the version of a generator package that this package would import.
  *
  * @param name - The package's name.

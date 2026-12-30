@@ -2,6 +2,13 @@ import { defineIdentities, oauth2, uiLogin } from 'pw-booty-strap/auth';
 import { DELIVERY_URL, SHOP_URL } from '../env.js';
 import { CourierLoginPage, LoginPage } from './pages/index.js';
 
+// The shop's two APIs, the products and the reviews, accept the same token.
+const SHOP_TOKEN = oauth2.clientCredentials({
+    tokenUrl: `${SHOP_URL}/oauth/token`,
+    clientId: 'shop-tests',
+    clientSecret: () => process.env['SHOP_CLIENT_SECRET'] ?? 'demo-secret',
+});
+
 // Who the tests can run as. The fallbacks are the demo sites' credentials: with a real service,
 // read secrets from the environment only, using `env('NAME')`.
 export const IDENTITIES = defineIdentities(
@@ -10,11 +17,8 @@ export const IDENTITIES = defineIdentities(
         // name, so neither service is sent the other's. Tokens are cached and shared by workers.
         admin: {
             credentials: {
-                shop: oauth2.clientCredentials({
-                    tokenUrl: `${SHOP_URL}/oauth/token`,
-                    clientId: 'shop-tests',
-                    clientSecret: () => process.env['SHOP_CLIENT_SECRET'] ?? 'demo-secret',
-                }),
+                shop: SHOP_TOKEN,
+                reviews: SHOP_TOKEN,
                 delivery: oauth2.clientCredentials({
                     tokenUrl: `${DELIVERY_URL}/oauth/token`,
                     clientId: 'delivery-tests',

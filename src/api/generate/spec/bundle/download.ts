@@ -2,7 +2,7 @@
 // time and size limit, and vets the `$ref`s found in them.
 
 import { safeUrl } from '../../../../log/format.ts';
-import type { ISchemaCredential, LoadBudget } from './budget.ts';
+import { LoadBudget, type IBundleOptions, type ISchemaCredential } from './budget.ts';
 import { isRecord, type TJsonObject } from '../json.ts';
 import { explainNetworkError } from './network-error.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
@@ -42,16 +42,17 @@ function assertNoCredentials(url: URL): void {
 }
 
 /**
- * Builds the headers of a request.
+ * Builds the headers of a request with a credential.
  *
+ * @param base - The other headers.
  * @param name - The header of the credential.
  * @param value - The credential.
  * @returns The headers.
  * @throws A {@link SchemaAccessError} when HTTP does not allow the value. `Headers` refuses it too,
  *   but quotes it in its error.
  */
-function headersWith(name: string, value: string): Headers {
-    const headers = new Headers({ accept: ACCEPT });
+function headersWith(base: Readonly<Record<string, string>>, name: string, value: string): Headers {
+    const headers = new Headers(base);
     try {
         headers.set(name, value);
     } catch {
@@ -69,6 +70,7 @@ function headersWith(name: string, value: string): Headers {
  * @param url - The URL, whose origin has been checked.
  * @param budget - The load's limits and deadline.
  * @param credential - Who downloads the schema, if not nobody.
+ * @param question - A JSON body to post, for a schema that has to be asked for.
  * @returns The response, which may be a redirect.
  * @throws What {@link explainNetworkError} makes of the error, when there is no response.
  */
@@ -76,10 +78,17 @@ async function request(
     url: URL,
     budget: LoadBudget,
     credential: ISchemaCredential | undefined,
+    question: string | undefined,
 ): Promise<Response> {
+    const asked = question === undefined ? {} : { method: 'POST', body: question };
+    const base = {
+        accept: ACCEPT,
+        ...(question === undefined ? {} : { 'content-type': 'application/json' }),
+    };
     const send = async (headers: Headers): Promise<Response> => {
         try {
             return await fetch(url.href, {
+                ...asked,
                 headers,
                 redirect: 'manual',
                 signal: budget.request(),
@@ -89,10 +98,10 @@ async function request(
         }
     };
     if (credential === undefined) {
-        return send(new Headers({ accept: ACCEPT }));
+        return send(new Headers(base));
     }
     const value = await credential.read();
-    const response = await send(headersWith(credential.header, value));
+    const response = await send(headersWith(base, credential.header, value));
     if (response.status !== 401) {
         return response;
     }
@@ -101,7 +110,7 @@ async function request(
         return response;
     }
     await response.body?.cancel();
-    return send(headersWith(credential.header, renewed));
+    return send(headersWith(base, credential.header, renewed));
 }
 
 /**
@@ -141,6 +150,7 @@ async function assertAnswered(
  * @param origin - The only origin that may be contacted.
  * @param budget - The load's limits and deadline.
  * @param credential - Who downloads the schema, if not nobody.
+ * @param question - A JSON body to post, for a schema that has to be asked for.
  * @returns The response text.
  * @throws A {@link RefPolicyError} for a redirect to another origin or a URL that holds
  *   credentials, a {@link SchemaAccessError} when access is refused, or an `Error` when the request fails, times out, or the body is too large.
@@ -150,11 +160,12 @@ async function download(
     origin: string,
     budget: LoadBudget,
     credential: ISchemaCredential | undefined,
+    question?: string,
 ): Promise<string> {
     let current = new URL(url);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
         assertNoCredentials(current);
-        const response = await request(current, budget, credential);
+        const response = await request(current, budget, credential, question);
         if (response.status >= 300 && response.status < 400) {
             const location = response.headers.get('location');
             await response.body?.cancel();
@@ -277,6 +288,37 @@ export async function fetchDocument(
         throw new Error(`${safeUrl(url)} is not an OpenAPI or Swagger document.`);
     }
     return document;
+}
+
+/**
+ * Downloads one text under the same rules as a bundled schema: same-origin redirects only, within a time
+ * and size limit.
+ *
+ * @param url - The address.
+ * @param options - Limits, cancellation and who downloads it.
+ * @param question - A JSON body to post, for a schema that has to be asked for.
+ * @returns The text.
+ * @throws A {@link RefPolicyError} for an address that is not valid, holds credentials or redirects to
+ *   another origin, a {@link SchemaAccessError} when access is refused, or an `Error` when the download
+ *   fails.
+ *
+ * @internal
+ */
+export async function downloadText(
+    url: string,
+    options: IBundleOptions,
+    question?: string,
+): Promise<string> {
+    if (!URL.canParse(url)) {
+        throw new RefPolicyError('The schema location is not a valid URL. Check it in the config.');
+    }
+    const budget = new LoadBudget(options);
+    try {
+        return await download(url, new URL(url).origin, budget, options.credential, question);
+    } catch (error: unknown) {
+        budget.check(safeUrl(url));
+        throw error;
+    }
 }
 
 /**

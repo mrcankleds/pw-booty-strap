@@ -17,7 +17,7 @@ import {
 } from './bundle/index.ts';
 import { isRecord, type TJsonObject } from './json.ts';
 import { mergeSpecs } from './merge-specs.ts';
-import { isSchemaSource, isUrl } from './schema-source.ts';
+import { isSchemaSource, isUrl, schemaUrlOf } from './schema-source.ts';
 
 /**
  * The logger for schema loading.
@@ -61,7 +61,7 @@ const SNAPSHOT_NOTE = 'Downloaded by generate-api, which replaces this file. Do 
  *
  * @internal
  */
-const DEFAULT_EXTENSIONS = ['json', 'yaml', 'yml'] as const;
+const DEFAULT_EXTENSIONS = ['json', 'yaml', 'yml', 'graphql'] as const;
 
 /**
  * How to load a schema.
@@ -159,7 +159,7 @@ async function readSnapshot(absolute: string, snapshotPath: string): Promise<TJs
 }
 
 /**
- * Loads a schema from a URL, keeping its snapshot in `docs/api-schema/snapshots/` up to date, and
+ * Loads a schema that is downloaded, keeping its snapshot in `docs/api-schema/snapshots/` up to date, and
  * falling back to that snapshot when the download fails or `offline` is set.
  *
  * @remarks
@@ -168,13 +168,17 @@ async function readSnapshot(absolute: string, snapshotPath: string): Promise<TJs
  * keeps the previous snapshot. Offline runs read it without any network request.
  *
  * @param slug - The API's slug, which names the snapshot.
- * @param url - The schema URL.
  * @param options - Where the project is, and whether to stay offline.
+ * @param download - Downloads the document, and is given a function that reports a warning.
  * @returns The bundled document, the snapshot path and any warnings.
  * @throws An `Error` when the download fails and there is no usable snapshot, when access is refused
  *   or the download cancelled, whether or not there is a snapshot, or when a file of the user is where the snapshot goes.
  */
-async function loadFromUrl(slug: string, url: string, options: ILoadOptions): Promise<ILoadedSpec> {
+export async function loadDownloaded(
+    slug: string,
+    options: ILoadOptions,
+    download: (warn: (message: string) => void) => Promise<TJsonObject>,
+): Promise<ILoadedSpec> {
     const snapshotPath = snapshotPathOf(slug);
     const absolute = resolve(options.cwd, snapshotPath);
     const warnings: string[] = [];
@@ -185,11 +189,7 @@ async function loadFromUrl(slug: string, url: string, options: ILoadOptions): Pr
         await assertOwnSnapshot(absolute, snapshotPath);
         LOG.debug(`${slug}: downloading schema`);
         try {
-            const document = await bundleUrl(url, {
-                signal: options.signal,
-                credential: options.credential,
-                warn: (message) => warnings.push(message),
-            });
+            const document = await download((message) => warnings.push(message));
             const snapshotChanged = await writeFileAtomicIfChanged(
                 absolute,
                 `${JSON.stringify({ [SNAPSHOT_MARKER]: SNAPSHOT_NOTE, ...document }, null, 2)}\n`,
@@ -222,7 +222,7 @@ async function loadFromUrl(slug: string, url: string, options: ILoadOptions): Pr
 }
 
 /**
- * Finds the default schema file of an API: `docs/api-schema/<slug>.json`, `.yaml` or `.yml`.
+ * Finds the default schema file of an API: `docs/api-schema/<slug>.json`, `.yaml`, `.yml` or `.graphql`.
  *
  * @param slug - The API's slug.
  * @param cwd - The project root.
@@ -240,6 +240,41 @@ function findDefaultFile(slug: string, cwd: string): string {
         );
     }
     return found;
+}
+
+/**
+ * Lists the files that a schema is read from.
+ *
+ * @param slug - The API's slug.
+ * @param schema - The `schema` entry of the config, if any, which is not a URL.
+ * @param cwd - The project root.
+ * @returns The files as the config writes them, or the default one.
+ * @throws An `Error` when one is a URL or does not exist.
+ *
+ * @internal
+ */
+export function schemaFiles(
+    slug: string,
+    schema: TSchemaSetting | undefined,
+    cwd: string,
+): readonly string[] {
+    const locations =
+        schema === undefined || isSchemaSource(schema)
+            ? [findDefaultFile(slug, cwd)]
+            : [schema].flat();
+    const urls = locations.filter(isUrl);
+    if (urls.length > 0) {
+        throw new Error(
+            `A list of schemas may only contain files, not URLs: ${urls.map(safeUrl).join(', ')}.`,
+        );
+    }
+    const missing = locations.filter((location) => !existsSync(resolve(cwd, location)));
+    if (missing.length > 0) {
+        throw new Error(
+            `The schema of "${slug}" does not exist: ${missing.join(', ')}. Correct "schema" in the config, or add the file.`,
+        );
+    }
+    return locations;
 }
 
 /**
@@ -265,25 +300,14 @@ export async function loadSpec(
     schema: TSchemaSetting | undefined,
     options: ILoadOptions,
 ): Promise<ILoadedSpec> {
-    if (isSchemaSource(schema)) {
-        return loadFromUrl(slug, schema.url, options);
-    }
-    if (typeof schema === 'string' && isUrl(schema)) {
-        return loadFromUrl(slug, schema, options);
-    }
-    const locations = schema === undefined ? [findDefaultFile(slug, options.cwd)] : [schema].flat();
-    const urls = locations.filter(isUrl);
-    if (urls.length > 0) {
-        throw new Error(
-            `A list of schemas may only contain files, not URLs: ${urls.map(safeUrl).join(', ')}.`,
+    const url = schemaUrlOf(schema);
+    if (url !== undefined) {
+        const { signal, credential } = options;
+        return loadDownloaded(slug, options, async (warn) =>
+            bundleUrl(url, { signal, credential, warn }),
         );
     }
-    const missing = locations.filter((location) => !existsSync(resolve(options.cwd, location)));
-    if (missing.length > 0) {
-        throw new Error(
-            `The schema of "${slug}" does not exist: ${missing.join(', ')}. Correct "schema" in the config, or add the file.`,
-        );
-    }
+    const locations = schemaFiles(slug, schema, options.cwd);
     const warnings: string[] = [];
     const documents = await Promise.all(
         locations.map(async (location) =>

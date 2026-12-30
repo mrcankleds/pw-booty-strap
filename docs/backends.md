@@ -196,4 +196,5 @@ export default defineConfig({
 - **You can do without.** Page objects, UI tests and sign-in need no document, and the
   [`http` fixture](api-testing.md#choosing-a-client) calls any address without types
 
-GraphQL, gRPC and event APIs have no OpenAPI document, so they get no typed client.
+A [GraphQL API](graphql.md) has a schema of its own, which works as well. gRPC and event APIs get no typed
+client.

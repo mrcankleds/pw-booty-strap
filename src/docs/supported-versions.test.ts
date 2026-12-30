@@ -35,14 +35,15 @@ test('the support table names the lowest version and every tested version', () =
     const rows = read('docs/stability.md').split('\n');
     for (const [name, range] of Object.entries(manifest.peerDependencies)) {
         const row = rows.find((line) => line.startsWith('|') && line.includes(`\`${name}\``)) ?? '';
-        expect(row.split('|')[2]).toContain(range.replace(/^\^/u, '').replace(/\.0$/u, ''));
+        const [lowest = ''] = range.split(' || ');
+        expect(row.split('|')[2]).toContain(lowest.replace(/^\^/u, '').replace(/\.0$/u, ''));
     }
 
     const compatibility = read('tests/compatibility.ts');
     const found = (text: string, pattern: RegExp): string[] =>
         [...text.matchAll(pattern)].map((match) => String(match[1]));
     const lowestAndDeveloped = (name: string): string[] => [
-        String(manifest.peerDependencies[name]).replace('^', ''),
+        String(manifest.peerDependencies[name]).replace(/^\^| .*$/gu, ''),
         String(manifest.devDependencies[name]),
     ];
     const tested = {
@@ -57,6 +58,7 @@ test('the support table names the lowest version and every tested version', () =
         '`@axe-core/playwright`': lowestAndDeveloped('@axe-core/playwright'),
         '`lighthouse`': lowestAndDeveloped('lighthouse'),
         '`zod`': lowestAndDeveloped('zod'),
+        '`graphql`': lowestAndDeveloped('graphql'),
         pnpm: found(compatibility, /tool: 'pnpm@(\d+)/gu),
         Yarn: found(compatibility, /tool: '(?:yarn|@yarnpkg\/cli-dist)@(\d+\.\d+)/gu),
     };

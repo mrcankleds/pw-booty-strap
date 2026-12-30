@@ -46,7 +46,7 @@ export interface IResourceOverride {
  * @public
  */
 export interface ISchemaSource {
-    /** The http(s) URL of the OpenAPI or Swagger document. */
+    /** The http(s) URL of the OpenAPI or Swagger document, or of the GraphQL API. */
     readonly url: string;
     /**
      * The name of the identity that downloads it, from your identities file. It needs a `token`, or a
@@ -111,13 +111,19 @@ export interface IApiTestKinds {
  */
 export interface IApiEntryConfig {
     /**
-     * A URL, `{ url, identity }` for a URL that needs a sign-in, a file, or a list of files. Defaults
-     * to `docs/api-schema/<slug>.*`.
+     * An OpenAPI, Swagger or GraphQL schema: a URL, `{ url, identity }` for a URL that needs a
+     * sign-in, a file, or a list of files. For GraphQL, the URL is the address of the API. Defaults to
+     * `docs/api-schema/<slug>.*`.
      */
     readonly schema?: TSchemaSetting | undefined;
     /**
-     * The absolute http(s) URL that requests go to. Defaults to the schema's first server, or else
-     * to `http://localhost:3000`, with a warning.
+     * What kind of schema it is. It is only needed for a GraphQL API whose address does not end in
+     * `/graphql`: otherwise the schema itself tells.
+     */
+    readonly type?: 'graphql' | 'openapi' | undefined;
+    /**
+     * The absolute http(s) URL that requests go to. Defaults to the schema's first server, or for
+     * GraphQL to the URL of the schema, or else to `http://localhost:3000`, with a warning.
      */
     readonly baseUrl?: string | undefined;
     /** Makes POST, PUT and PATCH request bodies required when the schema does not say. Defaults to `true`. */
