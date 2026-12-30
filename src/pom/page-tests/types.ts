@@ -211,6 +211,7 @@ export interface IPageApiData<TPage extends object> extends IPageDataSource<TPag
  * @public
  */
 export type TPageTestTitle =
+    | 'can be used with only a keyboard'
     | 'fits on a small screen'
     | 'has no accessibility problems'
     | 'needs a sign-in'
@@ -220,6 +221,18 @@ export type TPageTestTitle =
     | 'shows a message when its list is empty'
     | `meets its minimum Lighthouse scores on ${TLighthouseDevice}`
     | `shows a new record of ${string}`;
+
+/**
+ * What to leave out of the keyboard test of a page.
+ *
+ * @typeParam TPart - The names of the page's parts. Any name, until it is known for which page.
+ *
+ * @public
+ */
+export interface IPageKeyboardOptions<TPart extends string = string> {
+    /** The parts that need no Tab key, because the keyboard has another way to do the same. */
+    readonly ignore: readonly TPart[];
+}
 
 /**
  * What `page-data.ts` can say about any page object, whatever data it has. A new setting goes here:
@@ -245,6 +258,11 @@ export interface IPageOptions<TPart extends string = string> {
     readonly lighthouse?: ILighthouseOptions | false;
     /** Whether to test that this page does not scroll sideways on a small screen. Defaults to `true`. */
     readonly smallScreens?: boolean;
+    /**
+     * Whether to test that the parts of this page can be reached with the Tab key, or the parts that
+     * need not be: `{ ignore: ['search.clear'] }`. Defaults to `true`.
+     */
+    readonly keyboard?: boolean | IPageKeyboardOptions<TPart>;
     /** Whether to check the links and images of this page. Defaults to `true`. */
     readonly links?: boolean;
     /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */

@@ -46,6 +46,9 @@ const PAGE: IPageTestInput = {
 /** The small screen test's title, with the configured width read at run time. */
 const SMALL_SCREEN_TITLE = `fits on a small screen (\${PAGE.smallScreenWidth()} pixels wide)`;
 
+/** The title of the keyboard test. */
+const KEYBOARD_TITLE = 'can be used with only a keyboard';
+
 /** The title of the test that runs once for each device, as source text. */
 const LIGHTHOUSE_TITLE = `meets its minimum Lighthouse scores on \${device}\${PAGE.scoresNeeded(device)}`;
 
@@ -63,6 +66,7 @@ describe('renderPageTests', () => {
             'opens and shows its parts',
             'has no accessibility problems',
             SMALL_SCREEN_TITLE,
+            KEYBOARD_TITLE,
             LIGHTHOUSE_TITLE,
             'shows a new record of /products',
             'shows a message when its list is empty',
@@ -71,6 +75,7 @@ describe('renderPageTests', () => {
         expect(content.match(/\{ tag: .*? \}/gu)).toEqual([
             '{ tag: PAGE.tags() }',
             '{ tag: [TAGS.run.smoke, TAGS.run.noChanges] }',
+            '{ tag: [TAGS.check.accessibility, TAGS.run.noChanges] }',
             '{ tag: [TAGS.check.accessibility, TAGS.run.noChanges] }',
             '{ tag: [TAGS.check.accessibility, TAGS.run.noChanges] }',
             '{ tag: [TAGS.check.performance, TAGS.run.noChanges] }',
@@ -122,6 +127,7 @@ describe('renderPageTests', () => {
             'opens and shows its parts',
             'has no accessibility problems',
             SMALL_SCREEN_TITLE,
+            KEYBOARD_TITLE,
             LIGHTHOUSE_TITLE,
             'shows a message when its list is empty',
             'shows a message when its API fails',
@@ -136,6 +142,7 @@ describe('renderPageTests', () => {
             'opens and shows its parts',
             'has no accessibility problems',
             SMALL_SCREEN_TITLE,
+            KEYBOARD_TITLE,
             LIGHTHOUSE_TITLE,
             'shows a message when its API fails',
         ]);
@@ -146,7 +153,7 @@ describe('renderPageTests', () => {
         ['no test of an empty page when its answer has no list', true, []],
     ])('writes %s for a page that only has an address for its data', (_what, hadNoList, empty) => {
         const project = {
-            ...without('accessibility', 'lighthouse', 'smallScreens'),
+            ...without('accessibility', 'lighthouse', 'smallScreens', 'keyboard'),
             hasApi: false,
         };
 
@@ -197,6 +204,7 @@ describe('renderPageTests', () => {
             'opens',
             'has no accessibility problems',
             SMALL_SCREEN_TITLE,
+            KEYBOARD_TITLE,
             LIGHTHOUSE_TITLE,
         ]);
         expect(content).toContain("import { PageTests, test } from 'pw-booty-strap/pom';");

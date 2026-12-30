@@ -26,7 +26,8 @@ export interface IDatePickerConfig extends IElementsConfig {
      */
     readonly input?: TRoleDefinition;
     /**
-     * The button that opens the dialog, inside the root. Defaults to a button named "Choose date".
+     * The button that opens the dialog, inside the root. Defaults to `ui.words.chooseDate`,
+     * or a button named "Choose date".
      * A string is an exact button name; a raw locator or `(root) => Locator` is also accepted. The
      * default name is matched case-insensitively as a substring. Optional.
      */
@@ -44,13 +45,15 @@ export interface IDatePickerConfig extends IElementsConfig {
      */
     readonly heading?: TPartDefinition;
     /**
-     * The previous month button, scoped to the dialog. Defaults to a button named "previous month".
+     * The previous month button, scoped to the dialog. Defaults to `ui.words.previousMonth`,
+     * or a button named "previous month".
      * A string is an exact button name; a raw locator or a resolver that receives the dialog is
      * also accepted. The default name is matched case-insensitively as a substring. Optional.
      */
     readonly previousMonth?: TButtonDefinition;
     /**
-     * The next month button, scoped to the dialog. Defaults to a button named "next month".
+     * The next month button, scoped to the dialog. Defaults to `ui.words.nextMonth`, or a
+     * button named "next month".
      * A string is an exact button name; a raw locator or a resolver that receives the dialog is
      * also accepted. The default name is matched case-insensitively as a substring. Optional.
      */
@@ -74,15 +77,16 @@ export interface IDatePickerConfig extends IElementsConfig {
      */
     readonly grid?: TPartDefinition;
     /**
-     * Formats the heading text for the month containing a date. Defaults to
-     * `Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })`, such as "February 2020".
+     * Formats the heading text for the month containing a date. Defaults to the full month and the year
+     * in the language that the page declares, as in `<html lang="fr">`, or in English, such as
+     * "février 2020" or "February 2020". Capital letters and spaces may differ.
      * Accepts a function from a date to the heading text. Optional: when omitted, the default
      * applies.
      */
     readonly monthLabel?: (date: Date) => string;
     /**
      * The accessible name of a day's `gridcell` or `cell`, as an exact string or a pattern. Defaults to the
-     * day of the month as a number, matched exactly.
+     * day of the month as a number, matched exactly, also as the page's language writes it.
      * Accepts a function from a date to a name. Optional: when omitted, the default applies.
      */
     readonly dayName?: (date: Date) => string | RegExp;

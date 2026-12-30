@@ -25,6 +25,25 @@ export type TAccessibilityStandard =
     | (string & Record<never, never>);
 
 /**
+ * Colours that a site may have besides its usual ones: `dark` when the visitor's system prefers a dark
+ * screen (`prefers-color-scheme: dark`), and `high-contrast` when it asks for more contrast
+ * (`prefers-contrast: more`).
+ *
+ * @public
+ */
+export type TAccessibilityMode = 'dark' | 'high-contrast';
+
+/**
+ * Every mode, to check a config with.
+ *
+ * @internal
+ */
+export const ACCESSIBILITY_MODES = [
+    'dark',
+    'high-contrast',
+] as const satisfies readonly TAccessibilityMode[];
+
+/**
  * A problem that does not fail a check for now, because it is known.
  *
  * @public
@@ -63,6 +82,13 @@ export interface IAccessibilityOptions {
      * 2.1 and 2.2 at levels A and AA.
      */
     readonly standards?: readonly TAccessibilityStandard[];
+    /**
+     * Other colours to check the page in as well, for sites that change theirs when a visitor's system
+     * asks for it. A problem that the page has in any colours is reported once.
+     *
+     * @defaultValue `[]`
+     */
+    readonly modes?: readonly TAccessibilityMode[];
     /**
      * Problems that do not fail the check. Those of a call are added to those of the config.
      *

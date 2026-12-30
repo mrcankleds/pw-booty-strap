@@ -65,7 +65,7 @@ test('keeps small-screen tests in the first browser when axe checks are disabled
 
 test('keeps tagged tests in the browsers when their own project is turned off', () => {
     const config = defineConfig({
-        ui: { accessibility: false, smallScreens: false, lighthouse: false },
+        ui: { accessibility: false, smallScreens: false, keyboard: false, lighthouse: false },
         browsers: ['firefox'],
     });
     expect(config.projects?.map(({ name }) => name)).toEqual(['firefox']);

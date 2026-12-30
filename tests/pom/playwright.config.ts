@@ -15,5 +15,10 @@ export default defineConfig({
     // that assert a failure; timing-dependent tests pass their own timeout. CI machines are slower.
     expect: { timeout: process.env['CI'] === undefined ? 1_000 : 3_000 },
     reporter: SUITE_REPORTER,
-    projects: BROWSER_PROJECTS,
+    // The Tab key leaves out links in WebKit, so the keyboard test is skipped there.
+    projects: BROWSER_PROJECTS.map((project) => ({
+        ...project,
+        testIgnore:
+            project.name === 'webkit' ? '**/keyboard.spec.ts' : '**/keyboard-webkit.spec.ts',
+    })),
 });

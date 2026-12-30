@@ -42,20 +42,22 @@ export interface ICarouselConfig extends IElementsConfig {
      */
     readonly activeSlide?: TPartDefinition;
     /**
-     * Overrides the previous-slide button; defaults to a button named `/previous/i`.
+     * Overrides the previous-slide button; defaults to `ui.words.previous`, or a button
+     * named `/previous/i`.
      * A string is the exact accessible name of a `button` inside the root, and a regular
      * expression matches part of it; a raw locator or `(root) => Locator` is also accepted. Optional: when omitted, the default applies.
      */
     readonly previous?: TRoleDefinition;
     /**
-     * Overrides the next-slide button; defaults to a button named `/next/i`.
+     * Overrides the next-slide button; defaults to `ui.words.next`, or a button
+     * named `/next/i`.
      * A string is the exact accessible name of a `button` inside the root, and a regular
      * expression matches part of it; a raw locator or `(root) => Locator` is also accepted. Optional: when omitted, the default applies.
      */
     readonly next?: TRoleDefinition;
     /**
-     * Overrides the rotation (start or stop automatic slide show) button; defaults to a button
-     * named `/slide ?show|rotation/i`.
+     * Overrides the rotation (start or stop automatic slide show) button; defaults to
+     * `ui.words.rotation`, or a button named `/slide ?show|rotation/i`.
      * A string is the exact accessible name of a `button` inside the root, and a regular
      * expression matches part of it; a raw locator or `(root) => Locator` is also accepted. Optional: when omitted, the default applies, and
      * `isRotating`, `pause` and `play` throw if nothing matches it.
@@ -69,7 +71,7 @@ export interface ICarouselConfig extends IElementsConfig {
     readonly picker?: TPartDefinition;
     /**
      * The accessible name or text the rotation button has while the slides are rotating (it then
-     * offers to stop them). Defaults to `/\b(stop|pause)\b/i`.
+     * offers to stop them). Defaults to `ui.words.rotatingLabel`, or `/\b(stop|pause)\b/i`.
      * A string matches any label that contains it; a regular expression is tested against the
      * label. Optional.
      */

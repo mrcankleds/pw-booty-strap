@@ -400,6 +400,7 @@ const SIGN_IN_TESTS: readonly (readonly [title: TPageTestTitle, numbers?: string
     ['opens and shows its parts'],
     ['has no accessibility problems'],
     ['fits on a small screen', `${String(SMALL_SCREEN_WIDTH)} pixels wide`],
+    ['can be used with only a keyboard'],
     ['meets its minimum Lighthouse scores on desktop', neededScores('desktop')],
     ['meets its minimum Lighthouse scores on mobile', neededScores('mobile')],
 ];

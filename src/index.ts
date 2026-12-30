@@ -24,7 +24,9 @@ export {
     type IUiScreenOptions,
     type IUiOptions,
     type IUiSettings,
+    type IUiWords,
     type TSchemaSetting,
+    type TUiWord,
 } from './define-config.ts';
 export {
     defineTags,

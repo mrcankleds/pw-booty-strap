@@ -7,10 +7,14 @@ import type { IRoleQuery } from '../../../lib/page-draft.ts';
 const LONGEST = 60;
 
 /** An email address, a price or percentage, or a number as long as those of phones and accounts. */
-const DETAIL = /\S@\S|[\p{Sc}%]|\d(?:[ ().-]*\d){4}/u;
+const DETAIL = /\S@\S|[\p{Sc}%]|\p{Nd}(?:[ ().-]*\p{Nd}){4}/u;
 
-/** A name that speaks to or of somebody, such as "Hello, Sam" or "Sam's account". */
-const PERSON = /^(?:hi|hello|welcome|(?:signed|logged) in as)\b|['’]s\b/iu;
+/**
+ * A name that speaks to or of somebody, such as "Hello, Sam" or "Sam's account". It knows how some
+ * other languages greet a visitor; the user reads a draft before using it.
+ */
+const PERSON =
+    /^(?:hi|hello|welcome|(?:signed|logged) in as)\b|['’]s\b|^(?:bonjour|bienvenue|hallo|willkommen|angemeldet als|connectée? en tant que|hola|bienvenid[oa]|olá|bem-vind[oa]|ciao|benvenut[oa])(?!\p{L})|^¡(?:hola|bienvenid)|^(?:مرحبا|أهلا|اهلا)|\p{L} ?(?:さん|様)(?!\p{L})|^ようこそ/iu;
 
 /** The same text twice, as when a picture of somebody is followed by their name. */
 const TWICE = /^(?<text>.+) \k<text>$/u;
@@ -19,10 +23,10 @@ const TWICE = /^(?<text>.+) \k<text>$/u;
 const UNSEEN = /[\p{Co}\u00AD\u200B\u200E\u200F\u2060\uFEFF]+/u;
 
 /** A number that stands alone, unlike that in "OAuth2". */
-const NUMBER = /(?<![\p{L}\d])\d/u;
+const NUMBER = /(?<![\p{L}\p{Nd}])\p{Nd}/u;
 
 /** A number of items at the end, such as "Basket (2)" or "Messages 14". */
-const COUNT = /[\s:]*(?:\(\d+\+?\)|\[\d+\+?\]|\s\d+\+?)$/u;
+const COUNT = /[\s:]*(?:[(（]\p{Nd}+\+?[)）]|\[\p{Nd}+\+?\]|\s\p{Nd}+\+?)$/u;
 
 /** What a draft finds something by. */
 type TStableName = Pick<IRoleQuery, 'name' | 'piece'>;

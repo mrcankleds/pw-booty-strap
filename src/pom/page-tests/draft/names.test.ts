@@ -1,12 +1,17 @@
 import { expect, test } from 'bun:test';
 import { stableName } from './names.ts';
 
-test.each(['Sign in', 'Terms & Conditions', 'Sign in with OAuth2', 'Prénom', '検索'])(
-    'keeps the label "%s"',
-    (name) => {
-        expect(stableName(name, false)).toEqual({ name });
-    },
-);
+test.each([
+    'Sign in',
+    'Terms & Conditions',
+    'Sign in with OAuth2',
+    'Prénom',
+    '検索',
+    'Holanda',
+    'Hallowed',
+])('keeps the label "%s"', (name) => {
+    expect(stableName(name, false)).toEqual({ name });
+});
 
 test.each([
     ['Basket (0)', 'Basket'],
@@ -14,6 +19,8 @@ test.each([
     ['Inbox [3]', 'Inbox'],
     ['Messages 14', 'Messages'],
     ['Notifications: 2', 'Notifications'],
+    ['السلة (٣)', 'السلة'],
+    ['カート（3）', 'カート'],
 ])('keeps the start of "%s", because the number changes', (name, start) => {
     expect(stableName(name, false)).toEqual({ name: start, piece: 'start' });
 });
@@ -44,6 +51,15 @@ test.each([
     '\uF007',
     "Sam's account",
     'Sam’s account',
+    'Bonjour Zoé',
+    'Bienvenue, Zoé',
+    '¡Hola, Sam!',
+    'Willkommen Sam',
+    'مرحبا سامي',
+    '田中様',
+    '田中 さん',
+    '3日前',
+    '٣ أيام',
     '14',
     '»',
     '',

@@ -132,7 +132,7 @@ async function checkPageProject(pageProject: string): Promise<void> {
     if (withoutAxe.code === 0 || !withoutAxe.text.includes(hint)) {
         throw new Error(`Expected a hint to install axe:\n${withoutAxe.text}`);
     }
-    if (!withoutAxe.text.includes('4 passed')) {
+    if (!withoutAxe.text.includes('5 passed')) {
         throw new Error(`Only the accessibility test needs axe:\n${withoutAxe.text}`);
     }
 }

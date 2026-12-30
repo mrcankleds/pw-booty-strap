@@ -164,6 +164,7 @@ const OTHER_PAGES: readonly IPageDefinition[] = [
             'TPageSettings',
             'IPageDataSource',
             'IPageOptions',
+            'IPageKeyboardOptions',
             'TPageTestTitle',
             'IPageApiData',
         ],

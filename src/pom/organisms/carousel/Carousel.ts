@@ -1,8 +1,9 @@
 import { expect, type Locator } from '@playwright/test';
-import { Button, createButton } from '../../atoms/button/index.ts';
+import { type Button, createButton } from '../../atoms/button/index.ts';
 import { Element } from '../../atoms/Element.ts';
-import type { TElementInstances, TRoleDefinition, TRoleElements } from '../../atoms/types.ts';
+import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
 import { createRoleMap, resolveDefinition } from '../../atoms/util.ts';
+import { uiWord } from '../../../lib/settings/index.ts';
 import { BaseComponent, itemNamed } from '../../base/index.ts';
 import type {
     TAssertionOptions,
@@ -20,8 +21,8 @@ import {
     namesWhere,
     positionWhere,
 } from '../../base/index.ts';
+import { waitForTransitions } from '../../transitions.ts';
 import { hiddenAwareSlides, tabFor } from './slides.ts';
-import { waitForTransitions } from './transitions.ts';
 import type { ICarouselConfig, TCarouselLocators } from './types.ts';
 
 /** The default slide selector, following the WAI-ARIA carousel pattern. */
@@ -101,9 +102,12 @@ export class Carousel<
     ) {
         const allSlides = resolveDefinition(root, config.slideItems, root.locator(SLIDE_SELECTOR));
         const active = resolveDefinition(root, config.activeSlide);
-        const previous = createControl(root, config.previous, /previous/i);
-        const next = createControl(root, config.next, /next/i);
-        const rotation = createControl(root, config.rotation, DEFAULT_ROTATION_NAME);
+        const previous = createButton(root, config.previous ?? uiWord('previous', /previous/i));
+        const next = createButton(root, config.next ?? uiWord('next', /next/i));
+        const rotation = createButton(
+            root,
+            config.rotation ?? uiWord('rotation', DEFAULT_ROTATION_NAME),
+        );
         const picker = resolveDefinition(root, config.picker, root.getByRole('tablist'));
         const slideMap = createRoleMap<TConfigItems<TConfig, 'slides'>, Element, 'Slide'>(
             root,
@@ -143,7 +147,8 @@ export class Carousel<
         this.active = active?.or(active.locator('*'));
         this.picker = picker;
         this.slideElements = slideMap.elements;
-        this.rotatingLabel = config.rotatingLabel ?? DEFAULT_ROTATING_LABEL;
+        this.rotatingLabel =
+            config.rotatingLabel ?? uiWord('rotatingLabel', DEFAULT_ROTATING_LABEL);
     }
 
     /**
@@ -472,22 +477,4 @@ export class Carousel<
         }
         await expect.poll(async () => await this.isRotating()).toBe(rotating);
     }
-}
-
-/**
- * Resolves a control: a configured definition, otherwise a button with the default name.
- *
- * @param root - The carousel root.
- * @param definition - The configured definition, if any.
- * @param defaultName - The accessible name pattern used when nothing is configured.
- * @returns The button.
- */
-function createControl(
-    root: Locator,
-    definition: TRoleDefinition | undefined,
-    defaultName: RegExp,
-): Button {
-    return definition === undefined
-        ? new Button(root.getByRole('button', { name: defaultName }))
-        : createButton(root, definition);
 }

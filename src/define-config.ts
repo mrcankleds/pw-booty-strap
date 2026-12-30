@@ -261,6 +261,49 @@ export interface IUiScreenOptions {
 }
 
 /**
+ * What a site calls a control: its exact accessible name, or a pattern that matches part of it.
+ *
+ * @public
+ */
+export type TUiWord = string | RegExp;
+
+/**
+ * What a site calls the controls that components find by name, when it is not in English. A component
+ * that is given a name of its own uses that one.
+ *
+ * @example
+ * ```ts
+ * export default defineConfig({
+ *     ui: { words: { next: 'Suivant', previous: 'Précédent', finish: 'Terminer' } },
+ * });
+ * ```
+ *
+ * @public
+ */
+export interface IUiWords {
+    /** The button to the step, slide or page before, in `Stepper`, `Carousel` and `Pagination`. */
+    readonly previous?: TUiWord | undefined;
+    /** The button to the next step, slide or page, in `Stepper`, `Carousel` and `Pagination`. */
+    readonly next?: TUiWord | undefined;
+    /** The last button of a `Stepper`. */
+    readonly finish?: TUiWord | undefined;
+    /** The link or button to the first page of a `Pagination`. */
+    readonly first?: TUiWord | undefined;
+    /** The link or button to the last page of a `Pagination`. */
+    readonly last?: TUiWord | undefined;
+    /** The button that opens a `DatePicker`. */
+    readonly chooseDate?: TUiWord | undefined;
+    /** The button to the month before, in a `DatePicker`. */
+    readonly previousMonth?: TUiWord | undefined;
+    /** The button to the next month, in a `DatePicker`. */
+    readonly nextMonth?: TUiWord | undefined;
+    /** The button that starts and stops a `Carousel`. */
+    readonly rotation?: TUiWord | undefined;
+    /** What that button says while the slides move by themselves. A text matches part of it. */
+    readonly rotatingLabel?: TUiWord | undefined;
+}
+
+/**
  * The settings of `generate-ui`, which writes tests for your page objects.
  *
  * @public
@@ -301,6 +344,11 @@ export interface IUiOptions {
      */
     readonly smallScreens?: boolean | IUiScreenOptions | undefined;
     /**
+     * Whether to write tests that the parts of a page can be reached with the Tab key, and that the
+     * focus never gets stuck. Defaults to `true`.
+     */
+    readonly keyboard?: boolean | undefined;
+    /**
      * Whether to write a test that the links and images on your pages work. It asks for each address on
      * the same site once, without a sign-in. List paths to leave alone as `{ ignore: ['/old/*'] }`, in
      * which a `*` stands for any text. Defaults to `true`.
@@ -317,6 +365,11 @@ export interface IUiOptions {
      * have `dataFrom` in `page-data.ts`. Defaults to `true`.
      */
     readonly apiData?: boolean | undefined;
+    /**
+     * What your site calls the controls that components find by name, when it is not in English, such
+     * as `{ next: 'Suivant' }`. It applies to every component, also in the tests that you write.
+     */
+    readonly words?: IUiWords | undefined;
 }
 
 /**
@@ -615,7 +668,9 @@ export function defineConfig<TTest = object, TWorker = object>(
         browsers,
         Object.keys(settings.api ?? {}).length > 0,
         uiSettings !== undefined &&
-            (uiSettings.accessibility !== false || uiSettings.smallScreens !== false),
+            [uiSettings.accessibility, uiSettings.smallScreens, uiSettings.keyboard].some(
+                (setting) => setting !== false,
+            ),
         uiSettings !== undefined && uiSettings.lighthouse !== false,
     );
     const configured = withUiOptions(projects, uiSettings);

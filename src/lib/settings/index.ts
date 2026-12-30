@@ -14,7 +14,9 @@ export {
     lighthouseSettings,
     refusalStatuses,
     smallScreenWidth,
+    uiWord,
 } from './running-settings.ts';
+export type { TUiWord } from '../../define-config.ts';
 export {
     DEFAULT_PAGES,
     GENERATED_UI_TESTS,

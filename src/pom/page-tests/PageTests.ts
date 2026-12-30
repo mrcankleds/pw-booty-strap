@@ -10,6 +10,7 @@ import type { ILighthouseOptions, TLighthouseDevice } from '../lighthouse/index.
 import { neededScores } from '../lighthouse/scores.ts';
 import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
+import { tabThrough } from './keyboard.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
 import type { TPageClass } from './page-class.ts';
 import { endpointOf, listOf } from './page-list.ts';
@@ -222,6 +223,48 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
                 message: `${this.#name} should not scroll sideways on a screen of ${String(width)} pixels wide. Let its content wrap, or scroll in a box of its own.`,
             })
             .toEqual([]);
+    }
+
+    /**
+     * Opens the page, goes through it with the Tab key, and checks that this reaches every part that a
+     * visitor can use and never gets stuck. The test is skipped when `page-data.ts` says
+     * `keyboard: false`, and in WebKit, where Tab leaves out links, as in Safari.
+     *
+     * @remarks
+     * WCAG 2.1.1 and 2.1.2 ask for this. Only parts that are a control count, such as a button, and only
+     * when they are visible and not disabled. In a group that the arrow keys move through, such as tabs
+     * or radio buttons, one is enough.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @throws Whatever {@link PageTests.open} throws, and an `Error` that names what cannot be reached.
+     */
+    public async expectWorksWithKeyboard(fixtures: IPageTestFixtures): Promise<void> {
+        const { keyboard = true } = this.#settings;
+        if (keyboard === false) {
+            skipTest(`page-data.ts turns the keyboard test off for ${this.#name}.`);
+        }
+        const page = await this.open(fixtures);
+        const { browser } = this.#openedPage(page);
+        if (browser.context().browser()?.browserType().name() === 'webkit') {
+            skipTest('In WebKit, as in Safari, the Tab key leaves out links.');
+        }
+        const parts = partsOf(page);
+        const ignored = keyboard === true ? [] : keyboard.ignore;
+        for (const name of ignored) {
+            this.#checkName([...parts.keys()], name);
+        }
+        const { missed, stuckAt } = await tabThrough(
+            browser,
+            new Map([...parts].filter(([name]) => !partIsListed(name, ignored))),
+        );
+        expect(
+            stuckAt,
+            `The Tab key should not get stuck on ${this.#name}. Let it leave this element.`,
+        ).toBeUndefined();
+        expect(
+            missed,
+            `The Tab key should reach these parts of ${this.#name}. Use an element such as \`button\` or \`a\` with \`href\`, or add \`tabindex="0"\`. If the keyboard has another way, add the part to \`keyboard: { ignore: [] }\` of ${this.#name} in page-data.ts.`,
+        ).toEqual([]);
     }
 
     /**

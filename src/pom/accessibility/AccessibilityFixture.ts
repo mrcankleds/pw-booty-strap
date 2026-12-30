@@ -7,8 +7,10 @@ import {
     type TestInfo,
 } from '@playwright/test';
 import { isLocator } from '../locator-options.ts';
+import { inMode } from './modes.ts';
 import {
     failingProblems,
+    onlyInMode,
     problemMessage,
     safePageUrl,
     safeSelector,
@@ -17,6 +19,7 @@ import {
 import type {
     IAccessibilityOptions,
     IKnownAccessibilityProblem,
+    TAccessibilityMode,
     TAccessibilityStandard,
 } from './types.ts';
 
@@ -201,15 +204,18 @@ export class AccessibilityFixture {
         const {
             failOn = 'serious',
             standards = DEFAULT_STANDARDS,
+            modes = [],
             known: added = [],
         } = { ...this.#options, ...options };
         const configured = options.known === undefined ? [] : (this.#options.known ?? []);
         const known = [...configured, ...added];
 
-        const problems = await this.#findProblems(scope, standards, known);
+        const problems = await this.#findInModes(modes, async () =>
+            this.#findProblems(scope, standards, known),
+        );
         const url = safePageUrl(this.#page.url());
         await this.#testInfo.attach('accessibility.json', {
-            body: JSON.stringify({ url, failOn, standards, problems }, null, 2),
+            body: JSON.stringify({ url, failOn, standards, modes, problems }, null, 2),
             contentType: 'application/json',
         });
         this.#noteSolved(options.known ?? [], configured.length, problems);
@@ -218,6 +224,27 @@ export class AccessibilityFixture {
         if (failing.length > 0) {
             throw new Error(problemMessage(failing, url));
         }
+    }
+
+    /**
+     * Looks for problems in the page's usual colours, and then in others.
+     *
+     * @param modes - The other colours.
+     * @param find - Looks for problems in the page as it is.
+     * @returns Everything that was found, each thing once.
+     */
+    async #findInModes(
+        modes: readonly TAccessibilityMode[],
+        find: () => Promise<readonly IProblem[]>,
+    ): Promise<readonly IProblem[]> {
+        const usual = await find();
+        const problems = [...usual];
+        // One after the other, because they all change the same page.
+        for (const mode of new Set(modes)) {
+            const found = await inMode(this.#page, mode, find);
+            problems.push(...onlyInMode(mode, found, usual));
+        }
+        return problems;
     }
 
     /**

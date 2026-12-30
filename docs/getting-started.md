@@ -199,8 +199,8 @@ its pages in place of `/login`. If the site runs on your own machine, start it f
    npm test
    ```
 
-The tests check that the page opens, shows its parts and fits on a small screen, that its links work,
-and its accessibility, speed and SEO. If one fails, it may have found something to improve on your page. See
+The tests check that the page opens, shows its parts, fits on a small screen and can be used with a
+keyboard, that its links work, and its accessibility, speed and SEO. If one fails, it may have found something to improve on your page. See
 [Generated UI Tests](generated-ui-tests.md) for what is tested and how to turn parts off, and
 [Draft a Page](page-objects.md#draft-a-page-from-your-site) for pages behind a sign-in.
 

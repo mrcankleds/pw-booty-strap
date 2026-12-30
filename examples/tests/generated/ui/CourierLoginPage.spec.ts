@@ -31,6 +31,10 @@ test.describe('CourierLoginPage', { tag: PAGE.tags() }, () => {
         await PAGE.expectFitsSmallScreen({ web, api });
     });
 
+    test('can be used with only a keyboard', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectWorksWithKeyboard({ web, api });
+    });
+
     for (const device of ['desktop', 'mobile'] as const) {
         test(`meets its minimum Lighthouse scores on ${device}${PAGE.scoresNeeded(device)}`, { tag: [TAGS.check.performance, TAGS.run.noChanges] }, async ({ web, api, lighthouse }) => {
             const options = PAGE.lighthouseOptions();

@@ -19,6 +19,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Sites with a second step.** `totp` makes the codes of an authenticator app, as an input of `uiLogin`
 - **Logins in `sessionStorage`**, as with Microsoft's MSAL, are saved with `{ sessionStorage: true }`
 - **Passkeys** are saved with `{ passkeys: true }`, with Playwright 1.65 or later
+- **Sites that are not in English.** Say once what yours calls its buttons, as in
+  `ui: { words: { next: 'Suivant' } }`, for `Stepper`, `Carousel`, `Pagination` and `DatePicker`
+- **A generated keyboard test:** Tab reaches every part of a page that a visitor can use, and never gets
+  stuck. **Run `npx pw-booty-strap generate-ui` to get it. It can find problems on your pages.** Turn it
+  off with `ui: { keyboard: false }`. See
+  [Keyboard](docs/generated-ui-tests.md#keyboard)
+- **Accessibility checks in dark mode and high contrast**, with
+  `ui: { accessibility: { modes: ['dark', 'high-contrast'] } }`
 - What to use and what to set up for Entra ID, Okta, Auth0, Google, Keycloak and Cognito
 
 ### Changed
@@ -28,8 +36,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   accessibility test then still makes its own check, so it can name the cause. Run
   `npx pw-booty-strap generate-ui` once to get this
 
+- `DatePicker` reads months in the language that the page declares, such as `<html lang="fr">`. English
+  still works everywhere, and so does your own `monthLabel`
+
 ### Fixed
 
+- `draft` leaves out greetings with a name in more languages, and numbers written in other digits
 - **Files can be sent and received with the typed client.** The check before sending refused every
   `File` and `Blob`. Run `npx pw-booty-strap generate-api` once to get this
 - A mistyped short option, such as `--pmo`, gets a suggestion

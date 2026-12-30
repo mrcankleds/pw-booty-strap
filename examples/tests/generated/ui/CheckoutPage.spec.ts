@@ -31,6 +31,10 @@ test.describe('CheckoutPage', { tag: PAGE.tags() }, () => {
         await PAGE.expectFitsSmallScreen({ web, api });
     });
 
+    test('can be used with only a keyboard', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api }) => {
+        await PAGE.expectWorksWithKeyboard({ web, api });
+    });
+
     test('needs a sign-in', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {
         await PAGE.expectNeedsSignIn({ web, api });
     });

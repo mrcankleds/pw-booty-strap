@@ -9,5 +9,6 @@ export type {
     IAccessibilityOptions,
     IKnownAccessibilityProblem,
     TAccessibilityImpact,
+    TAccessibilityMode,
     TAccessibilityStandard,
 } from './types.ts';

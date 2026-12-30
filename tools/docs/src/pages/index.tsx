@@ -52,6 +52,7 @@ const GENERATED_TESTS = [
     'opens and shows its parts',
     'has no accessibility problems',
     'fits on a small screen (320 pixels wide)',
+    'can be used with only a keyboard',
     'meets its minimum Lighthouse scores on desktop (performance 50, best practices 80, SEO 80)',
     'meets its minimum Lighthouse scores on mobile (performance 50, best practices 80, SEO 80)',
 ];

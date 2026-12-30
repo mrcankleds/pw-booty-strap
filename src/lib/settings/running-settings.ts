@@ -1,6 +1,6 @@
 // How the running tests learn what the config says about them.
 
-import type { IRefusalStatuses } from '../../define-config.ts';
+import type { IRefusalStatuses, IUiWords, TUiWord } from '../../define-config.ts';
 import type { ILighthouseOptions } from '../../pom/lighthouse/index.ts';
 import { isRecord, isUnknownArray } from '../values/index.ts';
 import { SMALL_SCREEN_WIDTH } from './ui-files.ts';
@@ -108,12 +108,12 @@ export function lighthouseSettings(): readonly ILighthouseOptions[] {
 }
 
 /**
- * Reads the running config's setting for a generated UI check.
+ * Reads a setting of `ui` in the running config that holds options.
  *
- * @param name - Which check.
- * @returns The options for that check, or `undefined` if none are set.
+ * @param name - Which setting.
+ * @returns The options, or `undefined` if none are set.
  */
-function checkOptions(name: 'smallScreens' | 'links'): Record<string, unknown> | undefined {
+function uiOptions(name: 'smallScreens' | 'links' | 'words'): Record<string, unknown> | undefined {
     const settings: unknown = Reflect.get(globalThis, SETTINGS_KEY);
     const { ui } = isRecord(settings) ? settings : {};
     const options = isRecord(ui) ? ui[name] : undefined;
@@ -128,7 +128,7 @@ function checkOptions(name: 'smallScreens' | 'links'): Record<string, unknown> |
  * @internal
  */
 export function smallScreenWidth(): number {
-    const width = checkOptions('smallScreens')?.['width'];
+    const width = uiOptions('smallScreens')?.['width'];
     return typeof width === 'number' ? width : SMALL_SCREEN_WIDTH;
 }
 
@@ -140,6 +140,20 @@ export function smallScreenWidth(): number {
  * @internal
  */
 export function ignoredUiLinks(): readonly string[] {
-    const ignore = checkOptions('links')?.['ignore'];
+    const ignore = uiOptions('links')?.['ignore'];
     return isUnknownArray(ignore) ? ignore.filter((path) => typeof path === 'string') : [];
+}
+
+/**
+ * Reads what the site calls a control, for sites that are not in English.
+ *
+ * @param name - The control, as `ui.words` names it.
+ * @param english - What it is called when the config does not say.
+ * @returns The word: an exact name, or a pattern.
+ *
+ * @internal
+ */
+export function uiWord(name: keyof IUiWords, english: TUiWord): TUiWord {
+    const word = uiOptions('words')?.[name];
+    return typeof word === 'string' || word instanceof RegExp ? word : english;
 }

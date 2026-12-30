@@ -12,8 +12,10 @@ describe('parseUiSettings', () => {
             lighthouse: false,
             smallScreens: { width: 375 },
             links: { ignore: ['/old/*'] },
+            keyboard: false,
             signIn: false,
             apiData: true,
+            words: { next: 'Suivant', previous: /retour/iu, last: undefined },
         };
 
         expect(parseUiSettings(undefined, 'c.ts')).toEqual({});
@@ -83,12 +85,24 @@ describe('parseUiSettings', () => {
         const accessibility: IAccessibilityOptions = {
             failOn: 'critical',
             standards: ['wcag22aa'],
+            modes: ['dark', 'high-contrast'],
             known: [{ rule: 'color-contrast', target: '.legacy', reason: 'Issue 42' }],
         };
         expect(parseUiSettings({ accessibility }, 'c.ts')).toEqual({ accessibility });
         expect(() =>
             parseUiSettings({ accessibility: { known: [{ rule: 'label' }] } }, 'c.ts'),
         ).toThrow('`ui.accessibility` must be a boolean or an object with');
+        expect(() => parseUiSettings({ accessibility: { modes: ['sepia'] } }, 'c.ts')).toThrow(
+            '`ui.accessibility` must be a boolean or an object with',
+        );
+    });
+
+    test('takes a text or a pattern for each of the `words`, and nothing else', () => {
+        for (const words of ['Suivant', { nextt: 'Suivant' }, { next: '' }, { next: 1 }]) {
+            expect(() => parseUiSettings({ words }, 'c.ts')).toThrow(
+                "`ui.words` must be an object such as `{ next: 'Suivant' }`, with a text or a pattern for any of these: previous, next, finish,",
+            );
+        }
     });
 
     test('validates each Lighthouse device and explains the replacements for 0.5 scores', () => {

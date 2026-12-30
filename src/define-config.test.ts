@@ -9,6 +9,7 @@ import {
     API_SETTINGS_KEY,
     PAGE_READING_ENV,
     smallScreenWidth,
+    uiWord,
     UI_SETTINGS_KEY,
 } from './lib/settings/index.ts';
 import { TAGS, withTag } from './tags.ts';
@@ -177,11 +178,13 @@ test('reads settings for generated UI checks from the running config', () => {
     defineConfig({});
     expect(smallScreenWidth()).toBe(320);
     expect(ignoredUiLinks()).toEqual([]);
+    expect(uiWord('next', 'Next')).toBe('Next');
 
     const ui = {
         accessibility: { failOn: 'never' },
         smallScreens: { width: 375 },
         links: { ignore: ['/old/*'] },
+        words: { next: 'Suivant', previous: /retour/iu },
     } as const;
     const config = defineConfig({ ui, use: { baseURL: 'http://localhost:3000' } });
     expect(config.use).toMatchObject({
@@ -190,6 +193,9 @@ test('reads settings for generated UI checks from the running config', () => {
     });
     expect(smallScreenWidth()).toBe(375);
     expect(ignoredUiLinks()).toEqual(['/old/*']);
+    expect(uiWord('next', 'Next')).toBe('Suivant');
+    expect(uiWord('previous', 'Back')).toEqual(/retour/iu);
+    expect(uiWord('last', /last/iu)).toEqual(/last/iu);
 });
 
 describe('reading page objects', () => {

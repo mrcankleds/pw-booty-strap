@@ -12,25 +12,29 @@ import type { IElementsConfig, TConfigElements } from '../../base/index.ts';
  */
 export interface IPaginationConfig extends IElementsConfig {
     /**
-     * Overrides the previous-page control; defaults to a link or button named like "previous".
+     * Overrides the previous-page control; defaults to `ui.words.previous`, or a link or
+     * button named like "previous".
      * Accepts a raw locator or a `(root) => Locator` resolver. Optional: when omitted, the default
      * applies, matched inside the root as a case-insensitive substring.
      */
     readonly previous?: TPartDefinition;
     /**
-     * Overrides the next-page control; defaults to a link or button named like "next".
+     * Overrides the next-page control; defaults to `ui.words.next`, or a link or
+     * button named like "next".
      * Accepts a raw locator or a `(root) => Locator` resolver. Optional: when omitted, the default
      * applies, matched inside the root as a case-insensitive substring.
      */
     readonly next?: TPartDefinition;
     /**
-     * Overrides the first-page control; defaults to a link or button named like "first".
+     * Overrides the first-page control; defaults to `ui.words.first`, or a link or
+     * button named like "first".
      * Accepts a raw locator or a `(root) => Locator` resolver. Optional: when omitted, the default
      * applies, matched inside the root as a case-insensitive substring.
      */
     readonly first?: TPartDefinition;
     /**
-     * Overrides the last-page control; defaults to a link or button named like "last".
+     * Overrides the last-page control; defaults to `ui.words.last`, or a link or
+     * button named like "last".
      * Accepts a raw locator or a `(root) => Locator` resolver. Optional: when omitted, the default
      * applies, matched inside the root as a case-insensitive substring.
      */

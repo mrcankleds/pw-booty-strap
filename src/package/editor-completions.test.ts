@@ -143,6 +143,7 @@ test.each([
             'dataFrom',
             'findRecord',
             'hiddenAtFirst',
+            'keyboard',
             'lighthouse',
             'links',
             'needsSignIn',
@@ -158,6 +159,7 @@ test.each([
         'the tests to skip in page-data.ts',
         `${PAGE_DATA}{ ShopPage: { skip: { | } } };`,
         [
+            'can be used with only a keyboard',
             'fits on a small screen',
             'has no accessibility problems',
             'meets its minimum Lighthouse scores on desktop',

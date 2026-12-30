@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
     failingProblems,
+    onlyInMode,
     problemMessage,
     safePageUrl,
     safeSelector,
@@ -77,6 +78,16 @@ describe('problemMessage', () => {
         expect(message).toStartWith('1 accessibility problem\n');
         expect(message).toContain('(a, unrated)');
     });
+});
+
+test('onlyInMode leaves out what the usual colours have too, element by element', () => {
+    const usual = [problem('a', 'serious'), problem('b', 'serious')];
+    const found = [problem('a', 'serious', [[], []]), problem('b', 'serious')];
+
+    const [left, ...rest] = onlyInMode('dark', found, usual);
+
+    expect(rest).toEqual([]);
+    expect(left).toMatchObject({ rule: 'a', mode: 'dark', elements: [{ target: '#e1' }] });
 });
 
 describe('what reaches a report', () => {

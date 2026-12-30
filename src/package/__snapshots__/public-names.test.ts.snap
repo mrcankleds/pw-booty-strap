@@ -23,6 +23,7 @@ exports[`the public names of index.ts 1`] = `
     "IUiOptions",
     "IUiScreenOptions",
     "IUiSettings",
+    "IUiWords",
     "TBrowser",
     "TBrowserLists",
     "TDefinedEnv",
@@ -31,6 +32,7 @@ exports[`the public names of index.ts 1`] = `
     "TTag",
     "TTagList",
     "TTags",
+    "TUiWord",
   ],
 }
 `;
@@ -162,6 +164,7 @@ exports[`the public names of pom/index.ts 1`] = `
     "IPageConfigChecks",
     "IPageDataSource",
     "IPageEndpointCheck",
+    "IPageKeyboardOptions",
     "IPageOpenOptions",
     "IPageOptions",
     "IPageTestFixtures",
@@ -182,6 +185,7 @@ exports[`the public names of pom/index.ts 1`] = `
     "ITreeViewConfig",
     "IWaitForResponseOptions",
     "TAccessibilityImpact",
+    "TAccessibilityMode",
     "TAccessibilityScope",
     "TAccessibilityStandard",
     "TAccessibleName",

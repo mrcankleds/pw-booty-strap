@@ -231,3 +231,62 @@ test('checks WCAG 2.1 and 2.2 rules by default', async ({ page, accessibility },
 
     expect(attachedRules(testInfo)).toEqual(['autocomplete-valid', 'target-size']);
 });
+
+test.describe('in other colours', () => {
+    /** Colours that are too faint only when the system asks for a dark screen, or for more contrast. */
+    const themed = `<style>
+        .dark, .more { color: #000; background: #fff; transition: color 0.2s }
+        @media (prefers-color-scheme: dark) { .dark { color: #ccc } }
+        @media (prefers-contrast: more) { .more { color: #ccc } }
+        </style><p class="dark">Sale</p><p class="more">Offer</p>`;
+
+    test('finds nothing without `modes`', async ({ page, accessibility }) => {
+        await show(page, themed);
+
+        expect(await messageOf(accessibility.check())).toBe('');
+    });
+
+    for (const [mode, element] of [
+        ['dark', '.dark'],
+        ['high-contrast', '.more'],
+    ] as const) {
+        test(`names what is wrong only in ${mode} mode, and restores the page`, async ({
+            page,
+            accessibility,
+        }) => {
+            await show(page, themed);
+
+            const message = await messageOf(accessibility.check(undefined, { modes: [mode] }));
+
+            expect(message).toMatch(/^1 accessibility problem\n/u);
+            expect(message).toContain(`(color-contrast, serious) in ${mode} mode\n   ${element}\n`);
+            await accessibility.check();
+        });
+    }
+
+    test('reports a problem of every colour once', async ({ page, accessibility }, testInfo) => {
+        await show(page, UNLABELLED);
+
+        const message = await messageOf(
+            accessibility.check(undefined, { modes: ['dark', 'high-contrast', 'dark'] }),
+        );
+
+        expect(message).toMatch(/^1 accessibility problem\n/u);
+        expect(message).not.toContain('mode');
+        expect(attachedRules(testInfo)).toEqual(['label']);
+    });
+
+    test.describe('when the tests are dark already', () => {
+        test.use({ colorScheme: 'dark' });
+
+        test('stays dark afterwards', async ({ page, accessibility }) => {
+            await show(page, '<p>Sale</p>');
+
+            await accessibility.check(undefined, { modes: ['high-contrast'] });
+
+            expect(await page.evaluate('matchMedia("(prefers-color-scheme: dark)").matches')).toBe(
+                true,
+            );
+        });
+    });
+});

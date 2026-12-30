@@ -1,7 +1,7 @@
 // Decides which of axe's findings fail a check, and words the message.
 
 import { safeUrl } from '../../log/format.ts';
-import type { IAccessibilityOptions, TAccessibilityImpact } from './types.ts';
+import type { IAccessibilityOptions, TAccessibilityImpact, TAccessibilityMode } from './types.ts';
 
 /** The impacts, from least to most. */
 const IMPACTS: readonly TAccessibilityImpact[] = ['minor', 'moderate', 'serious', 'critical'];
@@ -43,6 +43,37 @@ export interface IProblem {
     readonly impact: string | null | undefined;
     /** The elements that break it. */
     readonly elements: readonly IProblemElement[];
+    /** The colours in which the page has it, when it does not have it in its usual ones. */
+    readonly mode?: TAccessibilityMode;
+}
+
+/**
+ * Leaves out what a page has in its usual colours too, so that nothing is reported twice.
+ *
+ * @param mode - The other colours.
+ * @param found - The problems that the page has in them.
+ * @param usual - The problems that it has in its usual colours.
+ * @returns The problems that only the other colours have.
+ *
+ * @internal
+ */
+export function onlyInMode(
+    mode: TAccessibilityMode,
+    found: readonly IProblem[],
+    usual: readonly IProblem[],
+): readonly IProblem[] {
+    const known = new Set(
+        usual.flatMap(({ rule, elements }) => elements.map(({ target }) => `${rule} ${target}`)),
+    );
+    return found
+        .map((problem) => ({
+            ...problem,
+            mode,
+            elements: problem.elements.filter(
+                ({ target }) => !known.has(`${problem.rule} ${target}`),
+            ),
+        }))
+        .filter(({ elements }) => elements.length > 0);
 }
 
 /**
@@ -119,11 +150,11 @@ export function problemMessage(problems: readonly IProblem[], url: string | unde
         problems.length === 1
             ? '1 accessibility problem'
             : `${String(problems.length)} accessibility problems`;
-    const described = problems.map(({ rule, help, helpUrl, impact, elements }, index) => {
+    const described = problems.map(({ rule, help, helpUrl, impact, elements, mode }, index) => {
         const shown = elements.slice(0, LISTED_ELEMENTS).map(({ target }) => `   ${target}`);
         const rest = elements.length - shown.length;
         return [
-            `${String(index + 1)}. ${help} (${rule}, ${impact ?? 'unrated'})`,
+            `${String(index + 1)}. ${help} (${rule}, ${impact ?? 'unrated'})${mode === undefined ? '' : ` in ${mode} mode`}`,
             ...shown,
             ...(rest > 0 ? [`   and ${String(rest)} more`] : []),
             `   ${helpUrl}`,

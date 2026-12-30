@@ -156,6 +156,12 @@ function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] 
             steps: [`await PAGE.expectFitsSmallScreen(${fixtures});`],
         },
         {
+            kind: 'keyboard',
+            title: 'can be used with only a keyboard',
+            tags: ['check.accessibility', 'run.noChanges'],
+            steps: [`await PAGE.expectWorksWithKeyboard(${fixtures});`],
+        },
+        {
             // One title for the whole page and for some parts: `page-data.ts` says which, and may change.
             kind: 'signIn',
             suits: needsSignIn === true,

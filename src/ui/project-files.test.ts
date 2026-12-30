@@ -42,7 +42,7 @@ test('a project without settings has the default files and every kind of test', 
         apiTests: join(root, 'tests/generated/api'),
         hasApi: false,
         // Not `lighthouse`, which this project does not have.
-        kinds: new Set(['accessibility', 'smallScreens', 'links', 'signIn', 'apiData']),
+        kinds: new Set(['accessibility', 'smallScreens', 'keyboard', 'links', 'signIn', 'apiData']),
     });
 });
 
@@ -59,6 +59,7 @@ test('the `test` is that of the APIs, unless the settings name one', () => {
 test('a kind of test that the settings turn off is left out, and no other', () => {
     expect([...find({ ui: { accessibility: false, signIn: false } }).kinds]).toEqual([
         'smallScreens',
+        'keyboard',
         'links',
         'apiData',
     ]);

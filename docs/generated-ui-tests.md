@@ -5,7 +5,7 @@ tests. [Back to the index](README.md).
 
 **On this page:** [Setup](#setup) · [A Generated Test](#a-generated-test) ·
 [Test Coverage](#test-coverage) · [Supported Classes](#supported-classes) ·
-[Small Screens](#small-screens) · [Links and Images](#links-and-images) ·
+[Small Screens](#small-screens) · [Keyboard](#keyboard) · [Links and Images](#links-and-images) ·
 [Pages Without a Typed API](#pages-without-a-typed-api) · [Your Settings](#your-settings) ·
 [Pages Behind a Sign-In](#pages-behind-a-sign-in) ·
 [Pages That Need a Sign-In](#pages-that-need-a-sign-in) · [Skipped Tests](#skipped-tests) ·
@@ -36,9 +36,11 @@ export default defineConfig({
 | `accessibility` | Whether to write accessibility tests, or [their settings](accessibility.md#settings)     | `true`                                      |
 | `lighthouse`    | Whether to write Lighthouse tests, or [their settings](lighthouse.md#choose-your-checks) | `true` if `lighthouse` is installed         |
 | `smallScreens`  | Whether to write tests of [small screens](#small-screens), or `{ width: … }`             | `true`                                      |
+| `keyboard`      | Whether to write tests of the [keyboard](#keyboard)                                      | `true`                                      |
 | `links`         | Whether to test [links and images](#links-and-images), or `{ ignore: […] }`              | `true`                                      |
 | `signIn`        | Whether to test [pages that need a sign-in](#pages-that-need-a-sign-in)                  | `true`                                      |
 | `apiData`       | Whether to write tests that use the API                                                  | `true`                                      |
+| `words`         | What your site [calls its buttons](components.md#sites-that-are-not-in-english)          | English names                               |
 
 The accessibility tests need [`@axe-core/playwright`](accessibility.md#installation), and the Lighthouse
 tests need [`lighthouse`](lighthouse.md#installation) and Chromium. Then run:
@@ -109,6 +111,7 @@ parts: each test reads them from your page object, so a new part is checked with
 | `opens and shows its parts`                                       | No redirect or error status, the parts are visible, and no error is thrown                     | For every page object                          |
 | `has no accessibility problems`                                   | The parts are visible and the [accessibility check](accessibility.md) passes                   | For every page object                          |
 | `fits on a small screen`                                          | The page does not scroll sideways when it is [320 pixels wide](#small-screens)                 | For every page object                          |
+| `can be used with only a keyboard`                                | The Tab key reaches every part that is a control, and [never gets stuck](#keyboard)            | For every page object                          |
 | `needs a sign-in`                                                 | Without a sign-in, the page stays closed, or [hides some parts](#pages-that-need-a-sign-in)    | The page differs without your saved login      |
 | `meets its minimum Lighthouse scores on desktop`, and `on mobile` | The parts are visible and no [Lighthouse score](lighthouse.md) is lower than your settings say | For every page object, with `lighthouse`       |
 | `shows a new record of /products`                                 | A record that the test creates is visible on the page                                          | The endpoint can `GET` and `POST` its list     |
@@ -213,6 +216,30 @@ CheckoutPage should not scroll sideways on a screen of 320 pixels wide. Let its 
 - To leave it out for one page, set `smallScreens: false` in [`page-data.ts`](#your-settings). For all
   pages, set `ui: { smallScreens: false }` in your config and run `generate-ui` again
 
+## Keyboard
+
+Some people cannot use a mouse. This test opens each page, presses Tab until the focus comes round again,
+and checks two things that WCAG asks for ([2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html)
+and [2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html)):
+- Tab reaches every part of your page object that is a control, such as a button, link or field
+- The focus never gets stuck on an element
+
+```text
+The Tab key should reach these parts of CheckoutPage. …
++   "basket.remove",
+```
+
+The usual cause is a `div` or a link without `href` that only listens for clicks. Use a `button`.
+- Parts that are hidden or disabled do not count, and neither do texts and whole components
+- Tabs, menus and radio buttons take one stop for the group. The arrow keys do the rest, which this test
+  does not try
+- It presses only Tab, so it does not check that Enter works, or that the focus can be seen
+- It has the tag `@accessibility`. In WebKit it is skipped, because there, as in Safari, Tab leaves out
+  links
+- If the keyboard has another way to do the same, leave the part out in
+  [`page-data.ts`](#your-settings): `keyboard: { ignore: ['search.clear'] }`. To leave out the page, set
+  `keyboard: false`. For all pages, set `ui: { keyboard: false }` in your config and run `generate-ui` again
+
 ## Links and Images
 
 One test opens all your page objects, collects their links and images, and asks your site for each
@@ -299,6 +326,7 @@ All settings are optional, for each page object:
 | `accessibility` | [Settings for the check](accessibility.md#settings), or `false` to skip it                                      |
 | `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it                               |
 | `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                                                    |
+| `keyboard`      | `false` to skip the [keyboard](#keyboard) test, or `{ ignore: […] }` with parts that need no Tab                |
 | `links`         | `false` to leave out the page's [links and images](#links-and-images)                                           |
 | `needsSignIn`   | What a stranger must not see: `true`, or [a list of parts](#pages-that-need-a-sign-in)                          |
 | `tags`          | [Your tags](tags.md), added to every test of the page                                                           |

@@ -5,20 +5,37 @@
 // by editors and part of new configs. `emit-page-tests.ts` writes the test itself.
 
 import type { PlaywrightTestConfig } from '@playwright/test';
-import type { IUiOptions } from '../define-config.ts';
+import type { IUiOptions, IUiWords } from '../define-config.ts';
 import { isRecord, isUnknownArray, nearestMatch } from '../lib/values/index.ts';
+import type { IAccessibilityOptions } from '../pom/accessibility/index.ts';
+import { ACCESSIBILITY_MODES } from '../pom/accessibility/types.ts';
 import { lighthouseProblem } from '../pom/lighthouse/scores.ts';
 import { isPattern, parsePagePattern } from './page-pattern.ts';
 
+/** The controls that `ui.words` can name. */
+const WORDS = Object.keys({
+    previous: true,
+    next: true,
+    finish: true,
+    first: true,
+    last: true,
+    chooseDate: true,
+    previousMonth: true,
+    nextMonth: true,
+    rotation: true,
+    rotatingLabel: true,
+} satisfies Record<keyof IUiWords, true>);
+
 /** What a setting can be, and how a message says that. */
 const KINDS = {
-    accessibility: 'a boolean or an object with `failOn`, `standards` or `known`',
+    accessibility: 'a boolean or an object with `failOn`, `standards`, `modes` or `known`',
     lighthouse: 'a boolean or an object with `desktop`, `mobile` or `fullReport`',
     path: 'a path',
     pages: 'the path of a file, or a pattern with one `*` in the file name, such as `tests/pages/*.page.ts`',
     switch: 'a boolean',
     screen: 'a boolean, or an object such as `{ width: 375 }` with a whole number of pixels',
     links: "a boolean, or an object such as `{ ignore: ['/old/*'] }` with paths that start with `/`",
+    words: `an object such as \`{ next: 'Suivant' }\`, with a text or a pattern for any of these: ${WORDS.join(', ')}`,
 } as const;
 
 /** The settings that turn one kind of test on or off: those that can be `true`. */
@@ -52,12 +69,14 @@ export const UI_SETTINGS = {
         accepts: 'screen',
         note: 'no scrolling sideways at 320 pixels wide, or `{ width: 375 }` for another width',
     },
+    keyboard: { accepts: 'switch', note: 'every part can be reached with the Tab key' },
     links: {
         accepts: 'links',
         note: "links and images work, or `{ ignore: ['/old/*'] }` for paths to leave alone",
     },
     signIn: { accepts: 'switch', note: 'pages that need a sign-in stay closed without one' },
     apiData: { accepts: 'switch', note: 'what a page shows of its API, also when that fails' },
+    words: { accepts: 'words' },
 } as const satisfies {
     readonly [TName in keyof Required<IUiOptions>]: TName extends TUiTestKind
         ? ITestSetting
@@ -97,34 +116,72 @@ function isScreenOptions(value: unknown): boolean {
 }
 
 /**
- * Whether a value has the rules and exceptions that axe can check.
+ * Whether a value says what the site calls its controls.
+ *
+ * @param value - The value.
+ * @returns `true` for an object with only known controls, each with a text or a pattern.
+ */
+function isWords(value: unknown): boolean {
+    return (
+        isRecord(value) &&
+        Object.entries(value).every(
+            ([name, word]) =>
+                WORDS.includes(name) &&
+                (word === undefined ||
+                    word instanceof RegExp ||
+                    (typeof word === 'string' && word.trim() !== '')),
+        )
+    );
+}
+
+/**
+ * Whether a value describes a problem that is known.
+ *
+ * @param value - The value.
+ * @returns `true` for an object with a rule, a reason and maybe a target.
+ */
+function isKnownProblem(value: unknown): boolean {
+    if (!isRecord(value)) {
+        return false;
+    }
+    const { rule, target, reason, ...others } = value;
+    return (
+        Object.keys(others).length === 0 &&
+        typeof rule === 'string' &&
+        (target === undefined || typeof target === 'string') &&
+        typeof reason === 'string'
+    );
+}
+
+/** Checks each setting of the accessibility tests. */
+const ACCESSIBILITY_CHECKS: Readonly<
+    Record<keyof IAccessibilityOptions, (value: unknown) => boolean>
+> = {
+    failOn: (value) =>
+        ['minor', 'moderate', 'serious', 'critical', 'never'].some((impact) => impact === value),
+    standards: (value) => isUnknownArray(value) && value.every((tag) => typeof tag === 'string'),
+    modes: (value) =>
+        isUnknownArray(value) &&
+        value.every((mode) => ACCESSIBILITY_MODES.some((name) => name === mode)),
+    known: (value) => isUnknownArray(value) && value.every(isKnownProblem),
+};
+
+/**
+ * Whether a value has the rules, colours and exceptions that axe can check.
  *
  * @param value - The value.
  * @returns `true` for an accessibility options object.
  */
 function isAccessibilityOptions(value: unknown): boolean {
-    if (!isRecord(value)) {
-        return false;
-    }
-    const { failOn = 'serious', standards = [], known = [], ...others } = value;
+    const checks: Readonly<Partial<Record<string, (value: unknown) => boolean>>> =
+        ACCESSIBILITY_CHECKS;
     return (
-        Object.keys(others).length === 0 &&
-        ['minor', 'moderate', 'serious', 'critical', 'never'].some((impact) => impact === failOn) &&
-        isUnknownArray(standards) &&
-        standards.every((tag) => typeof tag === 'string') &&
-        isUnknownArray(known) &&
-        known.every((entry) => {
-            if (!isRecord(entry)) {
-                return false;
-            }
-            const { rule, target, reason, ...otherFields } = entry;
-            return (
-                Object.keys(otherFields).length === 0 &&
-                typeof rule === 'string' &&
-                (target === undefined || typeof target === 'string') &&
-                typeof reason === 'string'
-            );
-        })
+        isRecord(value) &&
+        Object.entries(value).every(
+            ([name, setting]) =>
+                Object.hasOwn(checks, name) &&
+                (setting === undefined || checks[name]?.(setting) === true),
+        )
     );
 }
 
@@ -161,6 +218,9 @@ function isKind(kind: keyof typeof KINDS, value: unknown): boolean {
     }
     if (kind === 'pages') {
         return isPages(value);
+    }
+    if (kind === 'words') {
+        return isWords(value);
     }
     return typeof value === 'boolean' || OBJECT_CHECKS[kind]?.(value) === true;
 }

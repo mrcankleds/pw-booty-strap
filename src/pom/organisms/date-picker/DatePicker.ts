@@ -1,4 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
+import { uiWord } from '../../../lib/settings/index.ts';
 import { Button } from '../../atoms/button/index.ts';
 import { Element } from '../../atoms/Element.ts';
 import { GridCell } from '../../atoms/table/index.ts';
@@ -21,6 +22,7 @@ import {
     partSources,
     resolvePopup,
 } from '../../base/index.ts';
+import { comparable, dayNumbers, languagesFrom, monthNames } from './page-language.ts';
 import type { IDatePickerConfig, TDatePickerLocators } from './types.ts';
 
 /** The locator names the parts above are exposed under when they differ from the key. */
@@ -47,23 +49,34 @@ const LAST_DAY_OF_NEXT_MONTH = 14;
  */
 const withPlainSpaces = (text: string): string => text.trim().replaceAll(/\s+/gu, ' ');
 
-/** The default heading formatter, matching the APG example ("February 2020"). */
-const DEFAULT_MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
+/** What is used of an element inside the page, where the code of a check has no DOM types. */
+interface IPageElement {
+    /** The document that it is in. */
+    readonly ownerDocument: {
+        /** Its `html` element. */
+        readonly documentElement: {
+            /** The language that it declares. */
+            readonly lang: string;
+        };
+    };
+    /** Finds the nearest element that matches, from this one outwards. */
+    readonly closest: (selector: string) => {
+        /** The language that it declares. */
+        readonly lang: string;
+    } | null;
+}
 
 /**
- * Applies the defaults to the options that control how {@link DatePicker.pick} behaves.
+ * Reads the language that a page declares for an element, as in `<html lang="fr">`.
  *
- * @param config - The date picker configuration.
- * @returns The heading formatter, the day-cell namer and whether choosing a day closes the dialog.
+ * @param element - The element.
+ * @returns The language, or an empty text.
  */
-function pickOptions(
-    config: IDatePickerConfig,
-): Required<Pick<IDatePickerConfig, 'monthLabel' | 'dayName' | 'closesOnSelect'>> {
-    return {
-        monthLabel: config.monthLabel ?? ((date) => DEFAULT_MONTH_FORMAT.format(date)),
-        dayName: config.dayName ?? ((date) => String(date.getDate())),
-        closesOnSelect: config.closesOnSelect ?? true,
-    };
+async function declaredLanguage(element: Locator): Promise<string> {
+    return element.evaluate(
+        (node: IPageElement) =>
+            node.closest('[lang]')?.lang ?? node.ownerDocument.documentElement.lang,
+    );
 }
 
 /**
@@ -144,10 +157,10 @@ export class DatePicker<
     private readonly previousYearControl: Button | undefined;
     /** The next year button, when configured. */
     private readonly nextYearControl: Button | undefined;
-    /** Formats the heading for a month. */
-    private readonly monthLabel: (date: Date) => string;
-    /** Names a day cell. */
-    private readonly dayName: (date: Date) => string | RegExp;
+    /** Formats the heading for a month, when the page's own language does not say how. */
+    private readonly monthLabel: IDatePickerConfig['monthLabel'];
+    /** Names a day cell, when that is not the number of the day. */
+    private readonly dayName: IDatePickerConfig['dayName'];
     /** Whether selecting a day closes the dialog. */
     private readonly closesOnSelect: boolean;
 
@@ -192,7 +205,7 @@ export class DatePicker<
         const trigger = createRoleElement(
             root,
             'button',
-            config.trigger ?? root.getByRole('button', { name: /choose date/i }),
+            config.trigger ?? uiWord('chooseDate', /choose date/i),
             (locator) => new Button(locator),
         );
         const heading = resolveDefinition(
@@ -204,13 +217,13 @@ export class DatePicker<
         const previousMonth = createRoleElement(
             dialogLocator,
             'button',
-            config.previousMonth ?? dialogLocator.getByRole('button', { name: /previous month/i }),
+            config.previousMonth ?? uiWord('previousMonth', /previous month/i),
             (locator) => new Button(locator),
         );
         const nextMonth = createRoleElement(
             dialogLocator,
             'button',
-            config.nextMonth ?? dialogLocator.getByRole('button', { name: /next month/i }),
+            config.nextMonth ?? uiWord('nextMonth', /next month/i),
             (locator) => new Button(locator),
         );
         const previousYear = createOptionalButton(dialogLocator, config.previousYear);
@@ -239,10 +252,9 @@ export class DatePicker<
         this.nextMonthControl = nextMonth;
         this.previousYearControl = previousYear;
         this.nextYearControl = nextYear;
-        const picking = pickOptions(config);
-        this.monthLabel = picking.monthLabel;
-        this.dayName = picking.dayName;
-        this.closesOnSelect = picking.closesOnSelect;
+        this.monthLabel = config.monthLabel;
+        this.dayName = config.dayName;
+        this.closesOnSelect = config.closesOnSelect ?? true;
         this.elements = extra.elements;
     }
 
@@ -380,8 +392,9 @@ export class DatePicker<
      * Chooses a date: opens the dialog, navigates to the date's month, then clicks the day.
      *
      * @remarks
-     * The offset is found deterministically by comparing the current heading with the
-     * `monthLabel` of months up to 240 either side of the target, then the month buttons are
+     * The months are read in the language that the page declares, as in `<html lang="fr">`, or in
+     * English, unless `monthLabel` says how they are written. The offset is found deterministically by
+     * comparing the current heading with months up to 240 either side of the target, then the month buttons are
      * clicked that many times, waiting for the heading after each click. A target 12 or more
      * months away is first approached by whole years, when that direction's year button is
      * configured. With
@@ -397,16 +410,17 @@ export class DatePicker<
     public async pick(date: Date): Promise<void> {
         await this.open();
         const current = await this.displayedMonth();
-        const offset = this.monthOffset(current, date);
+        const languages = languagesFrom(await declaredLanguage(this.heading.locator));
+        const offset = this.monthOffset(current, date, languages);
         if (offset === undefined) {
             throw new Error(
-                `DatePicker heading "${current}" is not within ${String(MAX_MONTH_DISTANCE)} months of ${this.monthLabel(date)}. Check the \`monthLabel\` option.`,
+                `DatePicker heading "${current}" is not within ${String(MAX_MONTH_DISTANCE)} months of ${this.monthLabels(date, languages)[0] ?? ''}. Check the \`monthLabel\` option, and the \`lang\` of the page.`,
             );
         }
         await this.travel(offset);
-        await this.expectHeading(date);
+        await this.expectHeading(date, languages);
 
-        const cell = await this.dayCell(date);
+        const cell = await this.dayCell(date, languages);
         if (this.closesOnSelect) {
             await cell.click();
             await this.expectClosed();
@@ -425,17 +439,22 @@ export class DatePicker<
      * plain day numbers in one grid; anything else that matches twice stays an error.
      *
      * @param date - The day.
+     * @param languages - The languages of the page.
      * @returns The cell.
      */
-    private async dayCell(date: Date): Promise<GridCell> {
-        const name = this.dayName(date);
+    private async dayCell(date: Date, languages: readonly string[]): Promise<GridCell> {
+        const own = this.dayName?.(date);
+        const names = own === undefined ? dayNumbers(date, languages) : [own];
         const grid = this.grid.locator;
         // Older calendars, such as that of jQuery UI, are plain tables without the `grid` role.
-        const cells = grid
-            .getByRole('gridcell', { name, exact: true })
-            .or(grid.getByRole('cell', { name, exact: true }));
+        const cells = names
+            .flatMap((name) => [
+                grid.getByRole('gridcell', { name, exact: true }),
+                grid.getByRole('cell', { name, exact: true }),
+            ])
+            .reduce((all, each) => all.or(each));
         const day = date.getDate();
-        if (name !== String(day) || (await grid.count()) !== 1) {
+        if (names[0] !== String(day) || (await grid.count()) !== 1) {
             return new GridCell(cells);
         }
         return new GridCell(day <= LAST_DAY_OF_NEXT_MONTH ? cells.first() : cells.last());
@@ -466,18 +485,50 @@ export class DatePicker<
      *
      * @param heading - The current heading text.
      * @param target - The date to reach.
+     * @param languages - The languages of the page.
      * @returns The signed offset, or `undefined` when no month within range matches the heading.
      */
-    private monthOffset(heading: string, target: Date): number | undefined {
+    private monthOffset(
+        heading: string,
+        target: Date,
+        languages: readonly string[],
+    ): number | undefined {
+        const isShown = (months: number): boolean =>
+            this.isMonth(heading, shiftMonths(target, months), languages);
         for (let distance = 0; distance <= MAX_MONTH_DISTANCE; distance++) {
-            if (withPlainSpaces(this.monthLabel(shiftMonths(target, -distance))) === heading) {
+            if (isShown(-distance)) {
                 return distance;
             }
-            if (withPlainSpaces(this.monthLabel(shiftMonths(target, distance))) === heading) {
+            if (isShown(distance)) {
                 return -distance;
             }
         }
         return undefined;
+    }
+
+    /**
+     * Lists how the heading may write a month.
+     *
+     * @param date - A date in the month.
+     * @param languages - The languages of the page.
+     * @returns The texts, the most likely first.
+     */
+    private monthLabels(date: Date, languages: readonly string[]): readonly string[] {
+        const own = this.monthLabel?.(date);
+        return own === undefined ? monthNames(date, languages) : [own];
+    }
+
+    /**
+     * Whether a heading is that of a month.
+     *
+     * @param heading - The heading's text.
+     * @param date - A date in the month.
+     * @param languages - The languages of the page.
+     * @returns `true` when it is.
+     */
+    private isMonth(heading: string, date: Date, languages: readonly string[]): boolean {
+        const shown = comparable(heading);
+        return this.monthLabels(date, languages).some((label) => comparable(label) === shown);
     }
 
     /**
@@ -512,10 +563,15 @@ export class DatePicker<
      * Asserts that the heading shows the month of a date.
      *
      * @param date - A date in the expected month.
+     * @param languages - The languages of the page.
      */
-    private async expectHeading(date: Date): Promise<void> {
+    private async expectHeading(date: Date, languages: readonly string[]): Promise<void> {
+        const [expected = ''] = this.monthLabels(date, languages);
         await expect
-            .poll(async () => await this.displayedMonth())
-            .toBe(withPlainSpaces(this.monthLabel(date)));
+            .poll(async () => {
+                const heading = await this.displayedMonth();
+                return this.isMonth(heading, date, languages) ? expected : heading;
+            })
+            .toBe(expected);
     }
 }

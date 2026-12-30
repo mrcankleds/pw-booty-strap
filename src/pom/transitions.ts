@@ -1,8 +1,7 @@
 import type { Locator } from '@playwright/test';
 
 /**
- * The longest to wait, in milliseconds, for CSS transitions to finish before clicking in
- * `activeSlide` mode. Something that animates for longer, such as an autoplay progress bar, is
+ * The longest to wait, in milliseconds, for CSS transitions to finish. Something that animates for longer, such as an autoplay progress bar, is
  * not waited out.
  */
 const MAX_TRANSITION_MS = 2000;
@@ -19,9 +18,9 @@ interface IAnimatable {
 }
 
 /**
- * Waits out the CSS transitions running in a carousel, for up to two seconds.
+ * Waits out the CSS transitions running in an element, for up to two seconds.
  *
- * @param root - The carousel root.
+ * @param root - The element, such as the root of a carousel or the whole document.
  *
  * @internal
  */

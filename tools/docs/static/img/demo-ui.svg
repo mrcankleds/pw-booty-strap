@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 540" width="680" height="540" role="img" aria-labelledby="title">
-  <title id="title">Three commands draft a page object, write its tests and run them: five tests pass</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 564" width="680" height="564" role="img" aria-labelledby="title">
+  <title id="title">Three commands draft a page object, write its tests and run them: six tests pass</title>
   <!-- Real output, shortened. The lines appear once, within five seconds, and stay. -->
   <style>
     text { font: 15px ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace; fill: #b1b3ae; }
@@ -17,11 +17,12 @@
       .s8 { animation-delay: 3.8s; }
       .s9 { animation-delay: 4s; }
       .s10 { animation-delay: 4.2s; }
-      .s11 { animation-delay: 4.5s; }
+      .s11 { animation-delay: 4.4s; }
+      .s12 { animation-delay: 4.7s; }
     }
     @keyframes show { from { opacity: 0; } }
   </style>
-  <rect x="0.5" y="0.5" width="679" height="539" rx="12" fill="#18191b" stroke="#34373b"/>
+  <rect x="0.5" y="0.5" width="679" height="563" rx="12" fill="#18191b" stroke="#34373b"/>
   <path d="M0.5 40H679.5" stroke="#34373b"/>
   <circle cx="24" cy="20" r="6" fill="#7e828a"/>
   <circle cx="44" cy="20" r="6" fill="#7e828a"/>
@@ -56,14 +57,17 @@
     <text x="46" y="376"><tspan class="good">✓</tspan> LoginPage › fits on a small screen (320 pixels wide)</text>
   </g>
   <g class="s9">
-    <text x="46" y="400"><tspan class="good">✓</tspan> LoginPage › meets its minimum Lighthouse scores on desktop</text>
-    <text x="64" y="424">(performance 50, best practices 80, SEO 80)</text>
+    <text x="46" y="400"><tspan class="good">✓</tspan> LoginPage › can be used with only a keyboard</text>
   </g>
   <g class="s10">
-    <text x="46" y="448"><tspan class="good">✓</tspan> LoginPage › meets its minimum Lighthouse scores on mobile</text>
-    <text x="64" y="472">(performance 50, best practices 80, SEO 80)</text>
+    <text x="46" y="424"><tspan class="good">✓</tspan> LoginPage › meets its minimum Lighthouse scores on desktop</text>
+    <text x="64" y="448">(performance 50, best practices 80, SEO 80)</text>
   </g>
   <g class="s11">
-    <text x="46" y="512"><tspan class="good" font-weight="600">5 passed</tspan> (4.3s)</text>
+    <text x="46" y="472"><tspan class="good">✓</tspan> LoginPage › meets its minimum Lighthouse scores on mobile</text>
+    <text x="64" y="496">(performance 50, best practices 80, SEO 80)</text>
+  </g>
+  <g class="s12">
+    <text x="46" y="536"><tspan class="good" font-weight="600">6 passed</tspan> (5.5s)</text>
   </g>
 </svg>

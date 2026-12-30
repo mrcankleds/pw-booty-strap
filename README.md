@@ -30,7 +30,7 @@ npx pw-booty-strap my-tests --install
 `draft` opens a page of your site and writes a page object for it. `ui:generate` writes the tests.
 
 <p align="center">
-    <img src="https://mrcankleds.github.io/pw-booty-strap/img/demo-ui.svg" alt="A terminal. The command draft /login writes a page object, ui:generate writes its tests, and five tests pass: the page opens and shows its parts, has no accessibility problems, fits on a small screen, and meets its minimum Lighthouse scores for performance, best practices and SEO on desktop and mobile." width="680" />
+    <img src="https://mrcankleds.github.io/pw-booty-strap/img/demo-ui.svg" alt="A terminal. The command draft /login writes a page object, ui:generate writes its tests, and six tests pass: the page opens and shows its parts, has no accessibility problems, fits on a small screen, can be used with only a keyboard, and meets its minimum Lighthouse scores for performance, best practices and SEO on desktop and mobile." width="680" />
 </p>
 
 That is real output, only shortened. The page object is a few lines that you can read, edit and use

@@ -1,4 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
+import { uiWord, type TUiWord } from '../../../lib/settings/index.ts';
 import type { TElementInstances } from '../../atoms/types.ts';
 import { resolveDefinition } from '../../atoms/util.ts';
 import { BaseComponent } from '../../base/index.ts';
@@ -27,14 +28,15 @@ const FIRST_NUMBER_PATTERN = /\d+/;
 const PAGE_CONTROL_SELECTOR = `a, button, ${ANY_CURRENT_SELECTOR}`;
 
 /**
- * Finds a link or button whose accessible name matches.
+ * Finds a link or button by its accessible name.
  *
  * @param root - The pagination landmark.
- * @param name - The accessible name to match.
+ * @param name - The accessible name: all of it, or a pattern.
  * @returns A locator for the matching link or button.
  */
-function linkOrButton(root: Locator, name: RegExp): Locator {
-    return root.getByRole('link', { name }).or(root.getByRole('button', { name }));
+function linkOrButton(root: Locator, name: TUiWord): Locator {
+    const options = { name, exact: true };
+    return root.getByRole('link', options).or(root.getByRole('button', options));
 }
 
 /**
@@ -91,10 +93,18 @@ export class Pagination<
         ]);
 
         super(root, {
-            previous: resolveDefinition(root, config.previous, linkOrButton(root, /previous/i)),
-            next: resolveDefinition(root, config.next, linkOrButton(root, /next/i)),
-            first: resolveDefinition(root, config.first, linkOrButton(root, /first/i)),
-            last: resolveDefinition(root, config.last, linkOrButton(root, /last/i)),
+            previous: resolveDefinition(
+                root,
+                config.previous,
+                linkOrButton(root, uiWord('previous', /previous/i)),
+            ),
+            next: resolveDefinition(root, config.next, linkOrButton(root, uiWord('next', /next/i))),
+            first: resolveDefinition(
+                root,
+                config.first,
+                linkOrButton(root, uiWord('first', /first/i)),
+            ),
+            last: resolveDefinition(root, config.last, linkOrButton(root, uiWord('last', /last/i))),
             ...extra.locators,
         });
         this.elements = extra.elements;

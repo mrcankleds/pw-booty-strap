@@ -11,6 +11,7 @@ open, choose, wait and assert, which tests otherwise write by hand. Every one al
 **On this page:** [Choosing a Select Class](#choosing-a-select-class) · [Vocabulary](#vocabulary) ·
 [Strictness Rules](#strictness-rules) · [Dialog](#dialog) ·
 [Component Reference](#component-reference) · [Component Libraries](#component-libraries) ·
+[Sites That Are Not in English](#sites-that-are-not-in-english) ·
 [Examples](#examples) ·
 [Elements](#element-wrappers) · [Types Without Importing Them](#types-without-importing-them)
 
@@ -343,6 +344,51 @@ In two cases, always say where the popup is, with `listbox`, `menu` or `dialog`:
   libraries put it at the end. A `<select multiple>` elsewhere is a `listbox` too
 - **The component is in an iframe.** Popups are looked for in the main page. Start from the frame
   instead: `listbox: () => page.frameLocator('#shop').getByRole('listbox')`
+
+## Sites That Are Not in English
+
+Most components need nothing, because you give them the names yourself. Four of them look for a button by
+its usual English name. Say once what your site calls it, and every component uses that, in generated
+tests and your own:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    ui: {
+        words: {
+            next: 'Suivant',
+            previous: /précédent|retour/i,
+            finish: 'Terminer',
+            chooseDate: 'Choisir une date',
+            previousMonth: 'Mois précédent',
+            nextMonth: 'Mois suivant',
+        },
+    },
+});
+```
+
+A text is the exact name, and a pattern matches part of it. A name that you give to one component goes
+before these.
+
+| Word                         | Used by                             | Without it                                                       |
+| ---------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
+| `previous`, `next`           | `Stepper`, `Carousel`, `Pagination` | "Back" or "Previous", "Next"                                     |
+| `finish`                     | `Stepper`                           | "Finish"                                                         |
+| `first`, `last`              | `Pagination`                        | "First", "Last"                                                  |
+| `chooseDate`                 | `DatePicker`                        | "Choose date"                                                    |
+| `previousMonth`, `nextMonth` | `DatePicker`                        | "Previous month", "Next month"                                   |
+| `rotation`, `rotatingLabel`  | `Carousel`                          | "Slide show" or "Rotation", and "Stop" or "Pause" while it moves |
+
+**Months need no setting.** `DatePicker` reads the language that the page declares, as in
+`<html lang="fr">`, and also understands English. It knows full names, such as "février 2020" and
+"2020年2月". For short names, or a calendar that is not Gregorian, give it a
+[`monthLabel`](#date-pickers). Thai calendars with Buddhist years work as they are.
+
+This is tested on pages in French, Arabic (right to left) and Japanese. A config has one set of words, so
+for a site in several languages, run the tests of each with a config of its own.
 
 ## Examples
 

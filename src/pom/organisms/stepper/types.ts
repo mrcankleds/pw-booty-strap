@@ -40,19 +40,22 @@ export interface IStepperConfig extends IElementsConfig {
      */
     readonly list?: TPartDefinition;
     /**
-     * Overrides the previous-step button; defaults to a button named exactly `Back`.
+     * Overrides the previous-step button; defaults to `ui.words.previous`, or a button named exactly
+     * `Back`.
      * A string is the exact accessible name of a `button` inside the root, and a regular
      * expression matches part of it; a raw locator or `(root) => Locator` is also accepted. Optional.
      */
     readonly previous?: TRoleDefinition;
     /**
-     * Overrides the next-step button; defaults to a button named exactly `Next`.
+     * Overrides the next-step button; defaults to `ui.words.next`, or a button named exactly
+     * `Next`.
      * A string is the exact accessible name of a `button` inside the root, and a regular
      * expression matches part of it; a raw locator or `(root) => Locator` is also accepted. Optional.
      */
     readonly next?: TRoleDefinition;
     /**
-     * Overrides the finish button; defaults to a button named exactly `Finish`.
+     * Overrides the finish button; defaults to `ui.words.finish`, or a button named exactly
+     * `Finish`.
      * A string is the exact accessible name of a `button` inside the root, and a regular
      * expression matches part of it; a raw locator or `(root) => Locator` is also accepted. Optional.
      */

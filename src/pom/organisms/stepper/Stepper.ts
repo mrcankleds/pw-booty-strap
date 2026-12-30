@@ -15,6 +15,7 @@ import {
     isAccessibleName,
     resolveDefinition,
 } from '../../atoms/util.ts';
+import { uiWord } from '../../../lib/settings/index.ts';
 import { BaseComponent, itemNamed } from '../../base/index.ts';
 import type {
     TActionOptions,
@@ -98,9 +99,12 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
     public constructor(root: Locator, config: TInferableConfig<IStepperConfig, IStepperConfig>) {
         const list = resolveDefinition(root, config.list, root.getByRole('list').first());
         const allSteps = list.getByRole('listitem');
-        const previous = createButton(root, config.previous ?? DEFAULT_PREVIOUS_NAME);
-        const next = createButton(root, config.next ?? DEFAULT_NEXT_NAME);
-        const finish = createButton(root, config.finish ?? DEFAULT_FINISH_NAME);
+        const previous = createButton(
+            root,
+            config.previous ?? uiWord('previous', DEFAULT_PREVIOUS_NAME),
+        );
+        const next = createButton(root, config.next ?? uiWord('next', DEFAULT_NEXT_NAME));
+        const finish = createButton(root, config.finish ?? uiWord('finish', DEFAULT_FINISH_NAME));
         const stepMap = createRoleMap<TConfigItems<TConfig, 'steps'>, Element, 'Step'>(
             root,
             // `Object.fromEntries` loses the key type; the keys are exactly the configured names.
