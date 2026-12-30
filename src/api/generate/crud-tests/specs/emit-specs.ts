@@ -15,6 +15,7 @@ import {
     listTest,
     readTest,
     removeTest,
+    streamTests,
 } from './kinds/index.ts';
 import {
     changesNothing,
@@ -97,6 +98,7 @@ function testsOf(writer: EndpointWriter): readonly IGeneratedTest[] {
                       ? unknownTest(writer, remove)
                       : []),
               ]),
+        ...streamTests(writer),
         ...permissionTests(writer),
         ...removeTest(writer),
         ...untestedTests(writer.model),

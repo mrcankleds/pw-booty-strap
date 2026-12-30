@@ -11,7 +11,7 @@ your `playwright.config.ts` and writes:
   traces and, through a page's `request`, use its cookies
 
 **On this page:** [Quick Start](#quick-start) · [Choosing a Client](#choosing-a-client) ·
-[Endpoints](#endpoints) · [Mocking in Page Tests](#mocking-in-page-tests) · [Filtering](#filtering) · [Testing Failures](#testing-failures) ·
+[Endpoints](#endpoints) · [Streams](#streams) · [Mocking in Page Tests](#mocking-in-page-tests) · [Filtering](#filtering) · [Testing Failures](#testing-failures) ·
 [Errors](#errors) · [Configuration](#configuration) · [Several APIs](#several-apis) ·
 [Schema URLs and Offline Runs](#schema-urls-and-offline-runs) ·
 [Schemas Behind a Sign-In](#schemas-behind-a-sign-in) ·
@@ -215,6 +215,58 @@ const file = new File([await readFile('tests/files/cat.png')], 'cat.png', { type
 await api.shop.addPhoto({ body: { file } });
 ```
 
+When any file will do, `sampleFile` makes a small one, so that you need none of your own. Text, CSV,
+JSON, PNG, GIF, JPEG and PDF files are valid ones:
+
+```ts
+import { sampleFile } from 'pw-booty-strap/api';
+
+await api.shop.addPhoto({ body: { file: sampleFile('image/png') } });
+```
+
+## Streams
+
+Some operations answer bit by bit, such as a feed of prices or the reply of a chatbot. When the schema
+says that an answer is `text/event-stream` or JSON Lines, such as `application/jsonl`, its call has a
+`stream`:
+
+```ts
+const updates = api.shop.endpoint('/stock/updates');
+
+// The first item that matches. Start to listen, then make it happen.
+const soldOut = updates.get.stream().find(({ data }) => data.stock === 0);
+await api.shop.endpoint('/products').patch(1, { stock: 0 });
+expect((await soldOut).data.productId).toBe(1);
+
+// The first three items, or fewer when the stream ends before.
+const three = await updates.get.stream().take(3);
+
+// One at a time, until you stop.
+for await (const { data } of updates.get.stream()) {
+    if (data.stock < 5) {
+        break;
+    }
+}
+```
+
+- `stream` takes the arguments of the plain call, also by operation, as in `api.shop.watchStock.stream()`.
+  Where an operation has other ways to answer too, the plain call still works
+- An item is `{ data, event, id }`. `data` is typed, and checked against the schema of one item.
+  `event` and `id` are there when the server sends them
+- Nothing is sent until you read. The connection closes when you stop, and also when a test fails
+  inside the loop. `take(0)` only checks that the stream opens
+- A stream in which nothing happens keeps a test waiting until it times out. To stop earlier, pass
+  `{ signal: AbortSignal.timeout(5_000) }`
+- Many APIs of language models only stream when the body has `stream: true`. Their last event, `[DONE]`,
+  ends the stream
+
+**What is different from other calls.** Playwright gives an answer only when all of it is there, so
+streams are read with Node's own `fetch`. They send your credentials and the cookies of the test, and
+follow the same rules for redirects and errors. But they are not in traces, and leave out what only
+Playwright knows: `extraHTTPHeaders`, `httpCredentials`, `proxy`, `ignoreHTTPSErrors` and
+`clientCertificates`. For a server with a certificate of your own, set `NODE_EXTRA_CA_CERTS`.
+Cookies that the answer sets are not kept.
+
 ## Mocking in Page Tests
 
 A page object can name an API instead of a URL. `util.network.mock.operation` answers one operation
@@ -311,6 +363,8 @@ expect(anonymous.status).toBe(401);
   would not answer at all
 - A `401` is returned as it is: credentials are not renewed
 - It still throws when there is no response, or a credential is missing
+
+`raw` waits for the whole answer, so on a [stream](#streams) use it only for a refusal.
 
 Operations called by name, and `filterBy`, have no `raw`.
 

@@ -22,6 +22,37 @@ declare const PAGE: Page;
 declare const mockOperation: TMockOperation;
 declare const APIS: TApiFixture<{ readonly users: typeof USERS_API }>;
 
+/** An API with an operation that only streams, and one that can also answer at once. */
+interface IStreaming {
+    readonly watch: {
+        readonly request: { readonly url: '/prices' };
+        readonly response: unknown;
+        readonly security: never;
+        readonly stream: { readonly item: { readonly price: number }; readonly isOnly: true };
+    };
+    readonly ask: {
+        readonly request: { readonly url: '/questions'; readonly body: { readonly text: string } };
+        readonly response: string;
+        readonly security: never;
+        readonly stream: { readonly item: string; readonly isOnly: false };
+    };
+}
+declare const STREAMING: TApiClientOf<IApiDefinition<'streaming', IStreaming>>;
+
+/** Reads streams of both kinds. */
+export async function readStreams(): Promise<readonly [number, string]> {
+    const [first] = await STREAMING.watch.stream().take(1);
+    const { data } = await STREAMING.ask({ body: { text: 'Why?' } });
+    const last = await STREAMING.ask
+        .stream({ body: { text: 'Why?' } })
+        .find((event) => event.data === 'x');
+    // @ts-expect-error -- an answer that may never end has no plain call
+    await STREAMING.watch();
+    // @ts-expect-error -- the stream of a POST needs its body too
+    STREAMING.ask.stream();
+    return [first?.data.price ?? 0, data + last.data];
+}
+
 /** A page typed by slug. */
 class UsersBySlug extends BasePage<{ api: 'users' }> {
     public readonly path = '/users';

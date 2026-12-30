@@ -1,7 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { groupEndpoints } from '../../analyse/endpoints.ts';
-import { operationShapes, listOperations } from '../../analyse/operations/index.ts';
-import { endpointModels } from '../endpoint-models.ts';
 import { emitSpecs } from './emit-specs.ts';
 import {
     answers,
@@ -422,11 +419,11 @@ describe('what generated tests leave alone', () => {
         expect(code).not.toContain('evil()');
     });
 
-    test('skip what needs XML or an endless answer, and test the rest', () => {
+    test('skip what needs XML, and test the rest', () => {
         const of = (type: string, schema: unknown) => ({ content: { [type]: { schema } } });
         const paths = {
             '/toys': {
-                get: { responses: { 200: of('text/event-stream', TOY) } },
+                get: { responses: { 200: of('application/xml', TOY) } },
                 post: { requestBody: of('text/xml', NAMED), responses: answers(201, TOY) },
             },
             '/toys/{id}': {
@@ -438,7 +435,7 @@ describe('what generated tests leave alone', () => {
         const spec = everySpecOf(paths);
         expect([...spec.matchAll(/test\.skip\(true, '(.+)'\)/gu)].map(([, why]) => why)).toEqual([
             'Tests cannot send XML. POST /toys takes text/xml.',
-            'Tests cannot read a stream. GET /toys answers with text/event-stream.',
+            'Tests cannot read XML. GET /toys answers with application/xml.',
             'Tests cannot read XML. GET /toys/{id} answers with application/xml.',
         ]);
         expect(titlesOf(spec)).toContain('PUT /toys/{id} replaces a toy');
@@ -446,39 +443,77 @@ describe('what generated tests leave alone', () => {
         expect(spec).not.toMatch(/toys\.(?:get|post)\b/u);
     });
 
-    test('skip an operation that needs a form, and name its fields', () => {
-        const input = inputOf({ '/files': { post: { responses: answers(201) } } });
-        const shapes = new Map(
-            [...operationShapes(input.document, '3.1')].map(([id, shape]) => [
-                id,
-                {
-                    ...shape,
-                    parameters: [
-                        {
-                            place: 'formData',
-                            name: 'upload',
-                            required: true,
-                            schema: { type: 'file' },
-                            example: undefined,
-                        },
-                    ],
-                },
-            ]),
-        );
-        const models = endpointModels({
-            endpoints: groupEndpoints(input.document, '3.1', listOperations(input.document, '3.1'))
-                .endpoints,
-            shapes,
-            requestTypeOf: (id) => `T${id}Request`,
+    describe('of a stream', () => {
+        const events = (schema: unknown) => ({ content: { 'text/event-stream': { schema } } });
+        const reply = { type: 'object', properties: { text: { type: 'string' } } };
+        const switched = {
+            ...NAMED,
+            properties: { ...NAMED.properties, stream: { type: 'boolean' } },
+        };
+        const paths = {
+            '/news': { get: { responses: { 200: events(reply) } } },
+            '/chats': {
+                post: { requestBody: json(switched), responses: { 200: events(reply) } },
+            },
+            '/toys': { post: { requestBody: json(NAMED), responses: answers(201, TOY) } },
+            '/toys/{id}': {
+                ...idIn('id'),
+                get: { responses: { 200: events(TOY) } },
+                put: { requestBody: json(NAMED), responses: { 200: events(TOY) } },
+            },
+        };
+
+        test('open a feed without waiting for news in it', () => {
+            const spec = everySpecOf(paths);
+            expect(spec).toContain("test('GET /news opens a stream'");
+            expect(spec).toContain('await news.get.stream().take(0)');
+            expect(spec).toContain('await toys.get.stream(id).take(0)');
         });
-        const spec = models
-            .flatMap((model) => [...emitSpecs({ ...input, models }, model).values()])
-            .join('');
-        expect(spec).toContain("test.skip(true, 'Tests cannot send a form yet.");
-        expect(spec).toContain('upload');
-        expect(spec).not.toContain('.post(');
-        expect(spec).not.toContain('.post.');
-        expect(spec).not.toContain('expect');
+
+        test('read the first item of an answer, and ask for a stream where the body can', () => {
+            const spec = everySpecOf(paths);
+            expect(spec).toContain("test('POST /chats streams its answer'");
+            expect(spec).toContain('const body = { ...(await newChat({ api })), stream: true };');
+            expect(spec).toContain('await chats.post.stream(body).take(1)');
+            expect(dataOf(paths)).toContain('export const newChat = DATA.body<');
+        });
+
+        test('say why a stream that changes a record is left out', () => {
+            expect(everySpecOf(paths)).toContain(
+                'Tests only read the streams of GET, and of POST to an endpoint. PUT /toys/{id} answers with text/event-stream.',
+            );
+        });
+
+        test('come beside those of the JSON answer, when there is one', () => {
+            const both = {
+                200: { content: { ...events(TOY).content, ...json(TOY).content } },
+            };
+            const titles = titlesOf(everySpecOf({ '/settings': { get: { responses: both } } }));
+            expect(titles).toContain('GET /settings opens a stream');
+            expect(titles.length).toBeGreaterThan(1);
+        });
+    });
+
+    test('send a file of the type that the schema names', () => {
+        const file = { type: 'string', format: 'binary' };
+        const schema = {
+            type: 'object',
+            required: ['photo', 'notes'],
+            properties: { photo: file, notes: file },
+        };
+        const encoding = { notes: { contentType: 'application/pdf' } };
+        const paths = {
+            '/uploads': {
+                post: {
+                    requestBody: { content: { 'multipart/form-data': { schema, encoding } } },
+                    responses: answers(201, TOY),
+                },
+            },
+        };
+        const data = dataOf(paths);
+        expect(data).toContain("photo: sampleFile('image/png')");
+        expect(data).toContain("notes: sampleFile('application/pdf')");
+        expect(data).toContain("import { sampleFile } from 'pw-booty-strap/api';");
     });
 
     test('write no change test that changes nothing', () => {

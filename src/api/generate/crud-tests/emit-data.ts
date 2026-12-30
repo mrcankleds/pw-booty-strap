@@ -128,6 +128,29 @@ function isPatchList(body: IBodyShape): boolean {
     return body.type?.includes('json-patch') === true;
 }
 
+/** What the only value of a body without fields is called, to make it. */
+const WHOLE_BODY = 'text';
+
+/**
+ * Whether a body is JSON. Swagger 2.0 does not say it beside the body.
+ *
+ * @param body - The body.
+ * @returns `true` for JSON.
+ */
+function isJson(body: IBodyShape): boolean {
+    return body.type === undefined || /[/+]json\b/iu.test(body.type);
+}
+
+/**
+ * Finds the media types of the files that a body can carry.
+ *
+ * @param body - The body.
+ * @returns The types by the name of the field, or `undefined` for JSON, which carries no file.
+ */
+function filesOf(body: IBodyShape): ReadonlyMap<string, string> | undefined {
+    return isJson(body) ? undefined : new Map([[WHOLE_BODY, body.type ?? ''], ...body.partTypes]);
+}
+
 /**
  * Finds the fields that an operation takes, so that tests can change them one at a time.
  *
@@ -138,8 +161,7 @@ function isPatchList(body: IBodyShape): boolean {
  */
 export function fieldsSchema(operation: ITestedOperation): unknown {
     const { body } = operation.shape;
-    const isJson = body?.type === undefined || /[/+]json\b/iu.test(body.type);
-    return body !== undefined && isJson && !isPatchList(body) ? body.schema : undefined;
+    return body !== undefined && isJson(body) && !isPatchList(body) ? body.schema : undefined;
 }
 
 /**
@@ -167,6 +189,23 @@ function requiredParameters(operation: ITestedOperation): ITestedOperation['shap
 }
 
 /**
+ * Lists the operations that the tests of an endpoint call.
+ *
+ * @param model - The endpoint.
+ * @returns The operations, each once.
+ */
+function operationsOf(model: IEndpointModel): readonly ITestedOperation[] {
+    const { own, item, streams } = model;
+    return [
+        ...Object.values(own),
+        ...Object.values(item),
+        ...streams
+            .map(({ operation }) => operation)
+            .filter(({ stream }) => stream?.isOnly === true),
+    ];
+}
+
+/**
  * Lists the names that the `data.ts` of an endpoint can export.
  *
  * @param model - The endpoint.
@@ -175,8 +214,8 @@ function requiredParameters(operation: ITestedOperation): ITestedOperation['shap
  * @internal
  */
 export function valueNames(model: IEndpointModel): readonly string[] {
-    const { names, own, item } = model;
-    const options = [...Object.values(own), ...Object.values(item)].map(optionsName);
+    const { names } = model;
+    const options = operationsOf(model).map(optionsName);
     return [
         names.parent,
         names.post,
@@ -334,7 +373,9 @@ export class TestDataEmitter {
         if (body === '') {
             return undefined;
         }
-        const helpers = ['uniqueNumber', 'uniqueText'].filter((name) => body.includes(`${name}(`));
+        const helpers = ['sampleFile', 'uniqueNumber', 'uniqueText'].filter((name) =>
+            body.includes(`${name}(`),
+        );
         const createParent = parent?.names.create ?? '';
         return [
             ...testFileHeader(this.#input),
@@ -362,11 +403,10 @@ export class TestDataEmitter {
      */
     #values(): readonly string[] {
         const model = this.#model;
-        const operations = [...Object.values(model.own), ...Object.values(model.item)];
         return [
             ...this.#parent(model),
             ...(['post', 'put', 'patch'] as const).flatMap((method) => this.#body(model, method)),
-            ...operations.flatMap((operation) => this.#options(model, operation)),
+            ...operationsOf(model).flatMap((operation) => this.#options(model, operation)),
             ...this.#record(model),
         ];
     }
@@ -379,7 +419,8 @@ export class TestDataEmitter {
      */
     #parent(model: IEndpointModel): readonly string[] {
         const { path, names, parent } = model;
-        const operation = anyOperation(model.own);
+        const operation =
+            anyOperation(model.own) ?? model.streams.find(({ isItem }) => !isItem)?.operation;
         if (operation === undefined || parameterNames(path).length === 0) {
             return [];
         }
@@ -400,7 +441,9 @@ export class TestDataEmitter {
      * @returns The lines, or none when the tests do not send that body.
      */
     #body(model: IEndpointModel, method: TBodyMethod): readonly string[] {
-        const operation = bodyOperation(model, method);
+        const operation =
+            bodyOperation(model, method) ??
+            (method === 'post' ? this.#streamedPost(model) : undefined);
         if (operation === undefined) {
             return [];
         }
@@ -414,6 +457,18 @@ export class TestDataEmitter {
             `export const ${model.names[method]} = DATA.body<NonNullable<${operation.requestType}['body']>>(${quote(model.path)}, ${quote(method)}${values});`,
             '',
         ];
+    }
+
+    /**
+     * Finds a `POST` that sends a body and only answers with a stream.
+     *
+     * @param model - The endpoint.
+     * @returns The operation, if there is one.
+     */
+    #streamedPost(model: IEndpointModel): ITestedOperation | undefined {
+        return model.streams
+            .map(({ operation }) => operation)
+            .find(({ method, hasBody }) => method === 'POST' && hasBody);
     }
 
     /**
@@ -440,10 +495,11 @@ export class TestDataEmitter {
             document,
             variant: method === 'post' ? 0 : 1,
             own: identifierField(document, model, schema),
+            files: filesOf(body),
         };
         const merged = mergedSchema(document, schema);
         if (merged?.types[0] !== 'object' || merged.properties.size === 0) {
-            const code = sampleOf(context, schema, 'text', example);
+            const code = sampleOf(context, schema, WHOLE_BODY, example);
             return { sample: code === undefined ? undefined : `() => (${code})`, missing: [] };
         }
         const all = sampleFields(context, schema, example);
@@ -566,7 +622,8 @@ export class TestDataEmitter {
             return [];
         }
         const { post } = model.own;
-        const typed = anyOperation(model.item);
+        const typed =
+            anyOperation(model.item) ?? model.streams.find(({ isItem }) => isItem)?.operation;
         if (typed !== undefined) {
             this.#types.add(typed.requestType);
         }

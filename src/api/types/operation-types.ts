@@ -1,6 +1,8 @@
 // Operation, CRUD and HTTP-method types of `pw-booty-strap/api`: the compile-time and
 // runtime descriptions that the generated wrapper emits.
 
+import type { IStreamMeta, IStreamTypes } from './stream-types.ts';
+
 /**
  * The CRUD operations that a resource's request and response aliases are keyed by.
  *
@@ -99,6 +101,8 @@ export interface IOperationTypes {
     readonly response: unknown;
     /** The security scheme names the operation needs, or `never` when it needs none. */
     readonly security: string;
+    /** Its stream, present only when the operation can answer with one. */
+    readonly stream?: IStreamTypes;
 }
 
 /**
@@ -162,6 +166,8 @@ export interface IOperationMeta<TScheme extends string = string> {
     readonly hasBody?: boolean;
     /** Validates the successful response body; used by mocks before they are served. */
     readonly response: IResponseSchema;
+    /** Its stream, when the operation can answer with one. */
+    readonly stream?: IStreamMeta;
 }
 
 /**

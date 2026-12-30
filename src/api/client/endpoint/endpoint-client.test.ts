@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import * as z from 'zod';
-import type { IEndpoint, IOperationMeta, TFilterMode, THttpMethod } from '../../types/index.ts';
+import type {
+    IEndpoint,
+    IOperationMeta,
+    IStreamEvent,
+    TFilterMode,
+    THttpMethod,
+} from '../../types/index.ts';
 import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
-import type { TBoundCall, TBoundRawCall } from '../bind-operation.ts';
+import type { TBoundCall, TBoundRawCall, TBoundStream } from '../bind-operation.ts';
 import { buildEndpointClient } from './endpoint-client.ts';
 
 /** One call that reached an operation: its id and the options it was given. */
@@ -19,6 +25,11 @@ async function failureOf(call: Promise<unknown> | undefined): Promise<string> {
 /** Describes an operation that accepts anything. */
 function meta(method: THttpMethod, path: string, hasBody = false): IOperationMeta {
     return { method, path, security: [], response: z.unknown(), ...(hasBody ? { hasBody } : {}) };
+}
+
+/** Gives one event. */
+async function* eventsOf(data: unknown): AsyncGenerator<IStreamEvent> {
+    yield await Promise.resolve({ data });
 }
 
 /** Builds a client, by default of `path`, whose operations record calls and answer with `data`. */
@@ -49,9 +60,18 @@ function build(
             return Promise.resolve({ status: 418, headers: new Headers(), body: data });
         };
     };
+    const stream = (id: string): TBoundStream => {
+        return async (options) => {
+            seen.push([`stream ${id}`, options]);
+            return Promise.resolve({
+                events: eventsOf(data),
+                close: async () => Promise.resolve(),
+            });
+        };
+    };
     const client = buildEndpointClient(
         { slug: 'demo', operations, endpoints: { [path]: endpoint } },
-        Object.assign(bind, { raw }),
+        Object.assign(bind, { raw, stream }),
         opened,
         mode,
     );
@@ -195,7 +215,7 @@ describe('buildEndpointClient', () => {
         const open = (path: string) => (): unknown =>
             buildEndpointClient(
                 { slug: 'demo', operations: {}, endpoints },
-                Object.assign(nothing, { raw: nothing }),
+                Object.assign(nothing, { raw: nothing, stream: nothing }),
                 path,
                 'auto',
             );
@@ -273,6 +293,27 @@ describe('withResponse and raw', () => {
         await client['get']?.(1);
         expect(await failureOf(client['get']?.())).toContain('needs a value for "id"');
         expect(seen).toEqual([['one', { path: { id: 1 } }]]);
+    });
+});
+
+describe('stream', () => {
+    test('takes the arguments of the plain call, and sends when somebody reads', async () => {
+        const item = { type: 'text/event-stream', item: z.unknown() };
+        const { client, seen } = build(
+            '/users',
+            { methods: { get: BOTH, post: { collection: 'add' } } },
+            {
+                all: { ...meta('GET', '/users'), stream: item },
+                one: meta('GET', '/users/{id}'),
+                add: meta('POST', '/users', true),
+            },
+            'hello',
+        );
+        const stream = client['get']?.stream?.({ query: { page: 2 } });
+        expect(seen).toEqual([]);
+        expect(await stream?.take(1)).toEqual([{ data: 'hello' }]);
+        expect(seen).toEqual([['stream all', { query: { page: 2 } }]]);
+        expect(client['post']).not.toHaveProperty('stream');
     });
 });
 

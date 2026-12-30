@@ -4,6 +4,7 @@
 import type {
     IApiDefinition,
     IEndpointSettings,
+    IOperationMeta,
     TApiClient,
     TEndpointMap,
     TFilterMode,
@@ -12,6 +13,7 @@ import type {
 import { createBinder, type IApiClientOptions } from './bind-operation.ts';
 import { buildEndpointClient } from './endpoint/index.ts';
 import type { TRequestSource } from './fetch/index.ts';
+import { ApiStream } from './stream/index.ts';
 
 /**
  * Creates the typed client for one API, sending its requests through Playwright.
@@ -73,7 +75,16 @@ export function createApiClient<
         opened.set(key, client);
         return client;
     };
-    const operations = Object.keys(definition.sdk).map((id) => [id, bind(id)] as const);
+    const described: Readonly<Record<string, IOperationMeta>> = definition.operations;
+    const operations = Object.keys(definition.sdk).map((id) => {
+        const call = bind(id);
+        if (described[id]?.stream === undefined) {
+            return [id, call] as const;
+        }
+        const open = bind.stream(id);
+        const stream = (input?: object): ApiStream => new ApiStream(async () => open(input));
+        return [id, Object.assign(call, { stream })] as const;
+    });
     // The SDK functions are generic over `ThrowOnError` and are stored as
     // `(options: never) => Promise<unknown>`, which TypeScript cannot relate to `TApiClient`. Each
     // entry is built from the definition's own operation ids, and the generator emits `TOperations` and

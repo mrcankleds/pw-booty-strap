@@ -162,6 +162,32 @@ paths:
             operationId: removeNote
             responses:
                 '204': { description: removed }
+    /changes:
+        get:
+            operationId: watchMembers
+            responses:
+                '200':
+                    description: each member who joins, for as long as the connection is open
+                    content:
+                        text/event-stream: { schema: { $ref: '#/components/schemas/Member' } }
+    /questions:
+        post:
+            operationId: ask
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [question]
+                            properties:
+                                question: { type: string }
+                                stream: { type: boolean }
+            responses:
+                '200':
+                    description: the answer, whole or as it is made
+                    content:
+                        application/json: { schema: { type: string } }
+                        text/event-stream: { schema: { type: string } }
     /settings:
         get:
             operationId: getSettings

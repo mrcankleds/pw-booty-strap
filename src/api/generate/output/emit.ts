@@ -12,6 +12,8 @@ import {
     renderEndpoints,
     renderSdkMembers,
     renderWrapperImports,
+    streamMetaOf,
+    streamTypeOf,
 } from './emit-wrapper-parts.ts';
 import { GENERATED_MARKER, keyOf, literal, quote } from '../../../generate/index.ts';
 
@@ -140,13 +142,13 @@ export function renderWrapper(input: IWrapperInput): string {
     const interfaceBody = operations.map((operation) => {
         const types = operationTypeNames(operation.id, exported);
         const response = exported.has(types.response) ? localOf(local, types.response) : 'unknown';
-        return `    ${keyOf(operation.id)}: { request: ${localOf(local, types.request)}; response: ${response}; security: ${unionOf([...new Set(operation.security.flat())])} };`;
+        return `    ${keyOf(operation.id)}: { request: ${localOf(local, types.request)}; response: ${response}; security: ${unionOf([...new Set(operation.security.flat())])}${streamTypeOf(operation, local, exported)} };`;
     });
     const metaBody = operations.map((operation) => {
         const { responseSchema } = operationTypeNames(operation.id, exported);
         const schema = exported.has(responseSchema) ? responseSchema : 'z.unknown()';
         const security = literal(operation.security);
-        return `        ${keyOf(operation.id)}: { method: ${quote(operation.method)}, path: ${quote(operation.path)}, security: ${security}, ${operation.hasBody ? 'hasBody: true, ' : ''}response: ${schema} },`;
+        return `        ${keyOf(operation.id)}: { method: ${quote(operation.method)}, path: ${quote(operation.path)}, security: ${security}, ${operation.hasBody ? 'hasBody: true, ' : ''}response: ${schema}${streamMetaOf(operation, exported)} },`;
     });
     const sdkMembers = renderSdkMembers(operations, input.sdkNames);
 

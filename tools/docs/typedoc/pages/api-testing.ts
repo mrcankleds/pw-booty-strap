@@ -73,6 +73,13 @@ const ENTRIES: readonly TEntry[] = [
         ],
     },
     {
+        label: 'Streams',
+        introduction:
+            'What `stream` gives, on each operation that answers with events or with JSON Lines.',
+        sources: ['src/api/types/stream-types.ts'],
+        supporting: ['IStreamMeta', 'IStreamTypes', 'TOnlyStreams', 'TStreamMember'],
+    },
+    {
         label: 'Clean-Up',
         introduction:
             'The `cleanUp` setting and fixture, which delete what tests create once they end.',

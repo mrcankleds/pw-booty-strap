@@ -39,7 +39,7 @@ unpublish it: that breaks projects that already use it, and its number can never
 - **A new `@hey-api` prerelease.** Move both packages together, to the same version in
   `devDependencies` and `peerDependencies`, and in that table. Read the notes on `js-yaml` in
   [`dependabot.yml`](dependabot.yml) first. Then check whether each workaround in
-  `src/api/generate/analyse/normalise/hey-api-patches.ts` is still needed, and run `bun run verify` and
+  `src/api/generate/analyse/normalise/patches/hey-api-patches.ts` is still needed, and run `bun run verify` and
   `bun run compat`
 - **A new lowest Node.** Change `engines.node` in `package.json` and `src/lib/process/node-version.ts`, then
   correct the pages that `src/docs/supported-versions.test.ts` lists

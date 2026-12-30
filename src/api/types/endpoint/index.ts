@@ -30,6 +30,7 @@ export type {
     IRawOptions,
     IEndpointCall,
     TFormCall,
+    TOperationCall,
 } from './call-types.ts';
 export type {
     TFormId,

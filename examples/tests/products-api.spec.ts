@@ -26,6 +26,19 @@ test('products can be found by name', { tag: [TAGS.layer.api] }, async ({ api })
     expect(found.map(({ price }) => price)).toEqual([30]);
 });
 
+test('everybody who watches the stock hears of a change', { tag: [TAGS.layer.api] }, async ({
+    api,
+    product,
+}) => {
+    // The stream sends the stock as it is, and then stays open for as long as the test reads it.
+    const updates = api.shop.endpoint('/stock/updates').get.stream();
+    const soldOut = updates.find(({ data }) => data.productId === product.id && data.stock === 0);
+
+    await api.shop.endpoint('/products').patch(product.id, { stock: 0 });
+
+    expect((await soldOut).data).toEqual({ productId: product.id, stock: 0 });
+});
+
 test('creating a product answers 201', { tag: [TAGS.layer.api] }, async ({ api }) => {
     // Call the operation itself when a test needs the status or the headers.
     const { response } = await api.shop.createProduct({

@@ -11,8 +11,16 @@ import {
     setOwn,
     type TJsonObject,
 } from '../../spec/json.ts';
-import { patchQueryStyles, patchSchemas } from './hey-api-patches.ts';
-import { dropOtherMethods, dropQueryStrings, inlineMediaTypeRefs } from './openapi-32.ts';
+import {
+    describeFiles,
+    describeForms,
+    dropOtherMethods,
+    dropQueryStrings,
+    inlineMediaTypeRefs,
+    moveStreams,
+    patchQueryStyles,
+    patchSchemas,
+} from './patches/index.ts';
 import { forEachOperation, inlinePathItemRefs, parametersOf } from '../operations/index.ts';
 
 /**
@@ -91,6 +99,7 @@ export function toCamelCase(text: string): string {
  * `Number.MAX_SAFE_INTEGER`, so their last digits cannot be compared. Text that would close a
  * comment is escaped, query styles that cannot be sent become `form`, and path parameters that
  * the document does not describe are declared as text. What the client cannot send is left out.
+ * Streams are taken out of the answers and noted on their operation, for the typed client to read.
  *
  * @param input - The bundled document; it is not modified.
  * @param version - The specification family.
@@ -122,6 +131,13 @@ export function normaliseSpec(
     if (options.requireResponseFields) {
         requireResponseFields(document, warnings);
     }
+    if (version === '2.0') {
+        describeForms(document);
+    } else {
+        describeFiles(document);
+    }
+    // Last, because the schema of a stream then no longer counts as that of a response.
+    moveStreams(document, version);
     return { document, warnings };
 }
 

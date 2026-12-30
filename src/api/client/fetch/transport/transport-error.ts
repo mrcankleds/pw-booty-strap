@@ -16,7 +16,10 @@ const REASONS: readonly (readonly [RegExp, string])[] = [
     [/ENETUNREACH/u, 'ENETUNREACH, the network cannot be reached'],
     [/EADDRNOTAVAIL/u, 'EADDRNOTAVAIL, this computer has no free port left for now'],
     [/ETIMEDOUT/u, 'ETIMEDOUT, the connection timed out'],
-    [/EPIPE|socket hang up|socket disconnected/u, 'the connection was closed'],
+    [
+        /EPIPE|socket hang up|socket disconnected|other side closed|terminated/u,
+        'the connection was closed',
+    ],
     [/timed out|Timeout \d+ms exceeded/u, 'the request timed out'],
     [/certificate/iu, 'the TLS certificate was not accepted'],
     [/EPROTO|SSL routines|wrong version number/u, 'the TLS handshake failed'],

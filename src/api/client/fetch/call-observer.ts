@@ -50,16 +50,19 @@ export function neverArrived(error: unknown): boolean {
  * Reads what an observer is told about a response.
  *
  * @param response - The response, whose body can still be read afterwards.
+ * @param isStream - Whether the body may never end, and is therefore left out.
  * @returns The answer.
  */
-async function answerOf(response: Response): Promise<IAnswer> {
+async function answerOf(response: Response, isStream: boolean): Promise<IAnswer> {
     return {
         status: response.status,
         location: response.headers.get('location'),
-        body: await response
-            .clone()
-            .text()
-            .catch(() => undefined),
+        body: isStream
+            ? undefined
+            : await response
+                  .clone()
+                  .text()
+                  .catch(() => undefined),
     };
 }
 
@@ -74,6 +77,7 @@ async function answerOf(response: Response): Promise<IAnswer> {
  * @param finish - Is told how the request ended, when it is observed.
  * @param send - Sends the request, and passes on each answer to the request itself, rather than to
  *   a `GET` that a redirect led to. It passes on `undefined` each time it is about to send it.
+ * @param isStream - Whether the answer is a stream, of which only the status and headers are told.
  * @returns The final response, whose body can still be read.
  * @throws Whatever `send` throws.
  *
@@ -82,6 +86,7 @@ async function answerOf(response: Response): Promise<IAnswer> {
 export async function observed(
     finish: TFinishCall | undefined,
     send: (onAnswer: (response: Response | undefined) => void) => Promise<Response>,
+    isStream = false,
 ): Promise<Response> {
     const last: { answer?: Response | undefined } = {};
     try {
@@ -95,7 +100,7 @@ export async function observed(
         throw error;
     } finally {
         if (last.answer !== undefined) {
-            finish?.(await answerOf(last.answer));
+            finish?.(await answerOf(last.answer, isStream));
         }
     }
 }

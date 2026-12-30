@@ -92,6 +92,13 @@ export interface IPlaywrightFetchOptions {
      * @internal
      */
     readonly hasSavedLogin?: boolean | undefined;
+    /**
+     * The media type to ask for, when the answer is to be read while it arrives. Requests then do not
+     * go through Playwright, which waits for the end of an answer.
+     *
+     * @internal
+     */
+    readonly streamType?: string | undefined;
 }
 
 /**
@@ -237,6 +244,21 @@ function sameCredentials(
 }
 
 /**
+ * Asks for a stream, unless the caller asks for something themselves.
+ *
+ * @param given - The headers of the request.
+ * @param streamType - The media type of the stream, if the call opens one.
+ * @returns A copy of the headers, to add the credentials to.
+ */
+function accepting(given: Headers, streamType: string | undefined): Headers {
+    const headers = new Headers(given);
+    if (streamType !== undefined && !headers.has('accept')) {
+        headers.set('accept', streamType);
+    }
+    return headers;
+}
+
+/**
  * Creates a `fetch` that sends requests through Playwright.
  *
  * @remarks
@@ -319,6 +341,8 @@ export function createPlaywrightFetch(
             outgoing.body === null ? undefined : Buffer.from(await outgoing.arrayBuffer());
         signal.throwIfAborted();
 
+        const headers = accepting(outgoing.headers, options.streamType);
+        const isStream = options.streamType !== undefined;
         const { sensitiveHeaders, queryKeys } = sensitiveNames(options.securitySchemes);
         const prepared = {
             request: typeof request === 'function' ? await request() : request,
@@ -326,31 +350,40 @@ export function createPlaywrightFetch(
             url,
             method,
             outgoing,
-            headers: new Headers(outgoing.headers),
+            headers,
             buffered,
             label: requestLabel(method, matched, url),
             sensitiveHeaders,
             queryKeys,
+            isStream,
         };
 
-        return observed(options.observer?.(method, url), async (onAnswer) => {
-            const attemptContext: IAttemptContext = { ...prepared, onAnswer };
-            const first = await attempt(attemptContext, resolved);
-            if (!shouldRetry(first, resolved, options)) {
-                return first.response;
-            }
-            // The first attempt's native response is already disposed. Identity values that the
-            // first attempt sent are renewed only if still current, so concurrent 401s renew once.
-            // Credentials that renew to the same values would only fail again.
-            signal.throwIfAborted();
-            const renewed = await resolveGroup(groups, options, {
-                identity: rejecting(context.identity, handedOut),
-                forceRefresh: true,
-            });
-            signal.throwIfAborted();
-            return sameCredentials(renewed, resolved)
-                ? first.response
-                : (await attempt(attemptContext, renewed)).response;
-        });
+        return observed(
+            options.observer?.(method, url),
+            async (onAnswer) => {
+                const attemptContext: IAttemptContext = { ...prepared, onAnswer };
+                const first = await attempt(attemptContext, resolved);
+                if (!shouldRetry(first, resolved, options)) {
+                    return first.response;
+                }
+                // The first attempt's native response is already disposed. Identity values that the
+                // first attempt sent are renewed only if still current, so concurrent 401s renew once.
+                // Credentials that renew to the same values would only fail again.
+                signal.throwIfAborted();
+                const renewed = await resolveGroup(groups, options, {
+                    identity: rejecting(context.identity, handedOut),
+                    forceRefresh: true,
+                });
+                signal.throwIfAborted();
+                if (sameCredentials(renewed, resolved)) {
+                    return first.response;
+                }
+                if (isStream) {
+                    await first.response.body?.cancel();
+                }
+                return (await attempt(attemptContext, renewed)).response;
+            },
+            isStream,
+        );
     };
 }

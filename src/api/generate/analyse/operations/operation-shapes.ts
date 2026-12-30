@@ -17,6 +17,8 @@ export interface IBodyShape {
     readonly schema: unknown;
     /** An example of the whole body, when the document has one beside the schema. */
     readonly example: unknown;
+    /** The media types of the parts of a form, by the name of the field, where the document says them. */
+    readonly partTypes: ReadonlyMap<string, string>;
 }
 
 /**
@@ -68,10 +70,6 @@ export interface IOperationShape {
 /** Matches XML media types, such as `application/xml` and `application/atom+xml`. */
 const XML_TYPE = /[/+]xml\b/iu;
 
-/** Matches an answer that is a stream: events, which do not end, or one JSON value after another. */
-const STREAM_TYPE =
-    /^(?:text\/event-stream|application\/(?:[\w.-]+\+)?(?:jsonl|json-seq|(?:x-)?ndjson))\b/iu;
-
 /** Matches a media type whose whole body is one JSON value. */
 const JSON_TYPE = /[/+]json(?![\w-])/iu;
 
@@ -107,12 +105,69 @@ function bodyOf(document: TJsonObject, holder: unknown): IBodyShape | undefined 
     const content = Object.entries(childRecord(resolved, 'content') ?? {});
     const [type, media] = content.find(([name]) => JSON_TYPE.test(name)) ?? content[0] ?? [];
     if (isRecord(media)) {
-        return { type, schema: media['schema'], example: exampleOf(document, media) };
+        return {
+            type,
+            schema: media['schema'],
+            example: exampleOf(document, media),
+            partTypes: partTypesOf(media),
+        };
     }
     // OpenAPI 2.0 puts the schema on the response or the body parameter itself.
     return resolved['schema'] === undefined
         ? undefined
-        : { type: undefined, schema: resolved['schema'], example: undefined };
+        : {
+              type: undefined,
+              schema: resolved['schema'],
+              example: undefined,
+              partTypes: new Map(),
+          };
+}
+
+/**
+ * Reads the media types that a form gives its parts.
+ *
+ * @param media - The media type object of the form.
+ * @returns The types by the name of the field, such as `image/png, image/jpeg`.
+ */
+function partTypesOf(media: TJsonObject): ReadonlyMap<string, string> {
+    return new Map(
+        Object.entries(childRecord(media, 'encoding') ?? {}).flatMap(([name, encoding]) => {
+            const type = isRecord(encoding) ? encoding['contentType'] : undefined;
+            return typeof type === 'string' ? [[name, type] as const] : [];
+        }),
+    );
+}
+
+/**
+ * Puts the form fields of Swagger 2.0, which are parameters there, in one body like that of OpenAPI 3.
+ *
+ * @param operation - The operation, which says how the form is sent.
+ * @param parameters - Its parameters.
+ * @returns The body, or `undefined` when the operation takes no form.
+ */
+function formOf(
+    operation: TJsonObject,
+    parameters: readonly TJsonObject[],
+): IBodyShape | undefined {
+    const fields = parameters.filter((parameter) => parameter['in'] === 'formData');
+    if (fields.length === 0) {
+        return undefined;
+    }
+    const properties = fields.map((field): readonly [string, TJsonObject] => [
+        String(field['name']),
+        // The keywords of the schema are on the parameter itself.
+        field['type'] === 'file' ? { ...field, type: 'string', format: 'binary' } : field,
+    ]);
+    const required = fields.filter((field) => field['required'] === true).map(({ name }) => name);
+    const listed: unknown = operation['consumes'];
+    const types: readonly unknown[] = Array.isArray(listed) ? listed : [];
+    const [type] = types;
+    return {
+        type: typeof type === 'string' ? type : 'multipart/form-data',
+        schema: { type: 'object', properties: Object.fromEntries(properties), required },
+        example: undefined,
+        partTypes: new Map(),
+    };
 }
 
 /**
@@ -138,8 +193,7 @@ function listedType(
  * Whether the generated client returns an answer the way that its schema describes it.
  *
  * @remarks
- * It returns XML as text or as a file, never as an object. It waits for the end of a stream, which may
- * not come, and reads several JSON values as one.
+ * It returns XML as text or as a file, never as an object.
  *
  * @param document - The whole document.
  * @param type - The media type of the answer.
@@ -147,9 +201,6 @@ function listedType(
  * @returns `false` when a test cannot read it.
  */
 function isReadable(document: TJsonObject, type: string, schema: unknown): boolean {
-    if (STREAM_TYPE.test(type)) {
-        return false;
-    }
     if (schema === undefined || !XML_TYPE.test(type)) {
         return true;
     }
@@ -184,7 +235,7 @@ function unsupportedBody(
  * @param document - The whole document.
  * @param version - The specification family. Swagger 2.0 has the schema on the parameter itself.
  * @param parameters - Those of the path, then those of the operation, which replace them by name.
- * @returns The parameters, without a body.
+ * @returns The parameters, without a body or the fields of a form.
  */
 function parameterShapes(
     document: TJsonObject,
@@ -194,7 +245,7 @@ function parameterShapes(
     const shapes = new Map<string, IParameterShape>();
     for (const parameter of parameters) {
         const { name, in: place } = parameter;
-        if (typeof name === 'string' && place !== 'body') {
+        if (typeof name === 'string' && place !== 'body' && place !== 'formData') {
             shapes.set(`${String(place)} ${name}`, {
                 place,
                 name,
@@ -231,7 +282,9 @@ export function operationShapes(
                 ? body
                 : { ...body, type: listedType(document, operation, key) };
         };
-        const body = read(version === '2.0' ? bodyParameter : operation['requestBody'], 'consumes');
+        const body =
+            formOf(operation, parameters) ??
+            read(version === '2.0' ? bodyParameter : operation['requestBody'], 'consumes');
         const answers = responses
             .filter(([status]) => status.startsWith('2'))
             .sort(([left], [right]) => left.localeCompare(right))

@@ -14,3 +14,4 @@ export {
     parametersOf,
 } from './operations.ts';
 export { securitySchemesOf } from './security.ts';
+export { setStream } from './stream-info.ts';

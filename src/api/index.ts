@@ -23,6 +23,7 @@ export {
     OriginalValue,
     SharedRecord,
     TestData,
+    sampleFile,
     textOfLength,
     uniqueNumber,
     uniqueText,

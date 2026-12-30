@@ -19,6 +19,7 @@ import {
     type TPositionalCall,
     type TSendForm,
 } from './arguments.ts';
+import { ApiStream, type IOpenStream } from '../stream/index.ts';
 import { buildFilter } from './filter.ts';
 
 /** The most endpoints that an error message lists. */
@@ -42,6 +43,8 @@ export interface IPositionalMethod extends TPositionalCall {
     readonly withResponse?: TPositionalCall;
     /** The call without checks, which resolves for every status. */
     readonly raw?: TPositionalCall;
+    /** The call that reads the answer while it arrives. */
+    readonly stream?: (...args: readonly unknown[]) => ApiStream;
 }
 
 /**
@@ -122,6 +125,27 @@ function readerOf(method: string): (result: IApiResult<unknown>) => unknown {
 const sendRaw: TSendForm = async (form, options) => form.raw(options);
 
 /**
+ * Opens the stream of an operation.
+ *
+ * @param form - The operation.
+ * @param options - The call options.
+ * @returns The open connection.
+ */
+const openForm: TSendForm<IOpenStream> = async (form, options) => form.stream(options);
+
+/**
+ * Makes a method that gives a stream at once, and sends the request when somebody reads it.
+ *
+ * @param open - Sends the request.
+ * @returns The method.
+ */
+function streamWith(
+    open: TPositionalCall<IOpenStream>,
+): (...args: readonly unknown[]) => ApiStream {
+    return (...args) => new ApiStream(async () => open(...args));
+}
+
+/**
  * Builds the client of one endpoint.
  *
  * @param source - The API.
@@ -162,7 +186,8 @@ export function buildEndpointClient(
         if (meta === undefined) {
             throw new Error(`The API "${source.slug}" has no operation "${name}".`);
         }
-        return { call, raw: bind.raw(name), meta, parameters: parameterNames(meta.path) };
+        const parameters = parameterNames(meta.path);
+        return { call, raw: bind.raw(name), stream: bind.stream(name), meta, parameters };
     };
     const client: Record<string, IPositionalMethod> = {};
     for (const [method, forms] of Object.entries<IEndpointForms<PropertyKey>>(endpoint.methods)) {
@@ -173,13 +198,15 @@ export function buildEndpointClient(
         if (form === undefined) {
             continue;
         }
+        const streams = [collection, item].some((each) => each?.meta.stream !== undefined);
         /**
          * Builds the method for one way of sending it.
          *
+         * @typeParam TResult - What the call resolves with.
          * @param send - Sends the call, and picks what it resolves with.
          * @returns The call, for whichever forms the method has.
          */
-        const callWith = (send: TSendForm): TPositionalCall =>
+        const callWith = <TResult>(send: TSendForm<TResult>): TPositionalCall<TResult> =>
             collection !== undefined && item !== undefined
                 ? eitherCall(collection, item, send)
                 : positionalCall(form, send);
@@ -197,6 +224,7 @@ export function buildEndpointClient(
                 return { data: read(result), response: result.response };
             }),
             raw: callWith(sendRaw),
+            ...(streams ? { stream: streamWith(callWith(openForm)) } : {}),
         });
         if (method === 'get' && collection !== undefined && endpoint.list !== undefined) {
             client['filterBy'] = buildFilter(

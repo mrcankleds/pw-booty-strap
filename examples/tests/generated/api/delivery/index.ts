@@ -4,3 +4,4 @@
 // What the generated tests share. Tests of your own can use it too.
 export { DATA } from './data.js';
 export * from './parcels/data.js';
+export * from './parcels-proof/data.js';

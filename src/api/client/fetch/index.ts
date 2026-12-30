@@ -7,6 +7,7 @@ export {
     type TPlaywrightFetch,
     type TRequestSource,
 } from './playwright/index.ts';
+export { networkError, transportError } from './transport/index.ts';
 export { discard, newCleanContext } from './transport/fetch-response.ts';
 export {
     neverArrived,

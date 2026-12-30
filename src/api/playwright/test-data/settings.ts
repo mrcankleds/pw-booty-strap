@@ -25,10 +25,12 @@ export async function valueOf(value: unknown, fixtures: ITestDataFixtures): Prom
  *
  * @param sample - The values from the schema.
  * @param own - The user's values.
- * @returns Both when both are objects, and otherwise the user's unless there are none.
+ * @returns Both when both are objects, and otherwise the user's unless there are none. A file is one
+ *   value, although it is an object.
  */
 export function merge(sample: unknown, own: unknown): unknown {
-    return isRecord(sample) && isRecord(own) ? { ...sample, ...own } : (own ?? sample);
+    const isFile = sample instanceof Blob || own instanceof Blob;
+    return !isFile && isRecord(sample) && isRecord(own) ? { ...sample, ...own } : (own ?? sample);
 }
 
 /**

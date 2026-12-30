@@ -1,9 +1,9 @@
 // Patches for the parts of a valid schema that hey-api would turn into wrong or broken code.
 
-import type { TSpecVersion } from '../../spec/detect-version.ts';
-import { isRecord, type TJsonObject } from '../../spec/json.ts';
-import { forEachOperation, parametersOf } from '../operations/index.ts';
-import { arrayItems, isObjectSchema } from '../schemas.ts';
+import type { TSpecVersion } from '../../../spec/detect-version.ts';
+import { isRecord, type TJsonObject } from '../../../spec/json.ts';
+import { forEachOperation, parametersOf } from '../../operations/index.ts';
+import { arrayItems, isObjectSchema } from '../../schemas.ts';
 
 /**
  * The keys whose text hey-api copies into comments.

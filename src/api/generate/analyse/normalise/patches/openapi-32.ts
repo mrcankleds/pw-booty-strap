@@ -7,8 +7,8 @@ import {
     resolvePointer,
     setOwn,
     type TJsonObject,
-} from '../../spec/json.ts';
-import { forEachOperation, parametersOf } from '../operations/index.ts';
+} from '../../../spec/json.ts';
+import { forEachOperation, parametersOf } from '../../operations/index.ts';
 
 /**
  * Follows a chain of references to its end.

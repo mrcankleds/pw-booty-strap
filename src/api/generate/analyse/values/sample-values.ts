@@ -12,6 +12,7 @@ import {
 import { literal } from '../../../../generate/index.ts';
 import { objectCode, type ISampleFields } from './object-fields.ts';
 import { discriminatorName, inherited, labelled } from './sample-discriminator.ts';
+import { fileCode, isFile } from './sample-files.ts';
 import { limitOf, numberOf } from './sample-ranges.ts';
 import { textOf, uniqueCode } from './sample-texts.ts';
 
@@ -33,6 +34,11 @@ export interface ISampleContext {
     readonly needsAll?: boolean;
     /** The field of the body that holds the identifier of the record itself. */
     readonly own?: string | undefined;
+    /**
+     * The media types of the files that the body can carry, by the name of the field, where they are
+     * known. Without it, the body is JSON and carries none.
+     */
+    readonly files?: ReadonlyMap<string, string> | undefined;
 }
 
 /** Names of fields that are often unique, so an example of one is only used as a start. */
@@ -78,10 +84,13 @@ export function sampleOf(
     if (merged === undefined || around.includes(target)) {
         return undefined;
     }
+    const { files } = context;
+    if (isFile(merged.keywords, files)) {
+        return fileCode(merged.keywords, files.get(name), name);
+    }
     const allowed = allowedValues(merged.keywords);
     if (allowed !== undefined) {
-        const value = allowed[context.variant % allowed.length];
-        return value === undefined ? undefined : literal(value);
+        return allowedCode(allowed, context.variant);
     }
     if (merged.types[0] === 'object') {
         return wholeObject(sampleFields({ ...context, needsAll: true }, node, example));
@@ -90,6 +99,18 @@ export function sampleOf(
     return given === undefined || given === null
         ? madeUp({ ...context, around: [...around, target] }, merged, name)
         : exampleCode(context, merged, name, given);
+}
+
+/**
+ * Writes one of the only values that a schema allows.
+ *
+ * @param allowed - The values.
+ * @param variant - Which one to take.
+ * @returns The value as source text, or `undefined` when there is none.
+ */
+function allowedCode(allowed: readonly unknown[], variant: number): string | undefined {
+    const value = allowed[variant % allowed.length];
+    return value === undefined ? undefined : literal(value);
 }
 
 /**
@@ -210,7 +231,14 @@ function plainFields(context: ISampleContext, node: unknown, example: unknown): 
     const examples = fieldExamples(document, node, example);
     const fields = new Map<string, string>();
     const missing: string[] = [];
-    const inner = { document, variant, depth, around: [...around, targetOf(document, node)] };
+    const inner = {
+        document,
+        variant,
+        depth,
+        around: [...around, targetOf(document, node)],
+        // An object inside a form is sent as JSON.
+        files: around.length === 0 ? context.files : undefined,
+    };
     const sent = sentProperties(document, node, isBelowFullDepth(inner));
     for (const [name, property, isRequired] of sent) {
         // An example holds only its own fields: `constructor` must not come from `Object`.
@@ -422,7 +450,8 @@ function choiceOf(
 }
 
 /**
- * Makes a list with as few items as the schema allows.
+ * Makes a list with as few items as the schema allows. A list of files has at least one, because a form
+ * does not send an empty list at all.
  *
  * @param context - What to make it from.
  * @param keywords - The keywords of the schema.
@@ -436,18 +465,20 @@ export function listOf(
     keywords: TJsonObject,
     name: string,
 ): readonly string[] | undefined {
-    const count = limitOf(keywords, 'minItems') ?? 0;
+    const item = mergedSchema(context.document, keywords['items']);
+    const hasFiles = isFile(item?.keywords ?? {}, context.files);
+    const count = Math.max(limitOf(keywords, 'minItems') ?? 0, hasFiles ? 1 : 0);
     if (count > 100) {
         return undefined;
     }
     const items: string[] = [];
     for (let index = 0; index < count; index += 1) {
         const variant = context.variant + index;
-        const item = sampleOf({ ...context, variant }, keywords['items'] ?? {}, name);
-        if (item === undefined) {
+        const code = sampleOf({ ...context, variant }, keywords['items'] ?? {}, name);
+        if (code === undefined) {
             return undefined;
         }
-        items.push(item);
+        items.push(code);
     }
     return items;
 }

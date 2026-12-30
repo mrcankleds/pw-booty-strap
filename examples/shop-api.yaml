@@ -127,6 +127,64 @@ paths:
                     $ref: '#/components/responses/Forbidden'
                 '404':
                     $ref: '#/components/responses/NotFound'
+    /products/{id}/photo:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+        get:
+            operationId: getPhoto
+            responses:
+                '200':
+                    description: The photo, or a blank one until there is a photo
+                    content:
+                        image/png:
+                            schema:
+                                type: string
+                                format: binary
+                '404':
+                    $ref: '#/components/responses/NotFound'
+        put:
+            operationId: savePhoto
+            security:
+                - bearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required: [photo]
+                            properties:
+                                photo:
+                                    type: string
+                                    format: binary
+                        encoding:
+                            photo:
+                                contentType: image/png
+            responses:
+                '204':
+                    description: The photo was saved
+                '401':
+                    $ref: '#/components/responses/Unauthorised'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/Invalid'
+    /stock/updates:
+        get:
+            operationId: watchStock
+            responses:
+                '200':
+                    description: The stock of every product, and then each change to it as it happens
+                    content:
+                        text/event-stream:
+                            schema:
+                                $ref: '#/components/schemas/StockLevel'
 components:
     securitySchemes:
         bearerAuth:
@@ -187,6 +245,14 @@ components:
                 - $ref: '#/components/schemas/ProductDetails'
                 - type: object
                   required: [name, price, stock]
+        StockLevel:
+            type: object
+            required: [productId, stock]
+            properties:
+                productId:
+                    type: integer
+                stock:
+                    type: integer
         ProductChanges:
             $ref: '#/components/schemas/ProductDetails'
         Product:

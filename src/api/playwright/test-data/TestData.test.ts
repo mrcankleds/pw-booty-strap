@@ -8,6 +8,7 @@ import { removeFolder } from '../../../lib/testing/remove-folder.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
 import type { ITestIdentities } from './Permissions.ts';
 import { pick } from '../pick.ts';
+import { sampleFile } from './sample-file.ts';
 import { TestData } from './TestData.ts';
 import { textOfLength, uniqueNumber, uniqueText } from './unique-values.ts';
 
@@ -97,6 +98,12 @@ describe('body', () => {
             title: 'Tea',
             pages: 9,
         });
+    });
+
+    test('takes a file as one value', async () => {
+        const file = new File(['mine'], 'mine.txt');
+        const data = dataWith({ '/books': { post: file } });
+        expect(await data.body('/books', 'post', () => sampleFile())(FIXTURES)).toBe(file);
     });
 
     test('uses the values of the POST for a PUT, but only its own fields', async () => {

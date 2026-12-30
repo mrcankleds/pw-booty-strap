@@ -1,6 +1,7 @@
 // One form of an endpoint method: what it takes beside the input, and what it gives.
 
-import type { ICallControls, TOperationTypes } from '../operation-types.ts';
+import type { ICallControls, IOperationTypes, TOperationTypes } from '../operation-types.ts';
+import type { TOnlyStreams, TStreamMember } from '../stream-types.ts';
 import type { TEndpointArgs, TRawArgs } from './argument-types.ts';
 
 /**
@@ -116,6 +117,27 @@ export interface IEndpointCall<
 }
 
 /**
+ * The calls of one operation: without the plain call and `withResponse` when it only streams, and with
+ * `stream` when it can.
+ *
+ * @typeParam TOperation - The operation's types.
+ * @typeParam TMethod - The HTTP method.
+ *
+ * @public
+ */
+export type TOperationCall<
+    TOperation extends IOperationTypes,
+    TMethod,
+> = (TOnlyStreams<TOperation> extends true
+    ? Pick<IEndpointCall<[], unknown, TRawArgs<TOperation['request']>>, 'raw'>
+    : IEndpointCall<
+          TEndpointArgs<TOperation['request']>,
+          TMethod extends 'head' | 'options' ? Headers : TOperation['response'],
+          TRawArgs<TOperation['request']>
+      >) &
+    TStreamMember<TOperation, TEndpointArgs<TOperation['request']>>;
+
+/**
  * One form of an endpoint method, or `unknown` when the endpoint does not have it.
  *
  * @typeParam TOperations - The API's operation types.
@@ -129,9 +151,5 @@ export type TFormCall<TOperations extends TOperationTypes<keyof TOperations>, TI
 ] extends [never]
     ? unknown
     : TId extends keyof TOperations
-      ? IEndpointCall<
-            TEndpointArgs<TOperations[TId]['request']>,
-            TMethod extends 'head' | 'options' ? Headers : TOperations[TId]['response'],
-            TRawArgs<TOperations[TId]['request']>
-        >
+      ? TOperationCall<TOperations[TId], TMethod>
       : unknown;

@@ -5,6 +5,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { applyCredentials, type IResolvedCredential } from '../fetch-credentials.ts';
 import { discard, newCleanContext, raceAbort, toResponse } from './fetch-response.ts';
+import { sendStreaming } from './fetch-stream.ts';
 import { transportError } from './transport-error.ts';
 
 /** Statuses that carry a `Location` to follow. */
@@ -74,6 +75,8 @@ export interface IAttemptContext {
     readonly sensitiveHeaders: ReadonlySet<string>;
     /** Lowercase query keys that a redirect to another origin must lose. */
     readonly queryKeys: ReadonlySet<string>;
+    /** Whether to give the answer before all of it is there. */
+    readonly isStream: boolean;
     /**
      * Is given each answer to the request itself, but none to a `GET` that a redirect led to.
      *
@@ -148,6 +151,13 @@ async function sendHop(
     const fail = (error: unknown): never => {
         throw transportError(error, where);
     };
+    if (context.isStream) {
+        const jar = external ? undefined : context.request;
+        return sendStreaming({ ...state, signal }, jar).catch((error: unknown) => {
+            signal.throwIfAborted();
+            return fail(error);
+        });
+    }
     let via = context.request;
     if (external) {
         via =
@@ -303,6 +313,9 @@ export async function attempt(
                 return { response, own: state.target.origin === context.base.origin };
             }
             stripForeignCredentials(context, state, next);
+            if (context.isStream) {
+                await response.body?.cancel();
+            }
             state.target = next;
         }
     } finally {

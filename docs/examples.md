@@ -568,15 +568,18 @@ so you can read every file:
 tests/generated/
 ├── api/
 │   ├── shop/
-│   │   └── products/            one folder for each endpoint
-│   │       ├── crud.spec.ts
-│   │       ├── validation.spec.ts
-│   │       ├── access.spec.ts
-│   │       ├── permissions.spec.ts
-│   │       ├── no-changes.spec.ts
-│   │       └── data.ts          the values that the tests send
+│   │   ├── products/            one folder for each endpoint
+│   │   │   ├── crud.spec.ts
+│   │   │   ├── validation.spec.ts
+│   │   │   ├── access.spec.ts
+│   │   │   ├── permissions.spec.ts
+│   │   │   ├── no-changes.spec.ts
+│   │   │   └── data.ts          the values that the tests send
+│   │   ├── products-photo/      uploads a file
+│   │   └── stock-updates/       opens a stream
 │   └── delivery/
-│       └── parcels/             the same files
+│       ├── parcels/             the same files as products
+│       └── parcels-proof/       sends a form
 └── ui/
     ├── CataloguePage.spec.ts    one file for each page
     ├── CheckoutPage.spec.ts
@@ -592,6 +595,8 @@ In a report, the tests have titles like these:
 /products CRUD tests › PUT /products/{id} replaces a product
 /products access tests › POST /products without a sign-in is refused
 /products tests that change nothing › GET /products lists products
+/products/{id}/photo CRUD tests › PUT /products/{id}/photo replaces it
+/stock/updates tests that change nothing › GET /stock/updates opens a stream
 /parcels permission tests › DELETE /parcels/{id} as courier is refused
 CataloguePage › shows a message when its list is empty
 ```

@@ -27,6 +27,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   [Keyboard](docs/generated-ui-tests.md#keyboard)
 - **Accessibility checks in dark mode and high contrast**, with
   `ui: { accessibility: { modes: ['dark', 'high-contrast'] } }`
+- **Streams.** `stream` reads `text/event-stream` and JSON Lines one typed item at a time, as in
+  `api.shop.endpoint('/stock/updates').get.stream().take(3)`. Generated tests open them too. See
+  [Streams](docs/api-testing.md#streams)
+- **`sampleFile('image/png')`** makes a small, valid file to upload. Generated tests use it, so you
+  supply none
+- **Generated tests for the forms of Swagger 2.0**, which were skipped before
 - What to use and what to set up for Entra ID, Okta, Auth0, Google, Keycloak and Cognito
 
 ### Changed
@@ -35,7 +41,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The message about a part that is not visible says that it may have lost its label. The generated
   accessibility test then still makes its own check, so it can name the cause. Run
   `npx pw-booty-strap generate-ui` once to get this
-
+- An operation that only answers with a stream has no plain call any more, because that waited for an end
+  that may never come. Use its `stream`. Run `npx pw-booty-strap generate-api` once to get this
 - `DatePicker` reads months in the language that the page declares, such as `<html lang="fr">`. English
   still works everywhere, and so does your own `monthLabel`
 
@@ -44,6 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `draft` leaves out greetings with a name in more languages, and numbers written in other digits
 - **Files can be sent and received with the typed client.** The check before sending refused every
   `File` and `Blob`. Run `npx pw-booty-strap generate-api` once to get this
+- A form of Swagger 2.0 is sent with its fields when the document does not say how, and as
+  `multipart/form-data` whenever it has a file
 - A mistyped short option, such as `--pmo`, gets a suggestion
 
 ## 0.6.0 - 2026-12-29

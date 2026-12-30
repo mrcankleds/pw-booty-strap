@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
-import { resolvePointer, type TJsonObject } from '../../spec/json.ts';
-import { loadSpec } from '../../spec/load.ts';
-import { normaliseSpec, type INormalisedSpec } from './normalise.ts';
+import { resolvePointer, type TJsonObject } from '../../../spec/json.ts';
+import { loadSpec } from '../../../spec/load.ts';
+import { normaliseSpec, type INormalisedSpec } from '../normalise.ts';
 
-const FIXTURES = fileURLToPath(new URL('../../../../../tests/api/fixtures/v32/', import.meta.url));
+const FIXTURES = fileURLToPath(
+    new URL('../../../../../../tests/api/fixtures/v32/', import.meta.url),
+);
 const OPTIONS = { requireBodies: true, requireResponseFields: false } as const;
 const ADD_BOOK = '#/paths/~1books/post';
 

@@ -9,4 +9,5 @@ export const TEST_DATA: TApiTestData<'shop', typeof test> = {
         // Everybody may see the products, so nothing is said about `list` and `get`.
         permissions: { post: ['admin'], put: ['admin'], patch: ['admin'], delete: ['admin'] },
     },
+    '/products/{id}/photo': { permissions: { put: ['admin'] } },
 };

@@ -15,4 +15,5 @@ export const TEST_DATA: TApiTestData<'delivery', typeof test> = {
             delete: ['admin'],
         },
     },
+    '/parcels/{id}/proof': { permissions: { get: ['admin', 'courier'], put: ['admin'] } },
 };

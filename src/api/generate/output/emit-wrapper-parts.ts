@@ -3,6 +3,7 @@
 
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
 import type { IOperationInfo } from '../analyse/operations/index.ts';
+import { localOf } from './emit-resources.ts';
 import { operationTypeNames } from './emit-text.ts';
 import { keyOf, literal, quote } from '../../../generate/index.ts';
 
@@ -47,8 +48,81 @@ export function collectImportNames(
         } else {
             needsZod = true;
         }
+        const { type, schema } = streamNames(operation, exported) ?? {};
+        if (type !== undefined) {
+            typeNames.add(type);
+        }
+        if (schema !== undefined) {
+            zodNames.add(schema);
+        } else if (operation.stream !== undefined) {
+            needsZod = true;
+        }
     }
     return { typeNames, zodNames, needsZod };
+}
+
+/**
+ * Finds what hey-api exports for the items of an operation's stream.
+ *
+ * @param operation - The operation.
+ * @param exported - The names hey-api exports.
+ * @returns The names of the type and the schema, each only when there is one, or `undefined` when the
+ *   operation does not stream.
+ */
+function streamNames(
+    operation: IOperationInfo,
+    exported: ReadonlySet<string>,
+): { readonly type: string | undefined; readonly schema: string | undefined } | undefined {
+    if (operation.stream === undefined) {
+        return undefined;
+    }
+    const { schemaName = '' } = operation.stream;
+    const known = (name: string): string | undefined => (exported.has(name) ? name : undefined);
+    return { type: known(`T${schemaName}`), schema: known(`z${schemaName}`) };
+}
+
+/**
+ * Renders what the types of an operation say about its stream.
+ *
+ * @param operation - The operation.
+ * @param local - The local name of each imported type.
+ * @param exported - The names hey-api exports.
+ * @returns The member, or nothing when the operation does not stream.
+ *
+ * @internal
+ */
+export function streamTypeOf(
+    operation: IOperationInfo,
+    local: ReadonlyMap<string, string>,
+    exported: ReadonlySet<string>,
+): string {
+    const { stream } = operation;
+    if (stream === undefined) {
+        return '';
+    }
+    const type = streamNames(operation, exported)?.type;
+    const item = type === undefined ? 'unknown' : localOf(local, type);
+    return `; stream: { item: ${item}; isOnly: ${String(stream.isOnly)} }`;
+}
+
+/**
+ * Renders what the metadata of an operation says about its stream.
+ *
+ * @param operation - The operation.
+ * @param exported - The names hey-api exports.
+ * @returns The member, or nothing when the operation does not stream.
+ *
+ * @internal
+ */
+export function streamMetaOf(operation: IOperationInfo, exported: ReadonlySet<string>): string {
+    const { stream } = operation;
+    if (stream === undefined) {
+        return '';
+    }
+    const { type, isText, isOnly } = stream;
+    const flags = `${isText ? 'isText: true, ' : ''}${isOnly ? 'isOnly: true, ' : ''}`;
+    const item = streamNames(operation, exported)?.schema ?? 'z.unknown()';
+    return `, stream: { type: ${quote(type)}, ${flags}item: ${item} }`;
 }
 
 /**

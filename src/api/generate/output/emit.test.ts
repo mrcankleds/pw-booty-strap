@@ -160,6 +160,39 @@ describe('renderWrapper edge cases', () => {
         expect(wrapper).toContain("filter: 'local',");
     });
 
+    test.each([
+        [
+            'its schema',
+            {
+                type: 'text/event-stream',
+                isText: false,
+                isOnly: true,
+                schemaName: 'PingStreamItem',
+            },
+            'stream: { item: TPingStreamItem; isOnly: true }',
+            "stream: { type: 'text/event-stream', isOnly: true, item: zPingStreamItem }",
+        ],
+        [
+            'nothing about its items',
+            { type: 'application/jsonl', isText: true, isOnly: false, schemaName: undefined },
+            'stream: { item: unknown; isOnly: false }',
+            "stream: { type: 'application/jsonl', isText: true, item: z.unknown() }",
+        ],
+    ])('describes a stream with %s', (_what, stream, type, meta) => {
+        const wrapper = renderWrapper({
+            slug: 'edge',
+            baseUrl: 'http://x.test',
+            operations: [{ ...operation, stream }],
+            groups: [],
+            endpoints: [],
+            filter: 'auto',
+            generatedExports: new Set(['TPingRequest', 'TPingStreamItem', 'zPingStreamItem']),
+        });
+        expect(wrapper).toContain(type);
+        expect(wrapper).toContain(meta);
+        expect(wrapper).toContain("import * as z from 'zod';");
+    });
+
     test('emits includeErrorBody only when it is on', () => {
         const render = (includeErrorBody?: boolean): string =>
             renderWrapper({

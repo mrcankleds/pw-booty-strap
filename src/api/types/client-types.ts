@@ -24,6 +24,7 @@ import type {
     IOperationTypes,
     TOperationTypes,
 } from './operation-types.ts';
+import type { TOnlyStreams, TStreamMember } from './stream-types.ts';
 
 /**
  * The options a caller passes to one typed operation: its inputs without the fixed `url`, and an
@@ -64,15 +65,17 @@ export interface IApiResult<TData> extends IEndpointResult<TData> {
 }
 
 /**
- * One typed operation: its call arguments and its validated result.
+ * One typed operation: its call arguments and its validated result. One that can answer with a stream
+ * has a `stream` member, and nothing else when that is its only answer.
  *
  * @typeParam TOperation - The operation's types.
  *
  * @public
  */
-export type TApiCall<TOperation extends IOperationTypes> = (
-    ...args: TCallArgs<TOperation['request']>
-) => Promise<IApiResult<TOperation['response']>>;
+export type TApiCall<TOperation extends IOperationTypes> = (TOnlyStreams<TOperation> extends true
+    ? unknown
+    : (...args: TCallArgs<TOperation['request']>) => Promise<IApiResult<TOperation['response']>>) &
+    TStreamMember<TOperation, TCallArgs<TOperation['request']>>;
 
 /**
  * The member of a typed client that opens an endpoint.

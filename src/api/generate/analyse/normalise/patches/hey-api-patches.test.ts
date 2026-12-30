@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { TJsonObject } from '../../spec/json.ts';
+import type { TJsonObject } from '../../../spec/json.ts';
 import {
     escapeCommentText,
     patchQueryStyles,

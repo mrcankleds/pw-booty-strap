@@ -3,14 +3,16 @@
 
 import { isRecord } from '../../../lib/values/index.ts';
 import type { IOperationMeta } from '../../types/index.ts';
-import type { TBoundCall, TBoundRawCall } from '../bind-operation.ts';
+import type { TBoundCall, TBoundRawCall, TBoundStream } from '../bind-operation.ts';
 
 /**
  * An endpoint method, before the final typing.
  *
+ * @typeParam TResult - What it resolves with.
+ *
  * @internal
  */
-export type TPositionalCall = (...args: readonly unknown[]) => Promise<unknown>;
+export type TPositionalCall<TResult = unknown> = (...args: readonly unknown[]) => Promise<TResult>;
 
 /**
  * One operation behind an endpoint method.
@@ -26,14 +28,18 @@ export interface IBoundForm {
     readonly call: TBoundCall;
     /** The bound operation without any checks. */
     readonly raw: TBoundRawCall;
+    /** Opens the stream of the operation. */
+    readonly stream: TBoundStream;
 }
 
 /**
  * Sends a call to one operation, and picks what it resolves with.
  *
+ * @typeParam TResult - What it resolves with.
+ *
  * @internal
  */
-export type TSendForm = (form: IBoundForm, options: object) => Promise<unknown>;
+export type TSendForm<TResult = unknown> = (form: IBoundForm, options: object) => Promise<TResult>;
 
 /**
  * Whether a value can stand in a path: text, a number, a boolean or a big integer.
@@ -134,13 +140,17 @@ function pathOf(
  * Builds the positional call of one operation. Where each argument goes is worked out here, once,
  * rather than on every call.
  *
+ * @typeParam TResult - What the call resolves with.
  * @param form - The operation.
  * @param send - Sends the call, and picks what it resolves with.
  * @returns The call, which rejects with a `TypeError` when an argument is unusable.
  *
  * @internal
  */
-export function positionalCall(form: IBoundForm, send: TSendForm): TPositionalCall {
+export function positionalCall<TResult>(
+    form: IBoundForm,
+    send: TSendForm<TResult>,
+): TPositionalCall<TResult> {
     const { meta, parameters } = form;
     const route = `${meta.method} ${meta.path}`;
     const hasPath = parameters.length > 0;
@@ -173,6 +183,7 @@ export function positionalCall(form: IBoundForm, send: TSendForm): TPositionalCa
  * - one: a scalar identifies the endpoint, and an object names both parameters of an item;
  * - more: both take an object, and an item's has one more name in it
  *
+ * @typeParam TResult - What the call resolves with.
  * @param collection - The operation on the endpoint's own path.
  * @param item - The operation on one of its items.
  * @param send - Sends the call, and picks what it resolves with.
@@ -180,11 +191,11 @@ export function positionalCall(form: IBoundForm, send: TSendForm): TPositionalCa
  *
  * @internal
  */
-export function eitherCall(
+export function eitherCall<TResult>(
     collection: IBoundForm,
     item: IBoundForm,
-    send: TSendForm,
-): TPositionalCall {
+    send: TSendForm<TResult>,
+): TPositionalCall<TResult> {
     const onCollection = positionalCall(collection, send);
     const onItem = positionalCall(item, send);
     const { hasBody } = collection.meta;

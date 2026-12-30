@@ -164,7 +164,8 @@ export const TAGS = defineTags({
 
 ## API Tests
 
-The typed clients are generated from the two schemas. Both APIs declare `401`, `403`, `404` and `422`
+The typed clients are generated from the two schemas: OpenAPI 3 for the shop, and Swagger 2.0 for
+the delivery company. Both APIs declare `401`, `403`, `404` and `422`
 responses, and the shop's API also has a `PATCH`. See [API Testing](api-testing.md).
 
 ### `tests/products-api.spec.ts`
@@ -196,6 +197,19 @@ test('products can be found by name', { tag: [TAGS.layer.api] }, async ({ api })
     const found = await api.shop.endpoint('/products').filterBy({ name: 'Kettle' });
 
     expect(found.map(({ price }) => price)).toEqual([30]);
+});
+
+test('everybody who watches the stock hears of a change', { tag: [TAGS.layer.api] }, async ({
+    api,
+    product,
+}) => {
+    // The stream sends the stock as it is, and then stays open for as long as the test reads it.
+    const updates = api.shop.endpoint('/stock/updates').get.stream();
+    const soldOut = updates.find(({ data }) => data.productId === product.id && data.stock === 0);
+
+    await api.shop.endpoint('/products').patch(product.id, { stock: 0 });
+
+    expect((await soldOut).data).toEqual({ productId: product.id, stock: 0 });
 });
 
 test('creating a product answers 201', { tag: [TAGS.layer.api] }, async ({ api }) => {
@@ -267,6 +281,7 @@ export const TEST_DATA: TApiTestData<'shop', typeof test> = {
         // Everybody may see the products, so nothing is said about `list` and `get`.
         permissions: { post: ['admin'], put: ['admin'], patch: ['admin'], delete: ['admin'] },
     },
+    '/products/{id}/photo': { permissions: { put: ['admin'] } },
 };
 ```
 
@@ -290,6 +305,7 @@ export const TEST_DATA: TApiTestData<'delivery', typeof test> = {
             delete: ['admin'],
         },
     },
+    '/parcels/{id}/proof': { permissions: { get: ['admin', 'courier'], put: ['admin'] } },
 };
 ```
 

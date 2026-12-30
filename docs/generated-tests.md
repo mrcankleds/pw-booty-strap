@@ -7,7 +7,7 @@ own tests. [Back to the index](README.md).
 [Test Coverage](#test-coverage) · [Running Tests by Tag](#running-tests-by-tag) ·
 [Test Data](#test-data) ·
 [Throwaway Environments](#throwaway-environments) · [Permissions](#permissions) ·
-[Skipped Tests](#skipped-tests) · [Better Tests from a Better Schema](#better-tests-from-a-better-schema) ·
+[Files](#files) · [Skipped Tests](#skipped-tests) · [Better Tests from a Better Schema](#better-tests-from-a-better-schema) ·
 [Using the Values in Your Own Tests](#using-the-values-in-your-own-tests) ·
 [Notes](#notes)
 
@@ -104,6 +104,9 @@ methods. Each still has a title of its own, such as `PATCH /products/{id} withou
 | `PUT`                                                                               | It replaces the record                          |
 | `PATCH`                                                                             | One field changes and the others stay           |
 | `DELETE`                                                                            | Reading the item then answers `404`/`410`       |
+| A form, with [files](#files) in it                                                  | As for `POST`, `PUT` or `PATCH`                 |
+| `GET` that answers with a stream                                                    | It opens                                        |
+| `POST` that answers with a stream                                                   | Its first item matches the schema               |
 | An endpoint that holds one thing, such as `/settings`                               | It is read, changed and put back                |
 | `POST`, `PUT` or `PATCH` with a value at a limit of the schema                      | It is accepted                                  |
 | A required field left out, or a type, allowed value, length, size or pattern broken | `400` or `422`                                  |
@@ -379,6 +382,29 @@ Some limits:
 - An API that answers `401` where it means `403` fails for people that it knows
 - Single fields, such as a price that only an administrator may see, are not tested
 
+## Files
+
+A test that has to upload a file makes a small one with [`sampleFile`](api-testing.md#files), so you
+supply none. Its type is the one that the schema names, or else follows from the name of the field: a
+`photo` is a PNG, and `csv` a CSV file. Anything else is a text file.
+
+If your API needs another file, give it in [`test-data.ts`](#test-data):
+
+```ts
+// tests/api/example/test-data.ts
+import { sampleFile, type TApiTestData } from 'pw-booty-strap/api';
+// Also import the type of `test` from '../index.js'.
+
+/** Your values, by endpoint. A skipped test says what to add. */
+export const TEST_DATA: TApiTestData<'example', typeof test> = {
+    '/products/{id}/photo': {
+        put: () => ({ photo: sampleFile('image/jpeg') }),
+    },
+};
+```
+
+Forms have no tests of broken values.
+
 ## Skipped Tests
 
 A test that cannot run is skipped, not failed. The reason in the report says what to add to
@@ -389,11 +415,10 @@ A test that cannot run is skipped, not failed. The reason in the report says wha
   and a text format that is not known, have no made-up value. Give them in
   [`test-data.ts`](#test-data), unless the schema has an `example` or allowed values.
   Until then the test is skipped, and the reason says which field it needs
-- **Forms.** Operations that need Swagger 2.0 form fields are skipped, with a reason, because tests
-  cannot send a form yet
-- **XML and streams.** Operations that only take or answer with XML, and those that answer with a stream
-  (`text/event-stream`, or JSON Lines such as `application/jsonl`), are skipped, with a reason. When an operation offers JSON as well,
-  the tests use JSON
+- **XML.** Operations that only take or answer with XML are skipped, with a reason. When an operation
+  offers JSON as well, the tests use JSON
+- **Streams that change a record.** Tests read the [streams](api-testing.md#streams) of `GET`, and of
+  `POST` to an endpoint. Any other operation that only answers with a stream is skipped, with a reason
 
 ## Better Tests from a Better Schema
 

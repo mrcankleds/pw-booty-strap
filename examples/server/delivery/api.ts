@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { issueToken, readBody, readFields, refuse, sendJson } from '../http.ts';
+import { issueToken, readBody, readFields, readForm, refuse, sendJson } from '../http.ts';
 
 interface IParcel {
     readonly id: number;
@@ -12,7 +12,14 @@ interface IParcel {
 export const SESSION = 'courier=demo-courier';
 const TOKEN = 'demo-delivery-token';
 
+/** Who signed for a parcel, and how large the photo of it is. */
+interface IProof {
+    readonly signedBy: string;
+    readonly photoSize: number;
+}
+
 const PARCELS = new Map<number, IParcel>();
+const PROOFS = new Map<number, IProof>();
 let lastParcelId = 0;
 
 export function isCourier(request: IncomingMessage): boolean {
@@ -58,12 +65,37 @@ async function createParcel(request: IncomingMessage, response: ServerResponse):
     sendJson(response, 201, parcel);
 }
 
+/** Sends who signed for a parcel, or saves the form with the signature and the photo. */
+async function proofOf(
+    request: IncomingMessage,
+    response: ServerResponse,
+    id: number,
+): Promise<void> {
+    if (!PARCELS.has(id)) {
+        sendJson(response, 404, { error: 'No such parcel' });
+        return;
+    }
+    if (request.method === 'PUT') {
+        const form = await readForm(request);
+        const signedBy = form.get('signedBy');
+        const photo = form.get('photo');
+        const isSigned = typeof signedBy === 'string' && signedBy !== '' && signedBy.length <= 80;
+        if (!isSigned || !(photo instanceof File) || photo.size === 0) {
+            sendJson(response, 422, { error: 'A proof needs a name and a photo' });
+            return;
+        }
+        PROOFS.set(id, { signedBy, photoSize: photo.size });
+    }
+    sendJson(response, 200, PROOFS.get(id) ?? { signedBy: '', photoSize: 0 });
+}
+
 function parcelById(request: IncomingMessage, response: ServerResponse, id: number): void {
     const parcel = PARCELS.get(id);
     if (parcel === undefined) {
         sendJson(response, 404, { error: 'No such parcel' });
     } else if (request.method === 'DELETE') {
         PARCELS.delete(id);
+        PROOFS.delete(id);
         response.writeHead(204).end();
     } else {
         sendJson(response, 200, parcel);
@@ -75,13 +107,15 @@ export async function handleApi(
     response: ServerResponse,
     url: URL,
 ): Promise<void> {
-    const [, path, id] = /^\/api(\/parcels)(?:\/(\d+))?$/.exec(url.pathname) ?? [];
+    const [, path, id, proof] = /^\/api(\/parcels)(?:\/(\d+)(\/proof)?)?$/.exec(url.pathname) ?? [];
     if (url.pathname === '/oauth/token') {
         issueToken(request, response, 'delivery-tests:demo-delivery-secret', TOKEN);
     } else if (path === undefined) {
         sendJson(response, 404, { error: 'Not found' });
     } else if (!mayCall(request)) {
         refuse(response, isCourier(request));
+    } else if (proof !== undefined) {
+        await proofOf(request, response, Number(id));
     } else if (id !== undefined) {
         parcelById(request, response, Number(id));
     } else if (request.method === 'POST') {

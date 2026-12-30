@@ -15,12 +15,22 @@ export type THandler = (
     url: URL,
 ) => Promise<void>;
 
-export async function readBody(request: IncomingMessage): Promise<string> {
+async function readBytes(request: IncomingMessage): Promise<Buffer> {
     const chunks: Buffer[] = [];
     for await (const chunk of request) {
         chunks.push(chunk as Buffer);
     }
-    return Buffer.concat(chunks).toString('utf8');
+    return Buffer.concat(chunks);
+}
+
+export async function readBody(request: IncomingMessage): Promise<string> {
+    return (await readBytes(request)).toString('utf8');
+}
+
+/** Reads a form, with its files. */
+export async function readForm(request: IncomingMessage): Promise<FormData> {
+    const headers = { 'content-type': request.headers['content-type'] ?? '' };
+    return new Response(new Uint8Array(await readBytes(request)), { headers }).formData();
 }
 
 /** Reads a JSON object, or nothing when the body is something else. */

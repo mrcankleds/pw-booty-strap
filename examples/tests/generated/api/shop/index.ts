@@ -4,3 +4,4 @@
 // What the generated tests share. Tests of your own can use it too.
 export { DATA } from './data.js';
 export * from './products/data.js';
+export * from './products-photo/data.js';

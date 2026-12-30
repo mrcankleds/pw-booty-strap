@@ -35,7 +35,12 @@ describe('operationShapes', () => {
             },
         };
         expect(operationShapes(document, '3.1').get('putDrink')).toEqual({
-            body: { type: 'application/json', schema: TEXT, example: 'tea' },
+            body: {
+                type: 'application/json',
+                schema: TEXT,
+                example: 'tea',
+                partTypes: new Map(),
+            },
             response: TEXT,
             parameters: [
                 { place: 'path', name: 'id', required: true, schema: NUMBER, example: undefined },
@@ -90,15 +95,35 @@ describe('operationShapes', () => {
         },
     );
 
+    test('reads the media types that a form gives its parts', () => {
+        const media = { ...DRINK, encoding: { photo: { contentType: 'image/png' }, name: {} } };
+        const post = {
+            operationId: 'addDrink',
+            requestBody: { content: { 'multipart/form-data': media } },
+        };
+        const shape = operationShapes({ paths: { '/drinks': { post } } }, '3.1').get('addDrink');
+        expect(shape?.body?.partTypes).toEqual(new Map([['photo', 'image/png']]));
+    });
+
     test.each([
-        'text/event-stream',
-        'application/jsonl',
-        'application/x-ndjson',
-        'application/json-seq',
-        'application/geo+json-seq',
-    ])('finds an answer that is a stream of %s, with or without a schema', (type) => {
-        expect(unsupportedIn(JSON_BODY, { [type]: DRINK })).toEqual({ part: 'response', type });
-        expect(unsupportedIn(JSON_BODY, { [type]: {} })).toEqual({ part: 'response', type });
+        [['application/x-www-form-urlencoded'], 'application/x-www-form-urlencoded'],
+        [undefined, 'multipart/form-data'],
+    ])('reads the form fields of Swagger 2.0 sent as %j as one body', (consumes, type) => {
+        const photo = { name: 'photo', in: 'formData', type: 'file' };
+        const name = { name: 'name', in: 'formData', required: true, type: 'string' };
+        const post = { operationId: 'addDrink', parameters: [name, photo], consumes };
+        const shape = operationShapes({ paths: { '/drinks': { post } } }, '2.0').get('addDrink');
+        expect(shape).toMatchObject({
+            body: {
+                type,
+                schema: {
+                    type: 'object',
+                    required: ['name'],
+                    properties: { name, photo: { type: 'string', format: 'binary' } },
+                },
+            },
+            parameters: [],
+        });
     });
 
     test('reads the example of OpenAPI 3.2, which is called dataValue', () => {
@@ -113,7 +138,6 @@ describe('operationShapes', () => {
 
     test.each([
         ['JSON beside XML', { 'application/xml': DRINK, ...JSON_BODY }],
-        ['JSON beside a stream', { 'application/json-seq': {}, ...JSON_BODY }],
         ['any type', { '*/*': DRINK }],
         ['XML as text', { 'text/xml': { schema: TEXT } }],
         ['XML as a file', { 'application/xml': { schema: { ...TEXT, format: 'binary' } } }],

@@ -22,6 +22,14 @@ export interface ITestedOperation extends IOperationInfo {
     readonly requestType: string;
 }
 
+/** An operation that can answer with a stream. */
+export interface IStreamedOperation {
+    /** The operation. */
+    readonly operation: ITestedOperation;
+    /** Whether it is on one of the endpoint's items. */
+    readonly isItem: boolean;
+}
+
 /** An operation that tests cannot call. */
 interface IUntestedOperation {
     /** The operation. */
@@ -77,6 +85,8 @@ export interface IEndpointModel {
      * relies on them to create, read or change a record.
      */
     readonly untested: readonly IUntestedOperation[];
+    /** The operations that tests read as a stream. Those that answer with JSON as well are also above. */
+    readonly streams: readonly IStreamedOperation[];
     /** The path of its items, when it or an endpoint below it has one. */
     readonly itemPath: string | undefined;
     /** The endpoint whose item this one belongs to, when the path says so and the schema has it. */
@@ -231,7 +241,7 @@ function holdsItems(endpoint: IEndpointInfo): boolean {
  * @internal
  */
 export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
-    const { endpoints, shapes, requestTypeOf } = input;
+    const { endpoints } = input;
     const byPath = new Map(endpoints.map((endpoint) => [endpoint.path, endpoint]));
     const names = nameEndpoints([...byPath.keys()]);
     const itemPaths = new Map<string, string>();
@@ -249,22 +259,23 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
             return known;
         }
         const untested: IUntestedOperation[] = [];
+        const streams: IStreamedOperation[] = [];
         const operationsAt = (form: 'collection' | 'item') =>
             Object.fromEntries(
                 [...methods].flatMap(([method, forms]) => {
-                    const operation = forms[form];
-                    const shape = shapes.get(operation?.id ?? '');
-                    if (operation === undefined || shape === undefined) {
+                    const tested = testedOperation(input, forms[form]);
+                    if (tested === undefined) {
                         return [];
                     }
-                    const tested = {
-                        ...operation,
-                        shape,
-                        requestType: requestTypeOf(operation.id),
-                    };
-                    const reason = untestedReason(tested);
+                    const reason = untestedReason(tested, form);
                     if (reason !== undefined) {
                         untested.push({ operation: tested, reason });
+                        return [];
+                    }
+                    if (tested.stream !== undefined && isRead(tested, form)) {
+                        streams.push({ operation: tested, isItem: form === 'item' });
+                    }
+                    if (tested.stream?.isOnly === true) {
                         return [];
                     }
                     return [[method, tested]];
@@ -284,7 +295,8 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
             own,
             item,
             untested,
-            itemPath: Object.values(item)[0]?.path ?? itemPaths.get(path),
+            streams,
+            itemPath: pathIn(item, streams) ?? itemPaths.get(path),
             // A path is longer than the one it belongs to, so this ends.
             parent: parent === undefined ? undefined : add(parent),
         };
@@ -296,30 +308,71 @@ export function endpointModels(input: IModelInput): readonly IEndpointModel[] {
 }
 
 /**
+ * Finds the path of an endpoint's items in the operations on them.
+ *
+ * @param item - The operations on an item that answer at once.
+ * @param streams - The operations that answer with a stream.
+ * @returns The path, or `undefined` when there is no operation on an item.
+ */
+function pathIn(
+    item: IEndpointModel['item'],
+    streams: readonly IStreamedOperation[],
+): string | undefined {
+    const [first] = Object.values(item);
+    return (first ?? streams.find(({ isItem }) => isItem)?.operation)?.path;
+}
+
+/**
+ * Adds to an operation what its tests need to know.
+ *
+ * @param input - What the operations send and answer.
+ * @param operation - The operation, if the endpoint has it.
+ * @returns The operation, or `undefined` when there is none.
+ */
+function testedOperation(
+    input: IModelInput,
+    operation: IOperationInfo | undefined,
+): ITestedOperation | undefined {
+    const shape = input.shapes.get(operation?.id ?? '');
+    return operation === undefined || shape === undefined
+        ? undefined
+        : { ...operation, shape, requestType: input.requestTypeOf(operation.id) };
+}
+
+/**
  * Says why tests cannot call an operation.
  *
  * @param operation - The operation.
+ * @param form - Whether it is on the endpoint's own path or on one of its items.
  * @returns The reason, or `undefined` when they can.
  */
-function untestedReason(operation: ITestedOperation): string | undefined {
-    const { parameters, unsupported } = operation.shape;
+function untestedReason(
+    operation: ITestedOperation,
+    form: 'collection' | 'item',
+): string | undefined {
+    const { unsupported } = operation.shape;
     const route = routeOf(operation);
-    // Only Swagger 2.0 describes form fields this way.
-    const fields = parameters
-        .filter(({ place, required }) => place === 'formData' && required)
-        .map(({ name }) => name);
-    if (fields.length > 0) {
-        return `Tests cannot send a form yet. ${route} needs the form fields ${fields.join(', ')}.`;
+    if (unsupported !== undefined) {
+        const { part, type } = unsupported;
+        return part === 'request'
+            ? `Tests cannot send XML. ${route} takes ${type}.`
+            : `Tests cannot read XML. ${route} answers with ${type}.`;
     }
-    if (unsupported === undefined) {
-        return undefined;
-    }
-    const { part, type } = unsupported;
-    if (part === 'request') {
-        return `Tests cannot send XML. ${route} takes ${type}.`;
-    }
-    const kind = type.includes('xml') ? 'XML' : 'a stream';
-    return `Tests cannot read ${kind}. ${route} answers with ${type}.`;
+    const { stream } = operation;
+    return stream?.isOnly === true && !isRead(operation, form)
+        ? `Tests only read the streams of GET, and of POST to an endpoint. ${route} answers with ${stream.type}.`
+        : undefined;
+}
+
+/**
+ * Whether tests read the stream of an operation.
+ *
+ * @param operation - The operation.
+ * @param form - Whether it is on the endpoint's own path or on one of its items.
+ * @returns `true` for a `GET`, and for a `POST` whose body tests can make.
+ */
+function isRead(operation: ITestedOperation, form: 'collection' | 'item'): boolean {
+    return operation.method === 'GET' || (operation.method === 'POST' && form === 'collection');
 }
 
 /** The variables that the tests of one file share. */

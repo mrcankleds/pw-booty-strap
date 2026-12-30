@@ -13,6 +13,7 @@ import {
 } from '../../spec/json.ts';
 import { safeUrl } from '../../../../log/format.ts';
 import { securityGroupsOf } from './security.ts';
+import { streamOf, type IStreamInfo } from './stream-info.ts';
 
 /**
  * One operation of the spec, as the emitter needs to know it.
@@ -30,6 +31,8 @@ export interface IOperationInfo {
     readonly security: readonly (readonly string[])[];
     /** Whether the operation takes a request body. */
     readonly hasBody: boolean;
+    /** The stream that it can answer with. */
+    readonly stream?: IStreamInfo | undefined;
 }
 
 /**
@@ -173,7 +176,7 @@ export function listOperations(document: TJsonObject, version: TSpecVersion): IO
         const hasBody =
             version === '2.0'
                 ? parametersOf(document, pathItem, operation).some(
-                      (parameter) => parameter['in'] === 'body',
+                      ({ in: place }) => place === 'body' || place === 'formData',
                   )
                 : isRecord(followRef(document, operation['requestBody']));
         operations.push({
@@ -182,6 +185,7 @@ export function listOperations(document: TJsonObject, version: TSpecVersion): IO
             path,
             security: securityGroupsOf(operation, document),
             hasBody,
+            stream: streamOf(operation),
         });
     });
     return operations;

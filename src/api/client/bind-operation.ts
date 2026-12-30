@@ -13,12 +13,14 @@ import {
     type TRequestSource,
 } from './fetch/index.ts';
 import { readRawResponse } from './raw-response.ts';
+import { openStream, type IOpenStream } from './stream/index.ts';
 import type {
     IApiDefinition,
     IApiResult,
     ICredentialContext,
     IOperationMeta,
     IRawResponse,
+    IResponseSchema,
     TOperationTypes,
 } from '../types/index.ts';
 
@@ -37,6 +39,13 @@ export type TBoundCall = (options?: object) => Promise<IApiResult<unknown>>;
 export type TBoundRawCall = (options?: object) => Promise<IRawResponse>;
 
 /**
+ * One bound operation that answers with a stream, before the final typing.
+ *
+ * @internal
+ */
+export type TBoundStream = (options?: object) => Promise<IOpenStream>;
+
+/**
  * Binds the operations of an API by their id.
  *
  * @internal
@@ -46,6 +55,8 @@ export interface IBindOperation {
     (id: string): TBoundCall;
     /** Binds the call that checks neither, for testing failures. */
     readonly raw: (id: string) => TBoundRawCall;
+    /** Binds the call that opens the operation's stream. */
+    readonly stream: (id: string) => TBoundStream;
 }
 
 /** The inputs that a raw call passes to the SDK; the binder decides everything else. */
@@ -145,6 +156,18 @@ function clearerError(
 }
 
 /**
+ * Finds the abort signal of a call.
+ *
+ * @param options - The call options.
+ * @returns The signal, if the caller gave one.
+ */
+function signalOf(options: object): AbortSignal | undefined {
+    return 'signal' in options && options.signal instanceof AbortSignal
+        ? options.signal
+        : undefined;
+}
+
+/**
  * Describes a failure that produced no HTTP response.
  *
  * @remarks
@@ -167,8 +190,9 @@ function noResponse(
     sent: boolean,
 ): unknown {
     const id = operation.operationId;
-    if ('signal' in options && options.signal instanceof AbortSignal && options.signal.aborted) {
-        return options.signal.reason;
+    const signal = signalOf(options);
+    if (signal?.aborted === true) {
+        return signal.reason;
     }
     if (error instanceof ApiError) {
         return error;
@@ -218,23 +242,23 @@ function failureError(
 }
 
 /**
- * Validates a successful response body.
+ * Validates a successful response body, or an item of a stream.
  *
  * @param operation - The operation.
- * @param meta - Its metadata.
+ * @param schema - The schema to check it with.
  * @param status - The response status.
- * @param data - The body the SDK read.
- * @returns The parsed body.
+ * @param data - What was read.
+ * @returns The parsed value.
  * @throws An {@link ApiValidationError} when the body does not match the schema.
  */
 async function validated(
     operation: IApiOperationRef,
-    meta: IOperationMeta,
+    schema: IResponseSchema,
     status: number,
     data: unknown,
 ): Promise<unknown> {
     try {
-        return await meta.response.parseAsync(data);
+        return await schema.parseAsync(data);
     } catch (error: unknown) {
         throw isZodError(error) ? new ApiValidationError(operation, status, error) : error;
     }
@@ -420,6 +444,11 @@ export function createBinder<TOperations extends TOperationTypes<keyof TOperatio
     const bind = (id: string): TBoundCall => {
         const call = caller(id);
         return async (callOptions = {}) => {
+            if (operations[id]?.stream?.isOnly === true) {
+                throw new Error(
+                    `${id} answers with a stream, which may never end. Read it with \`stream\`, such as \`for await (const { data } of …stream())\`.`,
+                );
+            }
             const { operation, meta, result, sent } = await call(callOptions, fetch);
             const failure = failureOf(result);
             if (failure !== undefined) {
@@ -432,7 +461,7 @@ export function createBinder<TOperations extends TOperationTypes<keyof TOperatio
             const data = result.response.body === null ? undefined : result.data;
             return {
                 ...result,
-                data: await validated(operation, meta, result.response.status, data),
+                data: await validated(operation, meta.response, result.response.status, data),
             };
         };
     };
@@ -468,5 +497,47 @@ export function createBinder<TOperations extends TOperationTypes<keyof TOperatio
             return received;
         };
     };
-    return Object.assign(bind, { raw });
+    /**
+     * Binds the call that opens the operation's stream.
+     *
+     * @param id - The operation id.
+     * @returns The call.
+     */
+    const stream = (id: string): TBoundStream => {
+        const call = caller(id);
+        const description = operations[id]?.stream;
+        const through = createPlaywrightFetch(request, {
+            ...fetchOptions,
+            streamType: description?.type,
+        });
+        return async (callOptions = {}) => {
+            if (description === undefined) {
+                throw new Error(`${id} does not answer with a stream, as its schema says.`);
+            }
+            let received: Response | undefined;
+            const { operation, result, sent } = await call(
+                callOptions,
+                async (input, init, operationId) => {
+                    received = await through(input, init, operationId);
+                    // The SDK would wait for the end of the body.
+                    return new Response(null, { status: 204 });
+                },
+            );
+            if (received === undefined) {
+                throw noResponse(operation, failureOf(result)?.body, callOptions, sent);
+            }
+            const { status, ok } = received;
+            if (!ok) {
+                const { body } = await readRawResponse(received);
+                throw new ApiError(operation, status, body, includeBody);
+            }
+            return openStream(received, {
+                operation,
+                stream: description,
+                signal: signalOf(callOptions),
+                check: async (data) => validated(operation, description.item, status, data),
+            });
+        };
+    };
+    return Object.assign(bind, { raw, stream });
 }

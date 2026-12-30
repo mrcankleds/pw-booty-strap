@@ -54,6 +54,10 @@ it. Tests reach them in two ways:
   and `filterBy`, and `api.delivery` works the same. The `product` fixture uses it to create a product;
   `cleanUp` in the config removes it afterwards
 
+The shop also takes a photo of each product, and streams changes to its stock. The delivery company has an
+older API, whose schema is Swagger 2.0, with a form that proves a delivery. The generated tests upload
+made-up files, so none have to be supplied.
+
 Both schemas declare `401`, `403`, `404` and `422` responses, and the shop's also has a `PATCH`. The shop's
 server creates the parcel of each order, so the `parcelOf` fixture finds it and tracks it for clean-up.
 `tests/generated/` holds tests for each method and for what it refuses, written from the schemas; see
