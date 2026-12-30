@@ -7,27 +7,49 @@ const MAX_EDITS = 2;
 const CHARACTERS_PER_EDIT = 4;
 
 /**
- * Counts the single-character insertions, deletions and substitutions that turn one word into
- * another (the Levenshtein distance).
+ * Whether two neighbouring characters changed places.
+ *
+ * @param from - The first word.
+ * @param to - The second word.
+ * @param row - How many characters of the first word are compared.
+ * @param column - How many characters of the second word are compared.
+ * @returns `true` when the last two of each are the same, the other way round.
+ */
+function isSwap(from: string, to: string, row: number, column: number): boolean {
+    return (
+        row > 1 &&
+        column > 1 &&
+        from[row - 1] === to[column - 2] &&
+        from[row - 2] === to[column - 1]
+    );
+}
+
+/**
+ * Counts the edits that turn one word into another: a character added, left out or replaced, or two
+ * neighbours swapped (the optimal string alignment distance).
  *
  * @param from - The first word.
  * @param to - The second word.
  * @returns The number of edits.
  */
 function editDistance(from: string, to: string): number {
+    let beforePrevious: readonly number[] = [];
     let previous = Array.from({ length: to.length + 1 }, (_, index) => index);
     for (let row = 1; row <= from.length; row += 1) {
         const current = [row];
         for (let column = 1; column <= to.length; column += 1) {
             const substitution = from[row - 1] === to[column - 1] ? 0 : 1;
+            const swapped = isSwap(from, to, row, column) ? beforePrevious[column - 2] : undefined;
             current.push(
                 Math.min(
                     (previous[column] ?? row) + 1,
                     (current[column - 1] ?? row) + 1,
                     (previous[column - 1] ?? row) + substitution,
+                    (swapped ?? Infinity) + 1,
                 ),
             );
         }
+        beforePrevious = previous;
         previous = current;
     }
     return previous[to.length] ?? from.length;

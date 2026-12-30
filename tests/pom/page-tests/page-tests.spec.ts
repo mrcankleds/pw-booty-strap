@@ -101,12 +101,25 @@ test('a page that works passes every step', async ({ page, web }) => {
     await PAGE.expectRecord(users, { id: 7, name: 'Ada-0a1b2c3d' });
 });
 
+test('a missing part does not stop a soft test, which still fails', async ({ page, web }) => {
+    await serve(page, { search: '<input>' });
+
+    const message = await messageOf(PAGE.open({ web }, { soft: true }));
+
+    expect(message).toBe('');
+    expect(test.info().errors).toHaveLength(1);
+    expect(test.info().errors[0]?.message).toContain('"list.search"');
+    // Only now, so that a wrong answer above is not taken for the failure that belongs here.
+    test.fail();
+});
+
 test('a missing part is named, with what to do if it only appears later', async ({ page, web }) => {
     await serve(page, { search: '' });
 
     const message = await messageOf(PAGE.open({ web }));
 
     expect(message).toContain('add it to `hiddenAtFirst` of UsersPage in page-data.ts');
+    expect(message).toContain('it may have lost its label or been renamed');
     expect(message).toContain('"list.search"');
     expect(message).not.toContain('"list.rows"');
 });

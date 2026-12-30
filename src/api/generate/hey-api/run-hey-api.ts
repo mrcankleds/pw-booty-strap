@@ -37,6 +37,27 @@ const allowAnyWholeNumber: NonNullable<Plugins.Zod.Resolvers['number']> = (conte
 };
 
 /**
+ * Makes the Zod check of a file accept a `Blob`, which every `File` is. hey-api types a file as
+ * `Blob | File`, but checks it as text, so that no file could be sent or received.
+ *
+ * @remarks
+ * Text is still accepted, because some documents give a text inside JSON the format of a file.
+ *
+ * @param context - hey-api's description of the text.
+ * @returns The whole check for a file, or `undefined` to leave any other text to hey-api. Limits on
+ *   the length are left out: they are about text.
+ */
+const allowFiles: NonNullable<Plugins.Zod.Resolvers['string']> = (context) => {
+    if (context.schema.format !== 'binary') {
+        return undefined;
+    }
+    const { $, plugin } = context;
+    const text = $(plugin.imports.z).attr('string').call();
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- hey-api's `call` takes what its own `$` made
+    return $(plugin.imports.z).attr('instanceof').call('Blob').attr('or').call(text);
+};
+
+/**
  * Generates the types, Zod schemas, SDK and fetch client into a folder.
  *
  * @remarks
@@ -87,7 +108,7 @@ export async function runHeyApi(document: TJsonObject, outputDirectory: string):
                     name: 'zod',
                     dates: { offset: true },
                     responses: { case: 'preserve', name: OPERATION_NAMES.responseSchema },
-                    $resolvers: { number: allowAnyWholeNumber },
+                    $resolvers: { number: allowAnyWholeNumber, string: allowFiles },
                 },
                 // Only requests are validated by the SDK; the client wrapper owns response validation.
                 {

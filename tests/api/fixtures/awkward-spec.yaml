@@ -94,6 +94,21 @@ paths:
                     description: ok
                     content:
                         application/json: { schema: { $ref: '#/components/schemas/Pet' } }
+        put:
+            operationId: savePhoto
+            requestBody:
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required: [file]
+                            properties:
+                                # The two ways to describe a file. Limits on text do not suit one.
+                                file: { type: string, format: binary, minLength: 1 }
+                                scan: { type: string, contentMediaType: application/octet-stream }
+                                caption: { type: string }
+            responses:
+                '204': { description: saved }
         delete:
             operationId: deletePhoto
             responses:

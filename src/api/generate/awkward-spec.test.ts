@@ -269,6 +269,19 @@ describe('a schema that hey-api mistranslates', () => {
         expect(accepts('soon')).toBe(false);
     });
 
+    test('accepts a file wherever the types ask for one, and still accepts text', async () => {
+        const { zSavePhotoBody } = z
+            .object({ zSavePhotoBody: SCHEMA_SHAPE })
+            .parse(await import(join(project, 'tests/api/pets/generated/zod.gen.ts')));
+        const accepts = (body: object): boolean => zSavePhotoBody.safeParse(body).success;
+        const file = new File(['x'], 'x.png');
+        expect(accepts({ file, scan: new Blob(['x']) })).toBe(true);
+        expect(accepts({ file: 'text' })).toBe(true);
+        expect(accepts({ file: 1 })).toBe(false);
+        expect(accepts({ file, caption: file })).toBe(false);
+        expect(accepts({})).toBe(false);
+    });
+
     test('sends a deepObject array as repeated parameters, with a warning', async () => {
         expect(await sentQuery({ id: 1, ids: [1, 2], where: { name: 'Rex' } })).toBe(
             '?id=1&ids=1&ids=2&where[name]=Rex',

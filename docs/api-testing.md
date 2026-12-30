@@ -203,6 +203,18 @@ expect(response.status).toBe(201);
 
 A page that names an `api` and no `endpoint` has this client as `this.api`.
 
+### Files
+
+Send a file as a `File` or a `Blob`, wherever the schema has a `multipart/form-data` field with
+`format: binary`. An answer that is a file comes back as a `Blob`:
+
+```ts
+import { readFile } from 'node:fs/promises';
+
+const file = new File([await readFile('tests/files/cat.png')], 'cat.png', { type: 'image/png' });
+await api.shop.addPhoto({ body: { file } });
+```
+
 ## Mocking in Page Tests
 
 A page object can name an API instead of a URL. `util.network.mock.operation` answers one operation

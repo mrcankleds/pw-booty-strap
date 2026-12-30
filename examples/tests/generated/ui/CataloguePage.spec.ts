@@ -23,7 +23,7 @@ test.describe('CataloguePage', { tag: PAGE.tags() }, () => {
 
     test('has no accessibility problems', { tag: [TAGS.check.accessibility, TAGS.run.noChanges] }, async ({ web, api, accessibility }) => {
         const options = PAGE.accessibilityOptions();
-        await PAGE.open({ web, api });
+        await PAGE.open({ web, api }, { soft: true });
 
         await accessibility.check(undefined, options);
     });

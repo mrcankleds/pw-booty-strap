@@ -141,7 +141,8 @@ function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] 
             fixture: 'accessibility',
             steps: [
                 'const options = PAGE.accessibilityOptions();',
-                `await PAGE.open(${fixtures});`,
+                // A part that lost its label is what the check is for, so it must not stop the test.
+                `await PAGE.open(${fixtures}, { soft: true });`,
                 '',
                 'await accessibility.check(undefined, options);',
             ],

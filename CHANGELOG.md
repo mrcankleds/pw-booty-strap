@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Changed
+
+- `generate-api` says that it wrote no tests when `generateTests` is not set, and how to get them
+- The message about a part that is not visible says that it may have lost its label. The generated
+  accessibility test then still makes its own check, so it can name the cause. Run
+  `npx pw-booty-strap generate-ui` once to get this
+
+### Fixed
+
+- **Files can be sent and received with the typed client.** The check before sending refused every
+  `File` and `Blob`. Run `npx pw-booty-strap generate-api` once to get this
+- A mistyped short option, such as `--pmo`, gets a suggestion
+
 ## 0.6.0 - 2026-12-29
 
 See [Upgrading from 0.5](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/upgrading-from-0.5.md) for the config edits and how to regenerate UI tests.

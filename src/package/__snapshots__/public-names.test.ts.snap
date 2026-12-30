@@ -162,6 +162,7 @@ exports[`the public names of pom/index.ts 1`] = `
     "IPageConfigChecks",
     "IPageDataSource",
     "IPageEndpointCheck",
+    "IPageOpenOptions",
     "IPageOptions",
     "IPageTestFixtures",
     "IPaginationConfig",

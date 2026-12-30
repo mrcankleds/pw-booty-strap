@@ -103,6 +103,28 @@ paths:
             operationId: removeMember
             responses:
                 '204': { description: removed }
+    /members/{uuid}/photo:
+        parameters: [{ $ref: '#/components/parameters/MemberId' }]
+        get:
+            operationId: getPhoto
+            responses:
+                '200':
+                    description: the photo
+                    content:
+                        application/octet-stream: { schema: { type: string, format: binary } }
+        put:
+            operationId: savePhoto
+            requestBody:
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            required: [file]
+                            properties:
+                                file: { type: string, format: binary }
+                                caption: { type: string }
+            responses:
+                '204': { description: saved }
     /members/{uuid}/notes:
         parameters: [{ $ref: '#/components/parameters/MemberId' }]
         get:

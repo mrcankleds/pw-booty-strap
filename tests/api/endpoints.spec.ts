@@ -293,7 +293,7 @@ test('explains an endpoint or a filter mode that cannot be used', ({ page, web, 
         public readonly path = '/';
     }
     expect(() => web.create(Wide, { api: 'team', endpoint: '/nope' })).toThrow(
-        'The API "team" has no endpoint "/nope". Its endpoints: "/members", "/members/{uuid}/notes", "/settings".',
+        'The API "team" has no endpoint "/nope". Its endpoints: "/members", "/members/{uuid}/photo", "/members/{uuid}/notes", "/settings".',
     );
     expect(() => web.create(Wide, { api: 'team', endpoint: '/members/{id}' })).toThrow(
         'Use "/members" and pass the identifier to its methods',

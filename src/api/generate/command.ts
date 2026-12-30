@@ -76,7 +76,7 @@ async function generate(configFile: string, offline: boolean, cwd: string): Prom
     LOG.debug(`API settings loaded from ${configFile}`);
     const result = await generateApis(settings, { cwd, offline, configFile, testDir });
     logWarnings(result.warnings);
-    LOGGER.info(`${reportOf(result)}\n`);
+    LOGGER.info(`${reportOf(result, settings)}\n`);
     return 0;
 }
 

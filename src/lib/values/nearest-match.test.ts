@@ -41,6 +41,8 @@ describe('flagSuggestion', () => {
     test.each([
         ['--pon', '--pom'],
         ['--ap', '--api'],
+        ['--pmo', '--pom'],
+        ['--aip', '--api'],
     ])('%s is close to %s, although commands that short must match exactly', (typed, meant) => {
         expect(flagSuggestion([typed], FLAGS)).toBe(
             `Unknown option ${typed}. Did you mean ${meant}?`,

@@ -33,6 +33,21 @@ export type TPageUse<TIdentity> = unknown extends TIdentity
       };
 
 /**
+ * How {@link PageTests.open} treats a missing part.
+ *
+ * @public
+ */
+export interface IPageOpenOptions {
+    /**
+     * Whether a missing part fails the test without stopping it, so that the test still makes its own
+     * check.
+     *
+     * @defaultValue `false`.
+     */
+    readonly soft?: boolean;
+}
+
+/**
  * The generated tests of one page object, together with what `page-data.ts` says about it.
  *
  * @remarks
@@ -108,19 +123,21 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
      * parts that `page-data.ts` lists as hidden at first are left out.
      *
      * @param fixtures - The fixtures of the test.
+     * @param options - How to treat a missing part.
      * @returns The page object.
      * @throws An `Error` when the visitor ends up elsewhere, the server answers with an error, or a part
      *   is missing.
      */
-    public async open(fixtures: IPageTestFixtures): Promise<TPage> {
+    public async open(fixtures: IPageTestFixtures, options: IPageOpenOptions = {}): Promise<TPage> {
         const hidden = this.#settings.hiddenAtFirst ?? [];
         const notHidden = (all: readonly string[]): readonly string[] =>
             all.filter((name) => !partIsListed(name, hidden));
         const page = await this.#open(fixtures, notHidden);
         const expected = notHidden([...partsOf(page).keys()]);
         await expect
+            .configure({ soft: options.soft ?? false })
             .poll(async () => this.#missing(page, expected), {
-                message: `These parts of ${this.#name} should be visible. If one appears only later, add it to \`hiddenAtFirst\` of ${this.#name} in page-data.ts.`,
+                message: `These parts of ${this.#name} should be visible. If one is on the page, it may have lost its label or been renamed: correct the page, or the part in ${this.#name}. If it appears only later, add it to \`hiddenAtFirst\` of ${this.#name} in page-data.ts.`,
             })
             .toEqual([]);
         this.#expectNoErrors(page);
