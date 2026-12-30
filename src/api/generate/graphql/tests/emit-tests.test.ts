@@ -69,6 +69,35 @@ describe('the arguments of the tests', () => {
         );
     });
 
+    test('of a mutation never name a record that the test did not make', () => {
+        const schema = buildSchema(`
+            type Pet { id: ID! }
+            type Query { pets: [Pet!]! }
+            type Mutation {
+                createToy(petId: ID!): Int
+                createPet(id: ID!): Pet
+                deletePet(id: ID!): Pet
+                removePet(petId: ID!): Pet
+                sellPet(petId: ID!): Pet
+                addressDelete(petId: ID!): Pet
+                createOrUpdatePet(petId: ID!): Pet
+            }
+        `);
+        // What a new toy belongs to is only read.
+        expect(argumentsOf('mutation createToy', schema)).toContain('petId: async');
+        for (const name of [
+            'createPet',
+            'deletePet',
+            'removePet',
+            'sellPet',
+            'addressDelete',
+            'createOrUpdatePet',
+        ]) {
+            expect(argumentsOf(`mutation ${name}`, schema)).toMatch(/(?:id|petId): undefined,/u);
+        }
+        expect(render('mutations.spec.ts', schema)).toContain("'addressDelete', TAGS.crud.delete");
+    });
+
     test('name what the schema does not say enough about', () => {
         expect(argumentsOf('addBook')).toContain("'input.ownerId': undefined,");
         expect(argumentsOf('archive')).toContain('ids: undefined,');

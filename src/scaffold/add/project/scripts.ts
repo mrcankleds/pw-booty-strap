@@ -1,10 +1,10 @@
 // The scripts that an addition needs in `package.json`.
 
 import path from 'node:path';
-import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
-import type { IScaffoldOptions } from '../options.ts';
-import { GENERATE_ALL_SCRIPT, generateScripts } from '../templates.ts';
-import type { IAdditionPlan } from './add.ts';
+import { PLAYWRIGHT_CONFIG_NAMES } from '../../../lib/settings/index.ts';
+import type { IScaffoldOptions } from '../../options.ts';
+import { GENERATE_ALL_SCRIPT, generateScripts } from '../../templates.ts';
+import type { IAdditionPlan } from '../add.ts';
 import { slashed, type IExistingProject } from './existing-project.ts';
 import { entriesOf } from './listed-packages.ts';
 

@@ -1,10 +1,10 @@
 // Finds the `package.json` that a folder uses: its own, or that of the monorepo it belongs to.
 
 import path from 'node:path';
-import { readIfPresent } from '../../lib/files/index.ts';
-import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
-import { OptionsError } from '../options.ts';
-import { exists } from '../scaffold.ts';
+import { readIfPresent } from '../../../lib/files/index.ts';
+import { PLAYWRIGHT_CONFIG_NAMES } from '../../../lib/settings/index.ts';
+import { OptionsError } from '../../options.ts';
+import { exists } from '../../scaffold.ts';
 
 /**
  * A project that a layer is added to.

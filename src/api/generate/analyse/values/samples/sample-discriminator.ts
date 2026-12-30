@@ -1,9 +1,9 @@
 // Names the property that tells the alternatives of a choice apart, and its value.
 
-import { isRecord, type TJsonObject } from '../../spec/json.ts';
-import { allowedValues, componentNameOf, mergedSchema, targetOf } from '../schemas.ts';
-import { quote } from '../../../../generate/index.ts';
-import type { ISampleFields } from './object-fields.ts';
+import { isRecord, type TJsonObject } from '../../../spec/json.ts';
+import { allowedValues, componentNameOf, mergedSchema, targetOf } from '../../schemas.ts';
+import { quote } from '../../../../../generate/index.ts';
+import type { ISampleFields } from '../object-fields.ts';
 
 /**
  * Names the property that tells alternatives apart.

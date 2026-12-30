@@ -1,8 +1,8 @@
 // Makes texts that meet the length, pattern and format of a schema.
 
-import type { TJsonObject } from '../../spec/json.ts';
-import { quote } from '../../../../generate/index.ts';
-import { splitWords } from '../normalise/index.ts';
+import type { TJsonObject } from '../../../spec/json.ts';
+import { quote } from '../../../../../generate/index.ts';
+import { splitWords } from '../../normalise/index.ts';
 import { limitOf } from './sample-ranges.ts';
 
 /** The length of what `uniqueText` adds, with the hyphen before it. */

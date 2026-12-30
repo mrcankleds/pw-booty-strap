@@ -2,9 +2,9 @@
 
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { loadTestDir } from '../../generate/index.ts';
-import { LOGGER } from '../../log/index.ts';
-import { DEFAULT_TESTS_DIR } from '../options.ts';
+import { loadTestDir } from '../../../generate/index.ts';
+import { LOGGER } from '../../../log/index.ts';
+import { DEFAULT_TESTS_DIR } from '../../options.ts';
 
 /** The logger for finding the folder. */
 const LOG = LOGGER.child('tests-folder');

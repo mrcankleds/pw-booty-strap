@@ -10,7 +10,7 @@ import type { IApiTestKinds } from '../../../../define-config.ts';
 import { GENERATED_MARKER, keyOf, literal, quote } from '../../../../generate/index.ts';
 import { apiConstantOf, pascalCase } from '../../output/emit-text.ts';
 import { fieldsIn, isComposite } from '../emit-schema.ts';
-import { sampleArguments, wrongArguments } from './sample-arguments.ts';
+import { sampleArguments, wrongArguments, type TEffect } from './sample-arguments.ts';
 import { NAME_ONLY, sampleSelection } from './sample-selection.ts';
 
 /** What the generated tests of one GraphQL API are rendered from. */
@@ -79,16 +79,23 @@ function argsName(kind: TKind, field: TField): string {
 }
 
 /**
- * Guesses from the name of a mutation what it does, for its tag.
+ * Finds out what a query or a mutation does, for its tag and for what its tests may use.
  *
- * @param name - The name, such as `createReview`.
- * @returns What it does. A name that does not say counts as a change.
+ * @param kind - Which of the two.
+ * @param name - Its name, such as `createReview`.
+ * @returns What it does. The name of a mutation that does not say, or that says `createOrUpdate`, counts
+ * as a change.
  */
-function changeOf(name: string): 'create' | 'delete' | 'update' {
-    if (/^(?:add|create|insert)|(?:Create|Add)$/u.test(name)) {
+function effectOf(kind: TKind, name: string): TEffect {
+    if (kind === 'query') {
+        return 'read';
+    }
+    if (/^(?:add|create|insert)(?![a-z]|Or[A-Z])|(?:Create|Add)$/u.test(name)) {
         return 'create';
     }
-    return /^(?:delete|destroy|remove)|(?:Delete|Remove)$/u.test(name) ? 'delete' : 'update';
+    return /^(?:delete|destroy|remove)(?![a-z])|(?:Delete|Remove)$/u.test(name)
+        ? 'delete'
+        : 'update';
 }
 
 /**
@@ -117,7 +124,12 @@ function renderData(input: IGraphqlTestInput): string {
         testedFields(kind === 'query' ? schema.getQueryType() : schema.getMutationType())
             .filter(({ args }) => args.length > 0)
             .flatMap((field) => {
-                const { code, needs } = sampleArguments(schema, slug, field);
+                const { code, needs } = sampleArguments({
+                    schema,
+                    slug,
+                    field,
+                    effect: effectOf(kind, field.name),
+                });
                 const missing = [...needs].map(
                     ([path, find]) => `    ${keyOf(path)}: ${find ?? 'undefined'},`,
                 );
@@ -286,7 +298,7 @@ class FieldTests {
         fixtures: string,
         steps: readonly string[],
     ): readonly string[] {
-        const crudTag = `TAGS.crud.${this.#kind === 'query' ? 'read' : changeOf(this.#field.name)}`;
+        const crudTag = `TAGS.crud.${effectOf(this.#kind, this.#field.name)}`;
         const given = [quote(this.#kind), quote(this.#field.name), crudTag, ...tags].join(', ');
         return [
             `test(${title}, { tag: DATA.tags(${given}) }, async (${fixtures}) => {`,

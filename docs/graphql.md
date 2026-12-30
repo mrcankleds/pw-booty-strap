@@ -230,9 +230,11 @@ export const TEST_DATA: IGraphqlTestData<'reviews', typeof test> = {
 | `permissions`    | Who may use it. Everybody else has to be refused                                                  |
 | `allowPermanent` | `true` runs a mutation that nothing takes back                                                    |
 | `tags`, `skip`   | As for [other APIs](generated-tests.md#test-data)                                                 |
-- An argument such as `id` or `productId` is looked up through a query that lists such things. When there
-  is none, the test is skipped, and says what to add
-- For a mutation that deletes, let `args` make what it deletes. Its `after` runs when the test ends:
+- For a query, an argument such as `id` or `productId` is looked up through a query that lists such things.
+  When there is none, the test is skipped, and says what to add
+- For a mutation, that is only done for what a new thing belongs to, such as the `productId` of
+  `createReview`. The tests never choose what to change or delete among what was there already
+- For a mutation that changes or deletes, let `args` make what it needs. Its `after` runs when the test ends:
 
 ```ts
 // tests/api/reviews/test-data.ts

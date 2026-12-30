@@ -47,8 +47,8 @@ Usage: pw-booty-strap [directory] [options]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
 
 add puts one or more layers (pom, api, auth), ESLint (lint) or a skill for AI assistants (ai) into an
-existing project (with a package.json there or above), as in "add pom api". It writes only new files, with a Playwright config
-if there is none, and says what to install and what to change.
+existing project (with a package.json there or above), as in "add pom api". It writes only new files,
+with a Playwright config if there is none, and says what to install and what to change.
 generate writes everything that your Playwright config lists: first the API part, then the UI part.
 generate-api is the first alone: a typed client for each API, and tests for its endpoints when the
 config sets generateTests. generate-ui is the second: tests for your page objects.

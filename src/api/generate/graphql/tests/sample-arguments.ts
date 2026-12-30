@@ -32,6 +32,9 @@ export interface ISampleArguments {
     readonly needs: ReadonlyMap<string, string | undefined>;
 }
 
+/** What a mutation does, or `read` for a query. */
+export type TEffect = 'create' | 'delete' | 'read' | 'update';
+
 /** What a sample is made for. */
 interface ISampleContext {
     /** The schema. */
@@ -40,6 +43,8 @@ interface ISampleContext {
     readonly slug: string;
     /** The query or mutation that takes the arguments. */
     readonly field: GraphQLField<unknown, unknown>;
+    /** What it does. */
+    readonly effect: TEffect;
 }
 
 /** The numbers and answers that fit the scalars of GraphQL itself. */
@@ -90,18 +95,38 @@ function hasId(type: GraphQLNamedType | undefined): boolean {
 }
 
 /**
+ * Names the type of the thing that an argument identifies, if a test may use one that was there before it.
+ *
+ * @remarks
+ * A mutation never gets the thing that it changes or deletes this way. Only one that creates something
+ * does, for what that belongs to, such as `productId`.
+ *
+ * @param context - What the sample is for.
+ * @param name - The name of the argument, such as `id` or `productId`.
+ * @returns The name of the type, or `undefined` when the test could harm what it finds.
+ */
+function typeToFind(context: ISampleContext, name: string): string | undefined {
+    const { field, effect } = context;
+    const owner = REFERENCE.exec(name)?.groups?.['owner'];
+    if (owner === undefined) {
+        return effect === 'read' ? getNamedType(field.type).name : undefined;
+    }
+    return effect === 'read' || effect === 'create' ? pascalCase(owner) : undefined;
+}
+
+/**
  * Writes a function that finds an identifier by listing what has one.
  *
  * @param context - What the sample is for.
  * @param name - The name of the argument, such as `id` or `productId`.
- * @returns The function as source text, or `undefined` when no query lists that without arguments.
+ * @returns The function as source text, or `undefined` when no query lists that without arguments, or
+ * the test could harm what it finds.
  */
 function finderOf(context: ISampleContext, name: string): string | undefined {
-    const { schema, slug, field } = context;
-    const owner = REFERENCE.exec(name)?.groups?.['owner'];
-    const wanted = owner === undefined ? getNamedType(field.type).name : pascalCase(owner);
+    const { schema, slug } = context;
+    const wanted = typeToFind(context, name);
     const query = schema.getQueryType();
-    if (!query || !hasId(schema.getType(wanted))) {
+    if (!query || wanted === undefined || !hasId(schema.getType(wanted))) {
         return undefined;
     }
     for (const list of fieldsIn(query)) {
@@ -274,20 +299,14 @@ function formatOf(name: string): string | undefined {
 /**
  * Makes the arguments that a query or a mutation accepts.
  *
- * @param schema - The schema.
- * @param slug - The API's slug.
- * @param field - The query or mutation.
+ * @param context - The query or mutation, and what it does.
  * @returns The arguments. Optional ones are left out.
  *
  * @internal
  */
-export function sampleArguments(
-    schema: GraphQLSchema,
-    slug: string,
-    field: GraphQLField<unknown, unknown>,
-): ISampleArguments {
-    const writer = new SampleWriter({ schema, slug, field });
-    const code = writer.object(field.args, '', isRequiredArgument);
+export function sampleArguments(context: ISampleContext): ISampleArguments {
+    const writer = new SampleWriter(context);
+    const code = writer.object(context.field.args, '', isRequiredArgument);
     return { code, needs: writer.needs };
 }
 

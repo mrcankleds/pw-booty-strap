@@ -1,12 +1,16 @@
 // Adds a skill for AI assistants to an existing project.
 
 import path from 'node:path';
-import { instructionFiles, type IAiSettings } from '../ai/index.ts';
-import { exists } from '../scaffold.ts';
-import { OWN_PACKAGE_NAME, ownManifest, renderSkills, type TOptionalLayer } from '../templates.ts';
-import type { IAdditionPlace, TPartialAddition } from './add.ts';
-import { slashed } from './existing-project.ts';
-import { comparePackages } from './listed-packages.ts';
+import { instructionFiles, type IAiSettings } from '../../ai/index.ts';
+import { exists } from '../../scaffold.ts';
+import {
+    OWN_PACKAGE_NAME,
+    ownManifest,
+    renderSkills,
+    type TOptionalLayer,
+} from '../../templates.ts';
+import type { IAdditionPlace, TPartialAddition } from '../add.ts';
+import { comparePackages, slashed } from '../project/index.ts';
 
 /** What to add to instructions that a project has already. */
 const INSTRUCTION = 'For Playwright tests, use the pw-booty-strap skill.';

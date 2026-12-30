@@ -5,9 +5,16 @@ import { allowedValues, mergedSchema } from '../schemas.ts';
 import type { TJsonObject } from '../../spec/json.ts';
 import { literal } from '../../../../generate/index.ts';
 import { changedObjects, DEEPEST, sendableFields, type ISchemaValue } from './object-fields.ts';
-import { limitOf, rangeOf } from './sample-ranges.ts';
-import { LONGEST_TEXT, textMatching } from './sample-texts.ts';
-import { identifies, listOf, sampleFields, type ISampleContext } from './sample-values.ts';
+import {
+    identifies,
+    limitOf,
+    listOf,
+    LONGEST_TEXT,
+    rangeOf,
+    sampleFields,
+    textMatching,
+    type ISampleContext,
+} from './samples/index.ts';
 
 /**
  * A change to a valid body that takes one field to its limit.

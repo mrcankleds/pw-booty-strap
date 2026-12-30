@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { brokenFields } from './broken-values.ts';
-import { sampleOf } from './sample-values.ts';
+import { sampleOf } from './samples/index.ts';
 
 /** Every way to break one field, as `problem: code`. */
 function problemsOf(property: object, required: readonly string[] = []): readonly string[] {

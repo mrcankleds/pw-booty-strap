@@ -1,16 +1,16 @@
 // Makes up valid values for a schema, as TypeScript source, so that generated tests can send them.
 
-import { isRecord, type TJsonObject } from '../../spec/json.ts';
-import { splitWords } from '../normalise/index.ts';
+import { isRecord, type TJsonObject } from '../../../spec/json.ts';
+import { splitWords } from '../../normalise/index.ts';
 import {
     allowedValues,
     annotationOf,
     mergedSchema,
     targetOf,
     type IMergedSchema,
-} from '../schemas.ts';
-import { literal } from '../../../../generate/index.ts';
-import { objectCode, type ISampleFields } from './object-fields.ts';
+} from '../../schemas.ts';
+import { literal } from '../../../../../generate/index.ts';
+import { objectCode, type ISampleFields } from '../object-fields.ts';
 import { discriminatorName, inherited, labelled } from './sample-discriminator.ts';
 import { fileCode, isFile } from './sample-files.ts';
 import { limitOf, numberOf } from './sample-ranges.ts';

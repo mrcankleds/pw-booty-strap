@@ -3,6 +3,12 @@
 export { brokenFields } from './broken-values.ts';
 export { limitFields } from './limit-values.ts';
 export { objectCode, type ISampleFields } from './object-fields.ts';
-export { limitOf, rangeOf } from './sample-ranges.ts';
-export { givenExample, sampleFields, sampleOf, type ISampleContext } from './sample-values.ts';
-export { textOf } from './sample-texts.ts';
+export {
+    givenExample,
+    limitOf,
+    rangeOf,
+    sampleFields,
+    sampleOf,
+    textOf,
+    type ISampleContext,
+} from './samples/index.ts';

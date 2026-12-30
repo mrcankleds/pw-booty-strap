@@ -8,16 +8,22 @@ import path from 'node:path';
 import { readIfPresent } from '../../lib/files/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
 import type { IAiSettings } from '../ai/index.ts';
-import { planAi } from './add-ai.ts';
-import { planLint } from './add-lint.ts';
-import { findExistingProject, slashed, type IExistingProject } from './existing-project.ts';
-import { entriesOf, packagesFor, type IOutdatedPackage } from './listed-packages.ts';
-import { scriptsFor } from './scripts.ts';
+import { planAi, planLint } from './extras/index.ts';
+import {
+    entriesOf,
+    findExistingProject,
+    findTestsFolder,
+    packagesFor,
+    scriptsFor,
+    slashed,
+    type IExistingProject,
+    type IOutdatedPackage,
+    type ITestsFolder,
+} from './project/index.ts';
 import { resolveOptions, type IScaffoldOptions } from '../options.ts';
 import { packageManagerOf, workspaceRootFlags } from '../install/index.ts';
 import { assertNoConflicts, exists, type IScaffoldPlan } from '../scaffold.ts';
 import { renderConfig, renderLayers, type TOptionalLayer } from '../templates.ts';
-import { findTestsFolder, type ITestsFolder } from './tests-folder.ts';
 
 /**
  * What to add, and where.

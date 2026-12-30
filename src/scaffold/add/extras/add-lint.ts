@@ -13,13 +13,17 @@ import {
     typecheckCommand,
     TYPESCRIPT_RANGE,
     type ILinter,
-} from '../lint/index.ts';
-import { exists } from '../scaffold.ts';
-import { renderLayers } from '../templates.ts';
-import type { IAdditionPlace, TPartialAddition } from './add.ts';
-import { slashed } from './existing-project.ts';
-import { comparePackages, listedPackages, lowestVersion } from './listed-packages.ts';
-import { lintScript } from './scripts.ts';
+} from '../../lint/index.ts';
+import { exists } from '../../scaffold.ts';
+import { renderLayers } from '../../templates.ts';
+import type { IAdditionPlace, TPartialAddition } from '../add.ts';
+import {
+    comparePackages,
+    lintScript,
+    listedPackages,
+    lowestVersion,
+    slashed,
+} from '../project/index.ts';
 
 /** An addition that changes nothing. */
 const NOTHING: TPartialAddition = {

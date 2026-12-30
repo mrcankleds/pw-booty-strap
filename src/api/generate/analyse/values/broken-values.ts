@@ -5,9 +5,14 @@ import { allowedValues, mergedSchema } from '../schemas.ts';
 import type { TJsonObject } from '../../spec/json.ts';
 import { literal, quote } from '../../../../generate/index.ts';
 import { changedObjects, sendableFields, type ISchemaValue } from './object-fields.ts';
-import { limitOf, rangeOf } from './sample-ranges.ts';
-import { patternTest } from './sample-texts.ts';
-import { sampleFields, sampleOf, type ISampleContext } from './sample-values.ts';
+import {
+    limitOf,
+    patternTest,
+    rangeOf,
+    sampleFields,
+    sampleOf,
+    type ISampleContext,
+} from './samples/index.ts';
 
 /**
  * A change to a valid body that breaks one rule.

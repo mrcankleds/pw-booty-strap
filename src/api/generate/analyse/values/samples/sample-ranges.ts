@@ -1,6 +1,6 @@
 // Reads the limits of a schema, and makes numbers within them.
 
-import type { TJsonObject } from '../../spec/json.ts';
+import type { TJsonObject } from '../../../spec/json.ts';
 
 /**
  * Reads a numeric keyword.

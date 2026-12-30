@@ -78,7 +78,8 @@ export interface IGraphqlMutationData<TField, TName extends string>
      * @example
      * ```ts
      * createReview: { undo: async ({ api, id }) => api.reviews.mutation.deleteReview({ id }) },
-     * deleteReview: { undo: false },
+     * // Make what it deletes in `args`.
+     * deleteReview: { args: async ({ api }) => makeReview(api), undo: false },
      * ```
      */
     readonly undo?: false | ((created: IGraphqlUndo) => unknown);

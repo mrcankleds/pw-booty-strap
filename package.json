@@ -1,6 +1,6 @@
 {
     "name": "pw-booty-strap",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "description": "Kick-start your Playwright tests: create a TypeScript project with one command, then add typed page objects, API testing from OpenAPI and GraphQL, sign-in and generated tests.",
     "keywords": [
         "playwright",

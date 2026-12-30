@@ -1,7 +1,7 @@
 // Compares what a project's `package.json` lists with what an addition needs.
 
-import { isRecord } from '../../lib/values/index.ts';
-import type { IAdditionPlan } from './add.ts';
+import { isRecord } from '../../../lib/values/index.ts';
+import type { IAdditionPlan } from '../add.ts';
 
 /**
  * A package that a project lists at a version that does not work.

@@ -1,7 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { EXISTING, useExistingProject } from '../../lib/testing/existing-project.ts';
+import { EXISTING, useExistingProject } from '../../../lib/testing/existing-project.ts';
 
 // Each test starts a process, which takes longer than the default limit on a slow machine.
 setDefaultTimeout(30_000);

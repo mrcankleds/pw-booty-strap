@@ -1,8 +1,8 @@
 // Chooses which made-up file a generated test uploads.
 
-import { quote } from '../../../../generate/index.ts';
-import type { TJsonObject } from '../../spec/json.ts';
-import { splitWords } from '../normalise/index.ts';
+import { quote } from '../../../../../generate/index.ts';
+import type { TJsonObject } from '../../../spec/json.ts';
+import { splitWords } from '../../normalise/index.ts';
 
 /** What the names of fields say about the files in them. */
 const NAMED_TYPES: readonly (readonly [words: RegExp, type: string])[] = [
