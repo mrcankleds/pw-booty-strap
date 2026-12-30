@@ -10,7 +10,8 @@ interface IRule {
 const TEXT_RULES: readonly IRule[] = [
     {
         problem: 'generics or a link in a heading',
-        isBroken: (line) => /^#+ .*(?:<|\]\()/.test(line),
+        // An escaped bracket is part of a name, as in `\[asyncIterator\]()`.
+        isBroken: (line) => /^#+ .*(?:<|(?<!\\)\]\()/.test(line),
     },
     {
         problem: 'a kind before the name in a heading below the title',
