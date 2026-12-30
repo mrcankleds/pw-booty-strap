@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, type BrowserContext, type LaunchOptions } from '@playwright/test';
+import { RESTORE_SESSION } from '../../lib/session-storage.ts';
 import { readDebuggingPort } from './debugging-port.ts';
 import type { ILighthouseResult } from './scores.ts';
 
@@ -93,6 +94,8 @@ async function copyLogin(context: BrowserContext, state: TStorageState): Promise
         }, localStorage);
     }
     await page.close();
+    // Does nothing unless the login was saved with its `sessionStorage`.
+    await context.addInitScript(RESTORE_SESSION);
 }
 
 /**

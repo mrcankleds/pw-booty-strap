@@ -5,10 +5,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { join } from 'node:path';
 import { createApiTest } from '../../../src/api/index.ts';
 import { defineIdentities, staticToken, uiLogin } from '../../../src/auth/index.ts';
+import { keepsPasskeys } from '../../../src/auth/runtime/passkeys.ts';
 import { TEAM_API } from '../../api/.generated/team/index.ts';
 
 /** From the environment, because a trace also holds the source of the tests. */
 const PASSWORD = process.env['LOGIN_SECRETS_PASSWORD'] ?? '';
+/** What the site keeps in `sessionStorage` once signed in. */
+const SESSION = process.env['LOGIN_SECRETS_SESSION'] ?? '';
 const MEMBER = {
     uuid: '5f0c1a52-7c0b-4a53-9a0e-0d6f3f1f6a01',
     name: 'Ada',
@@ -71,17 +74,27 @@ const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
 
 /** Signs in as a user of the site. */
 const loginAs = (name: string) => ({
-    storageState: uiLogin({ user: name, password: PASSWORD }, async ({ page, user, password }) => {
-        await page.goto('/login');
-        await page.getByLabel('User').fill(user);
-        await page.getByLabel('Password').fill(password);
-        // The ways of typing that do not go through a locator, and a request of its own.
-        await page.keyboard.type(password);
-        await (await page.$('[name=password]'))?.fill(password);
-        await page.request.post('/check', { data: password });
-        await page.getByRole('button', { name: 'Sign in' }).click();
-        await page.waitForURL('**/home');
-    }),
+    storageState: uiLogin(
+        { user: name, password: PASSWORD, session: SESSION },
+        async ({ page, user, password, session }) => {
+            if (keepsPasskeys()) {
+                await page.context().credentials.create('localhost');
+            }
+            await page.goto('/login');
+            await page.getByLabel('User').fill(user);
+            await page.getByLabel('Password').fill(password);
+            // The ways of typing that do not go through a locator, and a request of its own.
+            await page.keyboard.type(password);
+            await (await page.$('[name=password]'))?.fill(password);
+            await page.request.post('/check', { data: password });
+            await page.getByRole('button', { name: 'Sign in' }).click();
+            await page.waitForURL('**/home');
+            await page.evaluate((value) => {
+                Reflect.get(globalThis, 'sessionStorage').setItem('token', value);
+            }, session);
+        },
+        { sessionStorage: true, passkeys: keepsPasskeys() },
+    ),
 });
 
 const { test, expect } = createApiTest(
@@ -107,6 +120,7 @@ test.describe('ui', () => {
     test('the user of the page', async ({ page }) => {
         await page.goto('/home');
         await expect(page.getByText('user=page')).toBeVisible();
+        expect(await page.evaluate(`sessionStorage.getItem('token') !== null`)).toBe(true);
     });
 });
 

@@ -263,6 +263,10 @@ export interface IStorageStateProvider {
     readonly maxAge: number;
     /** The cookie that keeps the user signed in, if it has been named. */
     readonly sessionCookie?: string;
+    /** Whether `sessionStorage` is saved and put back as well. */
+    readonly sessionStorage?: boolean;
+    /** Whether the login has a device for passkeys, which are saved with it. */
+    readonly passkeys?: boolean;
     /**
      * What the login depends on besides its own source text, such as the user. A saved state is
      * reused only for the same values, which are stored only as a salted hash.

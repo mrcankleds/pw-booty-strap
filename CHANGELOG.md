@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **ESLint, if you want it.** `--lint` for a new project, or `add lint` for one you have, finds mistakes
   such as a missing `await` or a forgotten `test.only`. You keep TypeScript 7. If you have a linter, it
   adds no other, and says how yours can check your tests
+- **Sites with a second step.** `totp` makes the codes of an authenticator app, as an input of `uiLogin`
+- **Logins in `sessionStorage`**, as with Microsoft's MSAL, are saved with `{ sessionStorage: true }`
+- **Passkeys** are saved with `{ passkeys: true }`, with Playwright 1.65 or later
+- What to use and what to set up for Entra ID, Okta, Auth0, Google, Keycloak and Cognito
 
 ### Changed
 

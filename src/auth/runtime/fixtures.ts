@@ -13,6 +13,7 @@ import type {
 } from '@playwright/test';
 import { LOGGER } from '../../log/index.ts';
 import { definedOnly } from '../../lib/values/index.ts';
+import { RESTORE_SESSION } from '../../lib/session-storage.ts';
 import { identitySides } from './identity-sides.ts';
 import { IdentityManager } from './IdentityManager.ts';
 import type {
@@ -324,6 +325,19 @@ export function withIdentities<
                 await use((await savedLogin(ui)) ?? storageState);
             },
             { scope: 'test', timeout: LOGIN_FIXTURE_TIMEOUT },
+        ],
+        context: [
+            async ({ context, identity }, use) => {
+                const { ui } = identitySides(identity, erased.options);
+                if (
+                    ui !== undefined &&
+                    erased.identities[ui]?.storageState?.sessionStorage === true
+                ) {
+                    await context.addInitScript(RESTORE_SESSION);
+                }
+                await use(context);
+            },
+            { scope: 'test', box: true },
         ],
     };
     const plain: TestType<TPlaywrightTestArgs, TPlaywrightWorkerArgs> = test;

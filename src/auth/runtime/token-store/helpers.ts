@@ -2,6 +2,7 @@
 // token validation and fingerprint resolution.
 
 import { isRecord, isUnknownArray } from '../../internal/shared.ts';
+import { isTotp } from '../../providers/totp.ts';
 import type { IToken } from '../../types.ts';
 
 /**
@@ -77,6 +78,10 @@ export function nothingRejected(): boolean {
  * @internal
  */
 export async function resolveFingerprint(value: unknown): Promise<unknown> {
+    if (isTotp(value)) {
+        // Its codes change all the time, but the user does not.
+        return resolveFingerprint(value.secret);
+    }
     if (typeof value === 'function') {
         const result: unknown = await Reflect.apply(value, undefined, []);
         return resolveFingerprint(result);

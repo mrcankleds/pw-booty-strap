@@ -1,13 +1,18 @@
 import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { stopRecording } from '../../../src/auth/runtime/stop-recording.ts';
+import { keepsPasskeys } from '../../../src/auth/runtime/passkeys.ts';
 import { runCases } from './run-cases.ts';
 import { removeFolder } from '../../../src/lib/testing/remove-folder.ts';
 
 const PASSWORD = 'typed-7f3a9c';
+const SESSION = 'session-51be0d';
+
+/** Before 1.65, Playwright copies a whole saved login, cookies too, into each trace. */
+const KEPT_OUT = keepsPasskeys() ? [SESSION] : [];
 
 /** Signatures of the ZIP format: an entry of the directory at the end of a file. */
 const DIRECTORY_ENTRY = Buffer.from('504b0102', 'hex');
@@ -62,6 +67,7 @@ test('a password that a login types is in no report, trace or output', async ({ 
         const output = await runCases('login-secrets', browserName, {
             LOGIN_SECRETS_OUTPUT: directory,
             LOGIN_SECRETS_PASSWORD: PASSWORD,
+            LOGIN_SECRETS_SESSION: SESSION,
         });
         // Every route did sign in.
         expect(output).toContain('4 passed');
@@ -75,6 +81,17 @@ test('a password that a login types is in no report, trace or output', async ({ 
         expect(names.filter((name) => name.endsWith('trace.zip')).length).toBeGreaterThan(3);
         expect(names.filter((name) => name.endsWith('.network')).length).toBeGreaterThan(3);
         expect(names.filter((name) => found.get(name)?.includes(PASSWORD) === true)).toEqual([]);
+        // The saved logins have to hold the session and the passkey, and nothing else may.
+        const states = names.filter((name) => dirname(name) === join('auth', 'state'));
+        const keys = states.flatMap(
+            (name) => /"privateKey":"([^"]+)"/u.exec(String(found.get(name)))?.[1] ?? [],
+        );
+        expect(keys).toHaveLength(keepsPasskeys() ? 4 : 0);
+        for (const secret of [...KEPT_OUT, ...keys]) {
+            const holders = names.filter((name) => found.get(name)?.includes(secret) === true);
+            expect(holders.length).toBeGreaterThan(0);
+            expect(holders.filter((name) => !states.includes(name))).toEqual([]);
+        }
     } finally {
         await removeFolder(directory);
     }

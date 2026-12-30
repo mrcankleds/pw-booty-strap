@@ -36,5 +36,7 @@ export type {
 } from './providers/simple/index.ts';
 export { loginRequest } from './providers/login-request.ts';
 export type { ILoginRequestOptions, TLoginExtract } from './providers/login-request.ts';
+export { totp } from './providers/totp.ts';
+export type { ITotp, ITotpOptions } from './providers/totp.ts';
 export { staticToken } from './providers/simple/index.ts';
 export type * from './types.ts';

@@ -1,6 +1,7 @@
 // `uiLogin`: the storage-state producer that logs in through the browser once and reuses the result.
 
 import { definedOnly } from '../../lib/values/index.ts';
+import type { ITotp } from './totp.ts';
 import type { IStorageStateLoginContext, IStorageStateProvider, TLoginInputs } from '../types.ts';
 
 /** How long a saved storage state is reused when `maxAge` is not given: one hour. */
@@ -24,18 +25,38 @@ export interface IUiLoginOptions {
      * @defaultValue Every cookie that scripts cannot read (`HttpOnly`).
      */
     readonly sessionCookie?: string;
+    /**
+     * Also saves `sessionStorage`, and puts it back in each tab that a test opens. Set it when the
+     * site keeps its login there, as Microsoft's MSAL does by default. Tests then start signed out
+     * without it.
+     *
+     * @defaultValue `false`
+     */
+    readonly sessionStorage?: boolean;
+    /**
+     * Gives the login a virtual device for passkeys, and saves the passkeys with it. Needs
+     * Playwright 1.65 or later.
+     *
+     * @defaultValue `false`
+     */
+    readonly passkeys?: boolean;
 }
 
 /**
  * Logs in on a page of a fresh browser context.
  *
  * @typeParam TInputs - The inputs of the login.
- * @param context - The page, identity and base URL, and the value of each input by its name.
+ * @param context - The page, identity and base URL, and the value of each input by its name. An input
+ *   made with `totp` is a function that makes the code.
  *
  * @public
  */
 export type TUiLogin<TInputs extends TLoginInputs = TLoginInputs> = (
-    context: IStorageStateLoginContext & { readonly [TName in keyof TInputs]: string },
+    context: IStorageStateLoginContext & {
+        readonly [TName in keyof TInputs]: TInputs[TName] extends ITotp
+            ? () => Promise<string>
+            : string;
+    },
 ) => Promise<void>;
 
 /** A login, whatever its inputs are called. */
@@ -127,12 +148,12 @@ export function uiLogin(
     if (typeof login !== 'function' || typeof options === 'function') {
         throw new TypeError('uiLogin() needs a function that logs in, after its inputs if any.');
     }
-    const { maxAge = DEFAULT_MAX_AGE, sessionCookie } = options;
+    const { maxAge = DEFAULT_MAX_AGE, ...others } = options;
     return {
         maxAge,
         inputs,
         // The overloads have checked that the login only asks for the inputs that it is given.
         login: login as IStorageStateProvider['login'],
-        ...definedOnly({ sessionCookie }),
+        ...definedOnly(others),
     };
 }

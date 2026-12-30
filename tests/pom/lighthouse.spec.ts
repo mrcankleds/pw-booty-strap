@@ -18,6 +18,11 @@ const MEMBERS_ONLY = `${PAGE}<script>
     if (localStorage.getItem('member') !== 'yes') location.href = '/login';
     </script>`;
 
+/** Sends a visitor away whose tab does not hold a login. */
+const TAB_ONLY = `${PAGE}<script>
+    if (sessionStorage.getItem('login') !== 'ada') location.href = '/login';
+    </script>`;
+
 /** A page without a document type, which is bad practice. */
 const POOR_PAGE = '<title>Shop</title><h1>Shop</h1>';
 
@@ -38,7 +43,8 @@ test.beforeAll(async () => {
         } else if (url === '/robots.txt') {
             response.writeHead(404).end();
         } else {
-            const content = url.startsWith('/shop') ? MEMBERS_ONLY : PAGE;
+            const member = url.startsWith('/shop') ? MEMBERS_ONLY : PAGE;
+            const content = url === '/tab' ? TAB_ONLY : member;
             response.setHeader('content-type', 'text/html');
             response.end(url === '/poor' ? POOR_PAGE : content);
         }
@@ -86,6 +92,22 @@ test('checks a page behind a sign-in, and attaches the scores without private va
     expect(String(scores?.body)).not.toContain('PRIVATE');
     expect(report?.name).toBe('lighthouse.html');
     expect(String(report?.body)).toContain('<!doctype html>');
+});
+
+test('checks a page whose saved login is in sessionStorage', async ({
+    page,
+    lighthouse,
+}, testInfo) => {
+    await page.goto(`${site}/login`);
+    // What a saved login holds, and what it put back in this tab.
+    await page.evaluate(`localStorage.setItem('pw-booty-strap:session', '{"login":"ada"}')`);
+    await page.evaluate("sessionStorage.setItem('login', 'ada')");
+    await page.goto(`${site}/tab`);
+
+    await lighthouse.check({
+        desktop: { performance: false, bestPractices: false, agenticBrowsing: false },
+    });
+    expect(Object.keys(attachedScores(testInfo))).toEqual(['Accessibility', 'SEO']);
 });
 
 test('says what lowers a score, and leaves out what is turned off', async ({

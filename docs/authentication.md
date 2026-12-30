@@ -6,7 +6,8 @@ Acquire, cache, refresh and share tokens, so a test can say who it runs as.
 `pw-booty-strap/auth` works for API tests and page tests alike. Token requests use plain
 `fetch`, not Playwright, so client secrets and passwords stay out of traces.
 
-**On this page:** [Quick Start](#quick-start) · [Choosing an Identity](#choosing-an-identity) · [Providers](#providers) · [Environment Files](#environment-files) ·
+**On this page:** [Quick Start](#quick-start) · [Choosing an Identity](#choosing-an-identity) · [Providers](#providers) ·
+[Login Services](#login-services) · [Environment Files](#environment-files) ·
 [Expiry and Refresh](#expiry-and-refresh) · [Sharing Across Workers](#sharing-across-workers) ·
 [API Integration](#api-integration) · [Security Notes](#security-notes) ·
 [Limitations](#limitations)
@@ -210,6 +211,7 @@ test.use({ identity: { ui: 'guest' } }); // signed out; the API is still the adm
 | `loginRequest(options)`                             | A custom login endpoint. `extract` reads a JSON path, header or cookie, or calls a response handler. Persisted.                                                 |
 | `customToken(acquire, options?)`                    | Pass `acquire` and an optional `refresh` for a custom token provider. To persist its tokens, set `persist: true` and give it a non-empty `fingerprint`.         |
 | `uiLogin(inputs, login, options?)` (`storageState`) | Logs in through the browser once and saves the browser state for reuse (see below). Set it as an identity's `storageState`, not its `token`.                    |
+| `totp(secret, options?)`                            | [Codes from an authenticator app](#codes-from-an-authenticator-app), as an input of `uiLogin` or in the `body` of `loginRequest`.                               |
 
 The OAuth 2 providers take an endpoint, either `tokenUrl` or `issuer`. With `issuer`, the
 `token_endpoint` comes from OIDC discovery (`/.well-known/openid-configuration`), read once.
@@ -326,12 +328,109 @@ test('opens the dashboard already logged in', async ({ page }) => {
 The saved login is reused for one hour, or until its session cookie expires. By default every
 `HttpOnly` cookie counts as one, and other cookies do not. Name the cookie that keeps the user signed
 in with the `sessionCookie` option, and only that one counts. Set `maxAge` (in milliseconds) to
-change the hour. Both options go after the login function, as in
+change the hour. These options go after the login function, as in
 `uiLogin(inputs, login, { sessionCookie: 'session', maxAge: 600_000 })`. To log in again sooner,
 delete `playwright/.auth/pw-booty-strap/`, which also clears saved tokens.
 
 A test whose `identity.ui` has a `storageState` gets that state as its `storageState`. Otherwise it
 keeps the project's `storageState`.
+
+### Codes from an Authenticator App
+
+Give the test account an authenticator app as its second step, and copy the key that the site shows
+beside the QR code. `totp` makes the codes from it:
+
+```ts
+// tests/auth/identities.ts
+import { defineIdentities, env, totp, uiLogin } from 'pw-booty-strap/auth';
+
+export const IDENTITIES = defineIdentities({
+    admin: {
+        storageState: uiLogin(
+            { password: env('ADMIN_PASSWORD'), code: totp(env('ADMIN_2FA_SECRET')) },
+            async ({ page, password, code }) => {
+                await page.goto('/login');
+                await page.getByLabel('Password').fill(password);
+                await page.getByRole('button', { name: 'Sign in' }).click();
+                await page.getByLabel('Code').fill(await code());
+                await page.waitForURL('**/dashboard');
+            },
+        ),
+    },
+});
+```
+
+In the login, `code` is a function, so that the code is made when it is typed. Sites that need other settings take
+`totp(secret, { digits: 8, period: 60, algorithm: 'SHA256' })`. The key is as secret as the password.
+
+Most sites accept each code once. If two logins of one account can run in the same half minute, use an
+account for each.
+
+**Codes by email or text** have no function here, because every mailbox is different. Ask for a fixed
+code for test accounts, or read the message in the login with your mail service's API, such as that of
+Mailpit on a test server. Use `expect.poll` to wait for the message.
+
+### Logins in Session Storage
+
+Some sites keep the login in `sessionStorage`, which Playwright does not save. Tests then start signed
+out although the login worked. Say so in the options, as in
+`uiLogin(inputs, login, { sessionStorage: true })`.
+
+The values are put back in every tab that a test opens in its own `context`, including `page`. A test
+that signs out stays signed out in that tab. They travel in the site's `localStorage`, as the entry
+`pw-booty-strap:session`, which your site ignores. A context that you make with `browser.newContext()`
+does not get them.
+
+### Passkeys
+
+With Playwright 1.65 or later, a login can create a passkey or use one:
+
+```ts
+// tests/auth/identities.ts
+import { defineIdentities, env, uiLogin } from 'pw-booty-strap/auth';
+
+export const IDENTITIES = defineIdentities({
+    shopper: {
+        storageState: uiLogin(
+            { password: env('SHOPPER_PASSWORD') },
+            async ({ page, password }) => {
+                await page.goto('/login');
+                await page.getByLabel('Password').fill(password);
+                await page.getByRole('button', { name: 'Sign in' }).click();
+                await page.getByRole('button', { name: 'Create a passkey' }).click();
+                await page.getByText('Passkey saved').waitFor();
+            },
+            { passkeys: true },
+        ),
+    },
+});
+```
+
+The passkey is saved with the login, so tests can sign in with it. To use one that your site already
+knows, add it at the start of the login with Playwright's
+[`page.context().credentials.create()`](https://playwright.dev/docs/api/class-credentials#credentials-create).
+- Every login that creates a passkey adds one to the account. Delete old ones now and then, or use one
+  that exists
+- A passkey counts how often it was used, and each test starts from the saved number. A site that
+  refuses a number it has seen lets only the first test in. Sign in with the passkey in the login
+  instead, so that tests only reuse the session
+
+## Login Services
+
+Use an account made for tests, in a test tenant if you can.
+
+| Service            | Pages                                                                                              | API                                                                                                | What can stop a test                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Microsoft Entra ID | `uiLogin` with `sessionStorage: true`, where Microsoft's MSAL library keeps its tokens by default  | `oauth2.clientCredentials`, with the scope `<api>/.default`                                        | A second step. Give the account an authenticator app and use `totp`, or leave it out of the policy that asks |
+| Okta               | `uiLogin`. Okta's library uses `localStorage` by default                                           | `oauth2.clientCredentials`                                                                         | A second step, as above                                                                                      |
+| Auth0              | `uiLogin`. Its library keeps tokens in memory by default, and gets new ones with the saved cookies | `oauth2.clientCredentials`, with `audience`                                                        | A CAPTCHA. In Bot Detection, set it to never appear in the test tenant, or allow the address of your CI      |
+| Google             | Not Google's own page: it refuses automated browsers. Give your site another way in for tests      | `oauth2.refreshToken`, with a token that you got by hand                                           | Google's page, as said. Do not try to disguise the browser                                                   |
+| Keycloak           | `uiLogin`                                                                                          | `oauth2.clientCredentials`, or `oauth2.password` with "Direct access grants" on in the test client | A required action, such as a new password at the first sign-in                                               |
+| Amazon Cognito     | `uiLogin`                                                                                          | `oauth2.clientCredentials`                                                                         | Its token address has no password grant, so `oauth2.password` does not work                                  |
+
+This table is a starting point: it has not been tested against the services, and their settings change. If tests start signed out,
+look in the browser's developer tools for where your site keeps its login: cookies, `localStorage` and
+IndexedDB are always saved, and `sessionStorage` when you ask.
 
 ## Environment Files
 
@@ -522,6 +621,8 @@ and only then. The request contexts of other identities copy `baseURL`, `extraHT
   the token. Playwright cannot redact traces, so `--auth` and `--api` starters set
   `trace: 'off'`. If you opt in with the commented line in `playwright.config.ts`, a CI retry
   writes the token to `test-results/`
+- Before version 1.65, Playwright also copies the whole saved login of a `uiLogin` into every trace of a
+  page test, with its cookies and stored values. Update Playwright before you turn traces on
 - An HTML report holds the token whenever a request got no response, whatever the trace setting.
   `--auth` and `--api` starters therefore default to the `list` reporter
 - `list` does not redact. A failing call made directly with Playwright's `request`, or with `http`,

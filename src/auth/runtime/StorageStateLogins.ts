@@ -4,12 +4,15 @@ import { readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Browser, BrowserContext, BrowserContextOptions } from '@playwright/test';
 import { writeFileAtomic, isMissingPathError } from '../../lib/files/index.ts';
+import { readSessions, withSessions } from '../../lib/session-storage.ts';
 import { acquireLock } from '../internal/file-lock.ts';
 import { preparePrivateDirectory } from '../internal/private-files.ts';
 import { assertSafeName, isRecord, resolveSecret } from '../internal/shared.ts';
 import { definedOnly } from '../../lib/values/index.ts';
+import { isTotp } from '../providers/totp.ts';
 import { loginError } from './login-error.ts';
 import { limitFailures } from './limit-failures.ts';
+import { installPasskeys } from './passkeys.ts';
 import { stopRecording } from './stop-recording.ts';
 import { hashWithStoreSalt, type TokenStore } from './token-store/index.ts';
 import type {
@@ -275,6 +278,37 @@ function contextOptionsOf(
 }
 
 /**
+ * Builds the functions that a login gets for its `totp` inputs.
+ *
+ * @param provider - The login.
+ * @param secrets - Receives each code, so that no error repeats it.
+ * @returns The functions by the name of their input.
+ */
+function codesOf(
+    provider: IStorageStateProvider,
+    secrets: string[],
+): Readonly<Record<string, () => Promise<string>>> {
+    return Object.fromEntries(
+        Object.entries(provider.inputs ?? {}).flatMap(([name, input]) => {
+            if (!isTotp(input)) {
+                return [];
+            }
+            /**
+             * Makes the code of this moment.
+             *
+             * @returns The code.
+             */
+            const code = async (): Promise<string> => {
+                const made = await input();
+                secrets.push(made);
+                return made;
+            };
+            return [[name, code]];
+        }),
+    );
+}
+
+/**
  * Logs identities in through the browser and keeps their storage states, for one worker.
  *
  * @remarks
@@ -286,7 +320,7 @@ function contextOptionsOf(
  * in, and where:
  *
  * - the normalised `baseURL`, so that staging and production never share cookies;
- * - the source text of the login function, its `maxAge` and its `inputs`, so that a login changed
+ * - the source text of the login function, its options and its `inputs`, so that a login changed
  *   from one user to another is never answered with the first user's state;
  * - the settings `httpCredentials`, `extraHTTPHeaders` and `clientCertificates`, which can sign
  *   somebody in or choose a tenant, and `locale`, which sites often save with the login
@@ -367,6 +401,8 @@ export class StorageStateLogins {
             normaliseBaseUrl(request.baseURL),
             provider.login.toString(),
             provider.maxAge,
+            provider.sessionStorage,
+            provider.passkeys,
             await this.inputsOf(request),
             httpCredentials,
             extraHTTPHeaders,
@@ -395,7 +431,8 @@ export class StorageStateLogins {
             Object.entries(provider.inputs ?? {}).map(
                 async ([name, value]): Promise<[string, string]> => {
                     const label = `"${name}" for the login of the identity "${identity.name}"`;
-                    return [name, await resolveSecret(value, label)];
+                    // A code changes all the time, so its secret stands for it.
+                    return [name, await resolveSecret(isTotp(value) ? value.secret : value, label)];
                 },
             ),
         ).then((entries) => Object.fromEntries(entries));
@@ -527,13 +564,45 @@ export class StorageStateLogins {
     private async signIn(context: BrowserContext, request: IStorageStateRequest): Promise<string> {
         const { identity, provider, baseURL } = request;
         await stopRecording(context);
-        const inputs = await this.inputsOf(request);
-        try {
-            await provider.login({ ...inputs, page: await context.newPage(), identity, baseURL });
-        } catch (error) {
-            throw loginError(identity.name, error, Object.values(inputs));
+        if (provider.passkeys === true) {
+            await installPasskeys(context);
         }
-        return JSON.stringify(await context.storageState({ indexedDB: true }));
+        const inputs = await this.inputsOf(request);
+        const secrets = Object.values(inputs);
+        const codes = codesOf(provider, secrets);
+        try {
+            const page = await context.newPage();
+            await provider.login({ ...inputs, ...codes, page, identity, baseURL });
+        } catch (error) {
+            throw loginError(identity.name, error, secrets);
+        }
+        return JSON.stringify(await this.stateOf(context, request));
+    }
+
+    /**
+     * Reads what a login left in its browser context.
+     *
+     * @param context - The login's browser context.
+     * @param request - The login.
+     * @returns The storage state, with what the provider asks for besides.
+     */
+    private async stateOf(context: BrowserContext, request: IStorageStateRequest) {
+        const { log } = this.settings;
+        const { identity, provider } = request;
+        const state = await context.storageState({
+            indexedDB: true,
+            ...(provider.passkeys === true ? { credentials: true } : {}),
+        });
+        if (provider.sessionStorage !== true) {
+            return state;
+        }
+        const sessions = await readSessions(context);
+        if (sessions.size === 0) {
+            log.warn(
+                `The login of "${identity.name}" left nothing in sessionStorage. End it by waiting for something that appears once signed in, or remove \`sessionStorage\` from its \`uiLogin\`.`,
+            );
+        }
+        return withSessions(state, sessions);
     }
 
     /**

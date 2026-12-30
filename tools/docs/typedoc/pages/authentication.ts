@@ -78,6 +78,7 @@ const PROVIDERS: readonly TEntry[] = [
     },
     { label: 'Static Token', lead: 'staticToken' },
     { label: 'UI Login', lead: 'uiLogin', sources: ['src/auth/providers/storage-state.ts'] },
+    { label: 'Authenticator Codes', lead: 'totp', sources: ['src/auth/providers/totp.ts'] },
     {
         label: 'Login Request',
         lead: 'loginRequest',
