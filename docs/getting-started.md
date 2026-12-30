@@ -188,10 +188,11 @@ its pages in place of `/login`. If the site runs on your own machine, start it f
    npx pw-booty-strap draft /login
    ```
 
-2. Paste the `export` line that `draft` prints at the end of `tests/pages/index.ts`.
-3. Open the new file in `tests/pages/`. The names in it come from the page, so check that none is
+   Give several addresses to draft several pages, or use `draft --links /` to pick from the pages that
+   your home page links to.
+2. Open the new file in `tests/pages/`. The names in it come from the page, so check that none is
    private before you commit it.
-4. Have the tests written, and run them:
+3. Have the tests written, and run them:
 
    ```sh
    npm run ui:generate
@@ -298,8 +299,9 @@ current one, and every command takes `--help`.
 | `--project <name>`                                 | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                                                  |
 | `--verbose`                                        | Diagnostic output.                                                                                                                  |
 | `--help`, `-h`                                     | Show usage.                                                                                                                         |
-| **`pw-booty-strap draft <address>`**               | Write a first page object from a running page. See [Draft a Page](page-objects.md#draft-a-page-from-your-site).                     |
+| **`pw-booty-strap draft <address...>`**            | Write first page objects from running pages. See [Draft a Page](page-objects.md#draft-a-page-from-your-site).                       |
 | `--name <name>`                                    | The name of the page object. Default: from the address.                                                                             |
+| `--links`                                          | List the pages that the address links to, and draft those that you pick.                                                            |
 | `--identity <name>`                                | Who opens the page: one of your identities.                                                                                         |
 | `--project <name>`, `--config <path>`              | As for `generate-ui`.                                                                                                               |
 | `--verbose`                                        | Diagnostic output.                                                                                                                  |

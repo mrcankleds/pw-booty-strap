@@ -8,12 +8,14 @@ import type { PlaywrightTestConfig } from '@playwright/test';
 import type { IUiOptions } from '../define-config.ts';
 import { isRecord, isUnknownArray, nearestMatch } from '../lib/values/index.ts';
 import { lighthouseProblem } from '../pom/lighthouse/scores.ts';
+import { isPattern, parsePagePattern } from './page-pattern.ts';
 
 /** What a setting can be, and how a message says that. */
 const KINDS = {
     accessibility: 'a boolean or an object with `failOn`, `standards` or `known`',
     lighthouse: 'a boolean or an object with `desktop`, `mobile` or `fullReport`',
     path: 'a path',
+    pages: 'the path of a file, or a pattern with one `*` in the file name, such as `tests/pages/*.page.ts`',
     switch: 'a boolean',
     screen: 'a boolean, or an object such as `{ width: 375 }` with a whole number of pixels',
     links: "a boolean, or an object such as `{ ignore: ['/old/*'] }` with paths that start with `/`",
@@ -42,7 +44,7 @@ interface ITestSetting extends ISetting {
  * @internal
  */
 export const UI_SETTINGS = {
-    pages: { accepts: 'path' },
+    pages: { accepts: 'pages' },
     fixtures: { accepts: 'path' },
     accessibility: { accepts: 'accessibility', note: 'the problems that axe can find' },
     lighthouse: { accepts: 'lighthouse', note: 'page scores on a computer and phone' },
@@ -127,6 +129,26 @@ function isAccessibilityOptions(value: unknown): boolean {
 }
 
 /**
+ * Whether a value says where the page objects are.
+ *
+ * @param value - The value.
+ * @returns `true` for the path of a file, and for a pattern that is supported.
+ */
+function isPages(value: unknown): boolean {
+    if (typeof value !== 'string' || value === '') {
+        return false;
+    }
+    return !isPattern(value) || parsePagePattern(value) !== undefined;
+}
+
+/** Checks the object that a setting can be instead of a boolean. */
+const OBJECT_CHECKS: Readonly<Partial<Record<keyof typeof KINDS, (value: unknown) => boolean>>> = {
+    accessibility: isAccessibilityOptions,
+    links: isLinkOptions,
+    screen: isScreenOptions,
+};
+
+/**
  * Whether a value is what a setting must be.
  *
  * @param kind - What it must be.
@@ -137,12 +159,10 @@ function isKind(kind: keyof typeof KINDS, value: unknown): boolean {
     if (kind === 'path') {
         return typeof value === 'string' && value !== '';
     }
-    return (
-        typeof value === 'boolean' ||
-        (kind === 'accessibility' && isAccessibilityOptions(value)) ||
-        (kind === 'links' && isLinkOptions(value)) ||
-        (kind === 'screen' && isScreenOptions(value))
-    );
+    if (kind === 'pages') {
+        return isPages(value);
+    }
+    return typeof value === 'boolean' || OBJECT_CHECKS[kind]?.(value) === true;
 }
 
 /**

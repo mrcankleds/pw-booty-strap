@@ -132,18 +132,35 @@ export class LoginPage extends definePage({
 ```
 
 Then finish it by hand:
-1. Add the line that the command prints, such as `export { LoginPage } from './login.page.js';`, to
-   `tests/pages/index.ts`. The command does not change that file.
-2. Rename the parts to what your team calls them, and delete those that no test needs.
-3. **Read the names before you commit the file.** They come from the page, so check that none is private.
-4. Add what appears later, such as dialogs and messages. A draft cannot see them.
+1. Rename the parts to what your team calls them, and delete those that no test needs.
+2. **Read the names before you commit the file.** They come from the page, so check that none is private.
+3. Add what appears later, such as dialogs and messages. A draft cannot see them.
+
+If you write `tests/pages/index.ts` yourself, also add the `export` line that the command prints. With a
+[pattern](generated-ui-tests.md#page-object-files) in your config, as in new projects, there is
+no such step.
 
 After that, `npx pw-booty-strap generate-ui` can [write tests for it](generated-ui-tests.md).
+
+**Several pages at once.** Give more than one address. If one of the pages cannot be opened, the others
+are still written:
+
+```sh
+npx pw-booty-strap draft /login /basket /account
+```
+
+**Pages you may have forgotten.** `--links` lists the pages of your site that one page links to and that
+have no page object yet. Pick the ones you want. It leaves out files, links that sign out, and all but
+the first of similar pages, such as `/item/1` and `/item/2`. In CI, it prints the command to run instead:
+
+```sh
+npx pw-booty-strap draft --links /
+```
 
 **What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
 login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.
 The address goes in the file as you typed it, so leave out anything secret, such as a token after a `?`.
-It writes one new file, and stops if the file or the name is there already. The file is named like your
+It writes one new file for each page, and stops before opening any if a file or a name is there already. The file is named like your
 others: `login.page.ts` beside an `example.page.ts`, and otherwise `LoginPage.ts`.
 
 **What it names.** Buttons, links, fields, headings, dropdowns, and tables with column headers. They are
@@ -160,12 +177,13 @@ distinguishes duplicates and contains all the parts of that section.
 
 What is typed in a field is never written down. Content in an `<iframe>` is not seen.
 
-| Option              | Meaning                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `--name <name>`     | The name of the page object. Default: from the address, so `/login` is `LoginPage`         |
-| `--identity <name>` | Who opens the page: one of your [identities](authentication.md). Default: as in your tests |
-| `--project <name>`  | The Playwright project to open the page in. Default: the first that runs `@ui` tests       |
-| `--config <path>`   | The Playwright config. Default: `playwright.config.ts`, or `.js`, `.mts` and so on         |
+| Option              | Meaning                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `--name <name>`     | The name of the page object. Default: from the address, so `/login` is `LoginPage`          |
+| `--links`           | List the pages that the address links to, and draft those that you pick                     |
+| `--identity <name>` | Who opens the pages: one of your [identities](authentication.md). Default: as in your tests |
+| `--project <name>`  | The Playwright project to open the pages in. Default: the first that runs `@ui` tests       |
+| `--config <path>`   | The Playwright config. Default: `playwright.config.ts`, or `.js`, `.mts` and so on          |
 
 If the page needs a sign-in and sends the visitor elsewhere, the command says where to and writes
 nothing. In Git Bash on Windows, leave out the first slash: `draft login`.
@@ -469,7 +487,7 @@ test('home page and API', async ({ web, http }) => {
 generated project's `devDependencies`. The example runs offline: its page is built with
 `setContent`.
 
-It also adds `tests/pages/index.ts`, which exports every page object,
+It also adds `tests/pages/index.ts`, which is generated and exports every page object,
 `tests/pages/page-data.ts`, `tests/tags.ts`, the `ui` setting and the `ui:generate` script. Run
 that script to get [tests for your page objects](generated-ui-tests.md).
 

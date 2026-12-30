@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import {
+    PAGE_LINKS_FILE,
     PAGE_LOOK_FILE,
     type IPageLook,
     type IPageLookProblem,
@@ -42,6 +43,28 @@ async function look(
 ): Promise<IPageLook & IPageLookProblem> {
     return JSON.parse(await lookText(web, address, baseURL)) as IPageLook & IPageLookProblem;
 }
+
+test('finds the pages of the same site that a page links to', async ({ page, web }) => {
+    await serve(
+        page,
+        `<a href="/shop/basket#top">Your <b>basket</b></a><a href="?sort=price">Sort</a>
+        <a href="https://other.test/">Partner</a><a href="mailto:sam@example.com">Write</a>
+        <a href="/help">Help</a><a href="/end" data-method="delete">End</a><img src="/cat.png" alt="Cat">`,
+    );
+    const results = await mkdtemp(join(tmpdir(), 'pb-page-links-'));
+    try {
+        const request = { address: `${SITE}/shop/`, baseURL: `${SITE}/shop/` };
+        await PageReader.links({ web }, request, results);
+
+        expect(JSON.parse(await readFile(join(results, PAGE_LINKS_FILE), 'utf8'))).toEqual([
+            { address: './basket', label: 'Your basket' },
+            { address: './?sort=price', label: 'Sort' },
+            { address: `${SITE}/help`, label: 'Help' },
+        ]);
+    } finally {
+        await removeFolder(results);
+    }
+});
 
 test('finds what can be named, and where', async ({ page, web }) => {
     await serve(

@@ -149,7 +149,7 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
     return [
         '  // The page objects that `ui:generate` writes tests for, to generated/ui/ in your testDir.',
         '  ui: {',
-        `    pages: ${quote(`${options.testsDir}/pages/index.ts`)},`,
+        `    pages: ${quote(`${options.testsDir}/pages/*.page.ts`)},`,
         `    // fixtures: ${quote(`${options.testsDir}/fixtures.ts`)}, // your own \`test\`, once you have one`,
         '    // The kinds of tests to write. `false` leaves one out.',
         ...UI_TEST_KINDS.map((kind) =>

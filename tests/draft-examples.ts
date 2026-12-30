@@ -4,7 +4,7 @@
  * Needs the built package, the generated example clients and Chromium.
  * Run: bun run generate && bun tests/draft-examples.ts
  */
-import { appendFile, cp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { attempt, run } from './smoke.ts';
 import { removeFolder } from '../src/lib/testing/remove-folder.ts';
@@ -30,19 +30,47 @@ const DRAFTS: readonly (readonly [string, string, string, ...string[]])[] = [
     [`${DELIVERY}/`, 'DraftedParcels', "postcode: 'Postcode',", '--identity', 'courier'],
 ];
 
-/** Drafts one page, and adds the printed line to the file that exports the page objects. */
+/** Drafts one page. */
 async function draft([address, name, line, ...flags]: (typeof DRAFTS)[number]): Promise<void> {
     const args = [COMMAND, 'draft', address, '--name', name, ...flags];
     const { code, text } = await attempt(COPY, 'node', ...args);
-    const exportLine = `export { ${name} } from './${name}.js';`;
-    if (code !== 0 || !text.includes(exportLine)) {
+    if (code !== 0) {
         throw new Error(`"draft ${address}" did not work:\n${text}`);
     }
     const written = await readFile(path.join(PAGES, `${name}.ts`), 'utf8');
     if (!written.includes(line)) {
         throw new Error(`The draft of ${address} lacks "${line}":\n${written}`);
     }
-    await appendFile(path.join(PAGES, 'index.ts'), `${exportLine}\n`);
+}
+
+/** Has the project find its page objects with a pattern, instead of in a file that lists them. */
+async function usePattern(): Promise<void> {
+    const config = path.join(COPY, 'playwright.config.ts');
+    const text = await readFile(config, 'utf8');
+    const changed = text.replace('tests/pages/index.ts', 'tests/pages/*.ts');
+    if (changed === text) {
+        throw new Error('The config of the examples does not name tests/pages/index.ts.');
+    }
+    await writeFile(config, changed);
+    await rm(path.join(PAGES, 'index.ts'));
+}
+
+/** Drafts two pages at once, and lists the pages that one links to. */
+async function draftSeveral(): Promise<void> {
+    const several = await attempt(COPY, 'node', COMMAND, 'draft', '/', '/#/basket');
+    if (several.code !== 0) {
+        throw new Error(`Two pages were not drafted at once:\n${several.text}`);
+    }
+    const index = await readFile(path.join(PAGES, 'index.ts'), 'utf8');
+    for (const name of ['HomePage', 'BasketPage', 'LoginPage']) {
+        if (!index.includes(`export * from './${name}.js';`)) {
+            throw new Error(`The generated index lacks ${name}:\n${index}`);
+        }
+    }
+    const { code, text } = await attempt(COPY, 'node', COMMAND, 'draft', '--links', '/');
+    if (code !== 0) {
+        throw new Error(`The linked pages were not listed:\n${text}`);
+    }
 }
 
 /** Checks that a page which belongs to somebody else gives no draft. */
@@ -59,11 +87,13 @@ try {
         recursive: true,
         filter: (source) => !/[\\/](?:node_modules|test-results|\.auth)$/u.test(source),
     });
+    await usePattern();
     // One after another, because each starts the example sites.
     for (const entry of DRAFTS) {
         await draft(entry);
     }
     await refuseSignIn();
+    await draftSeveral();
     const pageData = path.join(PAGES, 'page-data.ts');
     const settings = await readFile(pageData, 'utf8');
     await writeFile(

@@ -3,7 +3,7 @@
 
 import type { Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { isRecord } from '../../lib/values/index.ts';
 import {
     PAGE_NAMES_FILE,
@@ -12,9 +12,9 @@ import {
     type IPageVisit,
     type ISignedOutVisit,
 } from '../../lib/settings/index.ts';
-import { PAGE_LOOK_FILE, type IPageLook, type IPageLookProblem } from '../../lib/page-draft.ts';
+import { PAGE_LINKS_FILE, PAGE_LOOK_FILE, type IPageLookProblem } from '../../lib/page-draft.ts';
 import { pageConfigOf } from '../templates/define-page.ts';
-import { lookAtPage, type IPageAddressRequest } from './draft/index.ts';
+import { linkedPages, lookAtPage, type IPageAddressRequest } from './draft/index.ts';
 import { emptyListsOf } from './empty-api.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
@@ -41,6 +41,22 @@ function apiOf(page: object): IPageApi | undefined {
         endpoint,
         methods: Object.keys(isRecord(client) ? client : {}),
     };
+}
+
+/**
+ * Writes what was seen on a page, or why it could not be opened.
+ *
+ * @param file - The absolute path of the file to write.
+ * @param see - Opens the page and looks at it.
+ */
+async function writeSeen(file: string, see: () => Promise<unknown>): Promise<void> {
+    const seen = await see().catch(
+        (error: unknown): IPageLookProblem => ({
+            problem: error instanceof Error ? error.message : String(error),
+        }),
+    );
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(seen), 'utf8');
 }
 
 /**
@@ -127,14 +143,22 @@ export class PageReader {
         request: IPageAddressRequest,
         results: string,
     ): Promise<void> {
-        let look: IPageLook | IPageLookProblem;
-        try {
-            look = await lookAtPage(fixtures, request);
-        } catch (error: unknown) {
-            look = { problem: error instanceof Error ? error.message : String(error) };
-        }
-        mkdirSync(results, { recursive: true });
-        writeFileSync(join(results, PAGE_LOOK_FILE), JSON.stringify(look), 'utf8');
+        await writeSeen(join(results, PAGE_LOOK_FILE), async () => lookAtPage(fixtures, request));
+    }
+
+    /**
+     * Finds the pages that a page links to, for `draft --links`.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @param request - Which page.
+     * @param results - The folder for the result.
+     */
+    public static async links(
+        fixtures: IPageTestFixtures,
+        request: IPageAddressRequest,
+        results: string,
+    ): Promise<void> {
+        await writeSeen(join(results, PAGE_LINKS_FILE), async () => linkedPages(fixtures, request));
     }
 
     /**

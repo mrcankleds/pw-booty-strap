@@ -9,6 +9,7 @@ import {
     GENERATED_UI_TESTS,
     PAGE_DATA_FILE,
 } from '../lib/settings/index.ts';
+import { isPattern, parsePagePattern, type IPagePattern } from './page-pattern.ts';
 import { parseUiSettings, UI_TEST_KINDS, type TUiTestKind } from './settings.ts';
 
 /** The entry point of this package with the `test` that every project has. */
@@ -22,6 +23,8 @@ export interface IUiProject {
     readonly testDir: string;
     /** The file that exports the page objects. */
     readonly pages: string;
+    /** Which files that one is written from, or `undefined` when the user writes it. */
+    readonly pattern: IPagePattern | undefined;
     /** The user's file beside it. */
     readonly pageData: string;
     /** The file with the project's `test`, or `undefined` for that of this package. */
@@ -70,6 +73,21 @@ function wantedKinds(ui: IUiOptions, cwd: string): ReadonlySet<TUiTestKind> {
 }
 
 /**
+ * Finds the file that exports the page objects.
+ *
+ * @param ui - The settings, which are correct.
+ * @param cwd - The project root.
+ * @returns Its absolute path, and the pattern that it is written from, if any.
+ */
+function findPages(ui: IUiOptions, cwd: string): Pick<IUiProject, 'pages' | 'pattern'> {
+    const { pages = DEFAULT_PAGES } = ui;
+    const pattern = isPattern(pages) ? parsePagePattern(pages) : undefined;
+    // `.tsx` files are exported from a `.ts` file.
+    const index = pattern && join(pattern.folder, `index${pattern.extension.replace(/x$/u, '')}`);
+    return { pages: resolve(cwd, index ?? pages), pattern };
+}
+
+/**
  * Finds the files of a project, which may not have any page objects yet.
  *
  * @param loaded - What the config says.
@@ -87,7 +105,7 @@ export function findUiFiles(
 ): IUiProject {
     const { apis, apiOutput, testDir } = loaded;
     const ui = parseUiSettings(loaded.ui, configFile);
-    const pages = resolve(cwd, ui.pages ?? DEFAULT_PAGES);
+    const { pages, pattern } = findPages(ui, cwd);
     const registry = resolve(cwd, apiOutput, 'index.ts');
     const generated = apis.length > 0 ? registry : undefined;
     const fixtures = ui.fixtures === undefined ? generated : resolve(cwd, ui.fixtures);
@@ -102,6 +120,7 @@ export function findUiFiles(
         cwd,
         testDir,
         pages,
+        pattern,
         pageData: join(dirname(pages), PAGE_DATA_FILE),
         fixtures,
         output: join(testDir, GENERATED_UI_TESTS),
@@ -127,10 +146,10 @@ export function findUiProject(
     configFile: string,
     cwd: string,
 ): IUiProject {
-    const pages = resolve(cwd, parseUiSettings(loaded.ui, configFile).pages ?? DEFAULT_PAGES);
-    if (!existsSync(pages)) {
+    const { pages, pattern } = findPages(parseUiSettings(loaded.ui, configFile), cwd);
+    if (pattern === undefined && !existsSync(pages)) {
         throw new Error(
-            `${shownPath(cwd, pages)} is missing. It should export your page objects, such as \`export { LoginPage } from './LoginPage.js';\`. If they are elsewhere, set \`ui: { pages: '…' }\` in ${configFile}.`,
+            `${shownPath(cwd, pages)} is missing. It should export your page objects, such as \`export { LoginPage } from './LoginPage.js';\`. If they are elsewhere, or you would rather not list them, set \`ui: { pages: 'tests/pages/*.page.ts' }\` in ${configFile}.`,
         );
     }
     return findUiFiles(loaded, configFile, cwd);

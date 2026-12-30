@@ -39,7 +39,7 @@ describe('cli', () => {
         ['generate', 'generate [options]'],
         ['generate-api', 'generate-api [options]'],
         ['generate-ui', 'generate-ui [options]'],
-        ['draft', 'draft <address> [options]'],
+        ['draft', 'draft <address...> [options]'],
         ['clean-up', 'clean-up [options]'],
     ])('"%s --help" says how to use it and exits 0', async (command, usage) => {
         const args = command === '' ? [] : [command];

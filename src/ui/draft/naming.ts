@@ -3,6 +3,7 @@
 import type { IPagePart, IRoleQuery } from '../../lib/page-draft.ts';
 import type { TComponentName } from '../../pom/base/index.ts';
 import type { TPageName } from '../../pom/templates/types.ts';
+import { matchesPattern, type IPagePattern } from '../page-pattern.ts';
 
 /** The most words in a name. */
 const MOST_WORDS = 4;
@@ -167,8 +168,33 @@ export function fileNameOf(
     if (!others.some((name) => /\.page\.\w+$/u.test(name))) {
         return `${className}${extension}`;
     }
+    return `${kebabName(className)}.page${extension}`;
+}
+
+/**
+ * Writes the name of a page object in lower case, without the word that they all end with.
+ *
+ * @param className - The page object, such as `SignInPage`.
+ * @returns The name, such as `sign-in`.
+ */
+function kebabName(className: string): string {
     const words = className.replace(/Page$/u, '').replace(/(?<=[a-z\d])(?=[A-Z])/gu, '-');
-    return `${words === '' ? 'page' : words.toLowerCase()}.page${extension}`;
+    return words === '' ? 'page' : words.toLowerCase();
+}
+
+/**
+ * Names the file of a page object so that a pattern finds it.
+ *
+ * @param className - The page object, such as `LoginPage`.
+ * @param pattern - The pattern.
+ * @returns The name, such as `LoginPage.ts` for `*Page.ts`, and `login.page.ts` for `*.page.ts`.
+ *
+ * @internal
+ */
+export function matchingFileName(className: string, pattern: IPagePattern): string {
+    const { start, end, extension } = pattern;
+    const plain = `${className}${extension}`;
+    return matchesPattern(pattern, plain) ? plain : `${start}${kebabName(className)}${end}`;
 }
 
 /**

@@ -35,6 +35,7 @@ test('a project without settings has the default files and every kind of test', 
         cwd: root,
         testDir: join(root, 'tests'),
         pages: join(root, 'tests/pages/index.ts'),
+        pattern: undefined,
         pageData: join(root, 'tests/pages/page-data.ts'),
         fixtures: undefined,
         output: join(root, 'tests/generated/ui'),
@@ -96,6 +97,15 @@ test('a missing file is named, with what to do about it', () => {
     expect(() => find({ apis: ['shop'], apiOutput: 'src/api' })).toThrow(
         'src/api/index.ts is missing. Run `pw-booty-strap generate-api` first.',
     );
+});
+
+test('a pattern gives the file with the exports, which need not be there yet', () => {
+    expect(find({ ui: { pages: 'src/views/**/*Page.tsx' } })).toMatchObject({
+        pages: join(root, 'src/views/index.ts'),
+        pageData: join(root, 'src/views/page-data.ts'),
+        pattern: { folder: 'src/views/', isDeep: true, start: '', end: 'Page.tsx' },
+    });
+    expect(find({ ui: { pages: './e2e/*.page.js' } }).pages).toBe(join(root, 'e2e/index.js'));
 });
 
 test('a path is shown from the project root', () => {

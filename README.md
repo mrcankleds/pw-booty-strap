@@ -112,9 +112,9 @@ cd my-tests
 npx pw-booty-strap draft /login
 ```
 
-`draft` prints an `export` line. Paste it at the end of `tests/pages/index.ts`. The names in the new
-page object come from your page, so check that none is private before you commit it. Then have the
-tests written, and run them:
+Give several addresses to draft several pages, or use `draft --links /` to pick from the pages that
+your home page links to. The names in a new page object come from your page, so check that none is
+private before you commit it. Then have the tests written, and run them:
 
 ```sh
 npm run ui:generate

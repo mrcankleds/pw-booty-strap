@@ -118,7 +118,7 @@ describe('add', () => {
     test('pom says how to generate tests and to run accessibility tests once', async () => {
         const { stdout } = await run('add', 'pom', '-p', 'npm');
         expect(stdout).toContain('"ui:generate": "pw-booty-strap generate-ui",');
-        expect(stdout).toContain("    pages: 'tests/pages/index.ts',");
+        expect(stdout).toContain("    pages: 'tests/pages/*.page.ts',");
         expect(stdout).toContain('browsers: ENV.BROWSERS');
         expect(stdout).toContain('lighthouse: {');
         expect(stdout).toContain('"@axe-core/playwright@^4.14.1"');
@@ -265,7 +265,7 @@ describe('add', () => {
             expect(Object.keys(files)).toContain(path.normalize('e2e/pages/index.ts'));
             expect(files[path.normalize('e2e/example-pom.spec.ts')]).toContain('from e2e/pages.');
             expect(await readdir(dir)).not.toContain('tests');
-            expect(stdout).toContain("    pages: 'e2e/pages/index.ts',");
+            expect(stdout).toContain("    pages: 'e2e/pages/*.page.ts',");
             expect(stdout).toContain('The new specs are in e2e/');
             expect(stdout).not.toContain('tests/');
         });
@@ -422,7 +422,7 @@ describe('add', () => {
             const named = /below in this folder:\n {2}(.+)/u.exec(stdout)?.[1] ?? '';
             expect(path.basename(named)).toBe(path.basename(dir));
             expect(stdout).toContain(`"ui:generate": "cd ${app} && pw-booty-strap generate-ui",`);
-            expect(stdout).toContain("    pages: 'e2e/pages/index.ts',");
+            expect(stdout).toContain("    pages: 'e2e/pages/*.page.ts',");
             expect(stdout).not.toContain('@playwright/test@');
             // The commands are for the root, where this ran.
             expect(stdout).not.toContain(`  cd ${app}\n`);

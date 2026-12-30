@@ -14,4 +14,4 @@ export {
     type ILoadedUiSettings,
 } from './config-file.ts';
 export { FileWriter } from './FileWriter.ts';
-export { GENERATED_MARKER, importPath, keyOf, literal, quote } from './source-text.ts';
+export { GENERATED_MARKER, importPath, isGenerated, keyOf, literal, quote } from './source-text.ts';

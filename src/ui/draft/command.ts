@@ -1,36 +1,53 @@
 // The `draft` command: parses its flags, writes a first page object and says what to do with it.
 
 import type { ParseArgsOptionsConfig } from 'node:util';
-import { assertGenerationRuntime, findConfigFile } from '../../generate/index.ts';
+import {
+    assertGenerationRuntime,
+    FileWriter,
+    findConfigFile,
+    loadUiSettings,
+} from '../../generate/index.ts';
 import { fileList, runCommand } from '../../lib/process/index.ts';
 import type { TLeftOutReason } from '../../lib/page-draft.ts';
 import { LOGGER } from '../../log/index.ts';
-import { draftPage, type IDraft } from './draft-page.ts';
+import { writePageIndex } from '../page-index.ts';
+import { findUiFiles, type IUiProject } from '../project-files.ts';
+import { choosePages, pagesToOffer } from './choose-pages.ts';
+import {
+    draftPages,
+    findPlaces,
+    type IDraft,
+    type IDraftResult,
+    type IPageToDraft,
+} from './draft-page.ts';
+import { linksOf, type ILookOptions } from './look.ts';
 import { classNameOf, isClassName } from './naming.ts';
 
 /** Text printed by `draft --help`. */
-const DRAFT_HELP = `Write a first page object from a running page, for you to edit.
+const DRAFT_HELP = `Write first page objects from running pages, for you to edit.
 
-Usage: pw-booty-strap draft <address> [options]
+Usage: pw-booty-strap draft <address...> [options]
 
 Arguments:
-  address            The page: a path below your baseURL, such as /login, or a whole address
+  address            One or more pages: paths below your baseURL, such as /login, or whole addresses
 
 Options:
+  --links            List the pages that the address links to, and draft those that you pick
   --name <name>      Name of the page object, such as LoginPage (default: from the address)
-  --identity <name>  Who opens the page, one of your identities (default: that of your tests)
+  --identity <name>  Who opens the pages, one of your identities (default: that of your tests)
   --config <path>    Playwright config (default: playwright.config.*)
-  --project <name>   Playwright project to open the page in (default: the first that runs @ui tests)
+  --project <name>   Playwright project to open the pages in (default: the first that runs @ui tests)
   --verbose          Print diagnostic detail to stderr (same as PW_BOOTY_STRAP_LOG=debug)
   -h, --help         Show this help
 
-Opens the page with your Playwright config, so start your site first unless the config has a
-\`webServer\`. It only looks, and never clicks or types. Writes one new file beside your page objects.
-Existing files are never overwritten.
+Opens the pages with your Playwright config, so start your site first unless the config has a
+\`webServer\`. It only looks, and never clicks or types. Writes a new file for each page, beside your page objects,
+and never overwrites one of yours. With a pattern in \`ui.pages\`, it updates the generated index too.
 `;
 
 /** The flags of `draft`. */
 const OPTIONS = {
+    links: { type: 'boolean' },
     name: { type: 'string' },
     identity: { type: 'string' },
     config: { type: 'string' },
@@ -73,35 +90,158 @@ function addressProblem(address: string): string | undefined {
 /**
  * Says what was left out of a draft.
  *
- * @param leftOut - How many things, by reason.
+ * @param draft - The draft.
  * @returns The lines, or none when nothing was.
  */
-function leftOutReport(leftOut: IDraft['leftOut']): readonly string[] {
+function leftOutReport(draft: IDraft): readonly string[] {
     const reasons = Object.entries(REASONS).flatMap(([reason, text]) => {
-        const count = leftOut[reason as TLeftOutReason] ?? 0;
+        const count = draft.leftOut[reason as TLeftOutReason] ?? 0;
         return count === 0 ? [] : [`  ${String(count)} ${text}`];
     });
-    return reasons.length === 0 ? [] : ['', 'Left out:', ...reasons];
+    return reasons.length === 0 ? [] : ['', `Left out of ${draft.file}:`, ...reasons];
 }
 
 /**
  * Says what was written and what is left to do.
  *
- * @param draft - The draft.
+ * @param result - What was done.
  * @returns The text.
  */
-function report(draft: IDraft): string {
-    const { file, pages, hasPages, exportLine, leftOut } = draft;
+function report(result: IDraftResult): string {
+    const { written, drafts, pages, hasPages } = result;
+    const lines = drafts.flatMap(({ exportLine }) => exportLine ?? []);
+    const these = lines.length === 1 ? 'this line' : 'these lines';
+    const edited = drafts.length === 1 ? (drafts[0]?.file ?? '') : 'each draft';
+    const steps = [
+        ...(lines.length === 0
+            ? []
+            : [
+                  [
+                      hasPages ? `Add ${these} to ${pages}:` : `Create ${pages} with ${these}:`,
+                      ...lines.map((line) => `       ${line}`),
+                  ].join('\n'),
+              ]),
+        `Edit ${edited}: rename parts, delete what no test needs, and check that nothing in it is private.`,
+        'Add what appears later, such as dialogs and messages. A draft cannot see them.',
+    ];
     return [
-        fileList('Wrote', [file]),
-        ...leftOutReport(leftOut),
+        fileList('Wrote', written),
+        ...drafts.flatMap(leftOutReport),
         '',
         'Next steps:',
-        `  1. ${hasPages ? `Add this line to ${pages}` : `Create ${pages} with this line`}:`,
-        `       ${exportLine}`,
-        `  2. Edit ${file}: rename parts, delete what no test needs, and check that nothing in it is private.`,
-        '  3. Add what appears later, such as dialogs and messages. A draft cannot see them.',
+        ...steps.map((step, index) => `  ${String(index + 1)}. ${step}`),
     ].join('\n');
+}
+
+/**
+ * Shows what was done, and why some pages have no draft.
+ *
+ * @param result - What was done.
+ * @returns The exit code: `1` when a page has no draft.
+ */
+function showResult(result: IDraftResult): number {
+    if (result.drafts.length > 0) {
+        LOGGER.info(report(result));
+    }
+    for (const problem of result.problems) {
+        LOGGER.error(problem);
+    }
+    return result.problems.length === 0 ? 0 : 1;
+}
+
+/** What the arguments ask for. */
+interface IArguments {
+    /** The addresses, as typed. */
+    readonly addresses: readonly string[];
+    /** The name of the page object. */
+    readonly name: string | undefined;
+    /** Whether to offer the pages that the address links to. */
+    readonly links: boolean;
+}
+
+/**
+ * Finds what is wrong with a combination of arguments.
+ *
+ * @param given - The arguments.
+ * @returns The problem, or `undefined` when there is none.
+ */
+function usageProblem(given: IArguments): string | undefined {
+    const { addresses, name, links } = given;
+    if (addresses.length === 0) {
+        return 'Give one or more addresses, such as: draft /login\nRun with --help for usage.';
+    }
+    if (links && (addresses.length > 1 || name !== undefined)) {
+        return 'With --links, give one address and no --name, such as: draft --links /';
+    }
+    return addresses.length > 1 && name !== undefined
+        ? 'Leave out --name, or give one address. Several pages are named after their addresses.'
+        : undefined;
+}
+
+/**
+ * Finds the pages that the arguments name.
+ *
+ * @param given - The arguments.
+ * @returns The pages, or what is wrong with the arguments.
+ */
+function pagesOf(given: IArguments): readonly IPageToDraft[] | string {
+    const { addresses, name, links } = given;
+    // The message never holds the address before this, because it may have a password in it.
+    const problem = usageProblem(given) ?? addresses.map(addressProblem).find(Boolean);
+    if (problem !== undefined) {
+        return problem;
+    }
+    const pages = addresses.map((address) => ({
+        address,
+        className: name ?? classNameOf(address) ?? '',
+    }));
+    // With --links, the address is only where the search starts.
+    const unnamed = links ? undefined : pages.find(({ className }) => !isClassName(className));
+    return unnamed === undefined
+        ? pages
+        : `${name === undefined ? `${unnamed.address} gives no name for its page object. ` : ''}Name the page object with --name. The name starts with a capital letter and has only letters and digits, such as LoginPage.`;
+}
+
+/**
+ * Finds the files of the project, and brings the generated file with the exports up to date. That comes
+ * before Playwright runs, because the project's own fixtures may import it.
+ *
+ * @param configFile - The Playwright config.
+ * @param cwd - The project root.
+ * @returns The files.
+ */
+async function prepareFiles(configFile: string, cwd: string): Promise<IUiProject> {
+    const files = findUiFiles(await loadUiSettings(configFile, cwd), configFile, cwd);
+    const { pattern } = files;
+    if (pattern !== undefined) {
+        await writePageIndex({ ...files, pattern }, new FileWriter(cwd));
+    }
+    return files;
+}
+
+/**
+ * Lets the user choose among a page and those that it links to.
+ *
+ * @param files - The project's files.
+ * @param options - How to open the page.
+ * @param given - The page.
+ * @returns The chosen pages.
+ */
+async function chooseLinked(
+    files: IUiProject,
+    options: ILookOptions,
+    given: readonly IPageToDraft[],
+): Promise<readonly IPageToDraft[]> {
+    const start = given[0]?.address ?? '/';
+    const placeOf = await findPlaces(files);
+    LOGGER.info(`Opening ${start} to see where its links go…`);
+    const links = [{ address: start, label: '' }, ...(await linksOf(files, options, start))];
+    const offered = pagesToOffer(links, (className) => 'file' in placeOf(className));
+    if (offered.length === 0) {
+        LOGGER.info(`Every page that ${start} links to has a page object already.`);
+        return [];
+    }
+    return choosePages(offered);
 }
 
 /**
@@ -109,7 +249,7 @@ function report(draft: IDraft): string {
  *
  * @param argv - The arguments after the subcommand name.
  * @param cwd - The project root. Defaults to the current directory.
- * @returns The process exit code: `0` on success, `1` when the page cannot be drafted, and `2` for
+ * @returns The process exit code: `0` on success, `1` when a page cannot be drafted, and `2` for
  * usage errors.
  *
  * @internal
@@ -122,30 +262,22 @@ export async function runDraft(
         options: OPTIONS,
         help: DRAFT_HELP,
         allowPositionals: true,
-        run: async ({ config, name, project, identity }, positionals) => {
-            const [address, ...others] = positionals;
-            if (address === undefined || others.length > 0) {
-                LOGGER.error('Give one address, such as: draft /login\nRun with --help for usage.');
-                return 2;
-            }
-            const problem = addressProblem(address);
-            if (problem !== undefined) {
-                LOGGER.error(problem);
-                return 2;
-            }
-            const className = name ?? classNameOf(address);
-            if (className === undefined || !isClassName(className)) {
-                LOGGER.error(
-                    'Name the page object with --name. The name starts with a capital letter and has only letters and digits, such as LoginPage.',
-                );
+        run: async ({ config, name, project, identity, links = false }, addresses) => {
+            const given = pagesOf({ addresses, name, links });
+            if (typeof given === 'string') {
+                LOGGER.error(given);
                 return 2;
             }
             assertGenerationRuntime();
             const configFile = config ?? findConfigFile(cwd);
-            LOGGER.info(
-                report(await draftPage({ cwd, configFile, address, className, project, identity })),
-            );
-            return 0;
+            const files = await prepareFiles(configFile, cwd);
+            const options = { cwd, configFile, project, identity };
+            const wanted = links ? await chooseLinked(files, options, given) : given;
+            if (wanted.length === 0) {
+                return 0;
+            }
+            const result = await draftPages(files, options, wanted);
+            return showResult(result);
         },
     });
 }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
+import { GENERATED_MARKER } from '../generate/index.ts';
 import { UI_TEST_KINDS } from '../ui/settings.ts';
 import { resolveOptions } from './options.ts';
 import {
@@ -144,6 +145,16 @@ describe('renderProject with pom', () => {
         expect(other).not.toContain('lighthouseOptions');
         expect(other).not.toContain('TAGS.check.performance');
         expect(contentOf(without, 'package.json')).not.toContain('"lighthouse"');
+    });
+
+    test('has the index that `ui:generate` writes for its page objects', async () => {
+        const files = await renderProject(resolveOptions({ targetDir: 'demo', pom: true }));
+        expect(contentOf(files, 'playwright.config.ts')).toContain(
+            "pages: 'tests/pages/*.page.ts'",
+        );
+        expect(contentOf(files, 'tests/pages/index.ts')).toBe(
+            `${GENERATED_MARKER}\nexport * from './example.page.js';\n`,
+        );
     });
 
     test('types the page data with the test that the project uses', async () => {

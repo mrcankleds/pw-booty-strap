@@ -249,7 +249,7 @@ export async function loadUsedParts(
     };
     if (!parts.api && !parts.ui) {
         throw new Error(
-            `${path} has neither \`api\` nor \`ui\`, so there is nothing to generate. ${HOW_TO_CONFIGURE} For page objects, add \`ui: { pages: 'tests/pages/index.ts' }\`.`,
+            `${path} has neither \`api\` nor \`ui\`, so there is nothing to generate. ${HOW_TO_CONFIGURE} For page objects, add \`ui: { pages: 'tests/pages/*.page.ts' }\`.`,
         );
     }
     return parts;

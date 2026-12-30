@@ -3,7 +3,7 @@
  * two cannot drift apart. Only the address of the site is replaced, by that of a small local one.
  * Used by `consumer-import.ts`, which supplies a registry that serves the packed package.
  */
-import { access, appendFile, mkdir } from 'node:fs/promises';
+import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { attempt, run, shellCommand, type TEnvironment } from './smoke.ts';
 
@@ -100,12 +100,10 @@ export async function followQuickStart(
             ...shellCommand(draft.replace(PLACEHOLDER, site.address)),
         );
         process.stdout.write(`${text}\n`);
-        const exportLine = /^\s*(export \{ \w+ \} from '.+';)$/mu.exec(text)?.[1];
-        if (code !== 0 || exportLine === undefined) {
+        if (code !== 0) {
             throw new Error(`Drafting a page as in the README failed with exit code ${code}.`);
         }
         const project = path.join(own, 'my-tests');
-        await appendFile(path.join(project, 'tests', 'pages', 'index.ts'), `${exportLine}\n`);
         await run({ cwd: project, env: user }, ...shellCommand(generate));
         await access(path.join(project, 'tests', 'generated', 'ui', 'LoginPage.spec.ts'));
         await run({ cwd: project, env: user }, 'npm', 'run', 'typecheck');

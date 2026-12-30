@@ -4,4 +4,4 @@
  * @packageDocumentation
  */
 
-export { lookAtPage, type IPageAddressRequest } from './look-at-page.ts';
+export { linkedPages, lookAtPage, type IPageAddressRequest } from './look-at-page.ts';

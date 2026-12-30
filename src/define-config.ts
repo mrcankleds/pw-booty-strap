@@ -267,9 +267,14 @@ export interface IUiScreenOptions {
  */
 export interface IUiOptions {
     /**
-     * The file that exports your page objects, in TypeScript or JavaScript. The tests are written for
-     * each page class in it: made with `definePage`, extending `BasePage`, or your own. Defaults to
-     * `tests/pages/index.ts`.
+     * Where your page objects are, in TypeScript or JavaScript: a pattern such as
+     * `tests/pages/*.page.ts`, or the file that exports them. The tests are written for each page class:
+     * made with `definePage`, extending `BasePage`, or your own.
+     *
+     * With a pattern, `generate-ui` and `draft` write the `index.ts` beside them. Use `**` for folders
+     * inside that one, as in `tests/pages/**\/*.page.ts`.
+     *
+     * @defaultValue `'tests/pages/index.ts'`
      */
     readonly pages?: string | undefined;
     /**

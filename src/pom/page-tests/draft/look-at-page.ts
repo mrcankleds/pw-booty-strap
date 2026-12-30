@@ -4,12 +4,14 @@
 import type { Locator, Page } from '@playwright/test';
 import {
     namePattern,
+    type ILinkedPage,
     type IPageArea,
     type IPageLook,
     type IPageLookProblem,
     type IRoleQuery,
 } from '../../../lib/page-draft.ts';
 import type { TAriaRole } from '../../atoms/types.ts';
+import { findLinks } from '../links/find-links.ts';
 import { openPage } from '../open-page.ts';
 import type { IPageTestFixtures } from '../types.ts';
 import { PartFinder, type IFoundPart } from './find-parts.ts';
@@ -203,19 +205,17 @@ async function nameable(page: Page, finder: PartFinder): Promise<readonly IPageA
 }
 
 /**
- * Opens a page and lists what a page object could name on it.
+ * Opens a page and waits until it stops loading.
  *
  * @param fixtures - The fixtures of the test.
  * @param request - Which page.
- * @returns What is on it, or why it cannot be seen.
+ * @returns The browser page, or why it cannot be seen.
  * @throws Whatever opening the page throws, such as a navigation error.
- *
- * @internal
  */
-export async function lookAtPage(
+async function openAddress(
     fixtures: IPageTestFixtures,
     request: IPageAddressRequest,
-): Promise<IPageLook | IPageLookProblem> {
+): Promise<{ readonly browser: Page } | { readonly failure: IPageLookProblem }> {
     /** Stands in for the page object that is yet to be written. */
     class NewPage {
         /** Where it is. */
@@ -243,9 +243,58 @@ export async function lookAtPage(
     const failure = problem();
     if (failure !== undefined) {
         const { sentTo, status, message } = failure;
-        return { sentTo, status, problem: message };
+        return { failure: { sentTo, status, problem: message } };
     }
+    return { browser };
+}
+
+/**
+ * Opens a page and lists what a page object could name on it.
+ *
+ * @param fixtures - The fixtures of the test.
+ * @param request - Which page.
+ * @returns What is on it, or why it cannot be seen.
+ * @throws Whatever opening the page throws, such as a navigation error.
+ *
+ * @internal
+ */
+export async function lookAtPage(
+    fixtures: IPageTestFixtures,
+    request: IPageAddressRequest,
+): Promise<IPageLook | IPageLookProblem> {
+    const opened = await openAddress(fixtures, request);
+    if ('failure' in opened) {
+        return opened.failure;
+    }
+    const { browser } = opened;
     const finder = new PartFinder(readSnapshot(await browser.locator('body').ariaSnapshot()));
     const areas = await nameable(browser, finder);
     return { path: pathBelowBase(request), areas, leftOut: finder.leftOut };
+}
+
+/**
+ * Opens a page and lists the pages of the same site that it links to.
+ *
+ * @param fixtures - The fixtures of the test.
+ * @param request - Which page.
+ * @returns The pages, in the order of the links, or why the page cannot be seen.
+ * @throws Whatever opening the page throws, such as a navigation error.
+ *
+ * @internal
+ */
+export async function linkedPages(
+    fixtures: IPageTestFixtures,
+    request: IPageAddressRequest,
+): Promise<readonly ILinkedPage[] | IPageLookProblem> {
+    const opened = await openAddress(fixtures, request);
+    if ('failure' in opened) {
+        return opened.failure;
+    }
+    const links = await findLinks(opened.browser);
+    return links
+        .filter(({ kind }) => kind === 'link')
+        .map(({ address, label }) => ({
+            address: pathBelowBase({ address, baseURL: request.baseURL }),
+            label,
+        }));
 }

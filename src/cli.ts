@@ -40,7 +40,8 @@ Usage: pw-booty-strap [directory] [options]
        pw-booty-strap generate [--offline] [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
-       pw-booty-strap draft <address> [--name <name>] [--identity <name>] [--config <path>]
+       pw-booty-strap draft <address...> [--links] [--name <name>] [--identity <name>]
+                      [--config <path>]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
 
 add puts one or more layers (pom, api, auth) into an existing project (with a package.json there or
@@ -49,7 +50,7 @@ and says what to install and what to change.
 generate writes everything that your Playwright config lists: first the API part, then the UI part.
 generate-api is the first alone: a typed client for each API, and tests for its endpoints when the
 config sets generateTests. generate-ui is the second: tests for your page objects.
-draft writes a first page object from a running page, for you to edit, as in "draft /login".
+draft writes first page objects from running pages, for you to edit, as in "draft /login /basket".
 clean-up deletes what stopped test runs left behind.
 
 Arguments:

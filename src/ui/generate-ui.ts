@@ -12,6 +12,7 @@ import {
     pageSettings,
     renderPageTests,
 } from './emit/index.ts';
+import { writePageIndex } from './page-index.ts';
 import { findUiProject, shownPath, type IUiProject } from './project-files.ts';
 import { readPages, type IReadPage, firstLine } from './read/index.ts';
 
@@ -204,6 +205,27 @@ async function writeLinkTests(
 }
 
 /**
+ * Writes the file that exports the page objects, for a project that finds them with a pattern.
+ *
+ * @param project - The project's files.
+ * @param writer - Writes the file.
+ * @param configFile - The Playwright config, for messages.
+ * @throws An `Error` when the pattern finds nothing, or the file cannot be written.
+ */
+async function updateIndex(
+    project: IUiProject,
+    writer: FileWriter,
+    configFile: string,
+): Promise<void> {
+    const { pattern } = project;
+    if (pattern !== undefined && !(await writePageIndex({ ...project, pattern }, writer))) {
+        throw new Error(
+            `No file matches ${pattern.text}, which \`ui.pages\` in ${configFile} names. Write a first page object with \`pw-booty-strap draft /login\`, or correct the pattern.`,
+        );
+    }
+}
+
+/**
  * Generates tests for the page objects of a project.
  *
  * @param configFile - The Playwright config, relative to `cwd` unless absolute.
@@ -221,6 +243,8 @@ export async function generateUi(
     playwrightProject?: string,
 ): Promise<IGenerateUiResult> {
     const project = findUiProject(await loadUiSettings(configFile, cwd), configFile, cwd);
+    const writer = new FileWriter(cwd);
+    await updateIndex(project, writer, configFile);
     LOGGER.info('Opening your pages to see what is on them…');
     const found = await readPages(project, configFile, playwrightProject);
     if (found.length === 0) {
@@ -230,7 +254,6 @@ export async function generateUi(
     }
     const pages = found.filter(({ description }) => description?.hasNoAddress !== true);
     const others = found.filter((page) => !pages.includes(page));
-    const writer = new FileWriter(cwd);
     const hadPageData = existsSync(project.pageData);
     // A file that is there is the user's and is never written, so it may be a link.
     if (!hadPageData) {

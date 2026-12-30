@@ -10,6 +10,25 @@ import { escapeRegExp } from './values/index.ts';
 export const PAGE_LOOK_FILE = 'look.json';
 
 /**
+ * The file, among the results, with the pages that a page links to.
+ *
+ * @internal
+ */
+export const PAGE_LINKS_FILE = 'links.json';
+
+/**
+ * A page that another page links to.
+ *
+ * @internal
+ */
+export interface ILinkedPage {
+    /** Its path, or its whole address when it is not below the `baseURL`. */
+    readonly address: string;
+    /** What a visitor reads there. */
+    readonly label: string;
+}
+
+/**
  * Finds an element by its ARIA role and, when it has one, its accessible name.
  *
  * @internal
@@ -76,7 +95,7 @@ export interface IPageLook {
 }
 
 /**
- * Why there is nothing to draft from.
+ * Why a page cannot be seen, so that there is nothing to draft from.
  *
  * @internal
  */

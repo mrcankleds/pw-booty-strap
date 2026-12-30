@@ -1,35 +1,42 @@
-// Writes the first draft of a page object, from what the running page shows.
+// Writes the first drafts of page objects, from what the running pages show.
 
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, extname, join } from 'node:path';
-import { FileWriter, importPath, loadUiSettings, quote } from '../../generate/index.ts';
-import { PAGE_LOOK_FILE, type IPageLook, type IPageLookProblem } from '../../lib/page-draft.ts';
+import { dirname, extname, join, resolve } from 'node:path';
+import { FileWriter, importPath, quote } from '../../generate/index.ts';
+import type { IPageLook } from '../../lib/page-draft.ts';
 import { assertWritablePath } from '../../lib/files/index.ts';
 import { LOGGER } from '../../log/index.ts';
-import { findUiFiles, PACKAGE_FIXTURES, shownPath, type IUiProject } from '../project-files.ts';
-import { firstLine, readResult, runTemporaryTest } from '../read/index.ts';
+import { assertIndexIsOurs, pageClasses, writePageIndex } from '../page-index.ts';
+import { shownPath, type IUiProject } from '../project-files.ts';
 import { renderDraft } from './emit-draft.ts';
-import { fileNameOf } from './naming.ts';
+import { lookAt, type ILookOptions } from './look.ts';
+import { fileNameOf, matchingFileName } from './naming.ts';
 
 /**
- * What to draft.
+ * A page to draft.
  *
  * @internal
  */
-export interface IDraftRequest {
-    /** The project root. */
-    readonly cwd: string;
-    /** The Playwright config, relative to the root unless absolute. */
-    readonly configFile: string;
-    /** The address of the page, as the user typed it. */
+export interface IPageToDraft {
+    /** Its address, as the user typed it. */
     readonly address: string;
     /** The name of the page object. */
     readonly className: string;
-    /** The Playwright project to open the page in. */
-    readonly project: string | undefined;
-    /** Who opens the page, when it is not the default. */
-    readonly identity: string | undefined;
+}
+
+/**
+ * One draft.
+ *
+ * @internal
+ */
+export interface IDraft {
+    /** The file, relative to the project root. */
+    readonly file: string;
+    /** The line that exports it, or `undefined` when that was written too. */
+    readonly exportLine: string | undefined;
+    /** How many things were left out, by reason. */
+    readonly leftOut: IPageLook['leftOut'];
 }
 
 /**
@@ -37,128 +44,98 @@ export interface IDraftRequest {
  *
  * @internal
  */
-export interface IDraft {
-    /** The file, relative to the project root. */
-    readonly file: string;
+export interface IDraftResult {
+    /** The files written, relative to the project root. */
+    readonly written: readonly string[];
+    /** The drafts. */
+    readonly drafts: readonly IDraft[];
+    /** Why other pages have no draft. */
+    readonly problems: readonly string[];
     /** The file that exports the page objects, relative to the project root. */
     readonly pages: string;
     /** Whether that file is there. */
     readonly hasPages: boolean;
-    /** The line to add to it. */
-    readonly exportLine: string;
-    /** How many things were left out, by reason. */
-    readonly leftOut: IPageLook['leftOut'];
 }
 
-/**
- * Renders the test file that looks at the page.
- *
- * @param files - The project's files.
- * @param request - What to draft.
- * @param results - The folder for the result.
- * @returns The file content.
- */
-function renderLook(
-    files: Pick<IUiProject, 'fixtures' | 'testDir'>,
-    request: Pick<IDraftRequest, 'address' | 'identity'>,
-    results: string,
-): string {
-    const { address, identity } = request;
-    const { fixtures, testDir } = files;
-    const test = fixtures === undefined ? PACKAGE_FIXTURES : importPath(testDir, fixtures);
-    return [
-        '// Exists only while `pw-booty-strap draft` runs. Delete it if that was stopped.',
-        '',
-        `import { PageReader } from ${quote(PACKAGE_FIXTURES)};`,
-        `import { test } from ${quote(test)};`,
-        '',
-        ...(identity === undefined
-            ? []
-            : [`test.use({ identity: { ui: ${quote(identity)} } });`, '']),
-        "test('the page is looked at', async ({ web, baseURL }) => {",
-        `    await PageReader.look({ web }, { address: ${quote(address)}, baseURL }, ${quote(results)});`,
-        '});',
-        '',
-    ].join('\n');
-}
+/** Where a new page object would go, or what is in the way of it. */
+type TPlace = { readonly file: string } | { readonly problem: string };
 
 /**
- * Checks that nothing is in the way of the new page object, before the page is opened.
+ * Finds where new page objects go, and what is in the way of them.
  *
  * @param files - The project's files.
- * @param className - The page object.
- * @returns The absolute path of its file.
- * @throws An `Error` when the file or the name is used.
+ * @returns A function that finds the place of one page object, by its name.
+ * @throws An `Error` when the file with the exports cannot be written.
+ *
+ * @internal
  */
-async function freeFile(files: IUiProject, className: string): Promise<string> {
-    const { cwd, pages } = files;
+export async function findPlaces(files: IUiProject): Promise<(className: string) => TPlace> {
+    const { cwd, pages, pattern } = files;
     const folder = dirname(pages);
     const others = existsSync(folder) ? await readdir(folder) : [];
-    const file = join(folder, fileNameOf(className, others, extname(pages)));
-    await assertWritablePath(cwd, file);
-    const other = `Choose another name, such as --name New${className}.`;
-    if (existsSync(file)) {
-        throw new Error(`${shownPath(cwd, file)} exists already, so nothing was written. ${other}`);
-    }
     const exported = existsSync(pages) ? await readFile(pages, 'utf8') : '';
-    if (new RegExp(`\\b${className}\\b`, 'u').test(exported)) {
-        throw new Error(
-            `${shownPath(cwd, pages)} has a ${className} already, so nothing was written. ${other}`,
-        );
+    let classes: ReadonlyMap<string, string> = new Map();
+    if (pattern !== undefined) {
+        await assertIndexIsOurs({ ...files, pattern });
+        classes = await pageClasses({ ...files, pattern });
     }
-    return file;
+    return (className) => {
+        const name =
+            pattern === undefined
+                ? fileNameOf(className, others, extname(pages))
+                : matchingFileName(className, pattern);
+        const file = join(folder, name);
+        const other = `Choose another name, such as --name New${className}.`;
+        if (existsSync(file)) {
+            return {
+                problem: `${shownPath(cwd, file)} exists already, so nothing was written. ${other}`,
+            };
+        }
+        const isExported = new RegExp(`\\b${className}\\b`, 'u').test(exported);
+        const owner = classes.get(className) ?? (isExported ? pages : undefined);
+        return owner === undefined
+            ? { file }
+            : {
+                  problem: `${shownPath(cwd, owner)} has a ${className} already, so nothing was written. ${other}`,
+              };
+    };
 }
 
 /**
- * Says why there is nothing to draft from.
- *
- * @param request - What to draft.
- * @param found - What went wrong.
- * @returns The message.
- */
-function problemMessage(request: IDraftRequest, found: IPageLookProblem): string {
-    const { address } = request;
-    const { sentTo, status, problem = '' } = found;
-    if (sentTo !== undefined) {
-        return `${address} sent the visitor to ${sentTo}, so nothing was written. If the page is for somebody who is signed in, name them with --identity. To draft the other page, give its address.`;
-    }
-    return status === undefined
-        ? `${address} could not be opened: ${firstLine(problem)}\nStart your site first, or give your config a \`webServer\`. A path such as /login also needs a \`baseURL\`.`
-        : `${address} answered ${String(status)}, so nothing was written. Check the address.`;
-}
-
-/**
- * Opens the page and says what is on it.
+ * Checks that nothing is in the way of the new page objects, before any page is opened.
  *
  * @param files - The project's files.
- * @param request - What to draft.
- * @returns What is on it.
- * @throws An `Error` when the page cannot be seen, or has nothing to name.
+ * @param wanted - The pages to draft.
+ * @returns The absolute path of the file of each, in the same order.
+ * @throws An `Error` that lists everything that is in the way.
  */
-async function look(files: IUiProject, request: IDraftRequest): Promise<IPageLook> {
-    const { cwd, configFile, project } = request;
-    const render = (results: string): string => renderLook(files, request, results);
-    const found = await runTemporaryTest(
-        { cwd, folder: files.testDir, configFile, project, render },
-        async (results, output) => {
-            const result = await readResult<IPageLook | IPageLookProblem>(
-                join(results, PAGE_LOOK_FILE),
+async function freeFiles(
+    files: IUiProject,
+    wanted: readonly IPageToDraft[],
+): Promise<readonly string[]> {
+    const placeOf = await findPlaces(files);
+    const byName = new Map<string, string>();
+    const problems: string[] = [];
+    const free: string[] = [];
+    for (const { address, className } of wanted) {
+        const place = placeOf(className);
+        const same = byName.get(className);
+        byName.set(className, address);
+        if (same !== undefined) {
+            problems.push(
+                `${same} and ${address} would both be called ${className}. Draft one of them on its own, with --name.`,
             );
-            if (result === undefined) {
-                throw new Error(`Playwright could not open the page:\n\n${output.trim()}`);
-            }
-            return result;
-        },
-    );
-    if (!('areas' in found)) {
-        throw new Error(problemMessage(request, found));
+        } else if ('problem' in place) {
+            problems.push(place.problem);
+        } else {
+            await assertWritablePath(files.cwd, place.file);
+            free.push(place.file);
+        }
     }
-    if (found.areas.length === 0) {
-        throw new Error(
-            `${request.address} shows nothing that a draft can name, so nothing was written. Its buttons, links and fields may lack accessible names, or appear only later.`,
-        );
+    if (problems.length > 0) {
+        throw new Error(problems.join('\n'));
     }
-    return found;
+    return free;
 }
 
 /**
@@ -176,29 +153,61 @@ function exportLineOf(className: string, path: string, pages: string): string {
 }
 
 /**
- * Writes the first draft of a page object.
+ * Writes the first drafts of page objects. A page that cannot be seen does not stop the others.
  *
- * @param request - What to draft.
+ * @param files - The project's files.
+ * @param options - How to open the pages.
+ * @param wanted - The pages.
  * @returns What was written, and what is left to do.
- * @throws An `Error` when the settings are wrong, something is in the way, or the page cannot be seen.
+ * @throws An `Error` when something is in the way, or Playwright cannot open any page.
  *
  * @internal
  */
-export async function draftPage(request: IDraftRequest): Promise<IDraft> {
-    const { cwd, configFile, address, className } = request;
-    const files = findUiFiles(await loadUiSettings(configFile, cwd), configFile, cwd);
-    const file = await freeFile(files, className);
-    LOGGER.info(`Opening ${address} to see what is on it…`);
-    const found = await look(files, request);
+export async function draftPages(
+    files: IUiProject,
+    options: ILookOptions,
+    wanted: readonly IPageToDraft[],
+): Promise<IDraftResult> {
+    const { cwd, pages, pattern } = files;
+    const free = await freeFiles(files, wanted);
+    const addresses = wanted.map(({ address }) => address);
+    LOGGER.info(
+        `Opening ${addresses.join(', ')} to see what is on ${wanted.length === 1 ? 'it' : 'them'}…`,
+    );
+    const looks = await lookAt(files, options, addresses);
+    const hasPages = existsSync(pages);
+    const exported = hasPages ? await readFile(pages, 'utf8') : '';
     const writer = new FileWriter(cwd);
-    await writer.writeOnce(file, renderDraft(className, found));
-    const hasPages = existsSync(files.pages);
-    const exported = hasPages ? await readFile(files.pages, 'utf8') : '';
+    const drafts: IDraft[] = [];
+    const problems: string[] = [];
+    for (const [index, { className }] of wanted.entries()) {
+        const look = looks[index];
+        const file = free[index];
+        if (file === undefined || look === undefined) {
+            continue;
+        }
+        if (typeof look === 'string') {
+            problems.push(look);
+            continue;
+        }
+        await writer.writeOnce(file, renderDraft(className, look));
+        drafts.push({
+            file: shownPath(cwd, file),
+            exportLine:
+                pattern === undefined
+                    ? exportLineOf(className, importPath(dirname(pages), file), exported)
+                    : undefined,
+            leftOut: look.leftOut,
+        });
+    }
+    if (pattern !== undefined && drafts.length > 0) {
+        await writePageIndex({ ...files, pattern }, writer);
+    }
     return {
-        file: shownPath(cwd, file),
-        pages: shownPath(cwd, files.pages),
+        written: writer.written.map((file) => shownPath(cwd, resolve(cwd, file))),
+        drafts,
+        problems,
+        pages: shownPath(cwd, pages),
         hasPages,
-        exportLine: exportLineOf(className, importPath(dirname(files.pages), file), exported),
-        leftOut: found.leftOut,
     };
 }

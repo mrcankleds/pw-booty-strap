@@ -35,6 +35,15 @@ describe('parseUiSettings', () => {
         );
     });
 
+    test('takes a file or a simple pattern for `pages`', () => {
+        for (const pages of ['tests/pages/index.ts', 'tests/pages/**/*.page.ts']) {
+            expect(parseUiSettings({ pages }, 'c.ts')).toEqual({ pages });
+        }
+        for (const pages of ['', 'tests/*/pages.ts', 3]) {
+            expect(() => parseUiSettings({ pages }, 'c.ts')).toThrow('or a pattern with one `*`');
+        }
+    });
+
     test('takes a list of paths for `links`, and nothing else', () => {
         const wrong = [
             'no',

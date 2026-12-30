@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- **No list of page objects to keep.** `ui: { pages: 'tests/pages/*.page.ts' }` finds them, and
+  `generate-ui` and `draft` write the `index.ts` beside them. New projects start with this. An
+  `index.ts` of your own still works, and is never replaced
+- **Several drafts at once**, as in `draft /login /basket /account`
+- **`draft --links /`** lists the pages that a page links to, and drafts the ones you pick
+
 ### Changed
 
 - `generate-api` says that it wrote no tests when `generateTests` is not set, and how to get them

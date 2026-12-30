@@ -214,6 +214,25 @@ test('tests the pages that need a sign-in, and names those that are open to ever
     expect(data).toContain('    ClosedPage: {\n        needsSignIn: true,\n    },');
 });
 
+test('finds page objects with a pattern, and says when there are none', async () => {
+    await writeFile(join(folder, 'pattern.mjs'), configFile("{ pages: 'tests/views/*.page.ts' }"));
+    await answer({ 'pages.json': ['HomePage'], 'HomePage.description.json': { parts: [] } });
+    expect(runCommand(1, '--config', 'pattern.mjs')).toContain(
+        'No file matches tests/views/*.page.ts',
+    );
+    await mkdir(join(folder, 'tests/views'));
+    await writeFile(join(folder, 'tests/views/home.page.ts'), 'export class HomePage {}');
+
+    expect(runCommand(0, '--config', 'pattern.mjs')).toContain(join('tests/views/index.ts'));
+
+    expect(await readFile(join(folder, 'tests/views/index.ts'), 'utf8')).toContain(
+        "export * from './home.page.js';",
+    );
+    expect(await readFile(join(folder, 'tests/views/page-data.ts'), 'utf8')).toContain(
+        "import type * as pages from './index.js';",
+    );
+});
+
 test('refuses to write the page data through a symbolic link', async () => {
     const data = join(folder, 'tests/pages/page-data.ts');
     // A link to nothing, which would otherwise count as a missing file.

@@ -13,7 +13,7 @@ tests. [Back to the index](README.md).
 
 ## Setup
 
-The tests come from your [page objects](page-objects.md): the classes that one file exports by name.
+The tests come from your [page objects](page-objects.md): classes that your files export by name.
 They can be made with `definePage`, extend `BasePage`, or be [your own](#supported-classes). If you
 have none yet, [`draft`](page-objects.md#draft-a-page-from-your-site) writes a first one from a running
 page. Tell the command where they are:
@@ -25,13 +25,13 @@ import { defineConfig } from 'pw-booty-strap';
 export default defineConfig({
     testDir: './tests',
     use: { baseURL: 'http://localhost:3000' },
-    ui: { pages: 'tests/pages/index.ts', fixtures: 'tests/fixtures.ts' },
+    ui: { pages: 'tests/pages/*.page.ts', fixtures: 'tests/fixtures.ts' },
 });
 ```
 
 | Setting         | What it is                                                                               | Default                                     |
 | --------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `pages`         | The file that exports your page objects                                                  | `tests/pages/index.ts`                      |
+| `pages`         | [Where your page objects are](#page-object-files)                                        | `tests/pages/index.ts`                      |
 | `fixtures`      | The file that exports your `test`                                                        | The `test` of your APIs, or of this package |
 | `accessibility` | Whether to write accessibility tests, or [their settings](accessibility.md#settings)     | `true`                                      |
 | `lighthouse`    | Whether to write Lighthouse tests, or [their settings](lighthouse.md#choose-your-checks) | `true` if `lighthouse` is installed         |
@@ -46,6 +46,17 @@ tests need [`lighthouse`](lighthouse.md#installation) and Chromium. Then run:
 ```sh
 npx pw-booty-strap generate-ui
 ```
+
+### Page Object Files
+
+`pages` takes one of two things:
+- **A pattern**, such as `tests/pages/*.page.ts`. The command finds the files, and writes the `index.ts`
+  beside them that exports every page object. Do not edit that file: it is written again on each run.
+  Use `tests/pages/**/*.page.ts` for files in folders as well. The `*` goes in the file name
+- **A file**, such as `tests/pages/index.ts`, in which you export each page object yourself
+
+To change from a file to a pattern, delete your `index.ts` first. The command never replaces one that
+you wrote. Your tests can go on importing from it.
 
 If your config lists APIs, run `npx pw-booty-strap generate` instead: it writes the API client first.
 

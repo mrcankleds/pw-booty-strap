@@ -20,6 +20,7 @@ const PROJECT: IUiProject = {
     cwd: ROOT,
     testDir: TESTS,
     pages: join(TESTS, 'pages', 'index.ts'),
+    pattern: undefined,
     pageData: join(TESTS, 'pages', 'page-data.ts'),
     fixtures: join(TESTS, 'fixtures.ts'),
     output: join(TESTS, 'generated', 'ui'),

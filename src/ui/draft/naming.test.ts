@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { classNameOf, fileNameOf, isClassName, NameGiver, propertyName } from './naming.ts';
+import { parsePagePattern } from '../page-pattern.ts';
+import {
+    classNameOf,
+    fileNameOf,
+    isClassName,
+    matchingFileName,
+    NameGiver,
+    propertyName,
+} from './naming.ts';
 
 describe('the name of a page object', () => {
     test.each([
@@ -112,4 +120,15 @@ test('parts of one section have different names', () => {
         'emailMenuItem',
     ]);
     expect(new NameGiver().items(['Price', 'price', '»'])).toEqual(['price', 'item', 'item2']);
+});
+
+test.each([
+    ['LoginPage', 'pages/*.page.ts', 'login.page.ts'],
+    ['SignInPage', 'pages/*.page.js', 'sign-in.page.js'],
+    ['LoginPage', 'pages/*Page.ts', 'LoginPage.ts'],
+    ['LoginPage', 'pages/*.ts', 'LoginPage.ts'],
+    ['LoginPage', 'pages/page-*.ts', 'page-login.ts'],
+])('%s is found by %s as %s', (className, text, name) => {
+    const pattern = parsePagePattern(text);
+    expect(pattern && matchingFileName(className, pattern)).toBe(name);
 });
