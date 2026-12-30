@@ -1,6 +1,7 @@
 // The choices and defaults of a new project are defined here once. Types are derived from the
 // constants, so the CLI help, validation and generated files cannot drift apart.
 
+import type { IAiSettings } from './ai/index.ts';
 import type { ILintSettings } from './lint/index.ts';
 import { isBrowser, unknownBrowser, type TBrowser } from '../browsers/names.ts';
 
@@ -93,6 +94,8 @@ export interface IScaffoldOptions {
     readonly url?: string | undefined;
     /** How to write an ESLint config, or `undefined` for none. */
     readonly lint?: ILintSettings | undefined;
+    /** Which AI assistants get a skill, or `undefined` for none. */
+    readonly ai?: IAiSettings | undefined;
 }
 
 /**
@@ -148,6 +151,12 @@ export interface IRawOptions {
      * @defaultValue `false`
      */
     readonly lint?: boolean | undefined;
+    /**
+     * Which AI assistants get a skill, already checked.
+     *
+     * @defaultValue None
+     */
+    readonly ai?: IAiSettings | undefined;
 }
 
 /**
@@ -307,5 +316,6 @@ export function resolveOptions(raw: IRawOptions): IScaffoldOptions {
         url: raw.url === undefined ? undefined : parseSiteAddress(raw.url),
         // A new project has a `tsconfig.json` that includes its tests.
         lint: raw.lint === true ? { files: `${testsDir}/**/*.ts`, hasTypes: true } : undefined,
+        ai: raw.ai,
     };
 }

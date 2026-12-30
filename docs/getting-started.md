@@ -237,6 +237,7 @@ tests/example.spec.ts   self-contained example that passes offline
 | `--pom`  | `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts`, `tests/example-pom.spec.ts`, and `ui` in `playwright.config.ts` |
 | `--api`  | `docs/api-schema/`, and `api` in `playwright.config.ts`                                                                                            |
 | `--auth` | `tests/auth/identities.ts`, `tests/auth/example-auth.spec.ts`                                                                                      |
+| `--ai`   | `SKILL.md` in `.claude/skills/pw-booty-strap/`, `.agents/skills/pw-booty-strap/` or both                                                           |
 | `--lint` | `eslint.config.mjs`, and a `lint` script                                                                                                           |
 
 `--pom` and `--api` also add `tests/tags.ts`, and Playwright projects that choose tests by
@@ -265,53 +266,57 @@ and overwrites nothing: see [Existing Projects](existing-projects.md).
 Run each command with `npx`, or your package manager's equivalent. The `[directory]` defaults to the
 current one, and every command takes `--help`.
 
-| Command or flag                                    | Meaning                                                                                                                             |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **`pw-booty-strap [directory]`**                   | Create a project.                                                                                                                   |
-| `--browsers`, `-b <list>`                          | Browsers to configure. Default `chromium`.                                                                                          |
-| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Default: the package manager that ran the command, otherwise `npm`.                                                                 |
-| `--url <address>`                                  | The site to test, such as `https://staging.example.com`. Sets `baseURL`. See [The Address of Your Site](#the-address-of-your-site). |
-| `--install`                                        | Also install the packages and browsers, then generate. See [Install Everything at Once](#install-everything-at-once).               |
-| `--pom`                                            | Add page objects, generated UI tests, accessibility and Lighthouse checks. See [Page Objects](page-objects.md).                     |
-| `--api`                                            | Add typed OpenAPI support. See [API Testing](api-testing.md).                                                                       |
-| `--auth`                                           | Add token handling. See [Authentication](authentication.md).                                                                        |
-| `--lint`                                           | Add ESLint, to find mistakes such as a missing `await`. See [Linting](linting.md).                                                  |
-| `--dry-run`, `-n`                                  | Check for conflicts and list the files that would be created. Writes nothing.                                                       |
-| `--verbose`                                        | Diagnostic output. See [Troubleshooting](troubleshooting.md#debugging).                                                             |
-| `--help`, `-h`                                     | Show usage.                                                                                                                         |
-| `--version`                                        | Print the version.                                                                                                                  |
-| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth`, `lint` or several of them to a project you have. See [Existing Projects](existing-projects.md).           |
-| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                                           |
-| `--url <address>`                                  | The site to test. Goes in the config if `add` creates one, and is otherwise printed as a setting to add.                            |
-| `--install`                                        | Also install the packages, but no browsers.                                                                                         |
-| `--dry-run`, `-n`                                  | Check for conflicts and list the files. Writes nothing.                                                                             |
-| `--verbose`                                        | Diagnostic output.                                                                                                                  |
-| `--help`, `-h`                                     | Show usage.                                                                                                                         |
-| **`pw-booty-strap generate`**                      | Run `generate-api`, then `generate-ui`, for what your config lists. See [Generate Everything](#generate-everything).                |
-| `--offline`, `--project <name>`, `--config <path>` | As for the two commands below.                                                                                                      |
-| `--verbose`                                        | Diagnostic output.                                                                                                                  |
-| `--help`, `-h`                                     | Show usage.                                                                                                                         |
-| **`pw-booty-strap generate-api`**                  | Write the typed API clients, and tests when `generateTests` is set.                                                                 |
-| `--offline`                                        | Use the saved schema snapshots instead of downloading.                                                                              |
-| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                   |
-| `--verbose`                                        | Diagnostic output.                                                                                                                  |
-| `--help`, `-h`                                     | Show usage.                                                                                                                         |
-| **`pw-booty-strap generate-ui`**                   | Write tests for your page objects. See [Generated UI Tests](generated-ui-tests.md).                                                 |
-| `--config <path>`                                  | The Playwright config. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                                  |
-| `--project <name>`                                 | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                                                  |
-| `--verbose`                                        | Diagnostic output.                                                                                                                  |
-| `--help`, `-h`                                     | Show usage.                                                                                                                         |
-| **`pw-booty-strap draft <address...>`**            | Write first page objects from running pages. See [Draft a Page](page-objects.md#draft-a-page-from-your-site).                       |
-| `--name <name>`                                    | The name of the page object. Default: from the address.                                                                             |
-| `--links`                                          | List the pages that the address links to, and draft those that you pick.                                                            |
-| `--identity <name>`                                | Who opens the page: one of your identities.                                                                                         |
-| `--project <name>`, `--config <path>`              | As for `generate-ui`.                                                                                                               |
-| `--verbose`                                        | Diagnostic output.                                                                                                                  |
-| `--help`, `-h`                                     | Show usage.                                                                                                                         |
-| **`pw-booty-strap clean-up`**                      | Delete what stopped test runs left behind. See [Cleaning Up](cleaning-up.md).                                                       |
-| `--dry-run`, `-n`                                  | List what is left, deleting nothing.                                                                                                |
-| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                   |
-| `--help`, `-h`                                     | Show usage.                                                                                                                         |
+| Command or flag                                    | Meaning                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`pw-booty-strap [directory]`**                   | Create a project.                                                                                                                                |
+| `--browsers`, `-b <list>`                          | Browsers to configure. Default `chromium`.                                                                                                       |
+| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Default: the package manager that ran the command, otherwise `npm`.                                                                              |
+| `--url <address>`                                  | The site to test, such as `https://staging.example.com`. Sets `baseURL`. See [The Address of Your Site](#the-address-of-your-site).              |
+| `--install`                                        | Also install the packages and browsers, then generate. See [Install Everything at Once](#install-everything-at-once).                            |
+| `--pom`                                            | Add page objects, generated UI tests, accessibility and Lighthouse checks. See [Page Objects](page-objects.md).                                  |
+| `--api`                                            | Add typed OpenAPI support. See [API Testing](api-testing.md).                                                                                    |
+| `--auth`                                           | Add token handling. See [Authentication](authentication.md).                                                                                     |
+| `--lint`                                           | Add ESLint, to find mistakes such as a missing `await`. See [Linting](linting.md).                                                               |
+| `--ai [list]`                                      | Add a skill for AI assistants: `claude`, `codex`, `copilot`, `cursor`, `gemini`. Asks when you name none. See [AI Assistants](ai-assistants.md). |
+| `--learning`                                       | With `--ai`: the assistant explains its choices, and you write the assertions.                                                                   |
+| `--dry-run`, `-n`                                  | Check for conflicts and list the files that would be created. Writes nothing.                                                                    |
+| `--verbose`                                        | Diagnostic output. See [Troubleshooting](troubleshooting.md#debugging).                                                                          |
+| `--help`, `-h`                                     | Show usage.                                                                                                                                      |
+| `--version`                                        | Print the version.                                                                                                                               |
+| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth`, `lint`, `ai` or several of them to a project you have. See [Existing Projects](existing-projects.md).                  |
+| `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                                                        |
+| `--url <address>`                                  | The site to test. Goes in the config if `add` creates one, and is otherwise printed as a setting to add.                                         |
+| `--install`                                        | Also install the packages, but no browsers.                                                                                                      |
+| `--ai [list]`                                      | As above. The same as `add ai`, but it can name the assistants.                                                                                  |
+| `--learning`                                       | As above.                                                                                                                                        |
+| `--dry-run`, `-n`                                  | Check for conflicts and list the files. Writes nothing.                                                                                          |
+| `--verbose`                                        | Diagnostic output.                                                                                                                               |
+| `--help`, `-h`                                     | Show usage.                                                                                                                                      |
+| **`pw-booty-strap generate`**                      | Run `generate-api`, then `generate-ui`, for what your config lists. See [Generate Everything](#generate-everything).                             |
+| `--offline`, `--project <name>`, `--config <path>` | As for the two commands below.                                                                                                                   |
+| `--verbose`                                        | Diagnostic output.                                                                                                                               |
+| `--help`, `-h`                                     | Show usage.                                                                                                                                      |
+| **`pw-booty-strap generate-api`**                  | Write the typed API clients, and tests when `generateTests` is set.                                                                              |
+| `--offline`                                        | Use the saved schema snapshots instead of downloading.                                                                                           |
+| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                                |
+| `--verbose`                                        | Diagnostic output.                                                                                                                               |
+| `--help`, `-h`                                     | Show usage.                                                                                                                                      |
+| **`pw-booty-strap generate-ui`**                   | Write tests for your page objects. See [Generated UI Tests](generated-ui-tests.md).                                                              |
+| `--config <path>`                                  | The Playwright config. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                                               |
+| `--project <name>`                                 | The Playwright project to open pages in. Default: the first that runs `@ui` tests.                                                               |
+| `--verbose`                                        | Diagnostic output.                                                                                                                               |
+| `--help`, `-h`                                     | Show usage.                                                                                                                                      |
+| **`pw-booty-strap draft <address...>`**            | Write first page objects from running pages. See [Draft a Page](page-objects.md#draft-a-page-from-your-site).                                    |
+| `--name <name>`                                    | The name of the page object. Default: from the address.                                                                                          |
+| `--links`                                          | List the pages that the address links to, and draft those that you pick.                                                                         |
+| `--identity <name>`                                | Who opens the page: one of your identities.                                                                                                      |
+| `--project <name>`, `--config <path>`              | As for `generate-ui`.                                                                                                                            |
+| `--verbose`                                        | Diagnostic output.                                                                                                                               |
+| `--help`, `-h`                                     | Show usage.                                                                                                                                      |
+| **`pw-booty-strap clean-up`**                      | Delete what stopped test runs left behind. See [Cleaning Up](cleaning-up.md).                                                                    |
+| `--dry-run`, `-n`                                  | List what is left, deleting nothing.                                                                                                             |
+| `--config <path>`                                  | The Playwright config with your APIs. Default `playwright.config.ts`, or `.js`, `.mts` and so on.                                                |
+| `--help`, `-h`                                     | Show usage.                                                                                                                                      |
 
 ## Generate Everything
 

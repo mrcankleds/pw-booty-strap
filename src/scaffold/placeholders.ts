@@ -50,4 +50,6 @@ export interface IPlaceholders {
     readonly lintFiles: string;
     /** The rules of the ESLint config, and the setting that some of them need. */
     readonly lintRules: string;
+    /** The part of the AI skill for people who are learning, or nothing. */
+    readonly learning: string;
 }

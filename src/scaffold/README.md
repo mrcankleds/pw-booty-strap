@@ -13,6 +13,7 @@ from, which is not in the package.
 | `pom/`, `api/`, `auth/` | By the flag of the same name: an optional layer                           |
 | `tags/`                 | With `--pom` or `--api`, whose config projects use the tags               |
 | `yarn/`                 | With `--package-manager yarn`, through `MANAGER_LAYERS`                   |
+| `ai/`                   | With `--ai`, once for each folder that the chosen assistants read         |
 | `lint/`                 | With `--lint`. It is no optional layer, because it only checks the others |
 - A layer only adds files. Rendering fails if two layers hold the same path
 - Files are copied as they are, except for `{{placeholders}}`. [`placeholders.ts`](placeholders.ts)

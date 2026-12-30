@@ -16,19 +16,13 @@ import {
 } from '../lint/index.ts';
 import { exists } from '../scaffold.ts';
 import { renderLayers } from '../templates.ts';
-import type { IAdditionPlan, IAdditionPlace } from './add.ts';
+import type { IAdditionPlace, TPartialAddition } from './add.ts';
 import { slashed } from './existing-project.ts';
 import { comparePackages, listedPackages, lowestVersion } from './listed-packages.ts';
 import { lintScript } from './scripts.ts';
 
-/** What a linter adds to the plan of the layers. */
-export type TLintAddition = Pick<
-    IAdditionPlan,
-    'files' | 'dependencies' | 'outdated' | 'scripts' | 'scriptsToRun' | 'notes'
->;
-
 /** An addition that changes nothing. */
-const NOTHING: TLintAddition = {
+const NOTHING: TPartialAddition = {
     files: [],
     dependencies: [],
     outdated: [],
@@ -66,7 +60,7 @@ const ADVICE: Readonly<Record<Exclude<ILinter['kind'], 'eslint'>, readonly strin
  * @param linter - Its ESLint config.
  * @returns The lines to print and the package they need, or a note that it has the rules already.
  */
-function extendEslint(place: IAdditionPlace, linter: ILinter): TLintAddition {
+function extendEslint(place: IAdditionPlace, linter: ILinter): TPartialAddition {
     const { targetDir, project, tests } = place;
     const name = slashed(path.relative(targetDir, linter.file));
     if (linter.text.includes(PLAYWRIGHT_RULES_PACKAGE)) {
@@ -129,7 +123,7 @@ function newTypescript(listed: string | undefined): string | undefined {
  */
 function lintPackages(
     manifest: unknown,
-): Pick<TLintAddition, 'dependencies' | 'outdated' | 'notes'> {
+): Pick<TPartialAddition, 'dependencies' | 'outdated' | 'notes'> {
     const { dependencies, outdated } = comparePackages(
         Object.entries(LINT_PACKAGES),
         manifest,
@@ -190,7 +184,7 @@ async function hasTypes(place: IAdditionPlace): Promise<boolean> {
  *
  * @internal
  */
-export async function planLint(place: IAdditionPlace): Promise<TLintAddition> {
+export async function planLint(place: IAdditionPlace): Promise<TPartialAddition> {
     const { targetDir, project, options, tests } = place;
     const linter = await findLinter(targetDir);
     if (linter?.kind === 'eslint') {

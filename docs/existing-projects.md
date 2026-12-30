@@ -23,10 +23,11 @@ The layers are `pom`, `api` and `auth`. Name the ones you want, in any order. Yo
 changes and one install command for all of them. You can add another layer later.
 
 `add lint` adds ESLint, alone or with layers. If you have a linter, it writes nothing and says how that one
-can check your tests: see [Linting](linting.md).
+can check your tests: see [Linting](linting.md). `add ai` adds a skill that tells your AI assistant how to
+use this package: see [AI Assistants](ai-assistants.md).
 
 To work on a project elsewhere, name its folder last: `add pom api packages/e2e`. If the folder is
-itself called `pom`, `api`, `auth` or `lint`, write it as a path, such as `./api`. The flags are in the
+itself called `pom`, `api`, `auth`, `lint` or `ai`, write it as a path, such as `./api`. The flags are in the
 [command reference](getting-started.md#options).
 
 Without a `package.json`, `add` stops, unless the folder is part of a
@@ -51,6 +52,7 @@ that updates it.
 | `pom`  | `tests/example-pom.spec.ts`, `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts` |
 | `api`  | `docs/api-schema/example.yaml`, `docs/api-schema/README.md`                                                    |
 | `auth` | `tests/auth/identities.ts`, `tests/auth/example-auth.spec.ts`                                                  |
+| `ai`   | `.claude/skills/pw-booty-strap/SKILL.md`, `.agents/skills/pw-booty-strap/SKILL.md` or both                     |
 | `lint` | `eslint.config.mjs`, unless you have a linter                                                                  |
 
 If your Playwright config has a `testDir`, the files go there instead of `tests/`: see

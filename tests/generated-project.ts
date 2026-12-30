@@ -104,7 +104,7 @@ const PROJECTS: readonly (readonly [string, readonly string[]])[] = [
     [API_PROJECT, ['--api']],
     [PAGE_PROJECT, ['--pom']],
     ['generated project', []],
-    [LINT_PROJECT, ['--pom', '--api', '--auth', '--lint', '--install']],
+    [LINT_PROJECT, ['--pom', '--api', '--auth', '--lint', '--ai', 'claude,codex', '--install']],
     ['auth project', ['--auth']],
 ];
 

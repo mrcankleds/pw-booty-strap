@@ -1,8 +1,13 @@
 // Offers the pages that a page links to, for `draft --links`.
 
-import { createInterface } from 'node:readline/promises';
 import type { ILinkedPage } from '../../lib/page-draft.ts';
-import { shellQuote } from '../../lib/process/index.ts';
+import {
+    ask,
+    canAnswer,
+    OWN_TERMINAL,
+    shellQuote,
+    type ITerminal,
+} from '../../lib/process/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import type { IPageToDraft } from './draft-page.ts';
 import { classNameOf } from './naming.ts';
@@ -15,14 +20,6 @@ const SIGN_OUT = /(?:log|sign)[\s_-]?(?:out|off)\b/iu;
 
 /** The end of a path that is a file and not a page. */
 const FILE = /\.(?!(?:html?|php|aspx?|jsp)$)[a-z]\w*$/iu;
-
-/** Where the user is. `isTTY` is only set when somebody can answer. */
-interface ITerminal {
-    /** Where answers come from. */
-    readonly input: NodeJS.ReadableStream & { readonly isTTY?: boolean };
-    /** Where questions go. */
-    readonly output: NodeJS.WritableStream & { readonly isTTY?: boolean };
-}
 
 /** A page that can be drafted. */
 interface IOfferedPage extends IPageToDraft {
@@ -76,39 +73,6 @@ export function readChoice(answer: string, count: number): readonly number[] | u
 }
 
 /**
- * Asks until the answer makes sense.
- *
- * @param count - How many pages there are.
- * @param streams - Where the answer comes from, and where the question goes.
- * @returns The positions of the pages from 0, or none when the input ends.
- */
-async function ask(count: number, streams: ITerminal): Promise<readonly number[]> {
-    const { input, output } = streams;
-    const terminal = createInterface({ input, output });
-    // Without this, the question would stay open for ever when the input ends.
-    const ended = new AbortController();
-    terminal.once('close', () => {
-        ended.abort();
-    });
-    try {
-        for (;;) {
-            const answer = await terminal
-                .question('Which ones? Numbers such as 1 3, all, or nothing to stop: ', {
-                    signal: ended.signal,
-                })
-                .catch(() => '');
-            const chosen = readChoice(answer, count);
-            if (chosen !== undefined) {
-                return chosen;
-            }
-            output.write(`Give numbers from 1 to ${String(count)}.\n`);
-        }
-    } finally {
-        terminal.close();
-    }
-}
-
-/**
  * Shows the pages, and asks which to draft. Where nobody can answer, it says which command to run.
  *
  * @param pages - The pages.
@@ -119,7 +83,7 @@ async function ask(count: number, streams: ITerminal): Promise<readonly number[]
  */
 export async function choosePages(
     pages: readonly IOfferedPage[],
-    terminal: ITerminal = { input: process.stdin, output: process.stdout },
+    terminal: ITerminal = OWN_TERMINAL,
 ): Promise<readonly IPageToDraft[]> {
     const offered = pages.slice(0, MOST_PAGES);
     const more = pages.length - offered.length;
@@ -134,12 +98,21 @@ export async function choosePages(
             '',
         ].join('\n'),
     );
-    if (terminal.input.isTTY !== true || terminal.output.isTTY !== true) {
+    if (!canAnswer(terminal)) {
         const words = offered.map(({ address }) => shellQuote(address));
         LOGGER.info(
             `To draft them, run this with the ones you want:\n  pw-booty-strap draft ${words.join(' ')}`,
         );
         return [];
     }
-    return (await ask(offered.length, terminal)).flatMap((index) => offered[index] ?? []);
+    const count = offered.length;
+    const chosen = await ask(
+        {
+            text: 'Which ones? Numbers such as 1 3, all, or nothing to stop: ',
+            read: (answer) => readChoice(answer, count),
+            hint: `Give numbers from 1 to ${String(count)}.`,
+        },
+        terminal,
+    );
+    return (chosen ?? []).flatMap((index) => offered[index] ?? []);
 }

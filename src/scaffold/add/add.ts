@@ -7,6 +7,8 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { readIfPresent } from '../../lib/files/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
+import type { IAiSettings } from '../ai/index.ts';
+import { planAi } from './add-ai.ts';
 import { planLint } from './add-lint.ts';
 import { findExistingProject, slashed, type IExistingProject } from './existing-project.ts';
 import { entriesOf, packagesFor, type IOutdatedPackage } from './listed-packages.ts';
@@ -25,8 +27,10 @@ import { findTestsFolder, type ITestsFolder } from './tests-folder.ts';
 export interface IAdditionRequest {
     /** The layers to add. */
     readonly layers: readonly TOptionalLayer[];
-    /** Whether to add ESLint. Without a layer either, there is nothing to do. */
+    /** Whether to add ESLint. */
     readonly lint?: boolean;
+    /** Which AI assistants get a skill. */
+    readonly ai?: IAiSettings | undefined;
     /** The existing project's directory. */
     readonly targetDir: string;
     /**
@@ -72,6 +76,16 @@ export interface IAdditionPlan extends IScaffoldPlan {
     /** What else to know or do, one section per subject. */
     readonly notes: readonly (readonly string[])[];
 }
+
+/**
+ * What an addition that is no layer, such as ESLint, puts in the plan of the layers.
+ *
+ * @internal
+ */
+export type TPartialAddition = Pick<
+    IAdditionPlan,
+    'files' | 'dependencies' | 'outdated' | 'scripts' | 'scriptsToRun' | 'notes'
+>;
 
 /**
  * The project that something is added to.
@@ -290,24 +304,21 @@ function emptyPlan(place: IAdditionPlace): IAdditionPlan {
 }
 
 /**
- * Adds ESLint to the plan of the layers.
+ * Adds something beside the layers to their plan.
  *
  * @param plan - The plan so far.
- * @param place - The project.
+ * @param addition - What else to add.
  * @returns The plan with both.
  */
-async function withLint(plan: IAdditionPlan, place: IAdditionPlace): Promise<IAdditionPlan> {
-    const lint = await planLint(place);
-    return {
-        ...plan,
-        files: [...plan.files, ...lint.files],
-        dependencies: [...plan.dependencies, ...lint.dependencies],
-        outdated: [...plan.outdated, ...lint.outdated],
-        scripts: [...plan.scripts, ...lint.scripts],
-        scriptsToRun: [...plan.scriptsToRun, ...lint.scriptsToRun],
-        notes: [...plan.notes, ...lint.notes],
-    };
-}
+const combine = (plan: IAdditionPlan, addition: TPartialAddition): IAdditionPlan => ({
+    ...plan,
+    files: [...plan.files, ...addition.files],
+    dependencies: [...plan.dependencies, ...addition.dependencies],
+    outdated: [...plan.outdated, ...addition.outdated],
+    scripts: [...plan.scripts, ...addition.scripts],
+    scriptsToRun: [...plan.scriptsToRun, ...addition.scriptsToRun],
+    notes: [...plan.notes, ...addition.notes],
+});
 
 /**
  * Works out what an addition would write and what is left to the user, writing nothing.
@@ -331,11 +342,16 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
         testsDir: tests.folder,
         packageManager: request.packageManager ?? packageManagerOf(targetDir),
         url: request.url,
+        ai: request.ai,
         ...Object.fromEntries(layers.map((layer) => [layer, true])),
     });
     const place = { targetDir, project, config, tests, options };
     const added = layers.length === 0 ? emptyPlan(place) : await planLayers(place, layers);
-    const plan = request.lint === true ? await withLint(added, place) : added;
+    const additions = [
+        ...(request.lint === true ? [await planLint(place)] : []),
+        ...(request.ai === undefined ? [] : [await planAi(place, request.ai, layers)]),
+    ];
+    const plan = additions.reduce(combine, added);
     await assertNoConflicts(
         targetDir,
         plan.files.map((file) => file.path),

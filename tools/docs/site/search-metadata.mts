@@ -45,6 +45,11 @@ export const GUIDES: Readonly<Record<string, ISearchMetadata>> = {
         description:
             'Find mistakes in Playwright tests before you run them, such as a missing await or a forgotten test.only, with ESLint beside TypeScript 7.',
     },
+    'ai-assistants.md': {
+        title: 'Use AI Assistants to Write Playwright Tests',
+        description:
+            'Give Claude Code, Codex, GitHub Copilot, Cursor or Antigravity a skill, so that they write Playwright tests with ready-made page objects.',
+    },
     'ci-and-debugging.md': {
         title: 'Run Playwright Tests in CI and Debug Them',
         description:

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { PassThrough } from 'node:stream';
+import { converse } from '../../lib/testing/converse.ts';
 import { choosePages, pagesToOffer, readChoice } from './choose-pages.ts';
 
 /** The addresses that are offered for links to these addresses. */
@@ -43,36 +44,23 @@ const PAGES = ['Home', 'Help', 'Basket'].map((label) => ({
     label,
 }));
 
-/** Answers each question in turn, and then ends the input. Gives the choice and what was shown. */
-async function converse(...answers: readonly string[]) {
-    const input = Object.assign(new PassThrough(), { isTTY: true });
-    const output = Object.assign(new PassThrough(), { isTTY: true });
-    const left = [...answers];
-    let shown = '';
-    output.on('data', (chunk: Buffer) => {
-        shown += chunk.toString();
-        if (chunk.toString().includes('Which ones?')) {
-            const next = left.shift();
-            if (next === undefined) {
-                input.end();
-            } else {
-                input.write(`${next}\n`);
-            }
-        }
-    });
-    const pages = await choosePages(PAGES, { input, output });
-    return { chosen: pages.map(({ className }) => className), shown };
+/** Chooses pages with these answers. Gives their page objects and what was shown. */
+async function choose(...answers: readonly string[]) {
+    const { result, shown } = await converse(answers, async (terminal) =>
+        choosePages(PAGES, terminal),
+    );
+    return { chosen: result.map(({ className }) => className), shown };
 }
 
 test('asks again after an answer that makes no sense', async () => {
-    const { chosen, shown } = await converse('9', '1 3');
+    const { chosen, shown } = await choose('9', '1 3');
     expect(chosen).toEqual(['HomePage', 'BasketPage']);
     expect(shown).toContain('Give numbers from 1 to 3.');
 });
 
 test('chooses nothing after an empty answer, or when the input ends', async () => {
-    expect((await converse('')).chosen).toEqual([]);
-    expect((await converse()).chosen).toEqual([]);
+    expect((await choose('')).chosen).toEqual([]);
+    expect((await choose()).chosen).toEqual([]);
 });
 
 test('chooses nothing by itself where nobody can answer', async () => {

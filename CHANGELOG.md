@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **ESLint, if you want it.** `--lint` for a new project, or `add lint` for one you have, finds mistakes
   such as a missing `await` or a forgotten `test.only`. You keep TypeScript 7. If you have a linter, it
   adds no other, and says how yours can check your tests
+- **A skill for AI assistants, if you want it.** `--ai` for a new project, or `add ai` for one you have,
+  tells Claude Code, Codex, GitHub Copilot, Cursor or Antigravity to use what is in this package before
+  writing its own. With `--learning`, it explains its choices and leaves the assertions to you. See
+  [AI Assistants](docs/ai-assistants.md)
 - **Sites with a second step.** `totp` makes the codes of an authenticator app, as an input of `uiLogin`
 - **Logins in `sessionStorage`**, as with Microsoft's MSAL, are saved with `{ sessionStorage: true }`
 - **Passkeys** are saved with `{ passkeys: true }`, with Playwright 1.65 or later

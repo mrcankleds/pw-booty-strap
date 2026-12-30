@@ -5,7 +5,8 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { flagSuggestion, nearestMatch } from '../../lib/values/index.ts';
 import { commandText, shellQuote } from '../../lib/process/index.ts';
 import { enableVerbose, LOGGER } from '../../log/index.ts';
-import { planAddition, type IAdditionPlan } from './add.ts';
+import { chooseAssistants, withAiValue } from '../ai/index.ts';
+import { planAddition, type IAdditionPlan, type IAdditionRequest } from './add.ts';
 import {
     apiConfigLines,
     CONFIG_IMPORTS,
@@ -31,6 +32,8 @@ const ADD_OPTIONS = {
     'package-manager': { type: 'string', short: 'p' },
     url: { type: 'string' },
     install: { type: 'boolean' },
+    ai: { type: 'string' },
+    learning: { type: 'boolean' },
     'dry-run': { type: 'boolean', short: 'n' },
     verbose: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
@@ -46,7 +49,11 @@ const ADD_OPTIONS = {
  */
 function parseAddArgs(argv: readonly string[]) {
     try {
-        return parseArgs({ args: [...argv], allowPositionals: true, options: ADD_OPTIONS });
+        return parseArgs({
+            args: [...withAiValue(argv)],
+            allowPositionals: true,
+            options: ADD_OPTIONS,
+        });
     } catch (error: unknown) {
         const suggestion = flagSuggestion(argv, Object.keys(ADD_OPTIONS));
         if (suggestion !== undefined) {
@@ -59,8 +66,11 @@ function parseAddArgs(argv: readonly string[]) {
 /** The name that `add` knows ESLint by. It is no layer, because it only checks what the others add. */
 const LINT = 'lint';
 
+/** The name that `add` knows the skill for AI assistants by. */
+const AI = 'ai';
+
 /** Everything that can be named after `add`. */
-const ADDITIONS = [...OPTIONAL_LAYERS, LINT] as const;
+const ADDITIONS = [...OPTIONAL_LAYERS, LINT, AI] as const;
 
 /** What the words after `add` ask for. */
 interface IAddWords {
@@ -68,6 +78,8 @@ interface IAddWords {
     readonly layers: readonly TOptionalLayer[];
     /** Whether ESLint is among them. */
     readonly lint: boolean;
+    /** Whether the skill for AI assistants is among them. */
+    readonly ai: boolean;
     /** The directory as typed, or `undefined` for the current one. */
     readonly directory: string | undefined;
 }
@@ -128,6 +140,7 @@ function readWords(words: readonly string[]): IAddWords {
     return {
         layers: OPTIONAL_LAYERS.filter((layer) => named.includes(layer)),
         lint: named.includes(LINT),
+        ai: named.includes(AI),
         directory: others[0],
     };
 }
@@ -445,6 +458,31 @@ async function finishAddition(
 }
 
 /**
+ * Finds out what to add, and asks for the assistants if they are not named.
+ *
+ * @param values - What the flags say about assistants.
+ * @param words - The positional arguments.
+ * @returns What to add, and the directory as typed.
+ * @throws {@link OptionsError} For wrong arguments.
+ */
+async function readAddition(
+    values: Pick<ReturnType<typeof parseAddArgs>['values'], 'ai' | 'learning'>,
+    words: readonly string[],
+): Promise<Omit<IAddWords, 'ai'> & Pick<IAdditionRequest, 'ai'>> {
+    const { ai: list, learning } = values;
+    // `add --ai claude` says it all.
+    const isNamed = list === undefined || words.includes(AI);
+    const { ai, ...others } = readWords(isNamed ? words : [AI, ...words]);
+    if (others.directory !== undefined) {
+        await assertNotMistypedLayer(others.directory);
+    }
+    return {
+        ...others,
+        ai: await chooseAssistants({ list: list ?? (ai ? '' : undefined), learning }),
+    };
+}
+
+/**
  * Runs `pw-booty-strap add`.
  *
  * @param argv - The arguments after `add`.
@@ -464,13 +502,9 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
         LOGGER.info(help);
         return 0;
     }
-    const { layers, lint, directory } = readWords(positionals);
-    if (directory !== undefined) {
-        await assertNotMistypedLayer(directory);
-    }
+    const { directory, ...addition } = await readAddition(values, positionals);
     const plan = await planAddition({
-        layers,
-        lint,
+        ...addition,
         targetDir: path.resolve(directory ?? '.'),
         packageManager: values['package-manager'],
         url: values.url,

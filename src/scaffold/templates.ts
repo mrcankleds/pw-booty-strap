@@ -14,6 +14,7 @@ import { quote } from '../generate/index.ts';
 import { installBrowser } from '../browsers/names.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../lib/settings/index.ts';
 import { LOGGER } from '../log/index.ts';
+import { learningLines, skillFolders } from './ai/index.ts';
 import {
     apiConfigLines,
     HTML_REPORTER,
@@ -73,6 +74,9 @@ const TAGS_LAYER = 'tags';
 
 /** Template folder with the ESLint config, for `--lint`. */
 const LINT_LAYER = 'lint';
+
+/** Template folder with the skill for AI assistants, for `--ai`. */
+const AI_LAYER = 'ai';
 
 /**
  * Optional template layers. Each name is both an option in {@link IScaffoldOptions} and a folder
@@ -451,6 +455,7 @@ async function placeholderValues(options: IScaffoldOptions): Promise<IPlaceholde
             .map(([name, command]) => `,\n    "${name}": "${command}"`)
             .join(''),
         ...lintPlaceholders(options),
+        learning: learningLines(options.ai?.isLearning === true),
     };
 }
 
@@ -526,7 +531,26 @@ export async function renderProject(options: IScaffoldOptions): Promise<IGenerat
         ...OPTIONAL_LAYERS.filter((layer) => options[layer]),
         ...(options.lint === undefined ? [] : [LINT_LAYER]),
     ];
-    return renderLayers(options, layers);
+    return [...(await renderLayers(options, layers)), ...(await renderSkills(options))];
+}
+
+/**
+ * Renders the skill that tells AI assistants how to use this package, once for each folder that they
+ * read.
+ *
+ * @param options - Validated options.
+ * @returns The files, with paths relative to the project root, or none without `--ai`.
+ *
+ * @internal
+ */
+export async function renderSkills(options: IScaffoldOptions): Promise<IGeneratedFile[]> {
+    if (options.ai === undefined) {
+        return [];
+    }
+    const skill = await renderLayers(options, [AI_LAYER]);
+    return skillFolders(options.ai).flatMap((folder) =>
+        skill.map((file) => ({ ...file, path: `${folder}/${file.path}` })),
+    );
 }
 
 /**

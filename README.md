@@ -174,6 +174,8 @@ npx pw-booty-strap my-tests --pom --api --auth --install
 ```
 
 Add `--lint` for ESLint, which finds mistakes such as a missing `await`: see [Linting](docs/linting.md).
+Add `--ai` for a skill that tells your AI assistant how to use this package: see
+[AI Assistants](docs/ai-assistants.md).
 
 Already have a project? [Add them to it](docs/existing-projects.md), in TypeScript or JavaScript:
 
@@ -236,18 +238,19 @@ test.use({ identity: { api: 'admin', ui: 'shopper' } });
 `npm init playwright` is Playwright's own starter. If a config and example tests are all you need,
 use it. This package starts in the same place and goes further:
 
-|                                       | `npm init playwright` | `pw-booty-strap`                                                    |
-| ------------------------------------- | --------------------- | ------------------------------------------------------------------- |
-| Config and an example test            | Yes                   | Yes                                                                 |
-| Installs the browsers                 | Yes                   | With `--install`                                                    |
-| GitHub Actions workflow               | Optional              | No, but there is [a guide](docs/ci-and-debugging.md)                |
-| JavaScript                            | Yes                   | [In your own project](docs/existing-projects.md)                    |
-| Page objects with components          | No                    | With `--pom`                                                        |
-| Typed API client from OpenAPI         | No                    | With `--api`                                                        |
-| Typed API client from GraphQL         | No                    | [With `--api`](docs/graphql.md)                                     |
-| Tests generated from pages and schema | No                    | [UI](docs/generated-ui-tests.md) and [API](docs/generated-tests.md) |
-| Token handling                        | No                    | With `--auth`                                                       |
-| Linter for common test mistakes       | No                    | [With `--lint`](docs/linting.md)                                    |
+|                                       | `npm init playwright`                                     | `pw-booty-strap`                                                    |
+| ------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
+| Config and an example test            | Yes                                                       | Yes                                                                 |
+| Installs the browsers                 | Yes                                                       | With `--install`                                                    |
+| GitHub Actions workflow               | Optional                                                  | No, but there is [a guide](docs/ci-and-debugging.md)                |
+| JavaScript                            | Yes                                                       | [In your own project](docs/existing-projects.md)                    |
+| Page objects with components          | No                                                        | With `--pom`                                                        |
+| Typed API client from OpenAPI         | No                                                        | With `--api`                                                        |
+| Typed API client from GraphQL         | No                                                        | [With `--api`](docs/graphql.md)                                     |
+| Tests generated from pages and schema | No                                                        | [UI](docs/generated-ui-tests.md) and [API](docs/generated-tests.md) |
+| Token handling                        | No                                                        | With `--auth`                                                       |
+| Linter for common test mistakes       | No                                                        | [With `--lint`](docs/linting.md)                                    |
+| Skill for AI assistants               | [For Playwright](https://playwright.dev/docs/test-agents) | [With `--ai`](docs/ai-assistants.md)                                |
 
 Choose something else if:
 - You want the lower-level `playwright` library, or component testing

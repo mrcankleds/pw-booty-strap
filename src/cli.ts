@@ -21,6 +21,7 @@ import {
     scaffoldProject,
     type IScaffoldResult,
 } from './scaffold/scaffold.ts';
+import { ASSISTANT_NAMES, chooseAssistants, withAiValue } from './scaffold/ai/index.ts';
 import { runAdd } from './scaffold/add/index.ts';
 import {
     previewCommands,
@@ -37,6 +38,7 @@ const HELP = `Create a Playwright Test (@playwright/test) starter project.
 
 Usage: pw-booty-strap [directory] [options]
        pw-booty-strap add <layers> [directory] [-p <pm>] [--url <address>] [--install] [--dry-run]
+                      [--ai [list]] [--learning]
        pw-booty-strap generate [--offline] [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
@@ -44,8 +46,8 @@ Usage: pw-booty-strap [directory] [options]
                       [--config <path>]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
 
-add puts one or more layers (pom, api, auth) or ESLint (lint) into an existing project (with a
-package.json there or above), as in "add pom api". It writes only new files, with a Playwright config
+add puts one or more layers (pom, api, auth), ESLint (lint) or a skill for AI assistants (ai) into an
+existing project (with a package.json there or above), as in "add pom api". It writes only new files, with a Playwright config
 if there is none, and says what to install and what to change.
 generate writes everything that your Playwright config lists: first the API part, then the UI part.
 generate-api is the first alone: a typed client for each API, and tests for its endpoints when the
@@ -68,6 +70,9 @@ Options:
   --api                     Add typed OpenAPI support: an api setting, a schema folder and an api:generate script
   --auth                    Add token handling: identities and an example spec using pw-booty-strap/auth
   --lint                    Add ESLint, with rules that find mistakes such as a missing await
+  --ai [list]               Add a skill that tells AI assistants how to use this package. Any of:
+                            ${ASSISTANT_NAMES.join(', ')} (default: asks you)
+  --learning                With --ai: the assistant explains its choices, and you write the assertions
   --verbose                 Print diagnostic detail to stderr (same as PW_BOOTY_STRAP_LOG=debug)
   -n, --dry-run             Check for conflicts and list the files that would be created, writing nothing
   -h, --help                Show this help
@@ -86,6 +91,8 @@ const OPTIONS = {
     api: { type: 'boolean' },
     auth: { type: 'boolean' },
     lint: { type: 'boolean' },
+    ai: { type: 'string' },
+    learning: { type: 'boolean' },
     'dry-run': { type: 'boolean', short: 'n' },
     verbose: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
@@ -149,7 +156,11 @@ function assertNotCommand(word: string): void {
  */
 function parseMainArgs(argv: readonly string[]) {
     try {
-        return parseArgs({ args: [...argv], allowPositionals: true, options: OPTIONS });
+        return parseArgs({
+            args: [...withAiValue(argv)],
+            allowPositionals: true,
+            options: OPTIONS,
+        });
     } catch (error: unknown) {
         // A mistyped command is usually followed by that command's own flags, so report it first.
         const [first] = argv;
@@ -348,6 +359,7 @@ async function main(argv: readonly string[]): Promise<number> {
         api: values.api,
         auth: values.auth,
         lint: values.lint,
+        ai: await chooseAssistants({ list: values.ai, learning: values.learning }),
     });
     const isInstalling = values.install === true;
     if (values['dry-run'] === true) {

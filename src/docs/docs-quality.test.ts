@@ -9,10 +9,13 @@ import { neededScores } from '../pom/lighthouse/scores.ts';
 const ROOT = path.resolve(import.meta.dir, '../..');
 /** Root Markdown files that git tracks. Other root Markdown is ignored by `.gitignore`. */
 const ROOT_PAGES = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md'];
+/** What `--ai` writes for AI assistants. */
+const AI_SKILL = 'templates/ai/SKILL.md';
 const PAGES = [
     '*.md',
     '.github/MAINTAINING.md',
     'docs/*.md',
+    AI_SKILL,
     'examples/*.md',
     'src/*/README.md',
     'tools/*/README.md',
@@ -441,7 +444,7 @@ test('the front page and the picture in the README show tests that generate-ui w
 
 test('TypeScript samples in the guides and on the front page compile against the package', () => {
     // These pages show whole files from examples/, which examples-guide.test.ts compares.
-    const wholeFiles = new Set(['docs/examples.md', 'docs/examples-api.md']);
+    const wholeFiles = new Set(['docs/examples.md', 'docs/examples-api.md', AI_SKILL]);
     const samples = PAGES.filter((file) => !wholeFiles.has(file)).flatMap((file) =>
         parse(file)
             .fences.filter((fence) => fence.language === 'ts')
@@ -457,6 +460,11 @@ test('TypeScript samples in the guides and on the front page compile against the
     const frontPage = /SAMPLE = `([^`]+)`/u.exec(FRONT_PAGE)?.[1] ?? '';
     expect(frontPage).toContain('definePage');
     samples.push([sampleName('front-page'), frontPage]);
+    // The page object and the test of the skill belong together, so they are checked as one file.
+    const skill = parse(AI_SKILL).fences.map((fence) =>
+        fence.code.replace(/^import .*'\.\/.*$/mu, ''),
+    );
+    samples.push([sampleName('ai-skill'), skill.join('\n')]);
     expect(sampleProblems(new Map(samples))).toEqual([]);
 }, 60_000);
 
