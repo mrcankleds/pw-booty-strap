@@ -273,7 +273,7 @@ reference for every exported class, function and type.
   [Accessibility](docs/accessibility.md) · [Lighthouse](docs/lighthouse.md) ·
   [Generated UI Tests](docs/generated-ui-tests.md)
 - **API:** [API Testing](docs/api-testing.md) · [GraphQL](docs/graphql.md) ·
-  [Backends](docs/backends.md) · [Generated Tests](docs/generated-tests.md) ·
+  [Backends](docs/backends.md) · [Generated API Tests](docs/generated-tests.md) ·
   [Cleaning Up](docs/cleaning-up.md)
 - **Sign-in:** [Authentication](docs/authentication.md)
 - **Running:** [Tags](docs/tags.md) · [Linting](docs/linting.md) ·

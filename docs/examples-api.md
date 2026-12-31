@@ -396,7 +396,7 @@ for (const person of DATA.refused('/parcels', 'delete')) {
 }
 ```
 
-See [Generated Tests](generated-tests.md) for what each generated test checks, and
+See [Generated API Tests](generated-tests.md) for what each generated test checks, and
 [Examples](examples.md#generated-tests) for the list of generated files.
 
 ### `tests/api/reviews/test-data.ts`

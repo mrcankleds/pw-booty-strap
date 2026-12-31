@@ -625,7 +625,7 @@ test('shows a message when its list is empty', { tag: TAGS.run.noChanges }, asyn
 ```
 
 The schemas' `example`s, defaults and limits decide the values that the API tests send, so good
-examples make good tests. See [Generated Tests](generated-tests.md) for what each test checks,
+examples make good tests. See [Generated API Tests](generated-tests.md) for what each test checks,
 [Generated UI Tests](generated-ui-tests.md), [Accessibility](accessibility.md) and
 [Lighthouse](lighthouse.md) for the pages, and
 [Cleaning Up](cleaning-up.md) for how the data they create is removed.

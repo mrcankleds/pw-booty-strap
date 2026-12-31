@@ -65,7 +65,7 @@ What customers think of the products is a GraphQL API at the shop's `/graphql`, 
 The first two schemas declare `401`, `403`, `404` and `422` responses, and the shop's also has a `PATCH`. The shop's
 server creates the parcel of each order, so the `parcelOf` fixture finds it and tracks it for clean-up.
 `tests/generated/` holds tests for each method and for what it refuses, written from the schemas; see
-[Generated Tests](../docs/generated-tests.md). Tests of the page objects are in
+[Generated API Tests](../docs/generated-tests.md). Tests of the page objects are in
 `tests/generated/ui/`; see [Generated UI Tests](../docs/generated-ui-tests.md).
 
 See [Endpoints](../docs/api-testing.md#endpoints) for the full guide.

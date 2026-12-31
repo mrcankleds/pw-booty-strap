@@ -1,4 +1,4 @@
-# Generated Tests
+# Generated API Tests
 
 Get tests for every endpoint of your API, written from its schema and run by Playwright with your
 own tests. For a GraphQL API, see [GraphQL](graphql.md#generated-tests).
