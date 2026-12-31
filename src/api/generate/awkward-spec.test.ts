@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as z from 'zod';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { runExport } from '../../lib/testing/run-export.ts';
 
 // Generates one awkward schema once, then checks the files by compiling and running them.
 // Generation runs in `node` rather than in this Bun process, because Node is what most users have.
@@ -14,12 +15,7 @@ import { removeFolder } from '../../lib/testing/remove-folder.ts';
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 /** The compiler's script, run through Node because the `.bin` shims differ between systems. */
 const TSC = join(REPO, 'node_modules/typescript/bin/tsc');
-/** The generator as a URL, because Node cannot import an absolute Windows path. */
-const ENTRY = new URL('generate.ts', import.meta.url).href;
-const RUNNER = `import(process.argv[1]).then(async ({ generateApis }) => {
-    const result = await generateApis(JSON.parse(process.argv[2]), { cwd: process.argv[3], offline: true });
-    process.stdout.write(JSON.stringify(result));
-});`;
+const ENTRY = new URL('generate.ts', import.meta.url);
 /** One pet as a server sends it. */
 const PET = {
     id: 10,
@@ -125,13 +121,14 @@ beforeAll(async () => {
     const schema = join(REPO, 'tests/api/fixtures/awkward-spec.yaml');
     const apiOptions = { cleanUp: true, generateTests: true };
     const config = { apiOptions, api: { pets: { schema } } };
-    const run = spawnSync('node', ['-e', RUNNER, ENTRY, JSON.stringify(config), project], {
-        encoding: 'utf8',
-    });
-    if (run.status !== 0) {
-        throw new Error(`generation failed:\n${run.stderr}`);
+    const { code, stdout, stderr } = await runExport(ENTRY, 'generateApis', [
+        config,
+        { cwd: project, offline: true },
+    ]);
+    if (code !== 0) {
+        throw new Error(`generation failed:\n${stderr}`);
     }
-    ({ warnings } = z.object({ warnings: z.array(z.string()) }).parse(JSON.parse(run.stdout)));
+    ({ warnings } = z.object({ warnings: z.array(z.string()) }).parse(JSON.parse(stdout)));
     // Call types that must hold: numbers for ids, and the bundled client's own types intact.
     await writeFile(
         join(project, 'tests/use.ts'),

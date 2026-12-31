@@ -3,18 +3,14 @@ import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/p
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { runExport, type IExportRun } from '../../lib/testing/run-export.ts';
 
 // Generation runs in `node` rather than in this Bun process, because Node is what most users have.
 
 // Each run starts a process, which takes longer than the default limit on a slow machine.
 setDefaultTimeout(60_000);
 
-/** The generator as a URL, because Node cannot import an absolute Windows path. */
-const ENTRY = new URL('generate.ts', import.meta.url).href;
-const RUNNER = `import(process.argv[1]).then(async ({ generateApis }) => {
-    const [cwd, config, offline] = process.argv.slice(2);
-    await generateApis(JSON.parse(config), { cwd, offline: offline === 'true' });
-});`;
+const ENTRY = new URL('generate.ts', import.meta.url);
 const SPEC = {
     openapi: '3.0.3',
     info: { title: 'Boundary', version: '1' },
@@ -43,14 +39,9 @@ async function generate(
     schema = 'schema.json',
     cwd = project,
     offline = false,
-): Promise<{ readonly code: number; readonly stderr: string }> {
-    const config = JSON.stringify({ api: { example: { schema } } });
-    const child = Bun.spawn(['node', '-e', RUNNER, ENTRY, cwd, config, String(offline)], {
-        stdout: 'ignore',
-        stderr: 'pipe',
-    });
-    const [stderr, code] = await Promise.all([new Response(child.stderr).text(), child.exited]);
-    return { code, stderr };
+): Promise<IExportRun> {
+    const config = { api: { example: { schema } } };
+    return runExport(ENTRY, 'generateApis', [config, { cwd, offline }]);
 }
 
 /**

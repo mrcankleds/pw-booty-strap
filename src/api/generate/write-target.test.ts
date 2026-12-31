@@ -1,15 +1,11 @@
 import { expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { runExport } from '../../lib/testing/run-export.ts';
 
-const ENTRY = new URL('generate.ts', import.meta.url).href;
-const RUNNER = `import(process.argv[1]).then(async ({ generateApis }) => {
-    const result = await generateApis(JSON.parse(process.argv[2]), { cwd: process.argv[3], offline: true });
-    process.stdout.write(JSON.stringify(result.warnings));
-});`;
+const ENTRY = new URL('generate.ts', import.meta.url);
 const SCHEMA = JSON.stringify({
     openapi: '3.1.0',
     info: { title: 't', version: '1' },
@@ -26,9 +22,13 @@ test('says which server generated tests will write to, when only the schema name
         apiOptions: { cleanUp: true, generateTests: true },
         api: { pets: { schema: 'schema.json' } },
     };
-    const run = spawnSync('node', ['-e', RUNNER, ENTRY, JSON.stringify(config), project], {
-        encoding: 'utf8',
-    });
-    expect(run.stdout).toContain('https://api.example.test');
+    const { stdout } = await runExport(ENTRY, 'generateApis', [
+        config,
+        { cwd: project, offline: true },
+    ]);
+    expect(JSON.parse(stdout)).toHaveProperty(
+        'warnings',
+        expect.arrayContaining([expect.stringContaining('https://api.example.test')]),
+    );
     await removeFolder(project);
 }, 60_000);

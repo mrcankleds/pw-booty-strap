@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { runExport } from '../../lib/testing/run-export.ts';
 
 // Field names that mean something to JavaScript itself must reach the generated values as fields.
 
-const ENTRY = new URL('generate.ts', import.meta.url).href;
-const RUNNER = `import(process.argv[1]).then(({ generateApis }) =>
-    generateApis(JSON.parse(process.argv[2]), { cwd: process.argv[3], offline: true }));`;
+const ENTRY = new URL('generate.ts', import.meta.url);
 
 /** A schema written as text, because `__proto__` in an object literal would not become a key. */
 const SCHEMA = `{
@@ -36,10 +34,11 @@ beforeAll(async () => {
         apiOptions: { cleanUp: true, generateTests: true },
         api: { pets: { schema: 'schema.json', baseUrl: 'http://127.0.0.1:4999' } },
     };
-    const run = spawnSync('node', ['-e', RUNNER, ENTRY, JSON.stringify(config), project], {
-        encoding: 'utf8',
-    });
-    expect(run.stderr).toBe('');
+    const { stderr } = await runExport(ENTRY, 'generateApis', [
+        config,
+        { cwd: project, offline: true },
+    ]);
+    expect(stderr).toBe('');
 }, 60_000);
 
 afterAll(async () => {
