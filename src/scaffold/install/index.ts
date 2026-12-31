@@ -6,4 +6,10 @@ export {
     runCommands,
 } from './install.ts';
 export { localInstall } from './local-install.ts';
-export { addExactCommand, packageManagerOf, workspaceRootFlags } from './package-manager.ts';
+export {
+    addExactCommand,
+    isLaterYarn,
+    lockfileOf,
+    packageManagerOf,
+    workspaceRootFlags,
+} from './package-manager.ts';

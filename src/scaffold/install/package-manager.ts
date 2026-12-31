@@ -16,29 +16,61 @@ const LOCKFILES: readonly (readonly [file: string, manager: TPackageManager])[] 
 ];
 
 /**
- * Works out which package manager a project uses.
- *
- * @param cwd - The project root.
- * @returns The manager of the nearest lockfile, in the project or a folder above it as in a
- * monorepo. Without one, the manager that launched this process, or npm.
+ * A lockfile, which shows the package manager of a project.
  *
  * @internal
  */
-export function packageManagerOf(cwd: string): TPackageManager {
-    let directory = resolve(cwd);
-    for (;;) {
-        const folder = directory;
-        const found = LOCKFILES.find(([file]) => existsSync(join(folder, file)));
-        if (found !== undefined) {
-            return found[1];
-        }
-        const parent = dirname(directory);
-        if (parent === directory) {
-            return resolveOptions({ targetDir: cwd }).packageManager;
-        }
-        directory = parent;
-    }
+export interface ILockfile {
+    /** Its name. */
+    readonly name: string;
+    /** Its absolute folder. */
+    readonly folder: string;
+    /** The package manager that writes it. */
+    readonly manager: TPackageManager;
 }
+
+/**
+ * Finds the nearest lockfile.
+ *
+ * @param cwd - The project root.
+ * @returns The one in the project or a folder above it, as in a monorepo, or `undefined`.
+ *
+ * @internal
+ */
+export function lockfileOf(cwd: string): ILockfile | undefined {
+    const folder = resolve(cwd);
+    const found = LOCKFILES.find(([file]) => existsSync(join(folder, file)));
+    if (found !== undefined) {
+        return { name: found[0], folder, manager: found[1] };
+    }
+    const parent = dirname(folder);
+    return parent === folder ? undefined : lockfileOf(parent);
+}
+
+/**
+ * Works out which package manager a project uses.
+ *
+ * @param cwd - The project root.
+ * @returns The manager of the nearest lockfile. Without one, the manager that launched this process,
+ * or npm.
+ *
+ * @internal
+ */
+export const packageManagerOf = (cwd: string): TPackageManager =>
+    lockfileOf(cwd)?.manager ?? resolveOptions({ targetDir: cwd }).packageManager;
+
+/**
+ * Tells Yarn 2 and later from Yarn 1, whose flags differ.
+ *
+ * @param folder - The absolute folder of the root `package.json`.
+ * @param manifest - That `package.json`, parsed.
+ * @returns `true` for a project that uses a later version.
+ *
+ * @internal
+ */
+export const isLaterYarn = (folder: string, manifest: unknown): boolean =>
+    existsSync(join(folder, '.yarnrc.yml')) ||
+    (isRecord(manifest) && /^yarn@(?!1\.)/u.test(String(manifest['packageManager'])));
 
 /**
  * Finds the flags without which a package manager refuses to add packages to a workspace's root.
@@ -62,10 +94,7 @@ export function workspaceRootFlags(
         return [];
     }
     // Only Yarn 1 asks for it. Later versions, which have one of these, do not know the flag.
-    const isLater =
-        existsSync(join(folder, '.yarnrc.yml')) ||
-        /^yarn@(?!1\.)/u.test(String(manifest['packageManager']));
-    return isLater ? [] : ['--ignore-workspace-root-check'];
+    return isLaterYarn(folder, manifest) ? [] : ['--ignore-workspace-root-check'];
 }
 
 /**

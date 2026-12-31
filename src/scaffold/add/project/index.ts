@@ -9,5 +9,6 @@ export {
     packagesFor,
     type IOutdatedPackage,
 } from './listed-packages.ts';
-export { lintScript, scriptsFor } from './scripts.ts';
+export { NOTHING } from './nothing.ts';
+export { lintScript, ownConfig, scriptsFor } from './scripts.ts';
 export { findTestsFolder, type ITestsFolder } from './tests-folder.ts';

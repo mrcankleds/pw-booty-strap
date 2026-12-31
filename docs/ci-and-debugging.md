@@ -2,73 +2,154 @@
 
 Run your tests on a build server and find out why one failed. [Back to the index](README.md).
 
-**On this page:** [GitHub Actions](#github-actions) · [Caching](#caching) ·
+**On this page:** [GitHub Actions](#github-actions) · [GitLab CI](#gitlab-ci) ·
+[Azure Pipelines](#azure-pipelines) · [Browser Matrix](#browser-matrix) · [Caching](#caching) ·
 [Traces and Reports](#traces-and-reports) · [Verbose Output](#verbose-output) ·
 [Exit Codes](#exit-codes) · [UI Mode](#ui-mode) · [Workers, Shards and Logins](#workers-shards-and-logins)
 
 ## GitHub Actions
 
-Save this as `.github/workflows/e2e.yml`. It assumes npm, a committed `package-lock.json` and a
-Chromium-only project. The actions are pinned to full commit hashes, so a moved tag cannot change
-what runs.
+In a project with a Playwright config, this writes the workflow for you:
+
+```sh
+npx pw-booty-strap add ci
+```
+
+It works in any Playwright Test project, and in a monorepo if you name the folder of the tests, as in
+`add ci packages/e2e`. For an npm project that only drives pages in Chromium, it writes this as
+`.github/workflows/e2e.yml`:
 
 ```yaml
 name: End-to-end tests
 
 on:
-    pull_request:
-    push:
-        branches: [main]
+  pull_request:
+  push:
+    branches: [main, master]
 
 permissions:
-    contents: read
+  contents: read
 
 jobs:
-    test:
-        runs-on: ubuntu-24.04
-        timeout-minutes: 15
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  persist-credentials: false
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-              with:
-                  node-version: 24.x
-                  cache: npm
-            - run: npm ci
-            # List the same browsers as your Playwright config.
-            - run: npx playwright install --with-deps chromium
-            - run: npm test
-              env:
-                  # Only if your identities read it with env('EXAMPLE_CLIENT_SECRET').
-                  EXAMPLE_CLIENT_SECRET: ${{ secrets.EXAMPLE_CLIENT_SECRET }}
-            # Only for projects without API or sign-in tests: see Traces and Reports.
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: ${{ !cancelled() }}
-              with:
-                  name: playwright-report
-                  path: playwright-report/
-                  retention-days: 7
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      # List the same browsers as your Playwright config.
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        # What your tests read from the environment, if anything:
+        # env:
+        #   BASE_URL: https://staging.example.com
+        #   EXAMPLE_CLIENT_SECRET: ${{ secrets.EXAMPLE_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
 ```
+
+| Part            | Where it comes from                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Package manager | Your lockfile: npm, pnpm, Yarn or Bun. Commit it, because the workflow installs what it lists                      |
+| Browsers        | Your Playwright config. Change the workflow when you change them there                                             |
+| API clients     | With APIs in your config, `generate-api --offline` runs before the tests                                           |
+| HTML report     | Kept if your config writes one, but never with API or sign-in tests: see [Traces and Reports](#traces-and-reports) |
+
+The actions are pinned to full commit hashes, so a moved tag cannot change what runs.
+
+Two things are left to you:
+- **The address of your site.** GitHub has to reach it. If your config reads `BASE_URL`, as a generated one
+  does, set it under `env`. To test your app on the build server itself, start it with Playwright's
+  [`webServer`](https://playwright.dev/docs/test-webserver)
+- **Secrets.** Save them in the settings of your repository, then name them under `env`
+
+If a workflow runs Playwright already, `add ci` writes nothing and says which one.
 
 With `CI` set, as it is on GitHub, a generated config rejects `test.only` and retries a failed test
 twice.
 
-If you use API testing and commit the generated files, check that they are current before the
-tests. `--offline` uses the saved schema snapshot and makes no request:
+If you commit the generated API files, you can also check that they are current. Add this after the
+`generate-api` step, which updates them:
 
 ```yaml
-- run: npm run api:generate -- --offline
 - run: test -z "$(git status --porcelain tests/api tests/generated/api docs/api-schema)"
 ```
 
-If you do not commit them, run the first line alone.
+## GitLab CI
+
+Save this as `.gitlab-ci.yml`:
+
+```yaml
+e2e:
+  image: node:24-bookworm
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - npm ci
+    # List the same browsers as your Playwright config.
+    - npx playwright install --with-deps chromium
+    - npx playwright test
+  # Only for projects without API or sign-in tests: see Traces and Reports.
+  artifacts:
+    when: always
+    paths:
+      - playwright-report/
+    expire_in: 1 week
+```
+
+Add the address of your site and any secrets under **Settings > CI/CD > Variables**. Tests read them from
+the environment.
+
+## Azure Pipelines
+
+Save this as `azure-pipelines.yml`:
+
+```yaml
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+  - task: UseNode@1
+    inputs:
+      version: 24.x
+  - script: npm ci
+  # List the same browsers as your Playwright config.
+  - script: npx playwright install --with-deps chromium
+  - script: npx playwright test
+    env:
+      # Azure does not set this itself.
+      CI: 'true'
+      # A secret variable of the pipeline has to be named here.
+      EXAMPLE_CLIENT_SECRET: $(EXAMPLE_CLIENT_SECRET)
+  # Only for projects without API or sign-in tests: see Traces and Reports.
+  - task: PublishPipelineArtifact@1
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: playwright-report
+      artifact: playwright-report
+```
+
+For a repository on Azure Repos, a branch policy with a build validation runs it on pull requests.
 
 ## Browser Matrix
 
 With the lists in [Environment and Browsers](getting-started.md#environment-and-browsers), use a
 Chromium-only job on pull requests and a larger selection in the nightly job. Add a schedule
-under `on`, and use the following matrix and steps in the test job.
+under `on`, and use the following matrix and steps in the test job, in place of its own install and test steps.
 
 ```yaml
 # Under on:

@@ -216,7 +216,7 @@ step 1, follow [what it prints](existing-projects.md), then run `draft`.
 - Run only some tests: [Tags](tags.md)
 - Check your pages: [Accessibility](accessibility.md) and [Lighthouse](lighthouse.md)
 - Sign in as different users: [Authentication](authentication.md)
-- Run on CI: [CI and Debugging](ci-and-debugging.md)
+- Run on CI: `npx pw-booty-strap add ci`. See [CI and Debugging](ci-and-debugging.md)
 - See a finished test project: [Examples](examples.md)
 
 ## Project Structure
@@ -284,7 +284,7 @@ current one, and every command takes `--help`.
 | `--verbose`                                        | Diagnostic output. See [Troubleshooting](troubleshooting.md#debugging).                                                                          |
 | `--help`, `-h`                                     | Show usage.                                                                                                                                      |
 | `--version`                                        | Print the version.                                                                                                                               |
-| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth`, `lint`, `ai` or several of them to a project you have. See [Existing Projects](existing-projects.md).                  |
+| **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth`, `lint`, `ci`, `ai` or several of them to a project you have. See [Existing Projects](existing-projects.md).            |
 | `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                                                        |
 | `--url <address>`                                  | The site to test. Goes in the config if `add` creates one, and is otherwise printed as a setting to add.                                         |
 | `--install`                                        | Also install the packages, but no browsers.                                                                                                      |

@@ -8,6 +8,7 @@ import {
     assertGenerationRuntime,
     findConfigFile,
     loadApiSettings,
+    loadRunSettings,
     loadUiSettings,
 } from './config-file.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
@@ -307,5 +308,54 @@ describe('loadUiSettings', () => {
         expect(await rejectionOf(loadUiSettings('playwright.config.ts', dir))).toContain(
             "Import it from 'pw-booty-strap'",
         );
+    });
+});
+
+describe('loadRunSettings', () => {
+    /** Loads a config with these settings. */
+    const load = async (settings: string): ReturnType<typeof loadRunSettings> => {
+        const file = join(dir, 'playwright.config.mjs');
+        await writeFile(file, `export default { ${settings} };\n`);
+        return loadRunSettings(file);
+    };
+    const apis = "[Symbol.for('pw-booty-strap.api-settings')]: { api: { shop: {} } }";
+
+    test('a config that says nothing runs Chromium and keeps no report', async () => {
+        expect(await load('')).toEqual({
+            browsers: ['chromium'],
+            report: undefined,
+            hasApis: false,
+        });
+    });
+
+    test('lists what each project starts, each once', async () => {
+        const { browsers } = await load(`
+            use: { browserName: 'firefox' },
+            projects: [
+                { name: 'plain' },
+                { name: 'phone', use: { browserName: undefined, defaultBrowserType: 'webkit' } },
+                { name: 'edge', use: { browserName: 'chromium', channel: 'msedge' } },
+                { name: 'again', use: { browserName: 'firefox' } },
+            ]`);
+        expect(browsers).toEqual(['firefox', 'webkit', 'msedge']);
+    });
+
+    test('leaves out the project for API tests, which starts no browser', async () => {
+        const projects =
+            "projects: [{ name: 'api' }, { name: 'a', use: { browserName: 'webkit' } }]";
+        expect(await load(`${apis}, ${projects}`)).toMatchObject({
+            browsers: ['webkit'],
+            hasApis: true,
+        });
+    });
+
+    test.each([
+        ["'html'", 'playwright-report'],
+        ["[['list'], ['html', { open: 'never' }]]", 'playwright-report'],
+        ["[['html', { outputFolder: 'out/html' }]]", 'out/html'],
+        ["[['list']]", undefined],
+    ])('finds the report of %s', async (reporter, folder) => {
+        const { report } = await load(`reporter: ${reporter}`);
+        expect(report).toBe(folder === undefined ? undefined : join(dir, folder));
     });
 });

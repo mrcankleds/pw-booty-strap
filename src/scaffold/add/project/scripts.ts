@@ -33,6 +33,19 @@ function enterFolder(targetDir: string, manifestDir: string): string {
 }
 
 /**
+ * Finds the config that a command has to name.
+ *
+ * @param config - The project's config, relative to its folder, or `undefined` for a new one.
+ * @returns It, or `undefined` if Playwright finds it without being told.
+ *
+ * @internal
+ */
+export function ownConfig(config: string | undefined): string | undefined {
+    const names: readonly (string | undefined)[] = PLAYWRIGHT_CONFIG_NAMES;
+    return config === '' || names.includes(config) ? undefined : config;
+}
+
+/**
  * Works out the scripts that the layers need.
  *
  * @param options - The options that the files are rendered with.
@@ -50,11 +63,8 @@ export function scriptsFor(
 ): TScripts {
     const { targetDir } = options;
     const { manifest, manifestDir } = project;
-    const configNames: readonly string[] = PLAYWRIGHT_CONFIG_NAMES;
-    const flag =
-        config === undefined || config === '' || configNames.includes(config)
-            ? ''
-            : ` --config ${config}`;
+    const ownName = ownConfig(config);
+    const flag = ownName === undefined ? '' : ` --config ${ownName}`;
     const listed = new Map(entriesOf(manifest, 'scripts'));
     const enter = enterFolder(targetDir, manifestDir);
     const wanted = generateScripts(options).flatMap(([name, starterCommand]) => {

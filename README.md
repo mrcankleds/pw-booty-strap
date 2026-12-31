@@ -176,6 +176,7 @@ npx pw-booty-strap my-tests --pom --api --auth --install
 Add `--lint` for ESLint, which finds mistakes such as a missing `await`: see [Linting](docs/linting.md).
 Add `--ai` for a skill that tells your AI assistant how to use this package: see
 [AI Assistants](docs/ai-assistants.md).
+Then `npx pw-booty-strap add ci` writes a GitHub Actions workflow: see [CI](docs/ci-and-debugging.md).
 
 Already have a project? [Add them to it](docs/existing-projects.md), in TypeScript or JavaScript:
 
@@ -244,7 +245,7 @@ use it. This package starts in the same place and goes further:
 | ------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Config and an example test            | Yes                                                                        | Yes                                                                 |
 | Installs the browsers                 | Yes                                                                        | With `--install`                                                    |
-| GitHub Actions workflow               | Optional                                                                   | No, but there is [a guide](docs/ci-and-debugging.md)                |
+| GitHub Actions workflow               | Optional                                                                   | [With `add ci`](docs/ci-and-debugging.md)                           |
 | JavaScript                            | Yes                                                                        | [In your own project](docs/existing-projects.md)                    |
 | Python                                | No, but Playwright has [its own](https://playwright.dev/python/docs/intro) | [Page objects and first tests](docs/python.md)                      |
 | Page objects with components          | No                                                                         | With `--pom`                                                        |

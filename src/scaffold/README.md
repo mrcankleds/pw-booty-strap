@@ -5,6 +5,10 @@ files themselves are in [`templates/`](../../templates), so edit those to change
 Do not confuse them with [`examples/`](../../examples/README.md), a finished project to read and copy
 from, which is not in the package.
 
+`add ci` has no template: its workflow depends on the project so much that
+[`ci/workflow.ts`](ci/workflow.ts) puts it together. The pinned actions are there too. After changing them,
+update the copy in [`docs/ci-and-debugging.md`](../../docs/ci-and-debugging.md), which a test compares.
+
 ## Editing the Templates
 
 | Folder in `templates/`  | Added                                                                     |

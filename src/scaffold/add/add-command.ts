@@ -66,11 +66,14 @@ function parseAddArgs(argv: readonly string[]) {
 /** The name that `add` knows ESLint by. It is no layer, because it only checks what the others add. */
 const LINT = 'lint';
 
+/** The name that `add` knows the GitHub Actions workflow by. */
+const CI = 'ci';
+
 /** The name that `add` knows the skill for AI assistants by. */
 const AI = 'ai';
 
 /** Everything that can be named after `add`. */
-const ADDITIONS = [...OPTIONAL_LAYERS, LINT, AI] as const;
+const ADDITIONS = [...OPTIONAL_LAYERS, LINT, CI, AI] as const;
 
 /** What the words after `add` ask for. */
 interface IAddWords {
@@ -78,6 +81,8 @@ interface IAddWords {
     readonly layers: readonly TOptionalLayer[];
     /** Whether ESLint is among them. */
     readonly lint: boolean;
+    /** Whether the GitHub Actions workflow is among them. */
+    readonly ci: boolean;
     /** Whether the skill for AI assistants is among them. */
     readonly ai: boolean;
     /** The directory as typed, or `undefined` for the current one. */
@@ -140,6 +145,7 @@ function readWords(words: readonly string[]): IAddWords {
     return {
         layers: OPTIONAL_LAYERS.filter((layer) => named.includes(layer)),
         lint: named.includes(LINT),
+        ci: named.includes(CI),
         ai: named.includes(AI),
         directory: others[0],
     };
@@ -273,6 +279,15 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
 }
 
 /**
+ * Tells whether an addition asks for changes beside the `package.json`. A workflow needs none.
+ *
+ * @param plan - What was added.
+ * @returns `true` if packages, scripts or ignored files are missing there.
+ */
+const changesManifest = (plan: IAdditionPlan): boolean =>
+    [plan.dependencies, plan.scripts, plan.ignored].some((missing) => missing.length > 0);
+
+/**
  * Lists what the user has to know or type into existing files.
  *
  * @param plan - What was added.
@@ -281,7 +296,7 @@ function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
 function manualEdits(plan: IAdditionPlan): string {
     const { options } = plan;
     const sections = [
-        ...(plan.manifestDir === plan.targetDir
+        ...(plan.manifestDir === plan.targetDir || !changesManifest(plan)
             ? []
             : [
                   [

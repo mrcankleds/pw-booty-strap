@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Shorter mocks.** `util.network.mock.operation` makes the fields that you leave out from the schema, so give
   only those that matter, such as `{ status: 'shipped' }`, or no body at all. It returns the whole body. See
   [Mocking in Page Tests](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/api-testing.md#mocking-in-page-tests)
+- **A workflow for GitHub Actions.** `npx pw-booty-strap add ci` writes it for your package manager and the browsers
+  in your Playwright config, also in a monorepo. The guide has examples for GitLab and Azure too. See
+  [CI and Debugging](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/ci-and-debugging.md#github-actions)
 
 ## 0.8.0 - 2026-12-31
 

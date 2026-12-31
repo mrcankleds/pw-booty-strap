@@ -8,7 +8,7 @@ import path from 'node:path';
 import { readIfPresent } from '../../lib/files/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
 import type { IAiSettings } from '../ai/index.ts';
-import { planAi, planLint } from './extras/index.ts';
+import { planAi, planCi, planLint } from './extras/index.ts';
 import {
     entriesOf,
     findExistingProject,
@@ -35,6 +35,8 @@ export interface IAdditionRequest {
     readonly layers: readonly TOptionalLayer[];
     /** Whether to add ESLint. */
     readonly lint?: boolean;
+    /** Whether to add a GitHub Actions workflow. */
+    readonly ci?: boolean;
     /** Which AI assistants get a skill. */
     readonly ai?: IAiSettings | undefined;
     /** The existing project's directory. */
@@ -355,6 +357,7 @@ export async function planAddition(request: IAdditionRequest): Promise<IAddition
     const added = layers.length === 0 ? emptyPlan(place) : await planLayers(place, layers);
     const additions = [
         ...(request.lint === true ? [await planLint(place)] : []),
+        ...(request.ci === true ? [await planCi(place, layers)] : []),
         ...(request.ai === undefined ? [] : [await planAi(place, request.ai, layers)]),
     ];
     const plan = additions.reduce(combine, added);

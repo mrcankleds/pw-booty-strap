@@ -22,18 +22,9 @@ import {
     lintScript,
     listedPackages,
     lowestVersion,
+    NOTHING,
     slashed,
 } from '../project/index.ts';
-
-/** An addition that changes nothing. */
-const NOTHING: TPartialAddition = {
-    files: [],
-    dependencies: [],
-    outdated: [],
-    scripts: [],
-    scriptsToRun: [],
-    notes: [],
-};
 
 /** How to convert ESLint's older config. */
 const MIGRATION_GUIDE = 'https://eslint.org/docs/latest/use/configure/migration-guide';

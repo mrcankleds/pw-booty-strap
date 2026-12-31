@@ -164,7 +164,9 @@ async function loadConfig(path: string): Promise<Readonly<Record<string, unknown
  * @internal
  */
 export async function loadTestDir(path: string): Promise<string> {
-    return testDirOf(await loadConfig(path), dirname(path)) ?? dirname(path);
+    // Both `add` readers share one import, so it has to use the default browsers from the start.
+    const config = await withDefaultBrowsers(async () => loadConfig(path));
+    return testDirOf(config, dirname(path)) ?? dirname(path);
 }
 
 /**
@@ -189,6 +191,80 @@ export async function loadApiSettings(file: string, cwd: string): Promise<ILoade
             ? `${path} has \`api\`, but not through this package's \`defineConfig\`. Import it from 'pw-booty-strap', not from '@playwright/test'.`
             : `${path} has no \`api\`. ${HOW_TO_CONFIGURE}`,
     );
+}
+
+/**
+ * What a build server has to know about a Playwright config.
+ *
+ * @internal
+ */
+export interface ILoadedRunSettings {
+    /** The names that Playwright's install command takes, each once. */
+    readonly browsers: readonly string[];
+    /** The absolute folder of the HTML report, or `undefined` when the config writes none. */
+    readonly report: string | undefined;
+    /** Whether the config lists APIs. */
+    readonly hasApis: boolean;
+}
+
+/**
+ * Finds the browser that a project of a Playwright config starts.
+ *
+ * @param use - Its `use`, on top of that of the whole config.
+ * @returns The name for Playwright's install command. Playwright itself starts Chromium by default.
+ */
+function browserOf(use: Readonly<Record<string, unknown>>): string {
+    const names = [use['channel'], use['browserName'], use['defaultBrowserType']];
+    return names.find((name) => typeof name === 'string') ?? 'chromium';
+}
+
+/**
+ * Finds the folder of the HTML report.
+ *
+ * @param reporter - The `reporter` of a config: a name, or a list of names with their options.
+ * @returns The folder as the config has it, or `undefined` without that reporter.
+ */
+function reportFolder(reporter: unknown): string | undefined {
+    const entries: readonly unknown[] = Array.isArray(reporter) ? reporter : [[reporter]];
+    const html = entries.find(
+        (entry): entry is readonly unknown[] => Array.isArray(entry) && entry[0] === 'html',
+    );
+    if (html === undefined) {
+        return undefined;
+    }
+    const folder = isRecord(html[1]) ? html[1]['outputFolder'] : undefined;
+    return typeof folder === 'string' ? folder : 'playwright-report';
+}
+
+/**
+ * Loads a Playwright config and returns what a build server needs to run it.
+ *
+ * @param path - The config's absolute path.
+ * @returns The browsers, the report and whether there are APIs.
+ * @throws An `Error` when the config cannot be loaded.
+ *
+ * @internal
+ */
+export async function loadRunSettings(path: string): Promise<ILoadedRunSettings> {
+    const config = await withDefaultBrowsers(async () => loadConfig(path));
+    const settings: unknown = Reflect.get(config, API_SETTINGS_KEY);
+    const apis = isRecord(settings) ? settings['api'] : undefined;
+    const hasApis = isRecord(apis) && Object.keys(apis).length > 0;
+    const listed: readonly unknown[] = Array.isArray(config['projects']) ? config['projects'] : [];
+    const projects = listed
+        .filter(isRecord)
+        // `defineConfig` adds this one for API tests, which open no browser.
+        .filter(({ name, use }) => !(hasApis && name === 'api' && use === undefined));
+    const shared = isRecord(config['use']) ? config['use'] : {};
+    const browsers = (projects.length === 0 ? [{}] : projects).map((project) =>
+        browserOf({ ...shared, ...(isRecord(project['use']) ? project['use'] : {}) }),
+    );
+    const report = reportFolder(config['reporter']);
+    return {
+        browsers: [...new Set(browsers)],
+        report: report === undefined ? undefined : resolve(dirname(path), report),
+        hasApis,
+    };
 }
 
 /**
