@@ -1,8 +1,7 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 import { definePage, PageReader } from '../../src/pom/index.ts';
 import { apgPath } from './harness/aria.ts';
 import { expect, test } from './harness/fixtures.ts';
@@ -44,17 +43,13 @@ for (const path of [
                 },
             },
         }) {}
-        const results = await mkdtemp(join(tmpdir(), 'pb-open-'));
-        try {
-            const [reader] = PageReader.all({ RealPage }, {}, results);
-            await reader?.visit({ web });
-            await reader?.visitSignedOut({ web });
+        const results = await temporaryFolder('pb-open-');
+        const [reader] = PageReader.all({ RealPage }, {}, results);
+        await reader?.visit({ web });
+        await reader?.visitSignedOut({ web });
 
-            const file = join(results, 'RealPage.signed-out.json');
-            expect(existsSync(file)).toBe(true);
-            expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ needsSignIn: false });
-        } finally {
-            await removeFolder(results);
-        }
+        const file = join(results, 'RealPage.signed-out.json');
+        expect(existsSync(file)).toBe(true);
+        expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ needsSignIn: false });
     });
 }

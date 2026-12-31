@@ -1,12 +1,11 @@
 // Sites that are not in English: one in French, one in Arabic, which reads from right to left, and one
 // in Japanese. Each has a calendar, steps, page numbers and slides, and is drafted as well.
 
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineConfig, type IUiWords } from '../../src/index.ts';
 import { PAGE_LOOK_FILE, type IPageLook } from '../../src/lib/page-draft.ts';
-import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 import {
     Carousel,
     DatePicker,
@@ -225,21 +224,17 @@ for (const [language, site] of Object.entries(SITES)) {
 
         test('is drafted with names that code can use, and without greetings', async ({ web }) => {
             const [label, name, greeting] = site.draft;
-            const results = await mkdtemp(join(tmpdir(), 'pb-languages-'));
-            try {
-                await PageReader.look({ web }, { address: `${SITE}/`, baseURL: SITE }, results);
-                const text = await readFile(join(results, PAGE_LOOK_FILE), 'utf8');
-                const { areas } = JSON.parse(text) as IPageLook;
+            const results = await temporaryFolder('pb-languages-');
+            await PageReader.look({ web }, { address: `${SITE}/`, baseURL: SITE }, results);
+            const text = await readFile(join(results, PAGE_LOOK_FILE), 'utf8');
+            const { areas } = JSON.parse(text) as IPageLook;
 
-                expect(areas.flatMap(({ parts }) => parts)).toContainEqual({
-                    role: 'button',
-                    name: label,
-                });
-                expect(propertyName(label)).toBe(name);
-                expect(text).not.toContain(greeting);
-            } finally {
-                await removeFolder(results);
-            }
+            expect(areas.flatMap(({ parts }) => parts)).toContainEqual({
+                role: 'button',
+                name: label,
+            });
+            expect(propertyName(label)).toBe(name);
+            expect(text).not.toContain(greeting);
         });
 
         test('passes the generated test of a small screen', async ({ web }) => {

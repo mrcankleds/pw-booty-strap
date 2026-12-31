@@ -3,13 +3,12 @@
 
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { Locator, Page } from '@playwright/test';
-import { removeFolder } from '../../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../src/lib/testing/temporary-folder.ts';
 import {
     definePage,
     expect,
@@ -157,16 +156,12 @@ async function lookAt(
     pageClass: unknown,
     settings: IAnyPageSettings = {},
 ): Promise<unknown> {
-    const results = await mkdtemp(join(tmpdir(), 'pb-sign-in-'));
-    try {
-        const [reader] = PageReader.all({ ShopPage: pageClass }, { ShopPage: settings }, results);
-        await reader?.visit(fixtures);
-        await reader?.visitSignedOut(fixtures);
-        const file = join(results, 'ShopPage.signed-out.json');
-        return existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : undefined;
-    } finally {
-        await removeFolder(results);
-    }
+    const results = await temporaryFolder('pb-sign-in-');
+    const [reader] = PageReader.all({ ShopPage: pageClass }, { ShopPage: settings }, results);
+    await reader?.visit(fixtures);
+    await reader?.visitSignedOut(fixtures);
+    const file = join(results, 'ShopPage.signed-out.json');
+    return existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : undefined;
 }
 
 /** Runs the generated test of a page, and gives the message when it fails. */
@@ -245,19 +240,15 @@ test('what `page-data.ts` says also counts for a page that only the project can 
     class ApiPage extends pageAt('/redirect') {
         public readonly shop = findApi();
     }
-    const results = await mkdtemp(join(tmpdir(), 'pb-sign-in-'));
-    try {
-        const [reader] = PageReader.all({ ApiPage }, { ApiPage: { needsSignIn: true } }, results);
-        reader?.describe(page);
+    const results = await temporaryFolder('pb-sign-in-');
+    const [reader] = PageReader.all({ ApiPage }, { ApiPage: { needsSignIn: true } }, results);
+    reader?.describe(page);
 
-        const file = await readFile(join(results, 'ApiPage.description.json'), 'utf8');
-        expect(JSON.parse(file)).toMatchObject({
-            needsSignIn: true,
-            problem: expect.stringContaining('not known'),
-        });
-    } finally {
-        await removeFolder(results);
-    }
+    const file = await readFile(join(results, 'ApiPage.description.json'), 'utf8');
+    expect(JSON.parse(file)).toMatchObject({
+        needsSignIn: true,
+        problem: expect.stringContaining('not known'),
+    });
 });
 
 test('the visitor of the test stays signed in', async ({ page, web }) => {

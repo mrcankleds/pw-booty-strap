@@ -1,6 +1,5 @@
 import { createServer, type IncomingMessage } from 'node:http';
-import { mkdtemp, readdir, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createApiTest, tokenFor } from '../../src/api/index.ts';
 import { FakeOAuthServer } from '../../src/auth/testing/FakeOAuthServer.ts';
@@ -8,6 +7,7 @@ import { defineIdentities, oauth2, uiLogin } from '../../src/auth/index.ts';
 import { expectedMode } from '../../src/lib/testing/expected-mode.ts';
 import { definePage } from '../../src/pom/index.ts';
 import { USERS_API } from '../api/.generated/users/index.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 
 /** The tokens that the API server accepts. Removing one simulates a revoked token. */
 const VALID = new Set<string>();
@@ -69,7 +69,7 @@ if (ADDRESS === null || typeof ADDRESS === 'string') {
     throw new Error('Server has no TCP port.');
 }
 const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
-const DIRECTORY = await mkdtemp(join(tmpdir(), 'pb-auth-spec-'));
+const DIRECTORY = await temporaryFolder('pb-auth-spec-');
 
 /** A client-credentials provider for a client id of the fake provider. */
 function grant(clientId: string): ReturnType<typeof oauth2.clientCredentials> {

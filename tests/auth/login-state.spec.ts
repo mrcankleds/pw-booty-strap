@@ -1,6 +1,4 @@
 import { createServer, type IncomingHttpHeaders } from 'node:http';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as base, type Browser } from '@playwright/test';
 import {
@@ -11,6 +9,7 @@ import {
     type IStorageStateProvider,
 } from '../../src/auth/index.ts';
 import { IdentityManager } from '../../src/auth/runtime/IdentityManager.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 
 /** The headers of every request to `/login`, newest last. */
 const LOGINS: IncomingHttpHeaders[] = [];
@@ -36,7 +35,7 @@ if (ADDRESS === null || typeof ADDRESS === 'string') {
     throw new Error('Server has no TCP port.');
 }
 const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
-const DIRECTORY = join(await mkdtemp(join(tmpdir(), 'pb-login-state-')), 'auth');
+const DIRECTORY = join(await temporaryFolder('pb-login-state-'), 'auth');
 
 const IDENTITIES = defineIdentities(
     {

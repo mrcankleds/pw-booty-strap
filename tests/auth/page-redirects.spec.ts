@@ -2,15 +2,12 @@
 // is here and not in `tests/api`, because browsers differ in this and this suite runs in all three.
 
 import { once } from 'node:events';
-import { mkdtemp } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { CreationLog } from '../../src/api/playwright/clean-up/CreationLog.ts';
 import { CreationTracker } from '../../src/api/playwright/clean-up/CreationTracker.ts';
 import { trackPages } from '../../src/api/playwright/clean-up/index.ts';
-import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 import { TEAM_API } from '../api/.generated/team/index.ts';
 
 const SERVER = createServer(({ method, url }, response) => {
@@ -25,17 +22,16 @@ let folder = '';
 let baseUrl = '';
 
 test.beforeAll(async () => {
-    folder = await mkdtemp(join(tmpdir(), 'pb-page-redirects-'));
+    folder = await temporaryFolder('pb-page-redirects-');
     SERVER.listen(0, '127.0.0.1');
     await once(SERVER, 'listening');
     const address = SERVER.address();
     baseUrl = `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : '')}`;
 });
 
-test.afterAll(async () => {
+test.afterAll(() => {
     SERVER.closeAllConnections();
     SERVER.close();
-    await removeFolder(folder);
 });
 
 test('a page follows a redirect after a save, and clean-up knows the item', async ({ page }) => {

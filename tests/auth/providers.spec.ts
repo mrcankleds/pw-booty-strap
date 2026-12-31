@@ -1,7 +1,5 @@
 import { constants, createHmac, generateKeyPairSync, verify, type KeyObject } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
 import { createApiTest } from '../../src/api/index.ts';
@@ -15,7 +13,7 @@ import {
     TokenEndpointError,
     type TJwtAlgorithm,
 } from '../../src/auth/index.ts';
-import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 
 // The unit tests of these providers run on Bun. These run on Node, as a user's tests do, because
 // the two have their own `node:crypto` and `fetch`.
@@ -40,7 +38,7 @@ SERVER.unref();
 const ADDRESS = SERVER.address();
 const PORT = typeof ADDRESS === 'object' ? ADDRESS?.port : undefined;
 const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
-const DIRECTORY = await mkdtemp(join(tmpdir(), 'pb-providers-'));
+const DIRECTORY = await temporaryFolder('pb-providers-');
 
 const LOGIN = { url: `${ORIGIN}/login`, body: { user: 'ada', password: 'dummy' } };
 
@@ -65,10 +63,6 @@ const { test, expect } = createApiTest(
         ),
     },
 );
-
-test.afterAll(async () => {
-    await removeFolder(DIRECTORY);
-});
 
 test('loginRequest reads the token from the body or from a cookie', async ({ auth }) => {
     expect(await auth.as('byJson').header()).toBe('Bearer from-json');

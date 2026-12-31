@@ -153,8 +153,8 @@ rules in [`tests/ci-rules.ts`](tests/ci-rules.ts).
 - It passes on every operating system. Do not call a shell or a `.bin` script. Sort what you read from
   a folder, build expected paths with `join()`, compare file modes through `expectedMode`, and link
   folders with the `'junction'` type
-- It leaves nothing behind. Unit tests create folders with `temporaryFolder`, which deletes them after
-  the run. Delete any other folder with `removeFolder`, because Windows can hold on to a file for a
+- It leaves nothing behind. Create folders with `temporaryFolder`, which deletes them after the last
+  test. Delete any other folder with `removeFolder`, because Windows can hold on to a file for a
   moment
 - It uses the helpers in `src/lib/testing/`, such as `startServer` for a local server and `runExport`
   to call a function under Node

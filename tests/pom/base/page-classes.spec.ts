@@ -1,11 +1,10 @@
 // Which page objects `generate-ui` accepts besides those of `definePage`, how each is opened, and what
 // counts as a part of it.
 
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { removeFolder } from '../../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../src/lib/testing/temporary-folder.ts';
 import {
     BaseComponent,
     BaseLocator,
@@ -163,7 +162,7 @@ async function read(
     step: (reader: PageReader) => Promise<void> | void,
     data: Readonly<Record<string, unknown>> = {},
 ): Promise<TResults> {
-    const results = await mkdtemp(join(tmpdir(), 'pb-page-classes-'));
+    const results = await temporaryFolder('pb-page-classes-');
     try {
         const found: [string, Readonly<Record<string, unknown>>][] = [];
         for (const reader of PageReader.all(pages, data, results)) {
@@ -181,7 +180,6 @@ async function read(
         }
         return Object.fromEntries(found);
     } finally {
-        await removeFolder(results);
         await page.unrouteAll({ behavior: 'ignoreErrors' });
     }
 }

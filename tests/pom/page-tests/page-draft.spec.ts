@@ -1,8 +1,7 @@
 // What `draft` finds on a page, in every browser. The page here is a hard one: repeated names,
 // private details, and forms and fields of several kinds.
 
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import {
@@ -11,7 +10,7 @@ import {
     type IPageLook,
     type IPageLookProblem,
 } from '../../../src/lib/page-draft.ts';
-import { removeFolder } from '../../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../src/lib/testing/temporary-folder.ts';
 import { expect, PageReader, test, type WebFixture } from '../../../src/pom/index.ts';
 
 const SITE = 'https://site.test';
@@ -26,13 +25,9 @@ async function serve(page: Page, body: string, status = 200): Promise<void> {
 
 /** Looks at a page as the command does, and gives the text of the result. */
 async function lookText(web: WebFixture, address: string, baseURL?: string): Promise<string> {
-    const results = await mkdtemp(join(tmpdir(), 'pb-page-draft-'));
-    try {
-        await PageReader.look({ web }, { address, baseURL }, results);
-        return await readFile(join(results, PAGE_LOOK_FILE), 'utf8');
-    } finally {
-        await removeFolder(results);
-    }
+    const results = await temporaryFolder('pb-page-draft-');
+    await PageReader.look({ web }, { address, baseURL }, results);
+    return await readFile(join(results, PAGE_LOOK_FILE), 'utf8');
 }
 
 /** Looks at a page as the command does. */
@@ -51,19 +46,15 @@ test('finds the pages of the same site that a page links to', async ({ page, web
         <a href="https://other.test/">Partner</a><a href="mailto:sam@example.com">Write</a>
         <a href="/help">Help</a><a href="/end" data-method="delete">End</a><img src="/cat.png" alt="Cat">`,
     );
-    const results = await mkdtemp(join(tmpdir(), 'pb-page-links-'));
-    try {
-        const request = { address: `${SITE}/shop/`, baseURL: `${SITE}/shop/` };
-        await PageReader.links({ web }, request, results);
+    const results = await temporaryFolder('pb-page-links-');
+    const request = { address: `${SITE}/shop/`, baseURL: `${SITE}/shop/` };
+    await PageReader.links({ web }, request, results);
 
-        expect(JSON.parse(await readFile(join(results, PAGE_LINKS_FILE), 'utf8'))).toEqual([
-            { address: './basket', label: 'Your basket' },
-            { address: './?sort=price', label: 'Sort' },
-            { address: `${SITE}/help`, label: 'Help' },
-        ]);
-    } finally {
-        await removeFolder(results);
-    }
+    expect(JSON.parse(await readFile(join(results, PAGE_LINKS_FILE), 'utf8'))).toEqual([
+        { address: './basket', label: 'Your basket' },
+        { address: './?sort=price', label: 'Sort' },
+        { address: `${SITE}/help`, label: 'Help' },
+    ]);
 });
 
 test('finds what can be named, and where', async ({ page, web }) => {

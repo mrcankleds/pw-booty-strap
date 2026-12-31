@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { readdir, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runExport } from './run-export.ts';
 import { temporaryFolder } from './temporary-folder.ts';
 
 test('creates an empty folder of its own each time', async () => {
@@ -39,3 +40,12 @@ test('fails', async () => {
     expect(basename(made)).toStartWith('pb-left-');
     expect(existsSync(made)).toBe(false);
 }, 60_000);
+
+test('a Node process, as Playwright uses, deletes its folders when it ends', async () => {
+    const helper = new URL('temporary-folder.ts', import.meta.url);
+    const { stdout, stderr } = await runExport(helper, 'temporaryFolder', ['pb-node-']);
+    expect(stderr).toBe('');
+    const made = String(JSON.parse(stdout));
+    expect(basename(made)).toStartWith('pb-node-');
+    expect(existsSync(made)).toBe(false);
+});

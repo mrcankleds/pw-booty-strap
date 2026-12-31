@@ -1,14 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateApis } from '../../src/api/generate/generate.ts';
 import { loadSpec } from '../../src/api/generate/spec/load.ts';
 import { cachedFilePath } from './harness/cache.ts';
 import { TARGETS, type ITarget } from './harness/manifest/index.ts';
-import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -67,7 +66,7 @@ function operationIds(document: Record<string, unknown>): string[] {
 let project = '';
 
 test.beforeAll(async () => {
-    project = await mkdtemp(path.join(tmpdir(), 'pb-targets-openapi-'));
+    project = await temporaryFolder('pb-targets-openapi-');
     // The generated code resolves its dependencies from the repository's node_modules.
     // A junction needs no privilege on Windows. Elsewhere the type is ignored.
     await symlink(
@@ -76,10 +75,6 @@ test.beforeAll(async () => {
         'junction',
     );
     await writeFile(path.join(project, 'package.json'), '{ "type": "module" }');
-});
-
-test.afterAll(async () => {
-    await removeFolder(project);
 });
 
 for (const { slug, target, file, openapi, operations, operationCount } of DOCUMENTS) {

@@ -1,9 +1,7 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { runCases } from './run-cases.ts';
-import { removeFolder } from '../../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../src/lib/testing/temporary-folder.ts';
 
 /** What the failing run printed, as Playwright's JSON report. */
 let report = '';
@@ -24,12 +22,11 @@ function errorsOf(title: string): string {
 
 test.beforeAll(async ({ browserName }) => {
     test.setTimeout(90_000);
-    const directory = await mkdtemp(join(tmpdir(), 'pb-login-errors-'));
+    const directory = await temporaryFolder('pb-login-errors-');
     report = await runCases('login-errors', browserName, {
         LOGIN_ERRORS_DIRECTORY: join(directory, 'auth'),
         LOGIN_ERRORS_OUTPUT: join(directory, 'results'),
     });
-    await removeFolder(directory);
 });
 
 for (const [identity, step] of [

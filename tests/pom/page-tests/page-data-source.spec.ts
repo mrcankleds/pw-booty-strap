@@ -2,12 +2,11 @@
 // because its page object names no typed API.
 
 import { once } from 'node:events';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { removeFolder } from '../../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../src/lib/testing/temporary-folder.ts';
 import {
     definePage,
     expect,
@@ -133,14 +132,10 @@ async function messageOf(step: Promise<unknown>): Promise<string> {
 
 /** What `generate-ui` sees of a page. */
 async function visit(fixtures: IPageTestFixtures, settings: object): Promise<unknown> {
-    const folder = await mkdtemp(join(tmpdir(), 'pb-data-source-'));
-    try {
-        const readers = PageReader.all(PAGES, { PlainPage: settings }, folder);
-        await readers.find(({ name }) => name === 'PlainPage')?.visit(fixtures);
-        return JSON.parse(await readFile(join(folder, 'PlainPage.visit.json'), 'utf8'));
-    } finally {
-        await removeFolder(folder);
-    }
+    const folder = await temporaryFolder('pb-data-source-');
+    const readers = PageReader.all(PAGES, { PlainPage: settings }, folder);
+    await readers.find(({ name }) => name === 'PlainPage')?.visit(fixtures);
+    return JSON.parse(await readFile(join(folder, 'PlainPage.visit.json'), 'utf8'));
 }
 
 /** Runs both data tests of a page. */

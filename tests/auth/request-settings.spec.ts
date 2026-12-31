@@ -1,11 +1,9 @@
 import { createServer } from 'node:http';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApiTest } from '../../src/api/index.ts';
 import { defineIdentities, staticToken } from '../../src/auth/index.ts';
 import { TEAM_API } from '../api/.generated/team/index.ts';
-import { removeFolder } from '../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 
 /** The settings of the project that each request came with. */
 const SEEN: string[] = [];
@@ -19,7 +17,7 @@ await new Promise<void>((resolve) => {
 });
 const ADDRESS = SITE.address();
 const PORT = typeof ADDRESS === 'object' ? ADDRESS?.port : undefined;
-const DIRECTORY = await mkdtemp(join(tmpdir(), 'pb-request-settings-'));
+const DIRECTORY = await temporaryFolder('pb-request-settings-');
 
 const { test, expect } = createApiTest(
     { team: { ...TEAM_API, baseUrl: `http://127.0.0.1:${String(PORT)}` } },
@@ -38,9 +36,8 @@ test.beforeAll(async ({ api, apiAs }) => {
     await apiAs('writer').team.endpoint('/members').get.raw();
 });
 
-test.afterAll(async () => {
+test.afterAll(() => {
     SITE.close();
-    await removeFolder(DIRECTORY);
 });
 
 test('every identity calls with the settings of the project, in hooks too', async ({ apiAs }) => {

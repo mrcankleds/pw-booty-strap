@@ -1,10 +1,10 @@
-import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as base } from '@playwright/test';
 import { defineIdentities, totp, uiLogin, withIdentities } from '../../src/auth/index.ts';
 import { keepsPasskeys } from '../../src/auth/runtime/passkeys.ts';
+import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 
 const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
@@ -67,7 +67,7 @@ await new Promise<void>((resolve) => {
 });
 const ADDRESS = SITE.address();
 const PORT = typeof ADDRESS === 'object' ? ADDRESS?.port : undefined;
-const DIRECTORY = join(await mkdtemp(join(tmpdir(), 'pb-second-step-')), 'auth');
+const DIRECTORY = join(await temporaryFolder('pb-second-step-'), 'auth');
 
 const test = withIdentities(
     base,

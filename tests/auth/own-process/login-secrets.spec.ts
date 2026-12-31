@@ -1,12 +1,11 @@
-import { mkdtemp, readdir, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { stopRecording } from '../../../src/auth/runtime/stop-recording.ts';
 import { keepsPasskeys } from '../../../src/auth/runtime/passkeys.ts';
 import { runCases } from './run-cases.ts';
-import { removeFolder } from '../../../src/lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../src/lib/testing/temporary-folder.ts';
 
 const PASSWORD = 'typed-7f3a9c';
 const SESSION = 'session-51be0d';
@@ -62,38 +61,34 @@ async function filesIn(directory: string): Promise<Map<string, Buffer>> {
 
 test('a password that a login types is in no report, trace or output', async ({ browserName }) => {
     test.setTimeout(90_000);
-    const directory = await mkdtemp(join(tmpdir(), 'pb-login-secrets-'));
-    try {
-        const output = await runCases('login-secrets', browserName, {
-            LOGIN_SECRETS_OUTPUT: directory,
-            LOGIN_SECRETS_PASSWORD: PASSWORD,
-            LOGIN_SECRETS_SESSION: SESSION,
-        });
-        // Every route did sign in.
-        expect(output).toContain('4 passed');
-        for (const user of ['api', 'other', 'cleaner']) {
-            expect(output).toContain(`as user=${user}`);
-        }
+    const directory = await temporaryFolder('pb-login-secrets-');
+    const output = await runCases('login-secrets', browserName, {
+        LOGIN_SECRETS_OUTPUT: directory,
+        LOGIN_SECRETS_PASSWORD: PASSWORD,
+        LOGIN_SECRETS_SESSION: SESSION,
+    });
+    // Every route did sign in.
+    expect(output).toContain('4 passed');
+    for (const user of ['api', 'other', 'cleaner']) {
+        expect(output).toContain(`as user=${user}`);
+    }
 
-        const found = await filesIn(directory);
-        found.set('output', Buffer.from(output));
-        const names = [...found.keys()];
-        expect(names.filter((name) => name.endsWith('trace.zip')).length).toBeGreaterThan(3);
-        expect(names.filter((name) => name.endsWith('.network')).length).toBeGreaterThan(3);
-        expect(names.filter((name) => found.get(name)?.includes(PASSWORD) === true)).toEqual([]);
-        // The saved logins have to hold the session and the passkey, and nothing else may.
-        const states = names.filter((name) => dirname(name) === join('auth', 'state'));
-        const keys = states.flatMap(
-            (name) => /"privateKey":"([^"]+)"/u.exec(String(found.get(name)))?.[1] ?? [],
-        );
-        expect(keys).toHaveLength(keepsPasskeys() ? 4 : 0);
-        for (const secret of [...KEPT_OUT, ...keys]) {
-            const holders = names.filter((name) => found.get(name)?.includes(secret) === true);
-            expect(holders.length).toBeGreaterThan(0);
-            expect(holders.filter((name) => !states.includes(name))).toEqual([]);
-        }
-    } finally {
-        await removeFolder(directory);
+    const found = await filesIn(directory);
+    found.set('output', Buffer.from(output));
+    const names = [...found.keys()];
+    expect(names.filter((name) => name.endsWith('trace.zip')).length).toBeGreaterThan(3);
+    expect(names.filter((name) => name.endsWith('.network')).length).toBeGreaterThan(3);
+    expect(names.filter((name) => found.get(name)?.includes(PASSWORD) === true)).toEqual([]);
+    // The saved logins have to hold the session and the passkey, and nothing else may.
+    const states = names.filter((name) => dirname(name) === join('auth', 'state'));
+    const keys = states.flatMap(
+        (name) => /"privateKey":"([^"]+)"/u.exec(String(found.get(name)))?.[1] ?? [],
+    );
+    expect(keys).toHaveLength(keepsPasskeys() ? 4 : 0);
+    for (const secret of [...KEPT_OUT, ...keys]) {
+        const holders = names.filter((name) => found.get(name)?.includes(secret) === true);
+        expect(holders.length).toBeGreaterThan(0);
+        expect(holders.filter((name) => !states.includes(name))).toEqual([]);
     }
 });
 
