@@ -1,22 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Logger } from '../../log/Logger.ts';
 import { FakeOAuthServer } from '../testing/FakeOAuthServer.ts';
 import { oauth2 } from '../providers/oauth2/index.ts';
 import { staticToken } from '../providers/simple/index.ts';
 import { TokenStore } from './token-store/index.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 let directory: string;
 let server: FakeOAuthServer;
 beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'pb logging-'));
+    directory = await temporaryFolder('pb logging-');
 });
 afterEach(async () => {
     await server.stop();
-    await removeFolder(directory);
 });
 
 describe('logging', () => {

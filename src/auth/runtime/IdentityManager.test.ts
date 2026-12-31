@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, readFile, stat, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, stat, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { defineIdentities } from '../define.ts';
 import { fakeBrowser } from '../testing/fake-browser.ts';
 import { IdentityManager } from './IdentityManager.ts';
 import { expectedMode } from '../../lib/testing/expected-mode.ts';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { uiLogin } from '../providers/storage-state.ts';
 import type {
     IIdentityHandle,
@@ -64,7 +64,7 @@ async function managerFor(
     const warn = (message: string): void => {
         warnings.push(message);
     };
-    const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
+    const directory = await temporaryFolder('pb-identity-');
     const manager = new IdentityManager(
         defineIdentities(identities, { directory: join(directory, 'auth'), refreshBefore }),
         { log: { debug: () => undefined, warn }, ...(clock ? { clock } : {}) },
@@ -126,7 +126,7 @@ describe('IdentityManager tokens', () => {
 
     test('compare-and-refresh across managers sharing a directory renews once', async () => {
         const { provider, calls } = counting({ lifetime: 3_600_000, persist: true });
-        const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
+        const directory = await temporaryFolder('pb-identity-');
         const make = () =>
             new IdentityManager(
                 defineIdentities(
@@ -207,7 +207,7 @@ describe('IdentityManager storage state', () => {
     });
 
     test('refuses an unsafe name from a hand-built identity map', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
+        const directory = await temporaryFolder('pb-identity-');
         const manager = new IdentityManager({
             identities: { '../escape': { storageState: uiLogin(async () => Promise.resolve()) } },
             options: { directory: join(directory, 'auth'), refreshBefore: 0 },
@@ -328,7 +328,7 @@ describe('IdentityManager storage state', () => {
     });
 
     test('a login that keeps failing is not tried again, until its inputs change', async () => {
-        const directory = join(await mkdtemp(join(tmpdir(), 'pb-identity-')), 'auth');
+        const directory = join(await temporaryFolder('pb-identity-'), 'auth');
         const tried: string[] = [];
         /** Signs in as a worker of its own would, and gives the error. */
         const attempt = async (password: string): Promise<string> => {
@@ -441,7 +441,7 @@ describe('what a saved storage state belongs to', () => {
     const login = async (): Promise<void> => Promise.resolve();
 
     test('its login, maxAge and inputs', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
+        const directory = await temporaryFolder('pb-identity-');
         const files = await Promise.all([
             fileOf(directory, uiLogin(login)),
             fileOf(
@@ -462,7 +462,7 @@ describe('what a saved storage state belongs to', () => {
     });
 
     test('the settings that can change who is logged in, and no others', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
+        const directory = await temporaryFolder('pb-identity-');
         const provider = uiLogin(login);
         const plain = await fileOf(directory, provider);
         const other = await Promise.all([
@@ -480,13 +480,13 @@ describe('what a saved storage state belongs to', () => {
     });
 
     test('a provider written by hand works without inputs', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
+        const directory = await temporaryFolder('pb-identity-');
         const file = await fileOf(directory, { maxAge: 60_000, login });
         expect(file).toMatch(/web\.[0-9a-f]{16}\.json$/u);
     });
 
     test('an input without a value is an error that names the identity', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-identity-'));
+        const directory = await temporaryFolder('pb-identity-');
         const provider = uiLogin({ user: () => undefined }, login);
         expect(await rejectionOf(fileOf(directory, provider))).toContain(
             '"user" for the login of the identity "web"',

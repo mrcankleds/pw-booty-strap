@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { chmod, mkdir, mkdtemp, readdir, realpath, stat, symlink } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { chmod, mkdir, readdir, realpath, stat, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expectedMode } from '../../lib/testing/expected-mode.ts';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { preparePrivateDirectory } from './private-files.ts';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 // Directory links are junctions on Windows, which need no privilege. Elsewhere the type is ignored.
 
@@ -16,7 +16,7 @@ const CWD = process.cwd();
 
 beforeEach(async () => {
     // The real path, as `process.cwd()` reports it.
-    root = await realpath(await mkdtemp(join(tmpdir(), 'pb auth boundary-')));
+    root = await realpath(await temporaryFolder('pb auth boundary-'));
     project = join(root, 'project');
     outside = join(root, 'outside');
     await mkdir(join(project, 'playwright'), { recursive: true });
@@ -24,9 +24,8 @@ beforeEach(async () => {
     await chmod(outside, 0o755);
     process.chdir(project);
 });
-afterEach(async () => {
+afterEach(() => {
     process.chdir(CWD);
-    await removeFolder(root);
 });
 
 /** Asserts that nothing was written to, or changed on, the directory that a link points to. */

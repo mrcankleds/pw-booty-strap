@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { TokenStore } from './TokenStore.ts';
 import type { ITokenStoreOptions } from './types.ts';
@@ -8,19 +7,16 @@ import type { IToken, ITokenProvider } from '../../types.ts';
 import { expectedMode } from '../../../lib/testing/expected-mode.ts';
 import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
 import { FakeOAuthServer } from '../../testing/FakeOAuthServer.ts';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 let directory: string;
 let now: number;
 const WARNINGS: string[] = [];
 
 beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'pb token store-'));
+    directory = await temporaryFolder('pb token store-');
     now = 1_000_000;
     WARNINGS.length = 0;
-});
-afterEach(async () => {
-    await removeFolder(directory);
 });
 
 /** A provider that counts calls and issues tokens that live for 100 seconds. */
@@ -432,12 +428,11 @@ describe('TokenStore across processes', () => {
             delay: 300,
             json: { access_token: issued, expires_in: 3600 },
         }));
-        sharedDirectory = await mkdtemp(join(tmpdir(), 'pb race-'));
+        sharedDirectory = await temporaryFolder('pb race-');
     });
 
     afterEach(async () => {
         await server.stop();
-        await removeFolder(sharedDirectory);
     });
 
     /**

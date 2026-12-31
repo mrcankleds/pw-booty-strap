@@ -1,8 +1,7 @@
 // Tests for the security hardening of the auth module: redirects, discovery, timeouts, cache keys.
 
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-import { mkdtemp, readdir, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineIdentities } from './define.ts';
 import { loginRequest } from './providers/login-request.ts';
@@ -24,7 +23,7 @@ import type {
     ITokenProvider,
     ITokenProviderContext,
 } from './types.ts';
-import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 
 const WARNINGS: string[] = [];
 const LOG: IAuthLogger = { debug: () => undefined, warn: (message) => WARNINGS.push(message) };
@@ -133,7 +132,7 @@ describe('OIDC discovery safety', () => {
 
 describe('TokenStore renew timeout', () => {
     test('aborts a hung provider, reports a timeout and releases the lock', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-timeout-'));
+        const directory = await temporaryFolder('pb-timeout-');
         let seen: AbortSignal | undefined;
         const hung: ITokenProvider = {
             kind: 'hung',
@@ -163,13 +162,12 @@ describe('TokenStore renew timeout', () => {
             acquire: async () => Promise.resolve({ accessToken: 'ok', tokenType: 'Bearer' }),
         };
         expect((await store.get('a', 'default', good)).accessToken).toBe('ok');
-        await removeFolder(directory);
     });
 });
 
 describe('identities renewTimeout option', () => {
     test('reaches the token store of the identity manager', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-renew-'));
+        const directory = await temporaryFolder('pb-renew-');
         const hung: ITokenProvider = {
             kind: 'hung',
             fingerprint: [],
@@ -188,7 +186,6 @@ describe('identities renewTimeout option', () => {
         );
         const message = await rejectionOf(manager.handle('slow').token());
         expect(message).toContain('timed out');
-        await removeFolder(directory);
     });
 });
 
@@ -210,7 +207,7 @@ describe('storage state cache key', () => {
     }
 
     test('different base URLs never share a state file', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-keys-'));
+        const root = await temporaryFolder('pb-keys-');
         const counter = { logins: 0 };
         const manager = managerOf(join(root, 'auth'), counter);
         const browser = fakeBrowser();
@@ -227,11 +224,10 @@ describe('storage state cache key', () => {
         );
         expect(again).toBe(staging);
         expect(counter.logins).toBe(2);
-        await removeFolder(root);
     });
 
     test('a base path with a slash at the end is another place than one without', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-keys-'));
+        const root = await temporaryFolder('pb-keys-');
         const manager = managerOf(join(root, 'auth'), { logins: 0 });
         const browser = fakeBrowser();
         const page = await manager.storageStateFor('web', browser, 'https://example.test/tenant');
@@ -241,22 +237,20 @@ describe('storage state cache key', () => {
             'https://example.test/tenant/',
         );
         expect(folder).not.toBe(page);
-        await removeFolder(root);
     });
 
     test('the file name carries a hash, never the URL', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-keys-'));
+        const root = await temporaryFolder('pb-keys-');
         const manager = managerOf(join(root, 'auth'), { logins: 0 });
         const file =
             (await manager.storageStateFor('web', fakeBrowser(), 'https://user:pw@example.test')) ??
             '';
         expect(file).toMatch(/web\.[0-9a-f]{16}\.json$/u);
         expect(file).not.toContain('example');
-        await removeFolder(root);
     });
 
     test('a failed save leaves no temporary file and keeps the old state', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-keys-'));
+        const root = await temporaryFolder('pb-keys-');
         const manager = managerOf(join(root, 'auth'), { logins: 0 });
         const browser = fakeBrowser({
             context: { storageState: async () => Promise.reject(new Error('save failed')) },
@@ -265,16 +259,14 @@ describe('storage state cache key', () => {
         expect(message).toBe('save failed');
         const names = await readdir(join(root, 'auth', 'state'));
         expect(names.filter((name) => !name.endsWith('.failed'))).toEqual([]);
-        await removeFolder(root);
     });
 
     test('the saved state is private and complete', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-keys-'));
+        const root = await temporaryFolder('pb-keys-');
         const manager = managerOf(join(root, 'auth'), { logins: 0 });
         const file = (await manager.storageStateFor('web', fakeBrowser(), undefined)) ?? '';
         expect((await stat(file)).mode % 0o1000).toBe(expectedMode(0o600));
         expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ cookies: [], origins: [] });
-        await removeFolder(root);
     });
 });
 
@@ -342,7 +334,7 @@ describe('regressions', () => {
     });
 
     test('a provider that throws synchronously leaves no timer behind', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-sync-throw-'));
+        const directory = await temporaryFolder('pb-sync-throw-');
         const store = new TokenStore({ directory, refreshBefore: 0, renewTimeout: 12_345 });
         const started = spyOn(globalThis, 'setTimeout');
         const cleared = spyOn(globalThis, 'clearTimeout');
@@ -360,14 +352,13 @@ describe('regressions', () => {
         } finally {
             started.mockRestore();
             cleared.mockRestore();
-            await removeFolder(directory);
         }
     });
 });
 
 describe('documented defaults', () => {
     test('a renewal is given 30 seconds', async () => {
-        const directory = await mkdtemp(join(tmpdir(), 'pb-default-timeout-'));
+        const directory = await temporaryFolder('pb-default-timeout-');
         const store = new TokenStore({ directory, refreshBefore: 0 });
         const started = spyOn(globalThis, 'setTimeout');
         try {
@@ -379,7 +370,6 @@ describe('documented defaults', () => {
             expect(started.mock.calls.map(([, delay]) => delay)).toContain(30_000);
         } finally {
             started.mockRestore();
-            await removeFolder(directory);
         }
     });
 

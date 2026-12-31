@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { defineIdentities } from '../define.ts';
 import { uiLogin, type IUiLoginOptions } from '../providers/storage-state.ts';
 import { totp } from '../providers/totp.ts';
@@ -16,7 +16,7 @@ const SITE = 'https://shop.example.test';
 /** Signs in with the options, in a browser context that has the given members. */
 async function signIn(options: IUiLoginOptions, context: object) {
     const warnings: string[] = [];
-    const directory = join(await mkdtemp(join(tmpdir(), 'pb-extras-')), 'auth');
+    const directory = join(await temporaryFolder('pb-extras-'), 'auth');
     const web = { storageState: uiLogin(async () => Promise.resolve(), options) };
     const log = { debug: () => undefined, warn: (text: string) => warnings.push(text) };
     const manager = new IdentityManager(defineIdentities({ web }, { directory }), { log });
@@ -99,7 +99,7 @@ describe('passkeys', () => {
 });
 
 test('a code that a login typed is in no error', async () => {
-    const directory = join(await mkdtemp(join(tmpdir(), 'pb-extras-')), 'auth');
+    const directory = join(await temporaryFolder('pb-extras-'), 'auth');
     let typed = 'none';
     const web = {
         storageState: uiLogin({ code: totp(SECRET) }, async ({ code }) => {

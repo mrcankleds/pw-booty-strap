@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, readdir, readFile, stat, unlink, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, readFile, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { acquireLock, takeoverClaimPath, type ILockOptions } from './file-lock.ts';
 import { errorCode } from './shared.ts';
 
@@ -22,8 +22,7 @@ function options(overrides: Partial<ILockOptions> = {}): ILockOptions {
 
 describe('acquireLock', () => {
     test('a second taker waits, then times out; release is safe to repeat', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-lock-'));
-        const path = join(root, 'x.lock');
+        const path = join(await temporaryFolder('pb-lock-'), 'x.lock');
         const release = await acquireLock(path, options());
         expect(await rejectionOf(acquireLock(path, options()))).toContain(
             'Timed out waiting for the thing lock',
@@ -35,8 +34,7 @@ describe('acquireLock', () => {
     });
 
     test('a stale lock is removed with a warning', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-lock-'));
-        const path = join(root, 'x.lock');
+        const path = join(await temporaryFolder('pb-lock-'), 'x.lock');
         await writeFile(path, '');
         const old = new Date(Date.now() - 10_000);
         await utimes(path, old, old);
@@ -46,8 +44,7 @@ describe('acquireLock', () => {
     });
 
     test('release leaves a lock that another holder has since taken', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-lock-'));
-        const path = join(root, 'x.lock');
+        const path = join(await temporaryFolder('pb-lock-'), 'x.lock');
         const release = await acquireLock(path, options());
         expect((await readFile(path, 'utf8')).length).toBeGreaterThan(0);
         await writeFile(path, 'another-owner');
@@ -56,8 +53,7 @@ describe('acquireLock', () => {
     });
 
     test('a held lock is kept fresh, so a slow holder is not taken over', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-lock-'));
-        const path = join(root, 'x.lock');
+        const path = join(await temporaryFolder('pb-lock-'), 'x.lock');
         const release = await acquireLock(path, options({ staleAfter: 90 }));
         const old = new Date(Date.now() - 10_000);
         await utimes(path, old, old);
@@ -72,8 +68,7 @@ describe('acquireLock', () => {
     });
 
     test('concurrent waiters take over one stale lock one at a time', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-lock-'));
-        const path = join(root, 'x.lock');
+        const path = join(await temporaryFolder('pb-lock-'), 'x.lock');
         await writeFile(path, 'crashed');
         const old = new Date(Date.now() - 10_000);
         await utimes(path, old, old);
@@ -98,7 +93,7 @@ describe('acquireLock', () => {
     });
 
     test('a takeover claim left by a crashed process is removed and does not block', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-lock-'));
+        const root = await temporaryFolder('pb-lock-');
         const path = join(root, 'x.lock');
         const old = new Date(Date.now() - 10_000);
         await writeFile(path, '');
@@ -112,7 +107,7 @@ describe('acquireLock', () => {
     });
 
     test('a failure other than an existing lock is rethrown', async () => {
-        const root = await mkdtemp(join(tmpdir(), 'pb-lock-'));
+        const root = await temporaryFolder('pb-lock-');
         expect(
             await rejectionOf(acquireLock(join(root, 'missing', 'x.lock'), options())),
         ).toContain('ENOENT');

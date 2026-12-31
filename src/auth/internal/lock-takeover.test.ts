@@ -1,15 +1,14 @@
 // Lock files left behind by killed processes, with real child processes.
 
-import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import * as fs from 'node:fs/promises';
-import { mkdtemp, readdir, readFile, stat, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir, readFile, stat, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expectedMode } from '../../lib/testing/expected-mode.ts';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { acquireLock, takeoverClaimPath, type ILockOptions } from './file-lock.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 /** The module under test, as the children import it. */
 const MODULE = JSON.stringify(pathToFileURL(join(import.meta.dir, 'file-lock.ts')).href);
@@ -73,14 +72,11 @@ let writer = '';
 let count = 0;
 
 beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), 'pb-takeover-'));
+    root = await temporaryFolder('pb-takeover-');
     script = join(root, 'child.ts');
     await writeFile(script, CHILD);
     writer = join(root, 'killed-writer.ts');
     await writeFile(writer, KILLED_WRITER);
-});
-afterAll(async () => {
-    await removeFolder(root);
 });
 
 /** A lock path that no other test uses. */
@@ -231,7 +227,7 @@ describe('waiting for a lock', () => {
 describe('a process killed while creating a lock', () => {
     /** Runs a child that is killed during the write, in a folder of its own. */
     async function killedWriting(part: number): Promise<string> {
-        const folder = await mkdtemp(join(root, 'writer-'));
+        const folder = await temporaryFolder('pb-writer-');
         const path = join(folder, 'x.lock');
         const child = Bun.spawn([process.execPath, writer, path, String(part)], {
             stdout: 'pipe',
@@ -279,7 +275,7 @@ describe('a file system without hard links', () => {
                 Promise.reject(Object.assign(new Error('no links'), { code })),
             );
             try {
-                const folder = await mkdtemp(join(root, 'nolink-'));
+                const folder = await temporaryFolder('pb-nolink-');
                 const path = join(folder, 'x.lock');
                 const release = await acquireLock(path, options());
                 expect(link).toHaveBeenCalled();
@@ -299,7 +295,7 @@ describe('a file system without hard links', () => {
 
 describe('a new lock', () => {
     test('is private, has one name and keeps its time', async () => {
-        const folder = await mkdtemp(join(root, 'new-'));
+        const folder = await temporaryFolder('pb-new-');
         const path = join(folder, 'x.lock');
         const release = await acquireLock(path, options());
         const first = await stat(path);

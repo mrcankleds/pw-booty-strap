@@ -1,7 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import {
     FakeOAuthServer,
     type IFakeRequest,
@@ -15,7 +12,6 @@ import { customToken } from './custom-token.ts';
 import { loginRequest } from '../login-request.ts';
 import { staticToken } from './static-token.ts';
 import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
 
 const CONTEXT: ITokenProviderContext = {
     fetch: globalThis.fetch,
@@ -23,15 +19,12 @@ const CONTEXT: ITokenProviderContext = {
 };
 let answer: (request: IFakeRequest) => IFakeResponse = () => ({});
 let server: FakeOAuthServer;
-let directory: string;
 
 beforeAll(async () => {
     server = await FakeOAuthServer.start((request) => answer(request));
-    directory = await mkdtemp(join(tmpdir(), 'pb-providers-'));
 });
 afterAll(async () => {
     await server.stop();
-    await removeFolder(directory);
 });
 
 describe('staticToken', () => {

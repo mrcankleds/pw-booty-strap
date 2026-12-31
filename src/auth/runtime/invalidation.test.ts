@@ -1,20 +1,16 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineIdentities } from '../define.ts';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { IdentityManager } from './IdentityManager.ts';
 import { TokenStore } from './token-store/index.ts';
 import type { IToken, ITokenProvider } from '../types.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 let directory = '';
 beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'pb-invalidation-'));
-});
-afterEach(async () => {
-    await removeFolder(directory);
+    directory = await temporaryFolder('pb-invalidation-');
 });
 
 /** A provider whose first call waits until the test lets it finish. */
