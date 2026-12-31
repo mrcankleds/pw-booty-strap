@@ -38,6 +38,7 @@ only when you run `ui:generate`.
 | `graphql` (GraphQL APIs only)                      | 16.9 or newer, or 17                                        | 16.9.0 and 17.2.0                            |
 | `@hey-api/openapi-ts`                              | `0.0.0-next-20260930190945` exactly (generation only)       | That version                                 |
 | `@hey-api/json-schema-ref-parser`                  | `0.0.0-next-20260930190945` exactly (generation only)       | That version                                 |
+| Python (only for what `draft` writes in it)        | 3.9 or newer                                                | 3.9, with Playwright 1.60                    |
 | npm                                                | The one that comes with your Node                           | 10 and 11                                    |
 | pnpm                                               | 10 or newer                                                 | 10 and 12                                    |
 | Yarn                                               | 1, or 4 with `node_modules`                                 | 1.22 and 4.19                                |

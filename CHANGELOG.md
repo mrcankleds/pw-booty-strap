@@ -4,13 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.8.0 - 2026-12-31
 
 ### Added
 
 - **Page objects in Python.** `npx pw-booty-strap draft /login --language python` writes a plain Playwright
   class. It works in a Python project without a Playwright config: say where your site is with `--base-url`.
-  See [Python](docs/python.md), a guide from an empty folder to tests behind a sign-in
+  See [Python](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/python.md), a guide from an
+  empty folder to tests behind a sign-in
 - **Tests in Python.** Add `--tests` for first pytest tests: the page opens, shows its parts, and fits on a
   small screen
 
