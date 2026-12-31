@@ -1,26 +1,17 @@
 import { beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { cp, mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { runCli } from './lib/testing/run-cli.ts';
 import { temporaryFolder } from './lib/testing/temporary-folder.ts';
 
 // Each test starts a process, which takes longer than the default limit on a slow machine.
 setDefaultTimeout(30_000);
 
-const CLI = path.join(import.meta.dir, 'cli.ts');
-
 /** Runs the CLI in a child process and collects its output and exit code. */
-const run = async (...args: string[]) => runWith('bun', ...args);
+const run = async (...args: string[]) => runCli(args);
 
 /** Runs the CLI under the given runtime. */
-const runWith = async (runtime: 'bun' | 'node', ...args: string[]) => {
-    const proc = Bun.spawn([runtime, CLI, ...args], { stdout: 'pipe', stderr: 'pipe' });
-    const [stdout, stderr, code] = await Promise.all([
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-        proc.exited,
-    ]);
-    return { stdout, stderr, code };
-};
+const runWith = async (runtime: 'bun' | 'node', ...args: string[]) => runCli(args, { runtime });
 
 let workDir = '';
 beforeEach(async () => {
@@ -54,11 +45,8 @@ describe('cli', () => {
         }
         const cli = path.join(workDir, 'package', 'src', 'cli.ts');
         const target = path.join(workDir, 'shop');
-        const proc = Bun.spawn(['node', cli, target, '--pom', '--browsers', 'chromium,msedge'], {
-            stdout: 'pipe',
-            stderr: 'pipe',
-        });
-        const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+        const args = [target, '--pom', '--browsers', 'chromium,msedge'];
+        const { stderr, code } = await runCli(args, { runtime: 'node', cli });
         expect(stderr).toBe('');
         expect(code).toBe(0);
         expect(await readdir(target)).toContain('playwright.config.ts');
@@ -202,25 +190,16 @@ describe('cli', () => {
     });
 
     test('PW_BOOTY_STRAP_LOG=debug enables the same output', async () => {
-        const proc = Bun.spawn(['bun', CLI, path.join(workDir, 'e'), '--dry-run'], {
+        const { stderr } = await runCli([path.join(workDir, 'e'), '--dry-run'], {
             env: { ...process.env, PW_BOOTY_STRAP_LOG: 'debug' },
-            stdout: 'pipe',
-            stderr: 'pipe',
         });
-        const stderr = await new Response(proc.stderr).text();
-        await proc.exited;
         expect(stderr).toContain('[pw-booty-strap:templates]');
     });
 
     test('the cd hint quotes spaces, quotes, dollars and backticks for the current shell', async () => {
         const name = "it's a $HOME `x` dir";
-        const proc = Bun.spawn(['bun', CLI, name], {
-            cwd: workDir,
-            stdout: 'pipe',
-            stderr: 'pipe',
-        });
-        const stdout = await new Response(proc.stdout).text();
-        expect(await proc.exited).toBe(0);
+        const { stdout, code } = await runCli([name], { cwd: workDir });
+        expect(code).toBe(0);
         expect(stdout).toContain(
             process.platform === 'win32'
                 ? 'cd "it\'s a $HOME `x` dir"'
@@ -254,19 +233,7 @@ describe('cli', () => {
 
 describe('cli words and flags', () => {
     /** Runs the CLI inside the temporary folder, so that relative directories land there. */
-    const runInWorkDir = async (...args: string[]) => {
-        const proc = Bun.spawn(['bun', CLI, ...args], {
-            cwd: workDir,
-            stdout: 'pipe',
-            stderr: 'pipe',
-        });
-        const [stdout, stderr, code] = await Promise.all([
-            new Response(proc.stdout).text(),
-            new Response(proc.stderr).text(),
-            proc.exited,
-        ]);
-        return { stdout, stderr, code };
-    };
+    const runInWorkDir = async (...args: string[]) => runCli(args, { cwd: workDir });
 
     test('--version prints the package version', async () => {
         const manifest: unknown = await Bun.file(

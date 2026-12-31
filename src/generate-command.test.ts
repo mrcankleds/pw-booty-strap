@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runGenerate } from './generate-command.ts';
+import { runCli } from './lib/testing/run-cli.ts';
 import { temporaryFolder } from './lib/testing/temporary-folder.ts';
 import { LOGGER } from './log/index.ts';
 
@@ -111,16 +112,8 @@ describe('generate', () => {
     });
 
     test('runs the real commands', async () => {
-        const generate = async (...flags: readonly string[]) => {
-            const cli = path.join(import.meta.dir, 'cli.ts');
-            const proc = Bun.spawn(['bun', cli, 'generate', ...flags], {
-                cwd: dir,
-                stdout: 'pipe',
-                stderr: 'pipe',
-            });
-            const stderr = await new Response(proc.stderr).text();
-            return { stderr, code: await proc.exited };
-        };
+        const generate = async (...flags: readonly string[]) =>
+            runCli(['generate', ...flags], { cwd: dir });
         await useConfig(`{ ${API}, ${UI} }`);
         await useConfig(`{ ${UI} }`, 'ui.config.ts');
         const [both, onlyUi] = await Promise.all([

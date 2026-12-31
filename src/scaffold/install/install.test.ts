@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from 'bu
 import { chmod, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LOGGER } from '../../log/index.ts';
+import { runCli } from '../../lib/testing/run-cli.ts';
 import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import {
     previewCommands,
@@ -17,7 +18,6 @@ import {
 setDefaultTimeout(60_000);
 
 const REPO = path.join(import.meta.dir, '..', '..', '..');
-const CLI = path.join(REPO, 'src', 'cli.ts');
 
 /** The package managers and the programs that run a package's command. */
 const PROGRAMS = ['npm', 'npx', 'pnpm', 'yarn', 'bun', 'bunx'] as const;
@@ -67,10 +67,9 @@ beforeEach(async () => {
 /** Runs the command line under Node, as users do, with the stand-ins first on the `PATH`. */
 const run = async (args: readonly string[], fails = '') => {
     const kept = Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH');
-    const proc = Bun.spawn(['node', CLI, ...args], {
+    return runCli(args, {
+        runtime: 'node',
         cwd: dir,
-        stdout: 'pipe',
-        stderr: 'pipe',
         env: {
             ...Object.fromEntries(kept),
             PATH: [programs, process.env['PATH']].join(path.delimiter),
@@ -80,12 +79,6 @@ const run = async (args: readonly string[], fails = '') => {
             npm_config_package: 'pw-booty-strap',
         },
     });
-    const [stdout, stderr, code] = await Promise.all([
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-        proc.exited,
-    ]);
-    return { stdout, stderr, code };
 };
 
 /** Reads how the stand-ins were started, in order. */
