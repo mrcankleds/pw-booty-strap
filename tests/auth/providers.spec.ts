@@ -14,6 +14,7 @@ import {
 } from '../../src/auth/index.ts';
 import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 import { startServer } from '../../src/lib/testing/start-server.ts';
+import { errorOf } from '../../src/lib/testing/rejection-of.ts';
 
 // The unit tests of these providers run on Bun. These run on Node, as a user's tests do, because
 // the two have their own `node:crypto` and `fetch`.
@@ -68,10 +69,7 @@ test('basicCredentials gives a header with the name and password in UTF-8', asyn
 });
 
 test('a refused token request gives its status and code, not the secret', async ({ auth }) => {
-    const error: unknown = await auth
-        .as('refused')
-        .token()
-        .catch((reason: unknown) => reason);
+    const error = await errorOf(auth.as('refused').token());
     expect(error).toHaveProperty('cause', expect.any(TokenEndpointError));
     expect(error).toMatchObject({ cause: { status: 400, code: 'invalid_grant' } });
     expect(inspect(error)).not.toContain('client-secret');

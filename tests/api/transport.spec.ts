@@ -5,6 +5,7 @@ import { createPlaywrightFetch } from '../../src/api/client/fetch/index.ts';
 import { ApiValidationError, createApiClient } from '../../src/api/client/index.ts';
 import { USERS_API } from './.generated/users/index.ts';
 import { startServer } from '../../src/lib/testing/start-server.ts';
+import { errorOf } from '../../src/lib/testing/rejection-of.ts';
 
 // These run under Playwright Test and Node on purpose. Playwright Test adds the `use` options to
 // every request context that is created, and Node's errors quote the values that they reject.
@@ -65,16 +66,6 @@ function fetchFor(request: APIRequestContext): ReturnType<typeof createPlaywrigh
         securitySchemes: { Key: { type: 'apiKey', in: 'query', name: 'api_key' } },
         operations: { reset: { method: 'GET', path: '/reset/{token}', security: [] } },
     });
-}
-
-/** Returns what a promise rejected with. */
-async function rejection(work: Promise<unknown>): Promise<unknown> {
-    return work.then(
-        () => {
-            throw new Error('Expected a rejection.');
-        },
-        (error: unknown) => error,
-    );
 }
 
 /** Everything that a reporter or logger could print from an error, including nested causes. */
@@ -206,7 +197,7 @@ test.describe('context credentials across redirects', () => {
 test.describe('transport errors', () => {
     test('a dropped connection does not show context credentials', async ({ request }) => {
         ROUTES.set('api/drop', hangUp);
-        const text = printed(await rejection(fetchFor(request)(`${API}/drop`)));
+        const text = printed(await errorOf(fetchFor(request)(`${API}/drop`)));
         expect(text).not.toContain(AMBIENT);
         expect(text).toContain(API);
         expect(text).toMatch(/connection was closed|ECONNRESET/u);
@@ -217,7 +208,7 @@ test.describe('transport errors', () => {
         const form = new URLSearchParams({ api_key: SECRET }).toString();
         const percent = `api_key=${encodeURIComponent(SECRET)}`;
         for (const query of [form, percent, percent.toLowerCase()]) {
-            const text = printed(await rejection(fetchFor(request)(`${API}/drop?${query}`)));
+            const text = printed(await errorOf(fetchFor(request)(`${API}/drop?${query}`)));
             expect(text).not.toMatch(/dummy|api_key/u);
         }
     });
@@ -225,14 +216,14 @@ test.describe('transport errors', () => {
     test('a path parameter appears only as its template', async ({ request }) => {
         ROUTES.set('api/reset/path-secret', hangUp);
         const text = printed(
-            await rejection(fetchFor(request)(`${API}/reset/path-secret`, undefined, 'reset')),
+            await errorOf(fetchFor(request)(`${API}/reset/path-secret`, undefined, 'reset')),
         );
         expect(text).not.toContain('path-secret');
         expect(text).toContain('/reset/{token}');
     });
 
     test('a refused connection still names its cause', async ({ request }) => {
-        const error = await rejection(fetchFor(request)('http://127.0.0.1:1/x'));
+        const error = await errorOf(fetchFor(request)('http://127.0.0.1:1/x'));
         expect(printed(error)).toContain('ECONNREFUSED');
         expect(printed(error)).not.toContain(AMBIENT);
     });
@@ -240,14 +231,14 @@ test.describe('transport errors', () => {
     test('a failed redirect hop does not show its URL', async ({ request }) => {
         ROUTES.set('api/start', redirect(`${AWAY}/drop?signature=location-secret`));
         ROUTES.set('away/drop', hangUp);
-        const text = printed(await rejection(fetchFor(request)(`${API}/start`)));
+        const text = printed(await errorOf(fetchFor(request)(`${API}/start`)));
         expect(text).not.toContain('location-secret');
         expect(text).toContain('after a redirect to another origin');
     });
 
     test('an invalid Location does not show itself or the URL', async ({ request }) => {
         ROUTES.set('api/start', redirect('http://[location-secret'));
-        const error = await rejection(fetchFor(request)(`${API}/start?api_key=url-secret`));
+        const error = await errorOf(fetchFor(request)(`${API}/start?api_key=url-secret`));
         expect(printed(error)).not.toMatch(/location-secret|url-secret/u);
         expect(printed(error)).toContain('invalid Location');
     });
@@ -255,19 +246,19 @@ test.describe('transport errors', () => {
     test('a redirect policy error does not show the path', async ({ request }) => {
         ROUTES.set('api/reset/path-secret', redirect('/elsewhere'));
         const send = fetchFor(request)(`${API}/reset/path-secret`, { redirect: 'error' }, 'reset');
-        expect(printed(await rejection(send))).not.toContain('path-secret');
+        expect(printed(await errorOf(send))).not.toContain('path-secret');
     });
 
     test('an invalid URL does not show itself', async ({ request }) => {
         const send = fetchFor(request)('http://[bad?api_key=url-secret');
-        expect(printed(await rejection(send))).not.toContain('url-secret');
+        expect(printed(await errorOf(send))).not.toContain('url-secret');
     });
 
     test('an invalid header does not show its value', async ({ request }) => {
         const send = fetchFor(request)(`${API}/x`, {
             headers: { authorization: 'Bearer header-secret\nsecond-line' },
         });
-        expect(printed(await rejection(send))).not.toMatch(/header-secret|second-line/u);
+        expect(printed(await errorOf(send))).not.toMatch(/header-secret|second-line/u);
     });
 
     test('a credential that cannot be a header names only its scheme', async ({ request }) => {
@@ -277,7 +268,7 @@ test.describe('transport errors', () => {
             securitySchemes: { Token: { type: 'http', scheme: 'bearer' } },
             operations: { x: { method: 'GET', path: '/x', security: [['Token']] } },
         });
-        const text = printed(await rejection(send(`${API}/x`, undefined, 'x')));
+        const text = printed(await errorOf(send(`${API}/x`, undefined, 'x')));
         expect(text).not.toMatch(/credential-secret|second-line/u);
         expect(text).toContain('"Token"');
     });
@@ -285,7 +276,7 @@ test.describe('transport errors', () => {
     test('a generated client keeps its cause chain clean', async ({ request }) => {
         ROUTES.set('api/users', hangUp);
         const client = createApiClient({ ...USERS_API, baseUrl: API }, request);
-        const error = await rejection(client.listUsers());
+        const error = await errorOf(client.listUsers());
         expect(printed(error)).not.toContain(AMBIENT);
         expect(printed(error)).toContain('listUsers');
         expect(error).toHaveProperty('cause');
@@ -299,7 +290,7 @@ test.describe('transport errors', () => {
             outgoing.end('{"token":"body-secret"}');
         });
         const client = createApiClient({ ...USERS_API, baseUrl: API }, request);
-        const error = await rejection(client.getUserById({ path: { id: 424_242 } }));
+        const error = await errorOf(client.getUserById({ path: { id: 424_242 } }));
         expect(error).toHaveProperty('message', 'getUserById failed with 404: GET /users/{id}');
     });
 
@@ -307,7 +298,7 @@ test.describe('transport errors', () => {
         const client = createApiClient({ ...USERS_API, baseUrl: API }, request);
         // Not a literal, so that the wrong type reaches the SDK's own validation.
         const options = { path: { id: 'value-secret' as unknown as number } };
-        const error = await rejection(client.getUserById(options));
+        const error = await errorOf(client.getUserById(options));
         expect(error).toBeInstanceOf(ApiValidationError);
         expect(error).toHaveProperty('message', expect.stringContaining('was not sent'));
         expect(String(error)).not.toContain('value-secret');
@@ -321,7 +312,7 @@ test.describe('transport errors', () => {
             body: { name: 'Ada' },
             headers: { authorization: 'Bearer sdk-secret\nsecond-line' },
         };
-        const error = await rejection(client.createUser(options));
+        const error = await errorOf(client.createUser(options));
         expect(printed(error)).not.toMatch(/sdk-secret|second-line/u);
         expect(printed(error)).toContain('createUser');
         expect(printed(error)).toContain('could not be built');

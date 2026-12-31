@@ -4,6 +4,7 @@ import { BasePage, definePage } from '../../src/pom/index.ts';
 import { USERS_API } from './.generated/users/index.ts';
 import { expect, test } from './.generated/index.ts';
 import { startServer } from '../../src/lib/testing/start-server.ts';
+import { errorOf } from '../../src/lib/testing/rejection-of.ts';
 
 process.env['USERS_API_KEY_AUTH'] = 'test-key';
 process.env['USERS_BEARER_AUTH'] = 'test-token';
@@ -148,10 +149,7 @@ test.describe('typed calls through the api fixture', () => {
     });
 
     test('an error status rejects', async ({ api }) => {
-        const failure = await api.users.getUserById({ path: { id: 7 } }).then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(api.users.getUserById({ path: { id: 7 } }));
         expect(failure).toBeInstanceOf(ApiError);
         expect(failure).toMatchObject({
             status: 404,
