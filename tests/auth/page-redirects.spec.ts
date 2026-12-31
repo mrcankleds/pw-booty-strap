@@ -11,7 +11,7 @@ import { startServer } from '../../src/lib/testing/start-server.ts';
 
 const { origin: ORIGIN } = await startServer(({ method, url }, response) => {
     if (method === 'POST') {
-        response.writeHead(303, { location: `${String(url)}/ada` }).end();
+        response.writeHead(303, { location: '/members/ada' }).end();
         return;
     }
     response.writeHead(200, { 'content-type': url === '/' ? 'text/html' : 'application/json' });

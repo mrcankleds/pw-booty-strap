@@ -46,7 +46,7 @@ function quickStartOf(readme: string): readonly [string, string, string] {
         draft === undefined ||
         generate === undefined ||
         blocks.length > 3 ||
-        !draft.includes(PLACEHOLDER)
+        !draft.split(/\s+/u).some((word) => word === PLACEHOLDER)
     ) {
         throw new Error(
             `The README's quick start has changed (${String(blocks.length)} blocks of commands). Change this script to match.`,

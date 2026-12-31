@@ -31,7 +31,7 @@ function squash(source: string): string {
 /** Lists the `name:{...}` entries of squashed source, ignoring their order. */
 function entries(source: string): string[] {
     const squashed = squash(source).replaceAll(/response:[^,}]*(?=[,}])/gu, 'response:Z');
-    return (squashed.match(/\w+:\{(?:[^{}]|'[^']*')*\}/gu) ?? []).sort();
+    return (squashed.match(/\w+:\{(?:[^{}']|'[^']*')*\}/gu) ?? []).sort();
 }
 
 /** Takes the text between two markers of the reference fixture. */

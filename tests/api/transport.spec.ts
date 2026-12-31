@@ -32,10 +32,10 @@ async function listen(name: string): Promise<string> {
         const path = (incoming.url ?? '').split('?')[0] ?? '';
         SEEN.push({ server: name, path, headers: incoming.headers });
         const route = ROUTES.get(`${name}${path}`);
-        if (route === undefined) {
-            outgoing.end('ok');
-        } else {
+        if (typeof route === 'function') {
             route(outgoing, incoming);
+        } else {
+            outgoing.end('ok');
         }
     });
     return origin;

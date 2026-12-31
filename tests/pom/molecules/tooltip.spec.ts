@@ -1,7 +1,8 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { Tooltip } from '../../../src/pom/molecules/tooltip/index.ts';
 
-const HTML = `
+/** A page whose tooltip shows on hover and focus, and ignores Escape. */
+const WITHOUT_ESCAPE = `
 <style>[hidden] { display: none !important; }</style>
 <button id="t" aria-describedby="tip" style="margin: 40px">Save</button>
 <div id="tip" role="tooltip" hidden>Saves your changes</div>
@@ -13,8 +14,11 @@ const HTML = `
   t.onmouseleave = () => set(false);
   t.onfocus = () => set(true);
   t.onblur = () => set(false);
-  document.onkeydown = (e) => { if (e.key === 'Escape') set(false); };
 </script>`;
+
+/** The same page, with a tooltip that Escape dismisses. */
+const HTML = `${WITHOUT_ESCAPE}
+<script>document.onkeydown = (e) => { if (e.key === 'Escape') set(false); };</script>`;
 
 test.describe('tooltip component', () => {
     test('finds the tooltip from aria-describedby and shows it on hover', async ({ page }) => {
@@ -41,7 +45,7 @@ test.describe('tooltip component', () => {
     });
 
     test('hides a hover tooltip that Escape does not dismiss', async ({ page }) => {
-        await page.setContent(HTML.replace(/document\.onkeydown.*\n/, ''));
+        await page.setContent(WITHOUT_ESCAPE);
         const tooltip = new Tooltip(page.getByRole('tooltip'), { trigger: 'Save' });
         await tooltip.show();
         await tooltip.hide();
