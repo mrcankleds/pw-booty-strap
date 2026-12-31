@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rejectionOf } from '../lib/testing/rejection-of.ts';
@@ -11,16 +10,12 @@ import {
     loadRunSettings,
     loadUiSettings,
 } from './config-file.ts';
-import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 
 let dir = '';
 beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'pw-config-'));
+    dir = await temporaryFolder('pw-config-');
 });
-afterEach(async () => {
-    await removeFolder(dir);
-});
-
 describe('assertGenerationRuntime', () => {
     test('accepts Node 22.18 and newer', () => {
         expect(() => {

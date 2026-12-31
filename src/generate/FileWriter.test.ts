@@ -1,19 +1,14 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { GENERATED_MARKER } from './source-text.ts';
 import { FileWriter } from './FileWriter.ts';
-import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 
 let directory = '';
 
 beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'pb-writer-'));
-});
-
-afterEach(async () => {
-    await removeFolder(directory);
+    directory = await temporaryFolder('pb-writer-');
 });
 
 describe('FileWriter', () => {

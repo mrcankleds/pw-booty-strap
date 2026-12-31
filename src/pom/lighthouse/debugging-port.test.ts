@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { readDebuggingPort } from './debugging-port.ts';
 
 let folder = '';
@@ -15,11 +14,7 @@ async function notePort(content: string): Promise<void> {
 
 describe('readDebuggingPort', () => {
     beforeEach(async () => {
-        folder = await mkdtemp(path.join(tmpdir(), 'pb-port-'));
-    });
-
-    afterEach(async () => {
-        await removeFolder(folder);
+        folder = await temporaryFolder('pb-port-');
     });
 
     test('reads the port that the browser chose', async () => {

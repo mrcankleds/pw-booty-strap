@@ -1,20 +1,15 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, readdir, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expectedMode } from '../testing/expected-mode.ts';
 import { writeFileAtomic, writeFileAtomicIfChanged } from './atomic-write.ts';
-import { removeFolder } from '../testing/remove-folder.ts';
+import { temporaryFolder } from '../testing/temporary-folder.ts';
 
 describe('atomic writes', () => {
     let root = '';
 
     beforeEach(async () => {
-        root = await mkdtemp(join(tmpdir(), 'atomic-write-'));
-    });
-
-    afterEach(async () => {
-        await removeFolder(root);
+        root = await temporaryFolder('atomic-write-');
     });
 
     test('writeFileAtomic creates folders and leaves no temporary file', async () => {

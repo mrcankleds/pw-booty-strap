@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 import { defineEnv, withDefaultBrowsers } from './define-env.ts';
 
 const NAMES = ['BASE_URL', 'BROWSERS', 'TEST_ENV_OTHER', 'PW_BOOTY_STRAP_PAGES'];
@@ -21,39 +20,31 @@ afterEach(() => {
 
 describe('defineEnv', () => {
     test('loads the requested file and puts existing environment values first', async () => {
-        const folder = await mkdtemp(join(tmpdir(), 'env with spaces-'));
+        const folder = await temporaryFolder('env with spaces-');
         const file = join(folder, '.env.test');
         delete process.env['TEST_ENV_OTHER'];
         process.env['BASE_URL'] = 'https://ci.example.test';
-        try {
-            await writeFile(
-                file,
-                'BASE_URL=https://file.example.test\nTEST_ENV_OTHER="another setting"\n',
-            );
-            const values = defineEnv(
-                { BASE_URL: 'https://default.example.test', TEST_ENV_OTHER: '' },
-                { file: pathToFileURL(file) },
-            );
-            expect(values).toEqual({
-                BASE_URL: 'https://ci.example.test',
-                TEST_ENV_OTHER: 'another setting',
-            });
-            expect(process.env['TEST_ENV_OTHER']).toBe('another setting');
-        } finally {
-            await removeFolder(folder);
-        }
+        await writeFile(
+            file,
+            'BASE_URL=https://file.example.test\nTEST_ENV_OTHER="another setting"\n',
+        );
+        const values = defineEnv(
+            { BASE_URL: 'https://default.example.test', TEST_ENV_OTHER: '' },
+            { file: pathToFileURL(file) },
+        );
+        expect(values).toEqual({
+            BASE_URL: 'https://ci.example.test',
+            TEST_ENV_OTHER: 'another setting',
+        });
+        expect(process.env['TEST_ENV_OTHER']).toBe('another setting');
     });
 
     test('uses defaults for a missing file', async () => {
-        const folder = await mkdtemp(join(tmpdir(), 'missing-env-'));
+        const folder = await temporaryFolder('missing-env-');
         delete process.env['BASE_URL'];
-        try {
-            expect(
-                defineEnv({ BASE_URL: 'http://localhost' }, { file: join(folder, '.env') }),
-            ).toEqual({ BASE_URL: 'http://localhost' });
-        } finally {
-            await removeFolder(folder);
-        }
+        expect(defineEnv({ BASE_URL: 'http://localhost' }, { file: join(folder, '.env') })).toEqual(
+            { BASE_URL: 'http://localhost' },
+        );
     });
 
     const defaults = {
