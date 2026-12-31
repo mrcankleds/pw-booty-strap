@@ -1,7 +1,7 @@
 import { afterAll, beforeAll } from 'bun:test';
-import { createServer, type Server } from 'node:http';
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import * as z from 'zod';
+import { startServer } from '../../lib/testing/start-server.ts';
 import type { TSecurityScheme } from '../types/index.ts';
 import {
     createPlaywrightFetch,
@@ -12,36 +12,27 @@ import {
 /** The credential value every test API resolves for its scheme. */
 export const SECRET = 's3cr3t-value';
 
-/** A local server that echoes the headers and URL it received. */
-let server: Server;
-
-/** Base URL of the echo server; assigned once {@link useEchoServer} hooks run. */
+/**
+ * Base URL of a server that echoes the headers and URL it received; assigned once
+ * {@link useEchoServer} hooks run.
+ */
 export let origin = '';
 
 /** Playwright request context shared by the tests; assigned in `beforeAll`. */
 export let context: APIRequestContext;
 
-/** Registers `beforeAll`/`afterAll` hooks that start and stop the echo server and context. */
+/** Registers hooks that start the echo server, and that open and close the context. */
 export function useEchoServer(): void {
     beforeAll(async () => {
-        server = createServer((incoming, outgoing) => {
+        ({ origin } = await startServer((incoming, outgoing) => {
             outgoing.writeHead(200, { 'content-type': 'application/json' });
             outgoing.end(JSON.stringify({ headers: incoming.headers, url: incoming.url }));
-        });
-        await new Promise<void>((resolve) => {
-            server.listen(0, '127.0.0.1', resolve);
-        });
-        const address = server.address();
-        if (address === null || typeof address === 'string') {
-            throw new Error('No TCP port.');
-        }
-        origin = `http://127.0.0.1:${String(address.port)}`;
+        }));
         context = await playwrightRequest.newContext();
     });
 
     afterAll(async () => {
         await context.dispose();
-        server.close();
     });
 }
 

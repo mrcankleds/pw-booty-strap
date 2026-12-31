@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { createServer, type Server } from 'node:http';
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import * as z from 'zod';
 import { ApiError } from './ApiError.ts';
@@ -7,13 +6,13 @@ import { ApiValidationError } from './ApiValidationError.ts';
 import { createApiClient } from './client.ts';
 import { createEndpointClient } from './endpoint/index.ts';
 import type { IApiDefinition } from '../types/index.ts';
+import { startServer } from '../../lib/testing/start-server.ts';
 
-let server: Server;
 let origin = '';
 let context: APIRequestContext;
 
 beforeAll(async () => {
-    server = createServer((incoming, outgoing) => {
+    ({ origin } = await startServer((incoming, outgoing) => {
         if (incoming.url === '/gone') {
             outgoing.writeHead(204);
             outgoing.end();
@@ -21,21 +20,12 @@ beforeAll(async () => {
             outgoing.writeHead(404, { 'content-type': 'application/json' });
             outgoing.end('{"error":"nope"}');
         }
-    });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-        throw new Error('No TCP port.');
-    }
-    origin = `http://127.0.0.1:${String(address.port)}`;
+    }));
     context = await playwrightRequest.newContext();
 });
 
 afterAll(async () => {
     await context.dispose();
-    server.close();
 });
 
 /** A stand-in for a generated SDK function: it calls the supplied fetch, like hey-api does. */
@@ -429,23 +419,16 @@ describe('ApiValidationError', () => {
 describe('createApiClient credentials', () => {
     test('uses the security of the called operation, not of one with a like path', async () => {
         const seen: string[] = [];
-        const echoing = createServer((incoming, outgoing) => {
+        const echoing = await startServer((incoming, outgoing) => {
             seen.push(String(incoming.headers['x-key'] ?? 'none'));
             outgoing.end('ok');
         });
-        await new Promise<void>((resolve) => {
-            echoing.listen(0, '127.0.0.1', resolve);
-        });
-        const address = echoing.address();
-        if (address === null || typeof address === 'string') {
-            throw new Error('No TCP port.');
-        }
         const call = async (options: Record<string, unknown>): Promise<unknown> =>
             sdkCall('/users/me', options);
         const client = createApiClient(
             {
                 slug: 'demo',
-                baseUrl: `http://127.0.0.1:${String(address.port)}`,
+                baseUrl: echoing.origin,
                 sdk: { me: call, byId: call },
                 operations: {
                     me: { method: 'GET', path: '/users/me', security: [], response: z.string() },
@@ -461,39 +444,22 @@ describe('createApiClient credentials', () => {
             },
             context,
         );
-        try {
-            await client.byId();
-            await client.me();
-            expect(seen).toEqual(['sent', 'none']);
-        } finally {
-            echoing.close();
-        }
+        await client.byId();
+        await client.me();
+        expect(seen).toEqual(['sent', 'none']);
     });
 });
 
 describe('createApiClient path parameters', () => {
     const seen: string[] = [];
     let asked = 0;
-    let listening: Server;
     let root = '';
 
     beforeAll(async () => {
-        listening = createServer((incoming, outgoing) => {
+        ({ origin: root } = await startServer((incoming, outgoing) => {
             seen.push(incoming.url ?? '');
             outgoing.end('ok');
-        });
-        await new Promise<void>((resolve) => {
-            listening.listen(0, '127.0.0.1', resolve);
-        });
-        const address = listening.address();
-        if (address === null || typeof address === 'string') {
-            throw new Error('No TCP port.');
-        }
-        root = `http://127.0.0.1:${String(address.port)}`;
-    });
-
-    afterAll(() => {
-        listening.close();
+        }));
     });
 
     /** Calls a secured operation whose URL is built the way the generated SDK builds it. */

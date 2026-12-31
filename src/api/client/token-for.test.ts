@@ -1,17 +1,12 @@
-import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { defineIdentities } from '../../auth/define.ts';
 import { staticToken } from '../../auth/providers/simple/index.ts';
 import { IdentityManager } from '../../auth/runtime/IdentityManager.ts';
 import { hasTokenFor, tokenFor } from './token-for.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
-const DIRECTORY = await mkdtemp(join(tmpdir(), 'pb-token-for-'));
-afterAll(async () => {
-    await removeFolder(DIRECTORY);
-});
+const DIRECTORY = await temporaryFolder('pb-token-for-');
 
 const MANAGER = new IdentityManager(
     defineIdentities(

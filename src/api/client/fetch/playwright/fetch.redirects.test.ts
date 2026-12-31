@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { createServer, type Server } from 'node:http';
+import { beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { request as playwrightRequest } from '@playwright/test';
 import * as z from 'zod';
 import type { TSecurityScheme } from '../../../types/index.ts';
@@ -8,7 +7,8 @@ import {
     type IPlaywrightFetchOptions,
     type TPlaywrightFetch,
 } from './fetch.ts';
-import { SECRET, context, useEchoServer } from '../../../testing/playwright-fetch.ts';
+import { SECRET, context, origin, useEchoServer } from '../../../testing/playwright-fetch.ts';
+import { startServer } from '../../../../lib/testing/start-server.ts';
 
 useEchoServer();
 
@@ -19,30 +19,14 @@ function lastSegment(input: Request | string | URL): string {
 
 describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
     const apiKeyScheme: TSecurityScheme = { type: 'apiKey', in: 'header', name: 'X-API-Key' };
-    let other: Server;
-    let otherOrigin = '';
-    let routes: Server;
     let routesOrigin = '';
 
     beforeAll(async () => {
-        other = createServer((incoming, outgoing) => {
-            outgoing.writeHead(200, { 'content-type': 'application/json' });
-            outgoing.end(JSON.stringify({ headers: incoming.headers, url: incoming.url }));
-        });
-        await new Promise<void>((resolve) => {
-            other.listen(0, '127.0.0.1', resolve);
-        });
-        const otherAddress = other.address();
-        if (otherAddress === null || typeof otherAddress === 'string') {
-            throw new Error('No port.');
-        }
-        otherOrigin = `http://127.0.0.1:${String(otherAddress.port)}`;
-
-        routes = createServer((incoming, outgoing) => {
+        ({ origin: routesOrigin } = await startServer((incoming, outgoing) => {
             const url = incoming.url ?? '';
             const redirects: Readonly<Record<string, readonly [status: number, location: string]>> =
                 {
-                    '/v1/to-other': [302, `${otherOrigin}/echo?x=1`],
+                    '/v1/to-other': [302, `${origin}/echo?x=1`],
                     '/v1/to-same': [302, '/v1/echo'],
                     '/v1/see-other': [303, '/v1/echo'],
                     '/v1/moved': [301, '/v1/echo'],
@@ -69,20 +53,7 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
                 outgoing.writeHead(200, { 'content-type': 'application/json' });
                 outgoing.end(JSON.stringify({ headers: incoming.headers, url }));
             }
-        });
-        await new Promise<void>((resolve) => {
-            routes.listen(0, '127.0.0.1', resolve);
-        });
-        const address = routes.address();
-        if (address === null || typeof address === 'string') {
-            throw new Error('No port.');
-        }
-        routesOrigin = `http://127.0.0.1:${String(address.port)}`;
-    });
-
-    afterAll(() => {
-        other.close();
-        routes.close();
+        }));
     });
 
     function send(more: Pick<IPlaywrightFetchOptions, 'observer'> = {}): TPlaywrightFetch {
@@ -137,7 +108,7 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
 
     test('a DELETE is repeated only where the address ends in the same item', async () => {
         const seen: string[] = [];
-        const items = createServer((incoming, outgoing) => {
+        const items = await startServer((incoming, outgoing) => {
             const url = incoming.url ?? '';
             seen.push(`${String(incoming.method)} ${url}`);
             const [, status, location] = /^\/v1\/(\d+)(\/.*)$/u.exec(url) ?? [];
@@ -152,28 +123,19 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
             });
             outgoing.end();
         });
-        await new Promise<void>((resolve) => {
-            items.listen(0, '127.0.0.1', resolve);
-        });
-        try {
-            const address = z.object({ port: z.number() }).parse(items.address());
-            const origin = `http://127.0.0.1:${String(address.port)}`;
-            for (const [path, status, requests] of [
-                ['/v1/301/list/7', 301, []],
-                ['/v1/302/list/7', 302, []],
-                ['/v1/307/list/7', 307, []],
-                ['/v1/308/login/7', 308, []],
-                ['/v1/303/list/7', 204, ['GET /v1/list']],
-                ['/v1/308/slash/7', 204, ['DELETE /v1/slash/7/']],
-                ['/v1/302/moved/7', 204, ['DELETE /v2/moved/7']],
-            ] as const) {
-                seen.length = 0;
-                const response = await send()(`${origin}${path}`, { method: 'DELETE' });
-                expect(response.status, path).toBe(status);
-                expect(seen).toEqual([`DELETE ${path}`, ...requests]);
-            }
-        } finally {
-            items.close();
+        for (const [path, status, requests] of [
+            ['/v1/301/list/7', 301, []],
+            ['/v1/302/list/7', 302, []],
+            ['/v1/307/list/7', 307, []],
+            ['/v1/308/login/7', 308, []],
+            ['/v1/303/list/7', 204, ['GET /v1/list']],
+            ['/v1/308/slash/7', 204, ['DELETE /v1/slash/7/']],
+            ['/v1/302/moved/7', 204, ['DELETE /v2/moved/7']],
+        ] as const) {
+            seen.length = 0;
+            const response = await send()(`${items.origin}${path}`, { method: 'DELETE' });
+            expect(response.status, path).toBe(status);
+            expect(seen).toEqual([`DELETE ${path}`, ...requests]);
         }
     });
 
@@ -298,7 +260,6 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
 });
 
 describe('createPlaywrightFetch query credentials across redirects', () => {
-    const servers: Server[] = [];
     /** The raw URL of every request, as `<server> <url>`, oldest first. */
     const seen: string[] = [];
     /** Where each `<server><path>` redirects to; anything else answers 200. */
@@ -309,7 +270,7 @@ describe('createPlaywrightFetch query credentials across redirects', () => {
 
     /** Starts a server that records the request, then follows `hops`. */
     async function listen(name: string): Promise<string> {
-        const started = createServer((incoming, outgoing) => {
+        const started = await startServer((incoming, outgoing) => {
             const url = incoming.url ?? '';
             seen.push(`${name} ${url}`);
             const queryAt = url.indexOf('?');
@@ -323,27 +284,13 @@ describe('createPlaywrightFetch query credentials across redirects', () => {
             }
             outgoing.end();
         });
-        servers.push(started);
-        await new Promise<void>((resolve) => {
-            started.listen(0, '127.0.0.1', resolve);
-        });
-        const address = started.address();
-        if (address === null || typeof address === 'string') {
-            throw new Error('No port.');
-        }
-        return `http://127.0.0.1:${String(address.port)}`;
+        return started.origin;
     }
 
     beforeAll(async () => {
         apiOrigin = await listen('api');
         awayOrigin = await listen('away');
         thirdOrigin = await listen('third');
-    });
-
-    afterAll(() => {
-        for (const started of servers) {
-            started.close();
-        }
     });
 
     beforeEach(() => {

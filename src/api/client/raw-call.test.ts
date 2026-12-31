@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { createServer, type Server } from 'node:http';
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import * as z from 'zod';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { startServer } from '../../lib/testing/start-server.ts';
 import type { ICredentialContext, IRawResponse } from '../types/index.ts';
 import { createBinder, type IApiClientOptions, type TBoundRawCall } from './bind-operation.ts';
 
@@ -24,33 +24,23 @@ const SEEN: (readonly [string, string | undefined])[] = [];
 /** What the credential supplier was asked for, oldest first. */
 const ASKED: ICredentialContext[] = [];
 
-let server: Server;
 let origin = '';
 let context: APIRequestContext;
 
 beforeAll(async () => {
-    server = createServer((incoming, outgoing) => {
+    ({ origin } = await startServer((incoming, outgoing) => {
         const url = incoming.url ?? '';
         const key = incoming.headers['x-key'];
         SEEN.push([url, typeof key === 'string' ? key : undefined]);
         const [status, type, body] = ANSWERS[url.replace('/users/', '')] ?? [200, undefined, 'ok'];
         outgoing.writeHead(status, type === undefined ? {} : { 'content-type': type });
         outgoing.end(body);
-    });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-        throw new Error('No TCP port.');
-    }
-    origin = `http://127.0.0.1:${String(address.port)}`;
+    }));
     context = await playwrightRequest.newContext();
 });
 
 afterAll(async () => {
     await context.dispose();
-    server.close();
 });
 
 beforeEach(() => {

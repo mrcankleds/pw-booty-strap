@@ -1,11 +1,9 @@
 // Checks what the compiler says about a mistake in a call, and where. The type tests in
 // `tests/api/types.check.ts` prove that such calls are errors, but not that the text helps.
 
-import { afterAll, expect, test } from 'bun:test';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
 import path from 'node:path';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 const ROOT = path.resolve(import.meta.dir, '../../../..');
 const HEADER = `import type { TApiFixture } from 'pw-booty-strap/api';
@@ -13,11 +11,7 @@ import type { USERS_API } from 'users-wrapper';
 declare const APIS: TApiFixture<{ readonly users: typeof USERS_API }>;
 const USERS = APIS.users.endpoint('/users');
 `;
-const FOLDER = await mkdtemp(path.join(tmpdir(), 'endpoint-errors-'));
-
-afterAll(async () => {
-    await removeFolder(FOLDER);
-});
+const FOLDER = await temporaryFolder('endpoint-errors-');
 
 /** Each mistake, the code that the error must start at, and what the error must say. */
 const MISTAKES = [

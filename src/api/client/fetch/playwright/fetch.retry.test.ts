@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { beforeAll, describe, expect, test } from 'bun:test';
 import { context, useEchoServer } from '../../../testing/playwright-fetch.ts';
-import { createServer, type Server } from 'node:http';
+import { startServer } from '../../../../lib/testing/start-server.ts';
 import type { IIdentityHandle, TCredential } from '../../../types/index.ts';
 import {
     createPlaywrightFetch,
@@ -16,9 +16,7 @@ function lastSegment(input: Request | string | URL): string {
 }
 
 describe('createPlaywrightFetch 401 retry', () => {
-    let api: Server;
     let apiOrigin = '';
-    let elsewhere: Server;
     let elsewhereOrigin = '';
     /** The tokens that the API accepts. */
     const valid = new Set<string>();
@@ -28,19 +26,11 @@ describe('createPlaywrightFetch 401 retry', () => {
     const received: (string | undefined)[] = [];
 
     beforeAll(async () => {
-        elsewhere = createServer((_incoming, outgoing) => {
+        ({ origin: elsewhereOrigin } = await startServer((_incoming, outgoing) => {
             outgoing.writeHead(401);
             outgoing.end();
-        });
-        await new Promise<void>((resolve) => {
-            elsewhere.listen(0, '127.0.0.1', resolve);
-        });
-        const elsewhereAddress = elsewhere.address();
-        if (elsewhereAddress === null || typeof elsewhereAddress === 'string') {
-            throw new Error('No port.');
-        }
-        elsewhereOrigin = `http://127.0.0.1:${String(elsewhereAddress.port)}`;
-        api = createServer((incoming, outgoing) => {
+        }));
+        ({ origin: apiOrigin } = await startServer((incoming, outgoing) => {
             received.push(incoming.headers.authorization);
             if ((incoming.url ?? '').startsWith('/to-elsewhere')) {
                 outgoing.writeHead(302, { location: `${elsewhereOrigin}/x` });
@@ -54,20 +44,7 @@ describe('createPlaywrightFetch 401 retry', () => {
             }
             outgoing.writeHead(valid.has(token) ? 200 : 401);
             outgoing.end('{}');
-        });
-        await new Promise<void>((resolve) => {
-            api.listen(0, '127.0.0.1', resolve);
-        });
-        const address = api.address();
-        if (address === null || typeof address === 'string') {
-            throw new Error('No port.');
-        }
-        apiOrigin = `http://127.0.0.1:${String(address.port)}`;
-    });
-
-    afterAll(() => {
-        api.close();
-        elsewhere.close();
+        }));
     });
 
     /**

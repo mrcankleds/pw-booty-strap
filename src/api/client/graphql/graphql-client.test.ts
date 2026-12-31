@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile } from 'node:fs/promises';
+import type { IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import { buildSchema, graphql, GraphQLError } from 'graphql';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { startServer } from '../../../lib/testing/start-server.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 import { renderSchema } from '../../generate/graphql/emit-schema.ts';
 import type { IGraphqlDefinition, IGraphqlMeta, IIdentityHandle } from '../../types/index.ts';
 import { ApiError } from '../ApiError.ts';
@@ -61,8 +61,6 @@ const ROOT = {
     archive: ({ ids }: { ids: string[] }) => ids.length,
 };
 
-let folder = '';
-let server: Server;
 let context: APIRequestContext;
 let meta: IGraphqlMeta;
 let origin = '';
@@ -71,12 +69,11 @@ const RECEIVED: { readonly headers: IncomingHttpHeaders; readonly body: string }
 
 beforeAll(async () => {
     const schema = buildSchema(await readFile(FIXTURE, 'utf8'), { assumeValidSDL: true });
-    folder = await mkdtemp(join(tmpdir(), 'pb-graphql-'));
-    const file = join(folder, 'schema.ts');
+    const file = join(await temporaryFolder('pb-graphql-'), 'schema.ts');
     await writeFile(file, renderSchema('library', schema));
     const module = (await import(pathToFileURL(file).href)) as { LIBRARY_SCHEMA: IGraphqlMeta };
     meta = module.LIBRARY_SCHEMA;
-    server = createServer((incoming, outgoing) => {
+    ({ origin } = await startServer((incoming, outgoing) => {
         void (async () => {
             const body = await text(incoming);
             RECEIVED.push({ headers: incoming.headers, body });
@@ -102,22 +99,12 @@ beforeAll(async () => {
             outgoing.writeHead(200, { 'content-type': 'application/json' });
             outgoing.end(JSON.stringify(answer));
         })();
-    });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-        throw new Error('No TCP port.');
-    }
-    origin = `http://127.0.0.1:${String(address.port)}`;
+    }));
     context = await playwrightRequest.newContext({ extraHTTPHeaders: { 'x-team': 'web' } });
 });
 
 afterAll(async () => {
     await context.dispose();
-    server.close();
-    await removeFolder(folder);
 });
 
 beforeEach(() => {

@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import * as z from 'zod';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { startServer } from '../../lib/testing/start-server.ts';
 import type { IApiDefinition, IStreamMeta } from '../types/index.ts';
 import type { IAnswer } from './fetch/index.ts';
 import { createBinder } from './bind-operation.ts';
@@ -23,12 +24,11 @@ let route: TRoute;
 /** The requests that arrived, and how many connections the client closed. */
 let seen: IncomingMessage[] = [];
 let closed: Promise<void>;
-let server: Server;
 let origin = '';
 let context: APIRequestContext;
 
 beforeAll(async () => {
-    server = createServer((incoming, outgoing) => {
+    ({ origin } = await startServer((incoming, outgoing) => {
         seen.push(incoming);
         closed = new Promise((resolve) => {
             outgoing.on('close', resolve);
@@ -45,23 +45,13 @@ beforeAll(async () => {
         } else {
             route(outgoing, incoming);
         }
-    });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-        throw new Error('No TCP port.');
-    }
-    origin = `http://127.0.0.1:${String(address.port)}`;
+    }));
     context = await playwrightRequest.newContext();
     await context.get(`${origin}/cookie`);
 });
 
 afterAll(async () => {
     await context.dispose();
-    server.closeAllConnections();
-    server.close();
 });
 
 beforeEach(() => {
