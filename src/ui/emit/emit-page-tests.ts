@@ -1,5 +1,6 @@
 // Renders the generated tests of one page object.
 
+import { listOf } from '../../lib/values/index.ts';
 import { GENERATED_MARKER, importPath, keyOf, literal, quote } from '../../generate/index.ts';
 import type { IPageApi, IPageVisit, ISignedOutVisit } from '../../lib/settings/index.ts';
 import type { TLighthouseDevice } from '../../pom/lighthouse/index.ts';
@@ -76,7 +77,7 @@ function indented(lines: readonly string[]): readonly string[] {
  */
 function testLines(test: IPageTest, openedWith: readonly string[]): readonly string[] {
     const { title, numbers = '', tags, fixture, on, steps } = test;
-    const names = [...openedWith, ...(fixture === undefined ? [] : [fixture])].join(', ');
+    const names = listOf(...openedWith, fixture).join(', ');
     const own = tags.map((tag) => `TAGS.${tag}`).join(', ');
     const details = tags.length === 0 ? '' : ` { tag: ${tags.length === 1 ? own : `[${own}]`} },`;
     const device = on === undefined ? '' : ` \${device}`;
@@ -259,7 +260,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         .flatMap((test) => testLines(test, openedWith));
     const usesValues = tests.some((line) => line.includes(RECORD_MAKER));
 
-    return [
+    return listOf(
         GENERATED_MARKER,
         `// Regenerate with \`pw-booty-strap generate-ui\`. Change what it expects in ${shownPath(cwd, pageData)}.`,
         '',
@@ -267,9 +268,9 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         ...testImports('PageTests', output, fixtures),
         `import { ${name} } from ${quote(importPath(output, pages))};`,
         `import { PAGE_DATA } from ${quote(importPath(output, pageData))};`,
-        ...(usesValues && apiValues !== undefined
-            ? [`import { DATA } from ${quote(importPath(output, apiValues))};`]
-            : []),
+        usesValues &&
+            apiValues !== undefined &&
+            `import { DATA } from ${quote(importPath(output, apiValues))};`,
         '',
         `const PAGE = new PageTests(${quote(name)}, ${name}, PAGE_DATA.${name});`,
         '',
@@ -284,7 +285,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         ...indented(tests.slice(1)),
         '});',
         '',
-    ].join('\n');
+    ).join('\n');
 }
 
 /**
@@ -327,12 +328,12 @@ export function pageSettings(
 ): readonly string[] {
     const { hidden = [], whenApiFails, whenEmpty } = found;
     const { needsSignIn = false } = signedOut;
-    const lines = [
-        ...(hidden.length === 0 ? [] : [`    hiddenAtFirst: ${literal(hidden)},`]),
-        ...(whenApiFails === undefined ? [] : [`    whenApiFails: ${quote(whenApiFails)},`]),
-        ...(whenEmpty === undefined ? [] : [`    whenEmpty: ${quote(whenEmpty)},`]),
+    const lines = listOf(
+        hidden.length > 0 && `    hiddenAtFirst: ${literal(hidden)},`,
+        whenApiFails !== undefined && `    whenApiFails: ${quote(whenApiFails)},`,
+        whenEmpty !== undefined && `    whenEmpty: ${quote(whenEmpty)},`,
         // `false` is for the user to say: the page may be open by mistake.
-        ...(needsSignIn === false ? [] : [`    needsSignIn: ${literal(needsSignIn)},`]),
-    ];
+        needsSignIn !== false && `    needsSignIn: ${literal(needsSignIn)},`,
+    );
     return lines.length === 0 ? [] : [`${keyOf(name)}: {`, ...lines, '},'];
 }

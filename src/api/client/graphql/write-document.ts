@@ -1,6 +1,6 @@
 // Writes the text of a GraphQL query from a selection, and puts the answer back in the same shape.
 
-import { isRecord } from '../../../lib/values/index.ts';
+import { isRecord, listOf } from '../../../lib/values/index.ts';
 import type { IGraphqlFieldMeta, IGraphqlMeta, IGraphqlSchema } from '../../types/index.ts';
 
 /** One call of a query or a mutation. */
@@ -209,8 +209,8 @@ class DocumentWriter {
                 `"${field}" has fields of its own, so say which you want, such as { __typename: true }.`,
             );
         }
-        return [
-            ...(hasName ? ['__typename'] : []),
+        return listOf(
+            hasName && '__typename',
             ...names.map((name) => this.#field(type, name, parts.fields[name], `${path}_${name}`)),
             ...members.map(([member, fields]) => {
                 const written = Object.keys(fields)
@@ -222,7 +222,7 @@ class DocumentWriter {
                     });
                 return `... on ${member} { ${['__typename', ...written].join(' ')} }`;
             }),
-        ].join(' ');
+        ).join(' ');
     }
 }
 

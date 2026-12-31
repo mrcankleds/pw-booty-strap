@@ -1,5 +1,6 @@
 // Prepares what only OpenAPI 3.2 has, so that the rest of the generator can read it as 3.1.
 
+import { listOf } from '../../../../../lib/values/index.ts';
 import {
     childRecord,
     followRef,
@@ -101,10 +102,10 @@ export function dropOtherMethods(document: TJsonObject, warnings: string[]): voi
         if (!isRecord(pathItem)) {
             continue;
         }
-        const methods = [
-            ...(pathItem['query'] === undefined ? [] : ['QUERY']),
+        const methods = listOf(
+            pathItem['query'] !== undefined && 'QUERY',
             ...Object.keys(childRecord(pathItem, 'additionalOperations') ?? {}),
-        ];
+        );
         delete pathItem['query'];
         delete pathItem['additionalOperations'];
         for (const method of methods) {

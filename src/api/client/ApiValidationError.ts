@@ -1,3 +1,4 @@
+import { listOf } from '../../lib/values/index.ts';
 import type * as z from 'zod';
 import type { THttpMethod } from '../types/index.ts';
 import type { IApiOperationRef } from './ApiError.ts';
@@ -70,12 +71,12 @@ function describe(
         status === undefined
             ? 'Correct the parameters or the body of the call.'
             : 'Check the server against the schema, or run `pw-booty-strap generate-api` again.';
-    return [
+    return listOf(
         summary,
         ...issues.slice(0, LISTED_ISSUES).map(issueLine),
-        ...(more > 0 ? [`  - and ${String(more)} more`] : []),
+        more > 0 && `  - and ${String(more)} more`,
         advice,
-    ].join('\n');
+    ).join('\n');
 }
 
 /**

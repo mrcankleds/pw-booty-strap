@@ -1,5 +1,6 @@
 // Generates the typed wrappers for every API in the config: the one entry point of the generator.
 
+import { listOf } from '../../lib/values/index.ts';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
@@ -199,7 +200,7 @@ async function assertWriteTargets(
         if (hasTests) {
             targets.push(join(testsFolder, slug));
         }
-        const ownFiles = ['auth.ts', ...(hasTests ? [TEST_DATA_FILE] : [])];
+        const ownFiles = listOf('auth.ts', hasTests && TEST_DATA_FILE);
         targets.push(
             ...ownFiles
                 .map((file) => join(folder, file))

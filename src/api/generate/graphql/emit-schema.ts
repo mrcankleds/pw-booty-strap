@@ -1,5 +1,6 @@
 // Renders `schema.ts` of a GraphQL API: its types for the compiler, and what the client has to know.
 
+import { listOf } from '../../../lib/values/index.ts';
 import {
     getNamedType,
     isAbstractType,
@@ -172,7 +173,7 @@ class SchemaRenderer {
         const members = isAbstractType(type)
             ? [...this.#schema.getPossibleTypes(type)].map(({ name }) => name)
             : [];
-        return [
+        return listOf(
             ...comment(type.description, '    '),
             `    ${type.name}: {`,
             `        name: ${isAbstractType(type) ? unionOf(members) : quote(type.name)};`,
@@ -186,13 +187,10 @@ class SchemaRenderer {
                       ]),
                       '        };',
                   ]),
-            ...(isAbstractType(type)
-                ? [
-                      `        possible: { ${members.map((name) => `${name}: ${this.#names.types}[${quote(name)}]`).join('; ')} };`,
-                  ]
-                : []),
+            isAbstractType(type) &&
+                `        possible: { ${members.map((name) => `${name}: ${this.#names.types}[${quote(name)}]`).join('; ')} };`,
             '    };',
-        ];
+        );
     }
 
     /**
@@ -307,11 +305,11 @@ export function renderSchema(slug: string, schema: GraphQLSchema): string {
     const renderer = new SchemaRenderer(slug, schema);
     const types = Object.values(schema.getTypeMap()).filter(({ name }) => !name.startsWith('__'));
     const composites = types.filter(isComposite);
-    const roots = new Set<string>([query.name, ...(mutation ? [mutation.name] : [])]);
+    const roots = new Set<string>(listOf(query.name, mutation?.name));
     const meta = composites
         .map((type) => [type.name, metaOf(type, roots.has(type.name))] as const)
         .filter(([name, fields]) => roots.has(name) || Object.keys(fields).length > 0);
-    return [
+    return listOf(
         GENERATED_MARKER,
         '// Regenerate with `pw-booty-strap generate-api`.',
         "import type { IGraphqlMeta } from 'pw-booty-strap/api';",
@@ -339,19 +337,19 @@ export function renderSchema(slug: string, schema: GraphQLSchema): string {
         `/** Where the ${slug} API starts. */`,
         `export interface ${names.schema} {`,
         `    query: ${names.types}[${quote(query.name)}];`,
-        ...(mutation ? [`    mutation: ${names.types}[${quote(mutation.name)}];`] : []),
+        mutation && `    mutation: ${names.types}[${quote(mutation.name)}];`,
         '}',
         '',
         '/** What the client has to know to write a query. */',
         `export const ${names.meta}: IGraphqlMeta<${names.schema}> = {`,
         `    query: ${quote(query.name)},`,
-        ...(mutation ? [`    mutation: ${quote(mutation.name)},`] : []),
+        mutation && `    mutation: ${quote(mutation.name)},`,
         '    fields: {',
         ...meta.map(([name, fields]) => `        ${name}: ${literal(fields)},`),
         '    },',
         '};',
         '',
-    ].join('\n');
+    ).join('\n');
 }
 
 /** What the definition of a GraphQL API is rendered from. */
@@ -376,7 +374,7 @@ export function renderGraphqlWrapper(input: IGraphqlWrapperInput): string {
     const { slug, baseUrl, includeErrorBody } = input;
     const names = schemaNames(slug);
     const constant = apiConstantOf(slug);
-    return [
+    return listOf(
         GENERATED_MARKER,
         '// Regenerate with `pw-booty-strap generate-api`.',
         "import type { IGraphqlDefinition } from 'pw-booty-strap/api';",
@@ -390,10 +388,10 @@ export function renderGraphqlWrapper(input: IGraphqlWrapperInput): string {
         '    sdk: {},',
         '    operations: {},',
         `    graphql: ${names.meta},`,
-        ...(includeErrorBody ? ['    includeErrorBody: true,'] : []),
+        includeErrorBody && '    includeErrorBody: true,',
         '    auth: AUTH,',
         "    securitySchemes: { token: { type: 'http', scheme: 'bearer' } },",
         '};',
         '',
-    ].join('\n');
+    ).join('\n');
 }

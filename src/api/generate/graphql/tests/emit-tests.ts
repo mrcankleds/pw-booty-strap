@@ -1,5 +1,6 @@
 // Renders the generated tests of a GraphQL API, and the `test-data.ts` that users edit.
 
+import { listOf } from '../../../../lib/values/index.ts';
 import {
     getNamedType,
     type GraphQLField,
@@ -147,22 +148,22 @@ function renderData(input: IGraphqlTestInput): string {
                 ];
             }),
     );
-    const names = [
+    const names = listOf(
         'GraphqlTestData',
-        ...(makers.some((line) => line.includes('uniqueText(')) ? ['uniqueText'] : []),
-    ];
-    return [
+        makers.some((line) => line.includes('uniqueText(')) && 'uniqueText',
+    );
+    return listOf(
         ...header(input),
         `import { ${names.join(', ')} } from 'pw-booty-strap/api';`,
         `import { ${constant} } from ${quote(imports.client)};`,
         `import { TEST_DATA } from ${quote(imports.testData)};`,
-        ...(identities === undefined ? [] : [`import { IDENTITIES } from ${quote(identities)};`]),
+        identities !== undefined && `import { IDENTITIES } from ${quote(identities)};`,
         '',
         '/** Makes the values that the tests use, with yours over them. */',
         `export const DATA = new GraphqlTestData(${constant}, TEST_DATA${identities === undefined ? '' : ', IDENTITIES'});`,
         ...makers,
         '',
-    ].join('\n');
+    ).join('\n');
 }
 
 /** Writes the tests of one query or mutation. */
@@ -194,12 +195,12 @@ class FieldTests {
      */
     public render(): readonly string[] {
         const { writes } = this.#input;
-        return [
+        return listOf(
             ...this.#works(),
-            ...(writes('brokenValues') ? this.#refusesWrongValues() : []),
-            ...(writes('permissions') ? this.#permissions() : []),
-            ...(writes('noSignIn') ? this.#refusesStrangers() : []),
-        ];
+            writes('brokenValues') && this.#refusesWrongValues(),
+            writes('permissions') && this.#permissions(),
+            writes('noSignIn') && this.#refusesStrangers(),
+        );
     }
 
     /**

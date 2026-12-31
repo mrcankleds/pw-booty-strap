@@ -2,7 +2,7 @@
 
 import { TEST_DATA_FILE } from '../../lib/settings/index.ts';
 import { changesReport, type IFileChanges } from '../../lib/process/index.ts';
-import { isRecord } from '../../lib/values/index.ts';
+import { isRecord, listOf } from '../../lib/values/index.ts';
 
 /** Says how to get tests, to somebody who may expect them. */
 const NO_TESTS = `
@@ -31,9 +31,9 @@ function saysNothingOfTests(settings: unknown): boolean {
  */
 export function reportOf(changes: IFileChanges, settings: unknown): string {
     const testData = changes.written.filter((file) => file.endsWith(TEST_DATA_FILE));
-    return [
+    return listOf(
         changesReport(changes),
         ...testData.map((file) => `\nPut your own values for the generated tests in ${file}.`),
-        ...(saysNothingOfTests(settings) ? [NO_TESTS] : []),
-    ].join('\n');
+        saysNothingOfTests(settings) && NO_TESTS,
+    ).join('\n');
 }
