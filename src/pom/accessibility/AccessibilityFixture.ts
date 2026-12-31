@@ -22,6 +22,7 @@ import type {
     TAccessibilityMode,
     TAccessibilityStandard,
 } from './types.ts';
+import { AXE_PACKAGE } from '../../lib/optional-packages.ts';
 
 /** The rules that are checked unless the options say otherwise. */
 const DEFAULT_STANDARDS: readonly TAccessibilityStandard[] = [
@@ -34,9 +35,6 @@ const DEFAULT_STANDARDS: readonly TAccessibilityStandard[] = [
 
 /** The attribute that marks the part of a page to check, while axe runs. axe takes only selectors. */
 const SCOPE_ATTRIBUTE = 'data-accessibility-check';
-
-/** The package that runs axe in Playwright. */
-const AXE_PACKAGE = '@axe-core/playwright';
 
 /**
  * Part of a page: a locator, or anything that has one, such as a component or an element of a page

@@ -2,9 +2,8 @@ import { expect, type Locator } from '@playwright/test';
 import { Selectable } from '../Selectable.ts';
 import type { TAriaRole } from '../types.ts';
 import type { TActionOptions, TAssertionOptions } from '../../locator-options.ts';
+import { EXPANDED_ATTRIBUTE } from '../util.ts';
 
-/** The attribute that reports whether a tree item is expanded. */
-const EXPANDED_ATTRIBUTE = 'aria-expanded';
 /**
  * Where actions click, relative to the item's top-left corner: inside the item's own first row,
  * so the click never lands on a nested `group` of child items.

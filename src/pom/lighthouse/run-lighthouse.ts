@@ -7,9 +7,7 @@ import { chromium, type BrowserContext, type LaunchOptions } from '@playwright/t
 import { RESTORE_SESSION } from '../../lib/session-storage.ts';
 import { readDebuggingPort } from './debugging-port.ts';
 import type { ILighthouseResult } from './scores.ts';
-
-/** The package that does the checking. */
-const LIGHTHOUSE_PACKAGE = 'lighthouse';
+import { LIGHTHOUSE_PACKAGE } from '../../lib/optional-packages.ts';
 
 /** The argument that lets Lighthouse connect to a browser. */
 const PORT_ARGUMENT = '--remote-debugging-port';

@@ -243,6 +243,13 @@ export function createRoleElement<TElement extends Element>(
 }
 
 /**
+ * The attribute that says whether what a control shows or hides is open.
+ *
+ * @internal
+ */
+export const EXPANDED_ATTRIBUTE = 'aria-expanded';
+
+/**
  * The attribute that holds the current value of a range widget, such as a slider or progress bar.
  *
  * @internal

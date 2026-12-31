@@ -3,7 +3,7 @@ import { DisclosureButton } from '../../atoms/button/index.ts';
 import { Element } from '../../atoms/Element.ts';
 import { Option } from '../../atoms/item/index.ts';
 import type { TElementInstances, TRoleDefinition, TRoleElements } from '../../atoms/types.ts';
-import { isAccessibleName } from '../../atoms/util.ts';
+import { isAccessibleName, EXPANDED_ATTRIBUTE } from '../../atoms/util.ts';
 import {
     ExpandableComponent,
     expectSelection,
@@ -178,7 +178,7 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
             await expect(
                 this.control,
                 'CustomSelect is closed, so its options cannot be read. Call open() first.',
-            ).toHaveAttribute('aria-expanded', 'true', options);
+            ).toHaveAttribute(EXPANDED_ATTRIBUTE, 'true', options);
         }
         await expectSelection(
             {

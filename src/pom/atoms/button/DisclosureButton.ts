@@ -1,9 +1,7 @@
 import { expect } from '@playwright/test';
 import type { TActionOptions, TAssertionOptions } from '../../locator-options.ts';
 import { Button } from './Button.ts';
-
-/** The attribute that reports whether a disclosure is open. */
-const EXPANDED_ATTRIBUTE = 'aria-expanded';
+import { EXPANDED_ATTRIBUTE } from '../util.ts';
 
 /**
  * A semantic wrapper for a button that shows or hides content through `aria-expanded`.

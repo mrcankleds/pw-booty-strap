@@ -41,6 +41,7 @@ import {
     TYPESCRIPT_RANGE,
 } from './lint/index.ts';
 import type { IPlaceholders } from './placeholders.ts';
+import { AXE_PACKAGE, LIGHTHOUSE_PACKAGE } from '../lib/optional-packages.ts';
 
 /**
  * A file in a generated project.
@@ -194,12 +195,6 @@ export const GENERATOR_PACKAGES = [
  * @internal
  */
 export type TGeneratorPackage = (typeof GENERATOR_PACKAGES)[number];
-
-/** The optional peer that accessibility checks load. `--pom` adds it to a project. */
-const AXE_PACKAGE = '@axe-core/playwright';
-
-/** The optional peer that Lighthouse checks load. `--pom` adds it to a project with Chromium. */
-const LIGHTHOUSE_PACKAGE = 'lighthouse';
 
 /**
  * The parts of this package's `package.json` that generated projects are derived from.

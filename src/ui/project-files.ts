@@ -11,6 +11,7 @@ import {
 } from '../lib/settings/index.ts';
 import { isPattern, parsePagePattern, type IPagePattern } from './page-pattern.ts';
 import { parseUiSettings, UI_TEST_KINDS, type TUiTestKind } from './settings.ts';
+import { LIGHTHOUSE_PACKAGE } from '../lib/optional-packages.ts';
 
 /** The entry point of this package with the `test` that every project has. */
 export const PACKAGE_FIXTURES = 'pw-booty-strap/pom';
@@ -48,7 +49,7 @@ export interface IUiProject {
  */
 function hasLighthouse(cwd: string): boolean {
     try {
-        createRequire(join(cwd, 'package.json')).resolve('lighthouse');
+        createRequire(join(cwd, 'package.json')).resolve(LIGHTHOUSE_PACKAGE);
         return true;
     } catch {
         return false;

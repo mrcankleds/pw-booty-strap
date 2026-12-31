@@ -1,9 +1,7 @@
 import { expect, type Locator } from '@playwright/test';
 import type { TAssertionOptions } from '../locator-options.ts';
 import { BaseComponent } from './BaseComponent.ts';
-
-/** The attribute that carries a popup control's open state. */
-const EXPANDED_ATTRIBUTE = 'aria-expanded';
+import { EXPANDED_ATTRIBUTE } from '../atoms/util.ts';
 
 /** What is read of an element in the browser. The package is compiled without the DOM's types. */
 interface IWithAttributes {

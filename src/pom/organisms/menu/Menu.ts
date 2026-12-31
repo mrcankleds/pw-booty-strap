@@ -2,7 +2,12 @@ import { expect, type Locator } from '@playwright/test';
 import { DisclosureButton } from '../../atoms/button/index.ts';
 import { MenuItem } from '../../atoms/item/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
-import { createRoleMap, resolveDefinition, resolveRoleDefinition } from '../../atoms/util.ts';
+import {
+    createRoleMap,
+    resolveDefinition,
+    resolveRoleDefinition,
+    EXPANDED_ATTRIBUTE,
+} from '../../atoms/util.ts';
 import {
     assertUniqueLocatorNames,
     createExtraElements,
@@ -295,7 +300,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
      */
     private async expectItemsShown(options?: TAssertionOptions): Promise<void> {
         const message = 'Menu is not open: call open() first';
-        await expect(this.control, message).toHaveAttribute('aria-expanded', 'true', options);
+        await expect(this.control, message).toHaveAttribute(EXPANDED_ATTRIBUTE, 'true', options);
         await expect(this.popup, message).toBeVisible(options);
     }
 }
