@@ -1,22 +1,19 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeAll, expect, test } from 'bun:test';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ILoadedUiSettings } from '../generate/index.ts';
 import { findUiProject, shownPath } from './project-files.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 
 let root = '';
 beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), 'pb-ui-files-'));
+    root = await temporaryFolder('pb-ui-files-');
     await mkdir(join(root, 'tests/pages'), { recursive: true });
     await mkdir(join(root, 'tests/api'));
     await writeFile(join(root, 'tests/pages/index.ts'), '');
     await writeFile(join(root, 'tests/api/index.ts'), '');
     await writeFile(join(root, 'tests/fixtures.ts'), '');
-});
-afterAll(async () => {
-    await removeFolder(root);
 });
 
 /** Finds the files of a project whose config says this. */

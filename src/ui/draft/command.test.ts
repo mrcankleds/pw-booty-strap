@@ -1,16 +1,9 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
+import { beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
-
-/** The command as a URL, because Node cannot import an absolute Windows path. */
-const ENTRY = new URL('command.ts', import.meta.url).href;
-const RUNNER = `import(process.argv[1]).then(async ({ runDraft }) => {
-    process.exitCode = await runDraft(process.argv.slice(3), process.argv[2]);
-});`;
+import { runExport } from '../../lib/testing/run-export.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 /** Stands in for `defineConfig`, which would need the built package. */
 const configFile = (ui: string): string =>
@@ -39,7 +32,7 @@ const LOOK = {
 
 let folder = '';
 beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), 'pw-draft-'));
+    folder = await temporaryFolder('pw-draft-');
     const cli = join(folder, 'node_modules/@playwright/test');
     await mkdir(cli, { recursive: true });
     await mkdir(join(folder, 'tests'));
@@ -54,17 +47,12 @@ beforeEach(async () => {
         await writeFile(join(folder, name), text);
     }
 });
-afterEach(async () => {
-    await removeFolder(folder);
-});
 
 /** Runs the command under Node, and checks its exit code. */
-function draft(code: number, ...argv: readonly string[]): string {
-    const { status, stdout, stderr } = spawnSync('node', ['-e', RUNNER, ENTRY, folder, ...argv], {
-        encoding: 'utf8',
-        cwd: folder,
-    });
-    expect({ status, output: stdout + stderr }).toMatchObject({ status: code });
+async function draft(expected: number, ...argv: readonly string[]): Promise<string> {
+    const command = new URL('command.ts', import.meta.url);
+    const { code, stdout, stderr } = await runExport(command, 'runDraft', [argv, folder], folder);
+    expect({ code, output: stdout + stderr }).toMatchObject({ code: expected });
     return stdout + stderr;
 }
 
@@ -90,7 +78,7 @@ async function writePages(text: string): Promise<void> {
 test('writes one file, and says what is left to do', async () => {
     await answer(LOOK);
 
-    const text = draft(0, '/login');
+    const text = await draft(0, '/login');
 
     expect(text).toContain('Wrote 1 file:');
     expect(text).toContain('2. Edit tests/pages/LoginPage.ts:');
@@ -114,7 +102,7 @@ test('leaves the file with the exports alone, and names the draft like the other
     await writeFile(join(folder, 'tests/pages/home.page.ts'), '');
     await answer(LOOK);
 
-    const text = draft(0, '/login', '--name', 'SignInPage');
+    const text = await draft(0, '/login', '--name', 'SignInPage');
 
     expect(text).toContain(
         "Add this line to tests/pages/index.ts:\n       export { SignInPage } from './sign-in.page.js';",
@@ -132,7 +120,7 @@ test('writes JavaScript for a project that has its page objects in JavaScript', 
     );
     await answer(LOOK);
 
-    expect(draft(0, '/login')).toContain(
+    expect(await draft(0, '/login')).toContain(
         "module.exports.LoginPage = require('./LoginPage.cjs').LoginPage;",
     );
     expect(existsSync(join(folder, 'tests/pages/LoginPage.cjs'))).toBe(true);
@@ -143,8 +131,8 @@ test('writes nothing over a file or a name that is there, without opening the pa
     await writeFile(join(folder, 'tests/pages/HelpPage.ts'), 'mine');
     await answer(LOOK);
 
-    expect(draft(1, '/login')).toContain('tests/pages/index.ts has a LoginPage already');
-    expect(draft(1, '/help')).toContain('tests/pages/HelpPage.ts exists already');
+    expect(await draft(1, '/login')).toContain('tests/pages/index.ts has a LoginPage already');
+    expect(await draft(1, '/help')).toContain('tests/pages/HelpPage.ts exists already');
     expect(await readFile(join(folder, 'tests/pages/HelpPage.ts'), 'utf8')).toBe('mine');
     expect(existsSync(join(folder, 'given.txt'))).toBe(false);
 });
@@ -157,7 +145,7 @@ test('opens the page as the given identity, with the fixtures of the project', a
     );
     await answer(LOOK);
 
-    draft(0, "/it's", '--identity', 'courier', '--name', 'ItPage');
+    await draft(0, "/it's", '--identity', 'courier', '--name', 'ItPage');
 
     const given = await readFile(join(folder, 'given.txt'), 'utf8');
     expect(given).toContain("import { test } from './fixtures.js';");
@@ -176,28 +164,30 @@ test.each([
 ])('explains %j', async (look, message) => {
     await answer(look);
 
-    expect(draft(1, '/account')).toContain(message);
+    expect(await draft(1, '/account')).toContain(message);
     expect(existsSync(join(folder, 'tests/pages'))).toBe(false);
 });
 
 test('shows what Playwright says when the test cannot start, and tidies up', async () => {
-    expect(draft(1, '/login')).toContain('Unexpected token in fixtures.ts');
+    expect(await draft(1, '/login')).toContain('Unexpected token in fixtures.ts');
     expect(await readdir(join(folder, 'tests'))).toEqual([]);
 });
 
-test('explains wrong arguments, and shows its help', () => {
-    expect(draft(0, '--help')).toContain('Usage: pw-booty-strap draft <address...>');
-    expect(draft(2)).toContain('Give one or more addresses');
-    expect(draft(2, '/a', '/b', '--name', 'APage')).toContain('Leave out --name');
-    expect(draft(2, '/a', '/17')).toContain('/17 gives no name for its page object.');
-    expect(draft(2, '--links', '/a', '/b')).toContain('With --links, give one address');
-    expect(draft(2, '/a', '--nam', 'X')).toContain('Did you mean --name?');
-    expect(draft(2, '/17')).toContain('Name the page object with --name.');
-    expect(draft(2, '/a', '--name', '../Evil')).toContain('Name the page object with --name.');
-    expect(draft(2, 'C:/Program Files/Git/login')).toContain('leave out the first /');
-    expect(draft(2, 'http://[')).toContain('That is not an address.');
-    expect(draft(2, 'file:///etc/passwd')).toContain('must start with http:// or https://');
-    const secret = draft(2, 'https://sam:hunter2@example.com/');
+test('explains wrong arguments, and shows its help', async () => {
+    expect(await draft(0, '--help')).toContain('Usage: pw-booty-strap draft <address...>');
+    expect(await draft(2)).toContain('Give one or more addresses');
+    expect(await draft(2, '/a', '/b', '--name', 'APage')).toContain('Leave out --name');
+    expect(await draft(2, '/a', '/17')).toContain('/17 gives no name for its page object.');
+    expect(await draft(2, '--links', '/a', '/b')).toContain('With --links, give one address');
+    expect(await draft(2, '/a', '--nam', 'X')).toContain('Did you mean --name?');
+    expect(await draft(2, '/17')).toContain('Name the page object with --name.');
+    expect(await draft(2, '/a', '--name', '../Evil')).toContain(
+        'Name the page object with --name.',
+    );
+    expect(await draft(2, 'C:/Program Files/Git/login')).toContain('leave out the first /');
+    expect(await draft(2, 'http://[')).toContain('That is not an address.');
+    expect(await draft(2, 'file:///etc/passwd')).toContain('must start with http:// or https://');
+    const secret = await draft(2, 'https://sam:hunter2@example.com/');
     expect(secret).toContain('Leave the user name and password out');
     expect(secret).not.toContain('hunter2');
 });
@@ -206,7 +196,7 @@ test('drafts several pages in one run, and writes the file with the exports', as
     await usePattern();
     await answer(LOOK, { ...LOOK, path: '/basket', leftOut: {} });
 
-    const text = draft(0, '/login', '/basket');
+    const text = await draft(0, '/login', '/basket');
 
     expect(text).toContain('Wrote 3 files:');
     expect(text).toContain('1. Edit each draft:');
@@ -222,7 +212,7 @@ test('drafts several pages in one run, and writes the file with the exports', as
 test('prints the line of each draft for a file with exports that the user writes', async () => {
     await answer(LOOK, LOOK);
 
-    expect(draft(0, '/login', '/basket')).toContain(
+    expect(await draft(0, '/login', '/basket')).toContain(
         "with these lines:\n       export { LoginPage } from './LoginPage.js';\n       export { BasketPage } from './BasketPage.js';",
     );
 });
@@ -231,7 +221,7 @@ test('a page that cannot be seen does not stop the others, but the command fails
     await usePattern();
     await answer({ status: 404 }, LOOK);
 
-    const text = draft(1, '/lost', '/login');
+    const text = await draft(1, '/lost', '/login');
 
     expect(text).toContain('/lost answered 404');
     expect((await readdir(join(folder, 'tests/pages'))).sort()).toEqual([
@@ -246,7 +236,7 @@ test('names everything that is in the way before it opens a page', async () => {
     await writeFile(join(folder, 'tests/pages/shop.page.ts'), 'export class HelpPage {}');
     await answer(LOOK);
 
-    const text = draft(1, '/shop', '/help', '/item/1', '/item/2');
+    const text = await draft(1, '/shop', '/help', '/item/1', '/item/2');
 
     expect(text).toContain('tests/pages/shop.page.ts exists already');
     expect(text).toContain('tests/pages/shop.page.ts has a HelpPage already');
@@ -259,7 +249,7 @@ test('leaves a file with exports that the user wrote alone, although the config 
     await writePages('export {};\n');
     await answer(LOOK);
 
-    expect(draft(1, '/login')).toContain("Use `pages: 'tests/pages/index.ts'` to keep it");
+    expect(await draft(1, '/login')).toContain("Use `pages: 'tests/pages/index.ts'` to keep it");
     expect(await readdir(join(folder, 'tests/pages'))).toEqual(['index.ts']);
 });
 
@@ -273,7 +263,7 @@ test('lists linked pages, and the command that drafts them where nobody can answ
     ];
     await writeFile(join(folder, 'links.json'), JSON.stringify([links]));
 
-    const text = draft(0, '--links', '/');
+    const text = await draft(0, '--links', '/');
 
     expect(text).toContain('  1. /basket  "Basket"\n');
     expect(text).toContain('pw-booty-strap draft /basket\n');
@@ -288,17 +278,17 @@ test('says when every linked page has a page object, or the first page cannot be
     await mkdir(join(folder, 'tests/pages'));
     await writeFile(join(folder, 'tests/pages/HomePage.ts'), '');
     await writeFile(join(folder, 'links.json'), '[[]]');
-    expect(draft(0, '--links', '/')).toContain('has a page object already');
+    expect(await draft(0, '--links', '/')).toContain('has a page object already');
 
     await writeFile(join(folder, 'links.json'), '[{ "status": 500 }]');
-    expect(draft(1, '--links', '/')).toContain('/ answered 500');
+    expect(await draft(1, '--links', '/')).toContain('/ answered 500');
 });
 
 test('writes a page object in Python, which no file exports', async () => {
     await usePattern();
     await answer(LOOK);
 
-    const text = draft(0, '/login', '--language', 'python');
+    const text = await draft(0, '/login', '--language', 'python');
 
     expect(text).toContain('Wrote 1 file:');
     expect(text).toContain('1. Edit tests/pages/login_page.py:');
@@ -306,16 +296,18 @@ test('writes a page object in Python, which no file exports', async () => {
     expect(await readFile(join(folder, 'tests/pages/login_page.py'), 'utf8')).toContain(
         'self.sign_in = page.get_by_role("button", name="Sign in", exact=True)',
     );
-    expect(draft(1, '/login', '--language', 'python')).toContain('login_page.py exists already');
+    expect(await draft(1, '/login', '--language', 'python')).toContain(
+        'login_page.py exists already',
+    );
 });
 
 test('keeps the language in the command for linked pages, and refuses one that it does not know', async () => {
     await writeFile(join(folder, 'links.json'), '[[{ "address": "/basket", "label": "" }]]');
 
-    expect(draft(0, '--links', '/', '--language', 'python')).toContain(
+    expect(await draft(0, '--links', '/', '--language', 'python')).toContain(
         'pw-booty-strap draft / /basket --language python\n',
     );
-    expect(draft(2, '/login', '--language', 'ruby')).toContain(
+    expect(await draft(2, '/login', '--language', 'ruby')).toContain(
         '--language is one of: typescript, python.',
     );
 });
@@ -325,27 +317,27 @@ test('puts page objects in Python in the folder that is given, and repeats the f
     await writeFile(join(folder, 'links.json'), '[[]]');
     const flags = ['--language', 'python', '--folder', 'e2e/my pages'];
 
-    draft(0, '/login', ...flags);
+    await draft(0, '/login', ...flags);
 
     expect(await readdir(join(folder, 'e2e/my pages'))).toEqual(['login_page.py']);
-    expect(draft(0, '--links', '/', ...flags)).toContain(
+    expect(await draft(0, '--links', '/', ...flags)).toContain(
         'pw-booty-strap draft / --language python --folder ',
     );
 });
 
 test('explains flags that do not go together', async () => {
-    expect(draft(2, '/login', '--base-url', 'http://localhost')).toContain(
+    expect(await draft(2, '/login', '--base-url', 'http://localhost')).toContain(
         '--base-url is for page objects in Python, so add --language python.',
     );
     await rm(join(folder, 'playwright.config.mjs'));
-    expect(draft(2, '/login', '--language', 'python')).toContain('say where your site is');
+    expect(await draft(2, '/login', '--language', 'python')).toContain('say where your site is');
 });
 
 test('writes tests in Python beside the page objects, and says how to run them', async () => {
     await answer(LOOK);
     const flags = ['--language', 'python', '--tests'];
 
-    const text = draft(0, '/login', ...flags);
+    const text = await draft(0, '/login', ...flags);
 
     expect(text).toContain('Wrote 2 files:');
     expect(text).toContain('pytest tests/test_login_page.py --base-url <address of your site>');
@@ -353,9 +345,13 @@ test('writes tests in Python beside the page objects, and says how to run them',
         'expect(login_page.sign_in).to_be_visible()',
     );
     await rm(join(folder, 'tests/pages/login_page.py'));
-    expect(draft(1, '/login', ...flags)).toContain('tests/test_login_page.py exists already');
+    expect(await draft(1, '/login', ...flags)).toContain('tests/test_login_page.py exists already');
     expect(existsSync(join(folder, 'tests/pages/login_page.py'))).toBe(false);
 
-    expect(draft(2, '/login', '--tests')).toContain('`pw-booty-strap generate-ui` writes tests');
-    expect(draft(2, '/login', ...flags, '--folder', 'my pages')).toContain('Python cannot import');
+    expect(await draft(2, '/login', '--tests')).toContain(
+        '`pw-booty-strap generate-ui` writes tests',
+    );
+    expect(await draft(2, '/login', ...flags, '--folder', 'my pages')).toContain(
+        'Python cannot import',
+    );
 });

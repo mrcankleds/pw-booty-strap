@@ -1,18 +1,14 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, expect, test } from 'bun:test';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { FileWriter } from '../generate/index.ts';
-import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 import { writePageIndex } from './page-index.ts';
 import { parsePagePattern } from './page-pattern.ts';
 
 let cwd = '';
 beforeEach(async () => {
-    cwd = await mkdtemp(join(tmpdir(), 'pb-page-index-'));
-});
-afterEach(async () => {
-    await removeFolder(cwd);
+    cwd = await temporaryFolder('pb-page-index-');
 });
 
 /** Writes files, then the index for a pattern, and reads it. */

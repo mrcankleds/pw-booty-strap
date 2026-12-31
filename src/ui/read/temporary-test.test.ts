@@ -1,14 +1,13 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { firstLine, readResult, runTemporaryTest } from './temporary-test.ts';
 
 let root = '';
 beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'pb-temporary-test-'));
+    root = await temporaryFolder('pb-temporary-test-');
     const cli = join(root, 'node_modules/@playwright/test');
     await mkdir(cli, { recursive: true });
     await writeFile(join(root, 'package.json'), '{}');
@@ -24,9 +23,6 @@ beforeEach(async () => {
         writeFileSync(results + '/given.json', JSON.stringify(readFileSync(file, 'utf8')));
         console.log('printed');`,
     );
-});
-afterEach(async () => {
-    await removeFolder(root);
 });
 
 /** Runs a temporary test, and reads its results in some way. */

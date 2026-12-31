@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, expect, test } from 'bun:test';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../../lib/testing/temporary-folder.ts';
 import { planTests, renderPythonTests } from './emit-python-tests.ts';
 
 const LOOK = {
@@ -23,10 +22,7 @@ const LOOK = {
 
 let folder = '';
 beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), 'pw-python-tests-'));
-});
-afterEach(async () => {
-    await removeFolder(folder);
+    folder = await temporaryFolder('pw-python-tests-');
 });
 
 test('checks that each part shows, by the names of the draft, and a small screen', () => {

@@ -1,19 +1,15 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { findUiFiles } from '../project-files.ts';
 import { readPages } from './read-pages.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 let root = '';
 beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'pb-read-pages-'));
+    root = await temporaryFolder('pb-read-pages-');
     await writeFile(join(root, 'package.json'), '{}');
-});
-afterEach(async () => {
-    await removeFolder(root);
 });
 
 /** Puts a script in the place of Playwright. It knows where the results go as `results`. */
@@ -101,15 +97,11 @@ test('leaves a file of the user that is named like the reader as it was', async 
 });
 
 test('refuses a symbolic link in place of the output folder, and writes nothing', async () => {
-    const outside = await mkdtemp(join(tmpdir(), 'pb-outside-'));
-    try {
-        await mkdir(join(root, 'tests/generated'), { recursive: true });
-        await symlink(outside, outputFolder(), 'junction');
-        await standIn("write('pages.json', []);");
+    const outside = await temporaryFolder('pb-outside-');
+    await mkdir(join(root, 'tests/generated'), { recursive: true });
+    await symlink(outside, outputFolder(), 'junction');
+    await standIn("write('pages.json', []);");
 
-        await expect(read()).rejects.toThrow('Refusing to write through the symbolic link');
-        expect(await readdir(outside)).toEqual([]);
-    } finally {
-        await removeFolder(outside);
-    }
+    await expect(read()).rejects.toThrow('Refusing to write through the symbolic link');
+    expect(await readdir(outside)).toEqual([]);
 });

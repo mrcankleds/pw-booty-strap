@@ -151,9 +151,13 @@ rules in [`tests/ci-rules.ts`](tests/ci-rules.ts).
 - Every bug fix comes with a regression test that fails without the fix
 - No `.only` or `.skip`, and no sleeps or fixed waits. Lint enforces this
 - It passes on every operating system. Do not call a shell or a `.bin` script. Sort what you read from
-  a folder, build expected paths with `join()`, compare file modes through `expectedMode`, link folders with the `'junction'` type,
-  and delete temporary folders with `removeFolder`, because Windows can hold on to a file for a
-  moment. Both helpers are in `src/lib/testing/`
+  a folder, build expected paths with `join()`, compare file modes through `expectedMode`, and link
+  folders with the `'junction'` type
+- It leaves nothing behind. Unit tests create folders with `temporaryFolder`, which deletes them after
+  the run. Delete any other folder with `removeFolder`, because Windows can hold on to a file for a
+  moment
+- It uses the helpers in `src/lib/testing/`, such as `startServer` for a local server and `runExport`
+  to call a function under Node
 - No network. Use local fixtures and local servers only. `test:targets` downloads its pinned files
   before the run, and its tests then block every non-loopback browser request
 

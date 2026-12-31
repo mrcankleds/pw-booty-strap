@@ -1,8 +1,7 @@
 // The text of the generated files. That the files run is tested in the examples and by `bun run e2e`.
 
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { IPageApi } from '../../lib/settings/index.ts';
 import { renderLinkTests } from './emit-link-tests.ts';
@@ -11,7 +10,7 @@ import { renderPageTests, type IPageTestInput } from './emit-page-tests.ts';
 import type { IUiProject } from '../project-files.ts';
 import { renderReader } from '../read/index.ts';
 import { UI_TEST_KINDS, type TUiTestKind } from '../settings.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 const ROOT = join('/', 'shop');
 const TESTS = join(ROOT, 'tests');
@@ -296,18 +295,14 @@ describe('renderPageData', () => {
 });
 
 test('the reader imports page-data.ts only when it is there', async () => {
-    const folder = await mkdtemp(join(tmpdir(), 'pb-ui-'));
-    try {
-        const project = { ...PROJECT, pageData: join(folder, 'page-data.ts') };
-        expect(renderReader(project, '/results')).toContain('const PAGE_DATA = {};');
-        expect(renderReader(project, '/results')).toContain('await reader.visitSignedOut(');
-        expect(renderReader(without('signIn'), '/results')).not.toContain('SignedOut');
+    const folder = await temporaryFolder('pb-ui-');
+    const project = { ...PROJECT, pageData: join(folder, 'page-data.ts') };
+    expect(renderReader(project, '/results')).toContain('const PAGE_DATA = {};');
+    expect(renderReader(project, '/results')).toContain('await reader.visitSignedOut(');
+    expect(renderReader(without('signIn'), '/results')).not.toContain('SignedOut');
 
-        await writeFile(project.pageData, '');
-        expect(renderReader(project, '/results')).toContain('import { PAGE_DATA } from');
-    } finally {
-        await removeFolder(folder);
-    }
+    await writeFile(project.pageData, '');
+    expect(renderReader(project, '/results')).toContain('import { PAGE_DATA } from');
 });
 
 describe('renderLinkTests', () => {

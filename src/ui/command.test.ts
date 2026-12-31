@@ -1,16 +1,10 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
+import { beforeAll, beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
-
-/** The command as a URL, because Node cannot import an absolute Windows path. */
-const ENTRY = new URL('command.ts', import.meta.url).href;
-const RUNNER = `import(process.argv[1]).then(async ({ runGenerateUi }) => {
-    process.exitCode = await runGenerateUi(process.argv.slice(3), process.argv[2]);
-});`;
+import { runExport } from '../lib/testing/run-export.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 
 /** Stands in for `defineConfig`, which would need the built package. */
 const configFile = (ui: string): string =>
@@ -33,7 +27,7 @@ for (const [name, content] of Object.entries(JSON.parse(readFileSync('answers.js
 
 let folder = '';
 beforeAll(async () => {
-    folder = await mkdtemp(join(tmpdir(), 'pw-config-ui-'));
+    folder = await temporaryFolder('pw-config-ui-');
     await mkdir(join(folder, 'tests/pages'), { recursive: true });
     await writeFile(join(folder, 'package.json'), '{ "type": "module" }');
     await writeFile(join(folder, 'tests/pages/index.ts'), '');
@@ -54,17 +48,17 @@ beforeEach(async () => {
         await removeFolder(join(folder, path));
     }
 });
-afterAll(async () => {
-    await removeFolder(folder);
-});
 
 /** Runs the command under Node, and checks its exit code. */
-function runCommand(code: number, ...argv: readonly string[]): string {
-    const { status, stdout, stderr } = spawnSync('node', ['-e', RUNNER, ENTRY, folder, ...argv], {
-        encoding: 'utf8',
-        cwd: folder,
-    });
-    expect({ status, output: stdout + stderr }).toMatchObject({ status: code });
+async function runCommand(expected: number, ...argv: readonly string[]): Promise<string> {
+    const command = new URL('command.ts', import.meta.url);
+    const { code, stdout, stderr } = await runExport(
+        command,
+        'runGenerateUi',
+        [argv, folder],
+        folder,
+    );
+    expect({ code, output: stdout + stderr }).toMatchObject({ code: expected });
     return stdout + stderr;
 }
 
@@ -79,21 +73,21 @@ async function readersLeft(): Promise<readonly string[]> {
     return names.filter((name) => name.endsWith('read-pages.ts'));
 }
 
-test('explains wrong flags, settings and paths, and shows its help', () => {
-    expect(runCommand(2, '--projet', 'x')).toContain('Did you mean --project?');
-    expect(runCommand(0, '--help')).toContain('Generate tests for the page objects');
-    expect(runCommand(1, '--config', 'wrong.mjs')).toContain('Did you mean `pages`?');
-    expect(runCommand(1, '--config', 'elsewhere.mjs')).toContain('src/pages.ts is missing.');
+test('explains wrong flags, settings and paths, and shows its help', async () => {
+    expect(await runCommand(2, '--projet', 'x')).toContain('Did you mean --project?');
+    expect(await runCommand(0, '--help')).toContain('Generate tests for the page objects');
+    expect(await runCommand(1, '--config', 'wrong.mjs')).toContain('Did you mean `pages`?');
+    expect(await runCommand(1, '--config', 'elsewhere.mjs')).toContain('src/pages.ts is missing.');
 });
 
 test('shows what Playwright says when it cannot load the page objects, and tidies up', async () => {
-    expect(runCommand(1, '--config', 'on.mjs')).toContain('Unexpected token in LoginPage.ts');
+    expect(await runCommand(1, '--config', 'on.mjs')).toContain('Unexpected token in LoginPage.ts');
     expect(await readersLeft()).toEqual([]);
 });
 
 test('says when no page objects are exported', async () => {
     await answer({ 'pages.json': [] });
-    expect(runCommand(1, '--config', 'on.mjs')).toContain(
+    expect(await runCommand(1, '--config', 'on.mjs')).toContain(
         'tests/pages/index.ts exports no page objects.',
     );
 });
@@ -110,7 +104,7 @@ test('writes tests, says what it could not see, and then only suggests additions
     };
     await answer(pages);
 
-    const first = runCommand(0, '--config', 'on.mjs');
+    const first = await runCommand(0, '--config', 'on.mjs');
 
     expect(first).toContain(
         'DownPage could not be opened, so its tests may need settings: page.goto: net::ERR_REFUSED\n',
@@ -126,7 +120,7 @@ test('writes tests, says what it could not see, and then only suggests additions
     expect(existsSync(join(folder, 'tests/generated/ui/OptionsPage.spec.ts'))).toBe(false);
     expect(await readersLeft()).toEqual([]);
 
-    const second = runCommand(0, '--config', 'on.mjs');
+    const second = await runCommand(0, '--config', 'on.mjs');
 
     expect(second).toContain('Everything is up to date.');
     expect(second).toContain('add it to tests/pages/page-data.ts:');
@@ -135,7 +129,7 @@ test('writes tests, says what it could not see, and then only suggests additions
 
     // A page object that is gone takes its tests with it.
     await answer({ ...pages, 'pages.json': ['HomePage'] });
-    expect(runCommand(0, '--config', 'on.mjs')).toContain(
+    expect(await runCommand(0, '--config', 'on.mjs')).toContain(
         `Deleted 1 file:\n  ${join('tests/generated/ui/DownPage.spec.ts')}`,
     );
 });
@@ -149,7 +143,7 @@ test('names the classes that do not say where they are, and still writes page-da
         'BannerBar.visit.json': { problem: 'BannerBar does not say where it is.' },
     });
 
-    const text = runCommand(0, '--config', 'on.mjs');
+    const text = await runCommand(0, '--config', 'on.mjs');
 
     expect(text).toContain('No tests for AppPage, BannerBar: nothing says where to find them.');
     expect(text).not.toContain('could not be opened');
@@ -169,7 +163,7 @@ test('says why a page with `dataFrom` has no test of an empty page, or skips its
         'EmptyPage.visit.json': { ...seen, hadNothing: true },
     });
 
-    const text = runCommand(0, '--config', 'on.mjs');
+    const text = await runCommand(0, '--config', 'on.mjs');
 
     expect(text).toContain('the answer from /api/goods does not hold exactly one list.');
     expect(text).toContain('WrongPage never asked for /api/goods while it opened');
@@ -197,7 +191,7 @@ test('tests the pages that need a sign-in, and names those that are open to ever
         'PublicPage.description.json': { parts: ['title'], needsSignIn: false },
     });
 
-    const text = runCommand(0, '--config', 'on.mjs');
+    const text = await runCommand(0, '--config', 'on.mjs');
 
     expect(text).toContain('the same parts without a sign-in: OpenPage, HelpPage. That is');
     expect(text).toContain('BrokenPage could not be opened without a sign-in');
@@ -217,13 +211,13 @@ test('tests the pages that need a sign-in, and names those that are open to ever
 test('finds page objects with a pattern, and says when there are none', async () => {
     await writeFile(join(folder, 'pattern.mjs'), configFile("{ pages: 'tests/views/*.page.ts' }"));
     await answer({ 'pages.json': ['HomePage'], 'HomePage.description.json': { parts: [] } });
-    expect(runCommand(1, '--config', 'pattern.mjs')).toContain(
+    expect(await runCommand(1, '--config', 'pattern.mjs')).toContain(
         'No file matches tests/views/*.page.ts',
     );
     await mkdir(join(folder, 'tests/views'));
     await writeFile(join(folder, 'tests/views/home.page.ts'), 'export class HomePage {}');
 
-    expect(runCommand(0, '--config', 'pattern.mjs')).toContain(join('tests/views/index.ts'));
+    expect(await runCommand(0, '--config', 'pattern.mjs')).toContain(join('tests/views/index.ts'));
 
     expect(await readFile(join(folder, 'tests/views/index.ts'), 'utf8')).toContain(
         "export * from './home.page.js';",
@@ -239,7 +233,7 @@ test('refuses to write the page data through a symbolic link', async () => {
     await symlink(join(folder, 'missing'), data, 'junction');
     await answer({ 'pages.json': ['HomePage'], 'HomePage.description.json': { parts: [] } });
 
-    expect(runCommand(1, '--config', 'on.mjs')).toContain(
+    expect(await runCommand(1, '--config', 'on.mjs')).toContain(
         'Refusing to write through the symbolic link',
     );
 });

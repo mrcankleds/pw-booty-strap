@@ -1,19 +1,15 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 import { findSite, withSiteConfig } from './site.ts';
 
 const SITE = 'http://localhost:3000';
 
 let folder = '';
 beforeEach(async () => {
-    folder = await mkdtemp(join(tmpdir(), 'pw-site-'));
-});
-afterEach(async () => {
-    await removeFolder(folder);
+    folder = await temporaryFolder('pw-site-');
 });
 
 test('uses the config of the project, unless the user says where the site is', async () => {
