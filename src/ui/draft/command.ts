@@ -1,5 +1,6 @@
 // The `draft` command: parses its flags, writes a first page object and says what to do with it.
 
+import { join, resolve } from 'node:path';
 import type { ParseArgsOptionsConfig } from 'node:util';
 import {
     assertGenerationRuntime,
@@ -7,8 +8,9 @@ import {
     findConfigFile,
     loadUiSettings,
 } from '../../generate/index.ts';
-import { fileList, runCommand } from '../../lib/process/index.ts';
+import { fileList, runCommand, shellQuote } from '../../lib/process/index.ts';
 import type { TLeftOutReason } from '../../lib/page-draft.ts';
+import { DEFAULT_API_OUTPUT } from '../../lib/settings/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import { writePageIndex } from '../page-index.ts';
 import { findUiFiles, type IUiProject } from '../project-files.ts';
@@ -22,7 +24,13 @@ import {
     type IPageToDraft,
     type TDraftLanguage,
 } from './draft-page.ts';
-import { linksOf, type ILookOptions } from './look.ts';
+import {
+    findSite,
+    linksOf,
+    withSiteConfig,
+    type ILookOptions,
+    type ISiteFlags,
+} from './look/index.ts';
 import { classNameOf, isClassName } from './naming.ts';
 
 /** Text printed by `draft --help`. */
@@ -37,9 +45,13 @@ Options:
   --links            List the pages that the address links to, and draft those that you pick
   --name <name>      Name of the page object, such as LoginPage (default: from the address)
   --language <name>  typescript or python (default: typescript). Python gets a plain Playwright class
+  --folder <path>    Folder for page objects in Python (default: beside yours, or tests/pages)
   --identity <name>  Who opens the pages, one of your identities (default: that of your tests)
   --config <path>    Playwright config (default: playwright.config.*)
   --project <name>   Playwright project to open the pages in (default: the first that runs @ui tests)
+  --base-url <url>   Where your site is, to open it without a Playwright config. For Python only, as are:
+  --browser <name>   chromium, firefox, webkit, chrome or msedge (default: chromium)
+  --storage-state <path>  A login that Playwright saved, for pages behind a sign-in
   --verbose          Print diagnostic detail to stderr (same as PW_BOOTY_STRAP_LOG=debug)
   -h, --help         Show this help
 
@@ -53,6 +65,10 @@ const OPTIONS = {
     links: { type: 'boolean' },
     name: { type: 'string' },
     language: { type: 'string' },
+    folder: { type: 'string' },
+    'base-url': { type: 'string' },
+    browser: { type: 'string' },
+    'storage-state': { type: 'string' },
     identity: { type: 'string' },
     config: { type: 'string' },
     project: { type: 'string' },
@@ -233,21 +249,51 @@ async function prepareFiles(configFile: string, cwd: string): Promise<IUiProject
     return files;
 }
 
+/** What to draft, and in what. */
+interface IDraftRequest {
+    /** The pages that the arguments name. */
+    readonly given: readonly IPageToDraft[];
+    /** Whether to offer the pages that the first one links to. */
+    readonly links: boolean;
+    /** The language of the drafts. */
+    readonly language: TDraftLanguage;
+    /** The flags to repeat in a command for the user, each after a space. */
+    readonly flags: string;
+}
+
+/** The flags that decide where a draft goes and how its page is opened, so another command needs them too. */
+const REPEATED = [
+    'language',
+    'folder',
+    'base-url',
+    'browser',
+    'storage-state',
+    'identity',
+    'config',
+    'project',
+] as const satisfies readonly (keyof typeof OPTIONS)[];
+
+/** The flags that only drafts in Python have. */
+const PYTHON_ONLY = ['folder', 'base-url', 'browser', 'storage-state'] as const;
+
+/** The values of the flags that take one. */
+type TFlagValues = ISiteFlags &
+    Readonly<Partial<Record<(typeof REPEATED)[number], string | undefined>>>;
+
 /**
  * Lets the user choose among a page and those that it links to.
  *
  * @param files - The project's files.
  * @param options - How to open the page.
- * @param given - The page.
- * @param language - The language of the drafts.
+ * @param request - What to draft.
  * @returns The chosen pages.
  */
 async function chooseLinked(
     files: IUiProject,
     options: ILookOptions,
-    given: readonly IPageToDraft[],
-    language: TDraftLanguage,
+    request: IDraftRequest,
 ): Promise<readonly IPageToDraft[]> {
+    const { given, language, flags } = request;
     const start = given[0]?.address ?? '/';
     const placeOf = await findPlaces(files, language);
     LOGGER.info(`Opening ${start} to see where its links go…`);
@@ -257,7 +303,64 @@ async function chooseLinked(
         LOGGER.info(`Every page that ${start} links to has a page object already.`);
         return [];
     }
-    return choosePages(offered, language === 'typescript' ? '' : ` --language ${language}`);
+    return choosePages(offered, flags);
+}
+
+/**
+ * Drafts the pages, and shows what was done.
+ *
+ * @param files - The project's files.
+ * @param options - How to open the pages.
+ * @param request - What to draft.
+ * @returns The exit code.
+ */
+async function draftRequested(
+    files: IUiProject,
+    options: ILookOptions,
+    request: IDraftRequest,
+): Promise<number> {
+    const { given, links, language } = request;
+    const wanted = links ? await chooseLinked(files, options, request) : given;
+    return wanted.length === 0 ? 0 : showResult(await draftPages(files, options, wanted, language));
+}
+
+/**
+ * Has page objects go to a folder that the user names.
+ *
+ * @param files - The project's files.
+ * @param folder - The folder, or `undefined` to leave it.
+ * @returns The files.
+ */
+function inFolder(files: IUiProject, folder: string | undefined): IUiProject {
+    return folder === undefined
+        ? files
+        : { ...files, pages: join(resolve(files.cwd, folder), 'index.ts'), pattern: undefined };
+}
+
+/**
+ * Reads what to draft from the arguments.
+ *
+ * @param values - The flags.
+ * @param given - The arguments that name the pages.
+ * @returns What to draft, or what is wrong with the arguments.
+ */
+function requestOf(values: TFlagValues, given: IArguments): IDraftRequest | string {
+    const { language = 'typescript' } = values;
+    if (!isLanguage(language)) {
+        return `--language is one of: ${Object.keys(DRAFT_LANGUAGES).join(', ')}.`;
+    }
+    const misplaced = PYTHON_ONLY.find((name) => values[name] !== undefined);
+    if (language !== 'python' && misplaced !== undefined) {
+        return `--${misplaced} is for page objects in Python, so add --language python.`;
+    }
+    const pages = pagesOf(given);
+    const flags = REPEATED.flatMap((name) => {
+        const value = values[name];
+        return value === undefined ? [] : [` --${name} ${shellQuote(value)}`];
+    });
+    return typeof pages === 'string'
+        ? pages
+        : { given: pages, links: given.links, language, flags: flags.join('') };
 }
 
 /**
@@ -279,27 +382,32 @@ export async function runDraft(
         help: DRAFT_HELP,
         allowPositionals: true,
         run: async (values, addresses) => {
-            const { config, name, project, identity, links = false } = values;
-            const { language = 'typescript' } = values;
-            if (!isLanguage(language)) {
-                LOGGER.error(`--language is one of: ${Object.keys(DRAFT_LANGUAGES).join(', ')}.`);
+            const { config, name, project, identity, folder, links = false } = values;
+            const request = requestOf(values, { addresses, name, links });
+            if (typeof request === 'string') {
+                LOGGER.error(request);
                 return 2;
             }
-            const given = pagesOf({ addresses, name, links });
-            if (typeof given === 'string') {
-                LOGGER.error(given);
+            const site =
+                request.language === 'python' ? findSite(values, addresses, cwd) : undefined;
+            if (typeof site === 'string') {
+                LOGGER.error(site);
                 return 2;
             }
             assertGenerationRuntime();
-            const configFile = config ?? findConfigFile(cwd);
-            const files = await prepareFiles(configFile, cwd);
-            const options = { cwd, configFile, project, identity };
-            const wanted = links ? await chooseLinked(files, options, given, language) : given;
-            if (wanted.length === 0) {
-                return 0;
+            if (site !== undefined) {
+                return withSiteConfig(site, async (testDir, configFile) => {
+                    const settings = { ui: {}, apis: [], apiOutput: DEFAULT_API_OUTPUT, testDir };
+                    const files = inFolder(findUiFiles(settings, configFile, cwd), folder);
+                    const place = { cwd: testDir, configFile, isTemporary: true };
+                    const options = { ...place, project: undefined, identity: undefined };
+                    return draftRequested(files, options, request);
+                });
             }
-            const result = await draftPages(files, options, wanted, language);
-            return showResult(result);
+            const configFile = config ?? findConfigFile(cwd);
+            const files = inFolder(await prepareFiles(configFile, cwd), folder);
+            const options = { cwd, configFile, project, identity, isTemporary: false };
+            return draftRequested(files, options, request);
         },
     });
 }

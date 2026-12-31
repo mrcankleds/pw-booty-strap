@@ -12,6 +12,22 @@ interface IPlaywrightRun {
     readonly env: Readonly<Record<string, string>>;
     /** Whether to keep what Playwright prints instead of showing it. Defaults to `false`. */
     readonly isQuiet?: boolean;
+    /** Whether to run the Playwright beside this package, not the project's. Defaults to `false`. */
+    readonly usesOwnPlaywright?: boolean;
+}
+
+/** Finds what is installed beside this package. */
+const ownRequire = createRequire(import.meta.url);
+
+/**
+ * Finds the version of the Playwright beside this package.
+ *
+ * @returns The version, such as `1.66.1`.
+ *
+ * @internal
+ */
+export function ownPlaywrightVersion(): string {
+    return (ownRequire('@playwright/test/package.json') as { readonly version: string }).version;
 }
 
 /**
@@ -27,8 +43,9 @@ interface IPlaywrightRun {
 export async function runPlaywright(
     run: IPlaywrightRun,
 ): Promise<{ readonly code: number; readonly output: string }> {
-    const { configFile, cwd, env, isQuiet = false } = run;
-    const cli = createRequire(join(cwd, 'package.json')).resolve('@playwright/test/cli');
+    const { configFile, cwd, env, isQuiet = false, usesOwnPlaywright = false } = run;
+    const finder = usesOwnPlaywright ? ownRequire : createRequire(join(cwd, 'package.json'));
+    const cli = finder.resolve('@playwright/test/cli');
     // Playwright needs Node, also when Bun runs this command.
     const runtime = 'bun' in process.versions ? 'node' : process.execPath;
     const child = spawn(runtime, [cli, 'test', '--config', configFile], {

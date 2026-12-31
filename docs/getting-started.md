@@ -310,6 +310,9 @@ current one, and every command takes `--help`.
 | `--name <name>`                                    | The name of the page object. Default: from the address.                                                                                          |
 | `--links`                                          | List the pages that the address links to, and draft those that you pick.                                                                         |
 | `--language <name>`                                | `typescript` or `python`. Default: `typescript`.                                                                                                 |
+| `--folder <path>`                                  | Python only: the folder for the page objects.                                                                                                    |
+| `--base-url <url>`                                 | Python only: where your site is, to open it without a Playwright config.                                                                         |
+| `--browser <name>`, `--storage-state <path>`       | With no config: the browser, and a login that Playwright saved.                                                                                  |
 | `--identity <name>`                                | Who opens the page: one of your identities.                                                                                                      |
 | `--project <name>`, `--config <path>`              | As for `generate-ui`.                                                                                                                            |
 | `--verbose`                                        | Diagnostic output.                                                                                                                               |

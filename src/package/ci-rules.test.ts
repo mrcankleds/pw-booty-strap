@@ -126,6 +126,7 @@ describe('planJobs', () => {
             'API and targets (Linux)',
             'API and targets (Windows)',
         ]);
+        expect(suitesFor('tests/python/draft-python.ts')).toEqual(['API and targets (Linux)']);
         for (const script of ['tests/generated-project.ts', 'tests/javascript-project.ts']) {
             expect(suitesFor(script)).toEqual([
                 'Generated projects (Linux)',

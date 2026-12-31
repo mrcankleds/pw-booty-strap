@@ -24,6 +24,8 @@ interface ITemporaryTest {
     readonly configFile: string;
     /** The Playwright project to run it in, or `undefined` for the first with UI tests. */
     readonly project: string | undefined;
+    /** Whether to run the Playwright beside this package, for a folder without one. */
+    readonly usesOwnPlaywright?: boolean;
     /**
      * Writes the file's content.
      *
@@ -75,7 +77,7 @@ export async function runTemporaryTest<TResult>(
     test: ITemporaryTest,
     read: (results: string, output: string) => Promise<TResult>,
 ): Promise<TResult> {
-    const { cwd, folder, configFile, project, render } = test;
+    const { cwd, folder, configFile, project, render, usesOwnPlaywright = false } = test;
     const results = await mkdtemp(join(tmpdir(), 'pw-booty-strap-pages-'));
     // A new name each time, so that no file of the user is in the way. It keeps the usual ending.
     const file = join(folder, `${randomUUID()}-${PAGE_READER_FILE}`);
@@ -91,6 +93,7 @@ export async function runTemporaryTest<TResult>(
             cwd,
             env: { [PAGE_READING_ENV]: JSON.stringify(reading) },
             isQuiet: true,
+            usesOwnPlaywright,
         });
         LOG.debug(output);
         return await read(results, output);

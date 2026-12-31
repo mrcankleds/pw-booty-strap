@@ -1,0 +1,3 @@
+# Only for `draft-python.ts`, which checks the page objects that `draft --language python` writes.
+mypy==1.19.1
+playwright==1.60.0

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
@@ -318,4 +318,25 @@ test('keeps the language in the command for linked pages, and refuses one that i
     expect(draft(2, '/login', '--language', 'ruby')).toContain(
         '--language is one of: typescript, python.',
     );
+});
+
+test('puts page objects in Python in the folder that is given, and repeats the flags', async () => {
+    await answer(LOOK);
+    await writeFile(join(folder, 'links.json'), '[[]]');
+    const flags = ['--language', 'python', '--folder', 'e2e/my pages'];
+
+    draft(0, '/login', ...flags);
+
+    expect(await readdir(join(folder, 'e2e/my pages'))).toEqual(['login_page.py']);
+    expect(draft(0, '--links', '/', ...flags)).toContain(
+        'pw-booty-strap draft / --language python --folder ',
+    );
+});
+
+test('explains flags that do not go together', async () => {
+    expect(draft(2, '/login', '--base-url', 'http://localhost')).toContain(
+        '--base-url is for page objects in Python, so add --language python.',
+    );
+    await rm(join(folder, 'playwright.config.mjs'));
+    expect(draft(2, '/login', '--language', 'python')).toContain('say where your site is');
 });

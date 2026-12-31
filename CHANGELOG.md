@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- **Page objects in Python.** `npx pw-booty-strap draft /login --language python` writes a plain Playwright
+  class. It works in a Python project without a Playwright config: say where your site is with `--base-url`.
+  See [Draft a Page](docs/page-objects.md#draft-a-page-from-your-site)
+
+### Changed
+
+- `draft --links` repeats your other flags, such as `--identity`, in the command that it prints
+
 ## 0.7.1 - 2026-12-31
 
 ### Fixed

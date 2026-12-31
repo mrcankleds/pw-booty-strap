@@ -43,7 +43,8 @@ Usage: pw-booty-strap [directory] [options]
        pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
        pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
        pw-booty-strap draft <address...> [--links] [--name <name>] [--identity <name>]
-                      [--language <name>] [--config <path>]
+                      [--language <name>] [--folder <path>] [--base-url <url>]
+                      [--browser <name>] [--storage-state <path>] [--config <path>]
        pw-booty-strap clean-up [--dry-run] [--config <path>]
 
 add puts one or more layers (pom, api, auth), ESLint (lint) or a skill for AI assistants (ai) into an

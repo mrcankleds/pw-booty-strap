@@ -10,7 +10,7 @@ import { LOGGER } from '../../log/index.ts';
 import { assertIndexIsOurs, pageClasses, writePageIndex } from '../page-index.ts';
 import { shownPath, type IUiProject } from '../project-files.ts';
 import { renderDraft, renderPythonDraft } from './emit/index.ts';
-import { lookAt, type ILookOptions } from './look.ts';
+import { lookAt, type ILookOptions } from './look/index.ts';
 import { fileNameOf, matchingFileName, pythonFileName } from './naming.ts';
 
 /**

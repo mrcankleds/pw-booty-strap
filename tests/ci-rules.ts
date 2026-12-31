@@ -95,6 +95,7 @@ const RULES: readonly (readonly [RegExp, INeeds])[] = [
     [/^tests\/pom\//u, { suites: [PAGE_OBJECTS, FIREFOX, WEBKIT] }],
     [/^tests\/auth\//u, { suites: [API_AND_TARGETS, FIREFOX, WEBKIT] }],
     [/^tests\/targets\//u, { suites: [API_AND_TARGETS] }],
+    [/^tests\/python\//u, { suites: [API_AND_TARGETS], linuxOnly: true }],
     // The other files in `tests/api` make the API fixture, which every suite uses.
     [/^tests\/api\/[^/]+\.(?:spec|cases|check|config)\.ts$/u, { suites: [API_AND_TARGETS] }],
     [

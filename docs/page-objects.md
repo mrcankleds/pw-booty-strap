@@ -161,7 +161,7 @@ npx pw-booty-strap draft --links /
 needs nothing from this package to run:
 
 ```sh
-npx pw-booty-strap draft /login --language python
+npx pw-booty-strap draft /login --language python --base-url http://localhost:3000
 ```
 
 ```python
@@ -182,6 +182,13 @@ class LoginPage:
 
 `goto` needs a base URL, such as `--base-url` of `pytest-playwright`. The components, fixtures and generated
 tests of this package are for TypeScript and JavaScript only.
+- **You need Node.js** to run the command, but no `package.json` and no Playwright config. In a project
+  that has a config made with this package, leave out `--base-url` to use it
+- **Browsers.** The command cannot use those of Playwright for Python when they are of another version. To
+  use the Chrome or Edge of your computer, add `--browser chrome` or `--browser msedge`
+- **Pages behind a sign-in.** Save the login in Python with `context.storage_state(path="state.json")`, and
+  add `--storage-state state.json`. Keep that file out of Git, because it lets anybody sign in as you
+- **Another folder.** `--folder e2e/pages` puts the file there
 
 **What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
 login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.
@@ -203,19 +210,23 @@ distinguishes duplicates and contains all the parts of that section.
 
 What is typed in a field is never written down. Content in an `<iframe>` is not seen.
 
-| Option              | Meaning                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `--name <name>`     | The name of the page object. Default: from the address, so `/login` is `LoginPage`          |
-| `--links`           | List the pages that the address links to, and draft those that you pick                     |
-| `--language <name>` | `typescript` or `python`. Default: `typescript`                                             |
-| `--identity <name>` | Who opens the pages: one of your [identities](authentication.md). Default: as in your tests |
-| `--project <name>`  | The Playwright project to open the pages in. Default: the first that runs `@ui` tests       |
-| `--config <path>`   | The Playwright config. Default: `playwright.config.ts`, or `.js`, `.mts` and so on          |
+| Option                   | Meaning                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `--name <name>`          | The name of the page object. Default: from the address, so `/login` is `LoginPage`          |
+| `--links`                | List the pages that the address links to, and draft those that you pick                     |
+| `--language <name>`      | `typescript` or `python`. Default: `typescript`                                             |
+| `--folder <path>`        | Python only: the folder for the page objects. Default: beside yours, or `tests/pages`       |
+| `--base-url <url>`       | Python only: where your site is, to open it without a Playwright config                     |
+| `--browser <name>`       | With no config: `chromium`, `firefox`, `webkit`, `chrome` or `msedge`. Default: `chromium`  |
+| `--storage-state <path>` | With no config: a login that Playwright saved                                               |
+| `--identity <name>`      | Who opens the pages: one of your [identities](authentication.md). Default: as in your tests |
+| `--project <name>`       | The Playwright project to open the pages in. Default: the first that runs `@ui` tests       |
+| `--config <path>`        | The Playwright config. Default: `playwright.config.ts`, or `.js`, `.mts` and so on          |
 
 If the page needs a sign-in and sends the visitor elsewhere, the command says where to and writes
 nothing. In Git Bash on Windows, leave out the first slash: `draft login`.
 
-Your config must use `defineConfig` from `pw-booty-strap`, as it does after `--pom` or `add pom`.
+Your config, if you use one, must have `defineConfig` from `pw-booty-strap`, as it does after `--pom` or `add pom`.
 
 ## Pages with `definePage`
 

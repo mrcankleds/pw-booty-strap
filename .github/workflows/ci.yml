@@ -179,6 +179,15 @@ jobs:
             - name: Drafts of the example pages
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' }}
               run: bun tests/draft-examples.ts
+            # In an environment of its own. It uses the Chrome of the runner, so it downloads no browser.
+            - name: Drafts in Python
+              if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' && runner.os == 'Linux' }}
+              env:
+                  PYTHON: ${{ runner.temp }}/python/bin/python
+              run: |
+                  python3 -m venv "$RUNNER_TEMP/python"
+                  "$PYTHON" -m pip install --quiet --only-binary :all: -r tests/python/requirements.txt
+                  bun tests/python/draft-python.ts
             # They are written again before the suite runs.
             - name: Generated example tests are up to date
               if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.suite == 'API and targets' && runner.os == 'Linux' }}
