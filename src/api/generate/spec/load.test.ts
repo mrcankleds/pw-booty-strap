@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import type { ISchemaCredential } from './bundle/index.ts';
 import { loadSpec } from './load.ts';
 import { isRecord, resolvePointer } from './json.ts';
+import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
 import { startServer } from '../../../lib/testing/start-server.ts';
 import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
@@ -39,16 +40,6 @@ async function serve(
         hits: () => hits,
         stop: close,
     };
-}
-
-/** Awaits a promise that should reject and returns the error message. */
-async function failure(promise: Promise<unknown>): Promise<string> {
-    try {
-        await promise;
-    } catch (error: unknown) {
-        return error instanceof Error ? error.message : String(error);
-    }
-    return 'did not reject';
 }
 
 describe('loadSpec from a URL', () => {
@@ -100,7 +91,7 @@ describe('loadSpec from a URL', () => {
             await writeFile(own, text);
             const remote = await serve(body);
             expect(
-                await failure(loadSpec('users', remote.url, { cwd: project, offline: false })),
+                await rejectionOf(loadSpec('users', remote.url, { cwd: project, offline: false })),
             ).toContain('Refusing to replace docs/api-schema/snapshots/users.json');
             expect(await readFile(own, 'utf8')).toBe(text);
             expect(remote.hits()).toBe(0);
@@ -125,7 +116,7 @@ describe('loadSpec from a URL', () => {
 
     test('fails clearly when there is no snapshot to fall back to', async () => {
         expect(
-            await failure(
+            await rejectionOf(
                 loadSpec('users', 'http://127.0.0.1:1/openapi.json', {
                     cwd: project,
                     offline: false,
@@ -133,7 +124,7 @@ describe('loadSpec from a URL', () => {
             ),
         ).toMatch(/no snapshot at docs\/api-schema\/snapshots\/users\.json/u);
         expect(
-            await failure(
+            await rejectionOf(
                 loadSpec('users', 'http://127.0.0.1:1/openapi.json', {
                     cwd: project,
                     offline: true,
@@ -145,7 +136,7 @@ describe('loadSpec from a URL', () => {
     test('does not snapshot a response that is not a supported document', async () => {
         const remote = await serve(JSON.stringify({ asyncapi: '2.6.0', info: INFO, paths: {} }));
         expect(
-            await failure(loadSpec('users', remote.url, { cwd: project, offline: false })),
+            await rejectionOf(loadSpec('users', remote.url, { cwd: project, offline: false })),
         ).toMatch(/AsyncAPI/u);
         expect(existsSync(join(project, 'docs/api-schema/snapshots/users.json'))).toBe(false);
     });
@@ -210,7 +201,7 @@ describe('loadSpec from a URL', () => {
             }),
         );
         expect(
-            await failure(loadSpec('users', remote.url, { cwd: project, offline: true })),
+            await rejectionOf(loadSpec('users', remote.url, { cwd: project, offline: true })),
         ).toMatch(/external \$refs/u);
         expect(remote.hits()).toBe(0);
     });
@@ -218,7 +209,7 @@ describe('loadSpec from a URL', () => {
     test('explains a page that only displays the schema', async () => {
         const remote = await serve('<!DOCTYPE html>\n<html><title>API: docs</title></html>');
         expect(
-            await failure(loadSpec('users', remote.url, { cwd: project, offline: false })),
+            await rejectionOf(loadSpec('users', remote.url, { cwd: project, offline: false })),
         ).toContain('use the address of the schema itself');
     });
 
@@ -286,7 +277,7 @@ describe('loadSpec from a URL that needs a sign-in', () => {
 
         const other = await serveTo('Bearer other');
         const options = { cwd: project, offline: false, credential };
-        expect(await failure(loadSpec('users', other.url, options))).toContain('answered 401');
+        expect(await rejectionOf(loadSpec('users', other.url, options))).toContain('answered 401');
         expect(other.sent).toEqual(['Bearer old', 'Bearer new']);
     });
 
@@ -296,13 +287,15 @@ describe('loadSpec from a URL that needs a sign-in', () => {
         await loadSpec('users', open.url, options);
         const remote = await serveTo('Bearer right', status);
 
-        const asNobody = await failure(loadSpec('users', remote.url, options));
+        const asNobody = await rejectionOf(loadSpec('users', remote.url, options));
         expect(asNobody).toContain(`answered ${String(status)}`);
         expect(asNobody).toContain('schema: { url, identity }');
         expect(asNobody).toContain('--offline');
 
         const credential = credentialWith('Bearer wrong');
-        const asAdmin = await failure(loadSpec('users', remote.url, { ...options, credential }));
+        const asAdmin = await rejectionOf(
+            loadSpec('users', remote.url, { ...options, credential }),
+        );
         expect(asAdmin).toContain('identity "admin"');
         expect(asAdmin).not.toContain('wrong');
 
@@ -319,7 +312,7 @@ describe('loadSpec from a URL that needs a sign-in', () => {
         });
         const credential = credentialWith('Bearer secret-1');
         expect(
-            await failure(
+            await rejectionOf(
                 loadSpec('users', remote.url, { cwd: project, offline: false, credential }),
             ),
         ).toContain('different origin');
@@ -329,7 +322,7 @@ describe('loadSpec from a URL that needs a sign-in', () => {
     test('does not repeat a token that a header cannot hold', async () => {
         const remote = await serve(body);
         const credential = credentialWith('Bearer secret-1\nmore');
-        const message = await failure(
+        const message = await rejectionOf(
             loadSpec('users', remote.url, { cwd: project, offline: false, credential }),
         );
         expect(message).toContain('line break');
@@ -360,7 +353,7 @@ describe('loadSpec from files', () => {
 
     test('lists the default paths when none exists', async () => {
         expect(
-            await failure(loadSpec('billing', undefined, { cwd: project, offline: false })),
+            await rejectionOf(loadSpec('billing', undefined, { cwd: project, offline: false })),
         ).toMatch(/docs\/api-schema\/billing\.json, docs\/api-schema\/billing\.yaml/u);
     });
 
@@ -442,7 +435,7 @@ describe('loadSpec from files', () => {
         await writeFile(join(project, 'moved.json'), text);
         const remote = await serve(text);
         for (const source of ['moved.json', remote.url]) {
-            const problem = await failure(
+            const problem = await rejectionOf(
                 loadSpec('moved', source, { cwd: project, offline: false }),
             );
             expect(problem).toContain('point at nothing in it: "#/definitions/User"');
@@ -475,14 +468,14 @@ describe('loadSpec from files', () => {
             JSON.stringify({ swagger: '2.0', info: INFO, paths: {} }),
         );
         const options = { cwd: project, offline: false };
-        expect(await failure(loadSpec('x', ['a.yaml', 'a.yaml'], options))).toMatch(
+        expect(await rejectionOf(loadSpec('x', ['a.yaml', 'a.yaml'], options))).toMatch(
             /paths "\/a" is defined twice/u,
         );
-        expect(await failure(loadSpec('x', ['a.yaml', 'v2.json'], options))).toMatch(
+        expect(await rejectionOf(loadSpec('x', ['a.yaml', 'v2.json'], options))).toMatch(
             /not the same OpenAPI version/u,
         );
-        expect(await failure(loadSpec('x', ['a.yaml', 'http://x.test/o.json'], options))).toMatch(
-            /may only contain files/u,
-        );
+        expect(
+            await rejectionOf(loadSpec('x', ['a.yaml', 'http://x.test/o.json'], options)),
+        ).toMatch(/may only contain files/u);
     });
 });
