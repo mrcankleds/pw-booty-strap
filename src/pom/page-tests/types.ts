@@ -214,6 +214,7 @@ export type TPageTestTitle =
     | 'can be used with only a keyboard'
     | 'fits on a small screen'
     | 'has no accessibility problems'
+    | 'names the missing fields when its form is empty'
     | 'needs a sign-in'
     | 'opens and shows its parts'
     | 'opens'
@@ -232,6 +233,20 @@ export type TPageTestTitle =
 export interface IPageKeyboardOptions<TPart extends string = string> {
     /** The parts that need no Tab key, because the keyboard has another way to do the same. */
     readonly ignore: readonly TPart[];
+}
+
+/**
+ * How to send the form of a page, and what a visitor must fill in first.
+ *
+ * @typeParam TPart - The names of the page's parts. Any name, until it is known for which page.
+ *
+ * @public
+ */
+export interface IPageFormOptions<TPart extends string = string> {
+    /** The button that sends the form. */
+    readonly submit: TPart;
+    /** The fields that must be filled in: at least one. */
+    readonly required: readonly [TPart, ...TPart[]];
 }
 
 /**
@@ -263,6 +278,12 @@ export interface IPageOptions<TPart extends string = string> {
      * need not be: `{ ignore: ['search.clear'] }`. Defaults to `true`.
      */
     readonly keyboard?: boolean | IPageKeyboardOptions<TPart>;
+    /**
+     * Asks for a test that sends the form of this page while it is empty, and checks that each missing
+     * field says so: `{ submit: 'form.signIn', required: ['form.email'] }`. It presses that button, so use
+     * a test environment. Run `generate-ui` again after adding it.
+     */
+    readonly form?: IPageFormOptions<TPart>;
     /** Whether to check the links and images of this page. Defaults to `true`. */
     readonly links?: boolean;
     /** Tags to add to every generated test of the page, such as those of your own `tests/tags.ts`. */

@@ -13,6 +13,7 @@ export type {
     IAnyPageSettings,
     IPageApiData,
     IPageDataSource,
+    IPageFormOptions,
     IPageKeyboardOptions,
     IPageOptions,
     IPageTestFixtures,

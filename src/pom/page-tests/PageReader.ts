@@ -179,7 +179,8 @@ export class PageReader {
     public describe(page: Page): void {
         let description: IPageDescription;
         // Also known of a page that cannot be created here, such as one with a typed API.
-        const { needsSignIn } = this.#settings;
+        const { form, needsSignIn } = this.#settings;
+        const hasForm = form !== undefined;
         try {
             const pageObject = new this.#pageClass(page);
             description = {
@@ -187,12 +188,14 @@ export class PageReader {
                 api: apiOf(pageObject),
                 dataFrom: this.#settings.dataFrom,
                 needsSignIn,
+                hasForm,
                 hasNoAddress: this.#hasNoAddress(pageObject, page),
             };
         } catch (error: unknown) {
             description = {
                 parts: [],
                 needsSignIn,
+                hasForm,
                 problem: error instanceof Error ? error.message : String(error),
             };
         }

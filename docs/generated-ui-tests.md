@@ -5,7 +5,7 @@ tests. [Back to the index](README.md).
 
 **On this page:** [Setup](#setup) · [A Generated Test](#a-generated-test) ·
 [Test Coverage](#test-coverage) · [Supported Classes](#supported-classes) ·
-[Small Screens](#small-screens) · [Keyboard](#keyboard) · [Links and Images](#links-and-images) ·
+[Small Screens](#small-screens) · [Keyboard](#keyboard) · [Forms](#forms) · [Links and Images](#links-and-images) ·
 [Pages Without a Typed API](#pages-without-a-typed-api) · [Your Settings](#your-settings) ·
 [Pages Behind a Sign-In](#pages-behind-a-sign-in) ·
 [Pages That Need a Sign-In](#pages-that-need-a-sign-in) · [Skipped Tests](#skipped-tests) ·
@@ -112,6 +112,7 @@ parts: each test reads them from your page object, so a new part is checked with
 | `has no accessibility problems`                                   | The parts are visible and the [accessibility check](accessibility.md) passes                   | For every page object                          |
 | `fits on a small screen`                                          | The page does not scroll sideways when it is [320 pixels wide](#small-screens)                 | For every page object                          |
 | `can be used with only a keyboard`                                | The Tab key reaches every part that is a control, and [never gets stuck](#keyboard)            | For every page object                          |
+| `names the missing fields when its form is empty`                 | Each required field [says that it is missing](#forms), also to a screen reader                 | `page-data.ts` says how to send the form       |
 | `needs a sign-in`                                                 | Without a sign-in, the page stays closed, or [hides some parts](#pages-that-need-a-sign-in)    | The page differs without your saved login      |
 | `meets its minimum Lighthouse scores on desktop`, and `on mobile` | The parts are visible and no [Lighthouse score](lighthouse.md) is lower than your settings say | For every page object, with `lighthouse`       |
 | `shows a new record of /products`                                 | A record that the test creates is visible on the page                                          | The endpoint can `GET` and `POST` its list     |
@@ -240,6 +241,55 @@ The usual cause is a `div` or a link without `href` that only listens for clicks
   [`page-data.ts`](#your-settings): `keyboard: { ignore: ['search.clear'] }`. To leave out the page, set
   `keyboard: false`. For all pages, set `ui: { keyboard: false }` in your config and run `generate-ui` again
 
+## Forms
+
+This test sends a form while it is empty, and checks that each required field says that it is missing. The
+other tests only look at your pages, but this one **presses a button**. So a page has it only if you ask,
+and it should run in a test environment. If your site accepts the empty form, whatever it does next
+really happens.
+
+Say in `page-data.ts` which part sends the form, and which fields must be filled in:
+
+```ts
+// tests/pages/page-data.ts
+import type { TPageData } from 'pw-booty-strap/pom';
+import type * as pages from './index.js';
+// Also import the type of `test` from your fixtures.
+
+export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
+    LoginPage: { form: { submit: 'form.submit', required: ['form.email', 'form.password'] } },
+};
+```
+
+Then run `generate-ui` again. A failure names the fields:
+
+```text
+CheckoutPage should name each missing field when its form is empty. …
++   "form.postcode has no message of its own",
+```
+
+The message must belong to its field, so that a screen reader reads them together. WCAG asks for that
+([1.3.1](https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html) and
+[3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html)). Any of these will do:
+- The browser's own message, for a field with `required` in a form without `novalidate`
+- A visible text that appears in an element that the field names in `aria-describedby`
+- The same with `aria-errormessage`, if the field also gets `aria-invalid="true"`
+- A visible text that appears in the label of the field
+
+A message that is only beside the field does not count. The usual repair is one attribute:
+
+```html
+<input id="postcode" aria-describedby="postcode-error" />
+<p id="postcode-error">Enter your postcode</p>
+```
+
+- Text that is filled in already is removed first. Checkboxes and lists stay as they are
+- It fails if the button is disabled while the form is empty, because then nothing says what is missing
+- It does not read the message, so check yourself that it is clear
+- A page has one such test. For a form that opens later, such as one in a dialog, open it with
+  [`open`](#your-settings)
+- It has the tags `@accessibility` and `@negative`, but not `@no-changes`
+
 ## Links and Images
 
 One test opens all your page objects, collects their links and images, and asks your site for each
@@ -327,6 +377,7 @@ All settings are optional, for each page object:
 | `lighthouse`    | [Settings for the check](lighthouse.md#choose-your-checks), or `false` to skip it                               |
 | `smallScreens`  | `false` to skip the test of a [small screen](#small-screens)                                                    |
 | `keyboard`      | `false` to skip the [keyboard](#keyboard) test, or `{ ignore: […] }` with parts that need no Tab                |
+| `form`          | [How to send the form](#forms), and which fields are required. Without it, the form is not tested               |
 | `links`         | `false` to leave out the page's [links and images](#links-and-images)                                           |
 | `needsSignIn`   | What a stranger must not see: `true`, or [a list of parts](#pages-that-need-a-sign-in)                          |
 | `tags`          | [Your tags](tags.md), added to every test of the page                                                           |

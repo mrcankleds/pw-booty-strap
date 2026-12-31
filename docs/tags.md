@@ -87,13 +87,13 @@ To leave out the refused ones, add `--grep-invert @negative`.
 
 ### `TAGS.check`
 
-| Name            | Tag              | Meaning                                    | Generated tests that have it                                                                                                                |
-| --------------- | ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `negative`      | `@negative`      | Something goes wrong on purpose            | Refused API requests, a page's failing API, a page without a sign-in                                                                        |
-| `validation`    | `@validation`    | Values at a limit pass, broken ones do not | API tests                                                                                                                                   |
-| `accessibility` | `@accessibility` | People with a disability can use it        | [Accessibility](accessibility.md), [small screen](generated-ui-tests.md#small-screens) and [keyboard](generated-ui-tests.md#keyboard) tests |
-| `visual`        | `@visual`        | It looks right, usually by screenshots     | None                                                                                                                                        |
-| `performance`   | `@performance`   | It is fast enough                          | [Lighthouse](lighthouse.md) tests                                                                                                           |
+| Name            | Tag              | Meaning                                    | Generated tests that have it                                                                                                                                                     |
+| --------------- | ---------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `negative`      | `@negative`      | Something goes wrong on purpose            | Refused API requests, a page's failing API, an empty form, a page without a sign-in                                                                                              |
+| `validation`    | `@validation`    | Values at a limit pass, broken ones do not | API tests                                                                                                                                                                        |
+| `accessibility` | `@accessibility` | People with a disability can use it        | [Accessibility](accessibility.md), [small screen](generated-ui-tests.md#small-screens), [keyboard](generated-ui-tests.md#keyboard) and [form](generated-ui-tests.md#forms) tests |
+| `visual`        | `@visual`        | It looks right, usually by screenshots     | None                                                                                                                                                                             |
+| `performance`   | `@performance`   | It is fast enough                          | [Lighthouse](lighthouse.md) tests                                                                                                                                                |
 
 ### `TAGS.security`
 

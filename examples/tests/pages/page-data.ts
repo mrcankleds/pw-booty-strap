@@ -24,9 +24,15 @@ export const PAGE_DATA: TPageData<typeof pages, typeof test> = {
         hiddenAtFirst: ['confirmation'],
         // The shop sends everybody else to its login page, and a generated test checks that.
         needsSignIn: true,
+        // Sends the form while it is empty, to see that it says what is missing.
+        form: { submit: 'form.placeOrder', required: ['form.postcode'] },
+    },
+    CourierLoginPage: {
+        form: { submit: 'form.submit', required: ['form.courier', 'form.pin'] },
     },
     LoginPage: {
         hiddenAtFirst: ['form.error'],
+        form: { submit: 'form.submit', required: ['form.email', 'form.password'] },
     },
     // Couriers have their own site, which sends everybody else to its login page.
     ParcelsPage: {

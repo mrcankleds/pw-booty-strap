@@ -150,9 +150,9 @@ to remove the entry. Entries in the config get no annotation, because they may b
 the settings in your config, and you can set more for one page in `page-data.ts`. To leave them out, set
 `ui: { accessibility: false }` in your config.
 
-The generated tests of [small screens](generated-ui-tests.md#small-screens) and the
-[keyboard](generated-ui-tests.md#keyboard) have the same tag, `@accessibility`, but need no package and have
-their own switches.
+The generated tests of [small screens](generated-ui-tests.md#small-screens), the
+[keyboard](generated-ui-tests.md#keyboard) and [forms](generated-ui-tests.md#forms) have the same tag,
+`@accessibility`, but need no package and have their own settings.
 
 ## Limits
 

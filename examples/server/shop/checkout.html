@@ -8,8 +8,8 @@
         <form novalidate>
             <div data-testid="postcode-field">
                 <label for="postcode">Postcode</label>
-                <input id="postcode" required />
-                <p role="alert" hidden></p>
+                <input id="postcode" required aria-describedby="postcode-error" />
+                <p id="postcode-error" role="alert" hidden></p>
             </div>
             <label
                 >Delivery

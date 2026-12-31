@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A workflow for GitHub Actions.** `npx pw-booty-strap add ci` writes it for your package manager and the browsers
   in your Playwright config, also in a monorepo. The guide has examples for GitLab and Azure too. See
   [CI and Debugging](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/ci-and-debugging.md#github-actions)
+- **Tests of empty forms, for the pages you choose.** Say in `page-data.ts` how to send the form and which fields
+  are required, and `generate-ui` writes a test that sends it empty. Each field must say that it is missing, in a
+  way that a screen reader finds too. See
+  [Forms](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/generated-ui-tests.md#forms)
 
 ## 0.8.0 - 2026-12-31
 

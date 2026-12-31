@@ -35,6 +35,10 @@ test.describe('LoginPage', { tag: PAGE.tags() }, () => {
         await PAGE.expectWorksWithKeyboard({ web, api });
     });
 
+    test('names the missing fields when its form is empty', { tag: [TAGS.check.accessibility, TAGS.check.negative] }, async ({ web, api }) => {
+        await PAGE.expectNamesMissingFields({ web, api });
+    });
+
     for (const device of ['desktop', 'mobile'] as const) {
         test(`meets its minimum Lighthouse scores on ${device}${PAGE.scoresNeeded(device)}`, { tag: [TAGS.check.performance, TAGS.run.noChanges] }, async ({ web, api, lighthouse }) => {
             const options = PAGE.lighthouseOptions();

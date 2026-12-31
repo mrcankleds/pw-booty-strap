@@ -25,6 +25,8 @@ export interface IPageTestInput {
     readonly hadNoList?: boolean | undefined;
     /** Whether it keeps something from visitors without a sign-in. */
     readonly needsSignIn?: boolean | undefined;
+    /** Whether `page-data.ts` asks for a test of its form. */
+    readonly hasForm?: boolean | undefined;
     /** The file with the generated values of that API, when there is one. */
     readonly apiValues: string | undefined;
 }
@@ -126,7 +128,7 @@ function hasList(input: IPageTestInput): boolean {
  * @returns The tests, in the order of the file.
  */
 function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] {
-    const { api, dataFrom, needsSignIn, parts } = input;
+    const { api, dataFrom, hasForm, needsSignIn, parts } = input;
     const endpoint = api?.endpoint ?? '';
     return [
         {
@@ -160,6 +162,13 @@ function testsOf(input: IPageTestInput, fixtures: string): readonly IPageTest[] 
             title: 'can be used with only a keyboard',
             tags: ['check.accessibility', 'run.noChanges'],
             steps: [`await PAGE.expectWorksWithKeyboard(${fixtures});`],
+        },
+        {
+            // It presses a button, so only `page-data.ts` turns it on, for one page at a time.
+            suits: hasForm === true,
+            title: 'names the missing fields when its form is empty',
+            tags: ['check.accessibility', 'check.negative'],
+            steps: [`await PAGE.expectNamesMissingFields(${fixtures});`],
         },
         {
             // One title for the whole page and for some parts: `page-data.ts` says which, and may change.

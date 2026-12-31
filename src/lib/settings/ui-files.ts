@@ -102,6 +102,8 @@ export interface IPageDescription {
     readonly dataFrom?: string | undefined;
     /** What somebody without a sign-in must not see, when `page-data.ts` says so. */
     readonly needsSignIn?: boolean | readonly string[] | undefined;
+    /** Whether `page-data.ts` asks for a test of its form. */
+    readonly hasForm?: boolean;
     /** Whether it does not say where it is, so that it cannot be opened, or is no page at all. */
     readonly hasNoAddress?: boolean;
     /** Why it could not be created. */

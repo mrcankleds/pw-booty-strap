@@ -35,6 +35,10 @@ test.describe('CheckoutPage', { tag: PAGE.tags() }, () => {
         await PAGE.expectWorksWithKeyboard({ web, api });
     });
 
+    test('names the missing fields when its form is empty', { tag: [TAGS.check.accessibility, TAGS.check.negative] }, async ({ web, api }) => {
+        await PAGE.expectNamesMissingFields({ web, api });
+    });
+
     test('needs a sign-in', { tag: [TAGS.check.negative, TAGS.run.noChanges] }, async ({ web, api }) => {
         await PAGE.expectNeedsSignIn({ web, api });
     });

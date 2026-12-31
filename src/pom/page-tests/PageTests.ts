@@ -9,6 +9,7 @@ import type { IAccessibilityOptions } from '../accessibility/index.ts';
 import type { ILighthouseOptions, TLighthouseDevice } from '../lighthouse/index.ts';
 import { neededScores } from '../lighthouse/scores.ts';
 import { emptyListsOf } from './empty-api.ts';
+import { emptyForm } from './empty-form.ts';
 import { failRequestsTo } from './failing-api.ts';
 import { tabThrough } from './keyboard.ts';
 import { openPage, type IOpenedPage } from './open-page.ts';
@@ -265,6 +266,46 @@ export class PageTests<TPage extends object, TIdentity = unknown> {
             missed,
             `The Tab key should reach these parts of ${this.#name}. Use an element such as \`button\` or \`a\` with \`href\`, or add \`tabindex="0"\`. If the keyboard has another way, add the part to \`keyboard: { ignore: [] }\` of ${this.#name} in page-data.ts.`,
         ).toEqual([]);
+    }
+
+    /**
+     * Opens the page, sends its form while it is empty, and checks that each field that `page-data.ts`
+     * lists as `form.required` says that it is missing. Text that is filled in already is removed first.
+     *
+     * @remarks
+     * WCAG 1.3.1 and 3.3.1 ask for this. The browser's own message counts, and so does a visible text
+     * that appears in the label of the field, or in what its `aria-describedby` or `aria-errormessage`
+     * names. A text that is only near the field does not: a screen reader does not read it there.
+     *
+     * @param fixtures - The fixtures of the test.
+     * @throws Whatever {@link PageTests.open} throws, and an `Error` that names the fields without a
+     *   message.
+     */
+    public async expectNamesMissingFields(fixtures: IPageTestFixtures): Promise<void> {
+        const { form } = this.#settings;
+        if (form === undefined) {
+            this.#skipWithout(
+                "form: { submit: '…', required: ['…'] }",
+                'It is not known how to send the form.',
+            );
+        }
+        const page = await this.open(fixtures);
+        const parts = partsOf(page);
+        const submit = this.#part(parts, form.submit);
+        const findProblems = await emptyForm(
+            new Map(form.required.map((name) => [name, this.#part(parts, name)])),
+        );
+        await expect(
+            submit,
+            `"${form.submit}" of ${this.#name} should be enabled while the form is empty. Otherwise nothing says which fields are missing.`,
+        ).toBeEnabled();
+        await submit.click();
+        await expect
+            .poll(findProblems, {
+                message: `${this.#name} should name each missing field when its form is empty. Link each message to its field with \`aria-describedby\`, or let the browser check a field that is \`required\`.`,
+            })
+            .toEqual([]);
+        this.#expectNoErrors(page);
     }
 
     /**

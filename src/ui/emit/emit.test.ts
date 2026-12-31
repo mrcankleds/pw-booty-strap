@@ -190,6 +190,22 @@ describe('renderPageTests', () => {
         }
     });
 
+    test('writes a test of a form only for a page that asks for it', () => {
+        const title = 'names the missing fields when its form is empty';
+
+        const content = renderPageTests(PROJECT, { ...PAGE, hasForm: true });
+
+        expect(titlesOf(content)).toContain(title);
+        // It presses a button, so it must not say that it changes nothing.
+        expect(content).toContain(
+            `'${title}', { tag: [TAGS.check.accessibility, TAGS.check.negative] }`,
+        );
+        expect(content).toContain('await PAGE.expectNamesMissingFields({ web, api });');
+        expect(titlesOf(renderPageTests(PROJECT, { ...PAGE, hasForm: false }))).not.toContain(
+            title,
+        );
+    });
+
     test('needs neither an API, nor parts, nor fixtures of the project', () => {
         const project = { ...PROJECT, hasApi: false, fixtures: undefined };
 

@@ -175,6 +175,7 @@ async function writeTests(
             dataFrom: found.dataFrom,
             hadNoList: visit.hadNoList,
             needsSignIn: needsSignIn(page),
+            hasForm: description?.hasForm,
             apiValues: values !== undefined && existsSync(values) ? values : undefined,
         }),
     );
