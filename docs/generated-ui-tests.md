@@ -60,6 +60,8 @@ npx pw-booty-strap generate-ui
 To change from a file to a pattern, delete your `index.ts` first. The command never replaces one that
 you wrote. Your tests can go on importing from it.
 
+### Running the Command
+
 If your config lists APIs, run `npx pw-booty-strap generate` instead: it writes the API client first.
 
 The command opens your pages to see what is on them. Start your site first, or give your config a

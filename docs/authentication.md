@@ -118,10 +118,18 @@ test('another identity is read with auth.as', async ({ auth }) => {
 identity with several credentials declares them under `credentials`, and the token it gives by
 default is `credentials.default`.
 
-`defineIdentities` options: `directory` (default `playwright/.auth/pw-booty-strap`),
-`refreshBefore` (default `60000` ms), `renewTimeout` (default `30000` ms for one acquire or refresh
-call), `defaultApiIdentity`, `defaultUiIdentity` and `fetch`. Identity names may use letters, digits, `_` and `-`. Every
-duration you write is in milliseconds.
+`defineIdentities` takes these options:
+
+| Option               | What it sets                                        | Default                           |
+| -------------------- | --------------------------------------------------- | --------------------------------- |
+| `directory`          | Where saved logins and tokens are kept              | `playwright/.auth/pw-booty-strap` |
+| `refreshBefore`      | How long before expiry a token is renewed           | `60000` ms                        |
+| `renewTimeout`       | How long one acquire or refresh call may take       | `30000` ms                        |
+| `defaultApiIdentity` | Who API calls run as, unless a test says            | Nobody                            |
+| `defaultUiIdentity`  | Who is signed in to the browser, unless a test says | Nobody                            |
+| `fetch`              | The `fetch` that token requests are sent with       | `globalThis.fetch`                |
+
+Identity names may use letters, digits, `_` and `-`. Every duration you write is in milliseconds.
 
 The default folder sits inside Playwright's `playwright/.auth`, so your own files there are left
 alone. If you set `directory`, use a new or empty folder. A folder with other files in it, the
@@ -138,7 +146,7 @@ administrator can then create a record that a user with fewer permissions looks 
 | `identity.ui`  | Who is signed in to the browser, through the identity's saved `storageState` | `defaultUiIdentity`  |
 
 To test who may do what, set `permissions` in `test-data.ts`: `generate-api` writes the tests. See
-[Generated Tests](generated-tests.md).
+[Generated API Tests](generated-tests.md).
 
 Set the usual users once, where you declare them:
 
