@@ -7,8 +7,8 @@ import type { TSecret } from '../types.ts';
 /** The alphabet of Base32, in which sites show the secret. */
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-/** A whole secret in that alphabet. */
-const BASE32_ONLY = /^[A-Z2-7]+$/u;
+/** A whole secret in that alphabet, without the padding that may follow it. */
+const BASE32_ONLY = /^([A-Z2-7]+)=*$/u;
 
 /**
  * Options for {@link totp}. Almost every site uses the defaults.
@@ -56,8 +56,8 @@ export interface ITotp {
  * @throws Error when it is not Base32. The message does not repeat it.
  */
 function decodeBase32(text: string): Buffer {
-    const letters = text.toUpperCase().replace(/[\s-]|=+\s*$/gu, '');
-    if (!BASE32_ONLY.test(letters)) {
+    const letters = BASE32_ONLY.exec(text.toUpperCase().replace(/[\s-]/gu, ''))?.[1];
+    if (letters === undefined) {
         throw new Error(
             'The secret of totp() is not Base32 (the letters A to Z and the digits 2 to 7). ' +
                 'Use the key that the site shows beside its QR code, not a code from the app.',

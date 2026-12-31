@@ -42,6 +42,12 @@ describe('totp', () => {
         expect(await totp(() => spaced)()).toBe('287082');
     });
 
+    test('reads padding at the end of a secret, and nowhere else', async () => {
+        setSystemTime(new Date(59_000));
+        expect(await totp(`${SHA1}== = `)()).toBe('287082');
+        expect(await rejectionOf(totp('GEZD=GNBV')())).toContain('not Base32');
+    });
+
     test('refuses a secret that is not Base32 without repeating it', async () => {
         const message = await rejectionOf(totp('not-a-secret-018')());
         expect(message).toContain('not Base32');
