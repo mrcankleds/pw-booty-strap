@@ -70,7 +70,7 @@
     "scripts": {
         "verify": "bun run typecheck && bun run lint && bun run test --coverage && bun run test:pom && bun run test:api && bun run test:auth && bun run test:examples && bun tests/draft-examples.ts && bun run e2e",
         "fix": "bun tools/lint/node_modules/eslint/bin/eslint.js --fix --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs . && biome format --write .",
-        "lint": "bun run generate && bun tools/lint/node_modules/eslint/bin/eslint.js --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs . && biome format . && knip --config config/knip.json && bun run docs:api --emit none",
+        "lint": "bun run generate && bun tools/lint/node_modules/eslint/bin/eslint.js --max-warnings 0 --rule 'max-lines: off' -c tools/lint/eslint.config.mjs . && biome format . && knip --config config/knip.json && bun run docs:api",
         "typecheck": "bun run generate && tsc --noEmit && tsc -p examples && tsc -p tools/docs/typedoc && tsc -p tools/docs && tsc -p config/tsconfig.dts.json",
         "test": "node tests/prune-coverage.ts && bun test --timeout 20000",
         "test:pom": "node tests/api/generate-fixture.ts && playwright test -c tests/pom/playwright.config.ts",

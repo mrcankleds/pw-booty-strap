@@ -92,6 +92,24 @@ function comment(description: string | null | undefined, indent: string): readon
     return text === '' ? [] : [`${indent}/** ${text} */`];
 }
 
+/**
+ * Writes an exported interface.
+ *
+ * @param name - Its name.
+ * @param description - What it holds.
+ * @param members - Its lines.
+ * @returns The lines, or none without members, because linters refuse an empty interface.
+ */
+function interfaceOf(
+    name: string,
+    description: string,
+    members: readonly string[],
+): readonly string[] {
+    return members.length === 0
+        ? []
+        : [`/** ${description} */`, `export interface ${name} {`, ...members, '}', ''];
+}
+
 /** Writes the types of one schema. */
 class SchemaRenderer {
     /** The names of what the file exports. */
@@ -298,26 +316,26 @@ export function renderSchema(slug: string, schema: GraphQLSchema): string {
         '// Regenerate with `pw-booty-strap generate-api`.',
         "import type { IGraphqlMeta } from 'pw-booty-strap/api';",
         '',
-        `/** The values of each enum of the ${slug} API. */`,
-        `export interface ${names.enums} {`,
-        ...types
-            .filter(isEnumType)
-            .flatMap((type) => [
-                ...comment(type.description, '    '),
-                `    ${type.name}: ${unionOf(type.getValues().map(({ name }) => name))};`,
-            ]),
-        '}',
-        '',
-        `/** The inputs that arguments of the ${slug} API take. */`,
-        `export interface ${names.inputs} {`,
-        ...types.filter(isInputObjectType).flatMap((type) => renderer.inputObject(type)),
-        '}',
-        '',
-        `/** The types of the ${slug} API that have fields. */`,
-        `export interface ${names.types} {`,
-        ...composites.flatMap((type) => renderer.composite(type)),
-        '}',
-        '',
+        ...interfaceOf(
+            names.enums,
+            `The values of each enum of the ${slug} API.`,
+            types
+                .filter(isEnumType)
+                .flatMap((type) => [
+                    ...comment(type.description, '    '),
+                    `    ${type.name}: ${unionOf(type.getValues().map(({ name }) => name))};`,
+                ]),
+        ),
+        ...interfaceOf(
+            names.inputs,
+            `The inputs that arguments of the ${slug} API take.`,
+            types.filter(isInputObjectType).flatMap((type) => renderer.inputObject(type)),
+        ),
+        ...interfaceOf(
+            names.types,
+            `The types of the ${slug} API that have fields.`,
+            composites.flatMap((type) => renderer.composite(type)),
+        ),
         `/** Where the ${slug} API starts. */`,
         `export interface ${names.schema} {`,
         `    query: ${names.types}[${quote(query.name)}];`,

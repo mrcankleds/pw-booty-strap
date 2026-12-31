@@ -60,6 +60,12 @@ describe('renderSchema', () => {
         expect(() => renderSchema('library', schema)).toThrow('has no queries');
     });
 
+    test('writes no empty interface, which linters refuse', () => {
+        const text = renderSchema('library', buildSchema('type Query { a: Int }'));
+        expect(text).not.toMatch(/interface \w+ \{\s*\}/u);
+        expect(text).toContain('export interface ILibraryTypes {');
+    });
+
     test('can do without mutations', () => {
         expect(renderSchema('library', buildSchema('type Query { a: Int }'))).not.toContain(
             'mutation',

@@ -16,7 +16,7 @@ export function load(app: MarkdownApplication): void {
     keepSourceTypes(app);
     app.renderer.defineRouter(PLUGIN_NAME, ReferenceRouter);
     app.renderer.defineTheme(PLUGIN_NAME, ReferenceTheme);
-    // Validation also runs without output, so `bun run lint` reports an export with no page.
+    // Reports an export with no page.
     app.on(Application.EVENT_VALIDATE_PROJECT, (project) => {
         new PageMap(project).problems.forEach((problem) => {
             app.logger.error(problem);
