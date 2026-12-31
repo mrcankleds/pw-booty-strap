@@ -46,6 +46,6 @@ unpublish it: that breaks projects that already use it, and its number can never
 - **TypeScript 7 support in typescript-eslint or TypeDoc.** Until then each has a workspace with a
   TypeScript 6 of its own: see [`tools/lint`](../tools/lint/README.md) and
   [`tools/docs`](../tools/docs/README.md#notes) for how to remove them
-- **`overrides` in `package.json`** replaces four packages that Docusaurus installs in versions with
+- **`overrides` in `package.json`** replaces six packages that Docusaurus installs in versions with
   known vulnerabilities. It changes only this repository, never a project that installs the package.
   Remove an entry once `bun audit` stays clear of that package without it
