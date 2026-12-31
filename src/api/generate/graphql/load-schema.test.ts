@@ -1,31 +1,25 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { buildSchema, graphqlSync, type GraphQLSchema } from 'graphql';
 import type { TSchemaSetting } from '../../../define-config.ts';
 import { loadGraphql } from './load-schema.ts';
+import { startServer } from '../../../lib/testing/start-server.ts';
 import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 const SHOP = 'type Query { price(id: ID!): Float }';
 
 let project = '';
-let server: Server | undefined;
 
 beforeEach(async () => {
     project = await temporaryFolder('pb-load-graphql-');
 });
-afterEach(() => {
-    server?.close();
-    server = undefined;
-});
-
 /** Answers each request with what `answer` gives for its path and body, and returns the address. */
 async function serve(
     answer: (path: string, body: string, method: string) => string | undefined,
 ): Promise<string> {
-    const listening = createServer((incoming, outgoing) => {
+    const { origin } = await startServer((incoming, outgoing) => {
         void (async () => {
             const body = await text(incoming);
             const given = answer(incoming.url ?? '', body, incoming.method ?? '');
@@ -35,12 +29,7 @@ async function serve(
             outgoing.end(given ?? '{"errors":[{"message":"Introspection is off."}]}');
         })();
     });
-    server = listening;
-    await new Promise<void>((resolve) => {
-        listening.listen(0, '127.0.0.1', resolve);
-    });
-    const address = listening.address();
-    return `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : '')}`;
+    return origin;
 }
 
 /** Answers a query about a schema, as its API would. */

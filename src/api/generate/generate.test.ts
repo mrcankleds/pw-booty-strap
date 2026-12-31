@@ -1,15 +1,14 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as z from 'zod';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
 import { runExport } from '../../lib/testing/run-export.ts';
+import { startServer } from '../../lib/testing/start-server.ts';
 import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 // Generation runs in `node` rather than in this Bun process, because Node is what most users have.
@@ -182,14 +181,11 @@ describe('generateApis', () => {
     test('downloads a private schema as an identity, under Node', async () => {
         const schema = await readFile(join(FIXTURES, 'swagger2.json'), 'utf8');
         const sent: (string | undefined)[] = [];
-        const server = createServer(({ headers }, response) => {
+        const { origin } = await startServer(({ headers }, response) => {
             sent.push(headers.authorization);
             response.statusCode = headers.authorization === 'Bearer schema-token' ? 200 : 401;
             response.end(response.statusCode === 200 ? schema : '{}');
         });
-        await once(server.listen(0, '127.0.0.1'), 'listening');
-        const address = server.address();
-        const port = typeof address === 'object' ? (address?.port ?? 0) : 0;
         await mkdir(join(project, 'private'), { recursive: true });
         await writeFile(
             join(project, 'private/identities.ts'),
@@ -203,25 +199,21 @@ describe('generateApis', () => {
             api: {
                 shop: {
                     schema: {
-                        url: `http://127.0.0.1:${String(port)}/openapi.json`,
+                        url: `${origin}/openapi.json`,
                         identity: 'admin',
                     },
                 },
             },
         };
-        try {
-            const { stdout, stderr } = await runExport(ENTRY, 'generateApis', [
-                settings,
-                { cwd: project, offline: false, testDir: 'tests' },
-            ]);
-            expect(stderr).not.toContain('Error');
-            const { written } = RESULT_SCHEMA.parse(JSON.parse(stdout));
-            expect(written).toContain('docs/api-schema/snapshots/shop.json');
-            expect(written).toContain(join('private', 'api', 'shop', 'index.ts'));
-            expect(sent).toEqual(['Bearer schema-token']);
-        } finally {
-            server.close();
-        }
+        const { stdout, stderr } = await runExport(ENTRY, 'generateApis', [
+            settings,
+            { cwd: project, offline: false, testDir: 'tests' },
+        ]);
+        expect(stderr).not.toContain('Error');
+        const { written } = RESULT_SCHEMA.parse(JSON.parse(stdout));
+        expect(written).toContain('docs/api-schema/snapshots/shop.json');
+        expect(written).toContain(join('private', 'api', 'shop', 'index.ts'));
+        expect(sent).toEqual(['Bearer schema-token']);
     }, 120_000);
 
     test('stops before it changes anything when the identities file in the settings is missing', async () => {

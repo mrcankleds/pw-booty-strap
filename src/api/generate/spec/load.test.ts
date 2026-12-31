@@ -1,37 +1,31 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
-import { createServer, type Server, type ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ISchemaCredential } from './bundle/index.ts';
 import { loadSpec } from './load.ts';
 import { isRecord, resolvePointer } from './json.ts';
+import { startServer } from '../../../lib/testing/start-server.ts';
 import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 const FIXTURES = fileURLToPath(new URL('../../../../tests/api/fixtures/', import.meta.url));
 const INFO = { title: 'T', version: '1' };
 
 let project = '';
-const SERVERS: Server[] = [];
 
 beforeEach(async () => {
     project = await temporaryFolder('pb-load-');
-});
-
-afterEach(() => {
-    SERVERS.splice(0).forEach((server) => {
-        server.close();
-    });
 });
 
 /** Serves a body on 127.0.0.1, counting requests. */
 async function serve(
     body: string,
     handler?: (url: string, response: ServerResponse) => boolean,
-): Promise<{ url: string; origin: string; hits: () => number; stop: () => void }> {
+): Promise<{ url: string; origin: string; hits: () => number; stop: () => Promise<void> }> {
     let hits = 0;
-    const server = createServer((request, response) => {
+    const { origin, close } = await startServer((request, response) => {
         hits += 1;
         if (handler?.(request.url ?? '/', response) === true) {
             return;
@@ -39,19 +33,11 @@ async function serve(
         response.setHeader('content-type', 'application/json');
         response.end(body);
     });
-    SERVERS.push(server);
-    await new Promise<void>((done) => {
-        server.listen(0, '127.0.0.1', done);
-    });
-    const address = server.address();
-    const port = typeof address === 'object' && address !== null ? address.port : 0;
     return {
-        url: `http://127.0.0.1:${String(port)}/openapi.json`,
-        origin: `http://127.0.0.1:${String(port)}`,
+        url: `${origin}/openapi.json`,
+        origin,
         hits: () => hits,
-        stop: () => {
-            server.close();
-        },
+        stop: close,
     };
 }
 
@@ -89,7 +75,7 @@ describe('loadSpec from a URL', () => {
     test('falls back to the snapshot, with a warning, when the download fails', async () => {
         const remote = await serve(body);
         await loadSpec('users', remote.url, { cwd: project, offline: false });
-        remote.stop();
+        await remote.stop();
         const result = await loadSpec('users', remote.url, { cwd: project, offline: false });
         expect(result.warnings[0]).toContain(
             'Using the snapshot docs/api-schema/snapshots/users.json',
@@ -165,7 +151,7 @@ describe('loadSpec from a URL', () => {
     });
 
     test('resolves a relative remote $ref against the URL and snapshots the bundle', async () => {
-        const server = createServer((request, response) => {
+        const { origin } = await startServer((request, response) => {
             response.setHeader('content-type', 'application/json');
             response.end(
                 request.url === '/api/shared.json'
@@ -177,13 +163,7 @@ describe('loadSpec from a URL', () => {
                       }),
             );
         });
-        SERVERS.push(server);
-        await new Promise<void>((done) => {
-            server.listen(0, '127.0.0.1', done);
-        });
-        const address = server.address();
-        const port = typeof address === 'object' && address !== null ? address.port : 0;
-        const url = `http://127.0.0.1:${String(port)}/api/openapi.json`;
+        const url = `${origin}/api/openapi.json`;
         const result = await loadSpec('users', url, { cwd: project, offline: false });
         expect(JSON.stringify(result.document)).not.toContain('shared.json');
         const snapshot = await readFile(

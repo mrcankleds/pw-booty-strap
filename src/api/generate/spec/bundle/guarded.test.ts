@@ -1,11 +1,12 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { mkdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
-import { createServer, type Server, type ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { bundleFile, bundleUrl } from './guarded.ts';
 import { MAX_DOCUMENT_BYTES, MAX_DOCUMENTS } from './budget.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
 import { loadSpec } from '../load.ts';
+import { startServer } from '../../../../lib/testing/start-server.ts';
 import { temporaryFolder } from '../../../../lib/testing/temporary-folder.ts';
 
 const INFO = { title: 'T', version: '1' };
@@ -15,7 +16,6 @@ const SCHEMA = { type: 'object', properties: { id: { type: 'string' } } };
 let area = '';
 let project = '';
 let outside = '';
-const SERVERS: Server[] = [];
 
 beforeEach(async () => {
     area = await realpath(await temporaryFolder('pb-guard-'));
@@ -25,32 +25,20 @@ beforeEach(async () => {
     await mkdir(outside, { recursive: true });
 });
 
-afterEach(() => {
-    SERVERS.splice(0).forEach((server) => {
-        server.close();
-    });
-});
-
 /** The handler of a test server: returns `true` when it answered the request itself. */
 type THandler = (url: string, response: ServerResponse) => boolean;
 
 /** Serves on 127.0.0.1, counting requests. */
 async function serve(handler: THandler): Promise<{ origin: string; hits: () => number }> {
     let hits = 0;
-    const server = createServer((request, response) => {
+    const { origin } = await startServer((request, response) => {
         hits += 1;
         if (!handler(request.url ?? '/', response)) {
             response.statusCode = 404;
             response.end('not found');
         }
     });
-    SERVERS.push(server);
-    await new Promise<void>((done) => {
-        server.listen(0, '127.0.0.1', done);
-    });
-    const address = server.address();
-    const port = typeof address === 'object' && address !== null ? address.port : 0;
-    return { origin: `http://127.0.0.1:${String(port)}`, hits: () => hits };
+    return { origin, hits: () => hits };
 }
 
 /** Answers a path with a JSON body. */
@@ -477,17 +465,11 @@ describe('URL schemas', () => {
 
     test('ask for JSON first, and accept what else there is', async () => {
         const accepted: unknown[] = [];
-        const server = createServer((request, response) => {
+        const { origin } = await startServer((request, response) => {
             accepted.push(request.headers.accept);
             response.end(JSON.stringify(specWithMany([])));
         });
-        SERVERS.push(server);
-        await new Promise<void>((done) => {
-            server.listen(0, '127.0.0.1', done);
-        });
-        const address = server.address();
-        const port = typeof address === 'object' && address !== null ? address.port : 0;
-        await bundleUrl(`http://127.0.0.1:${String(port)}/v3/api-docs`);
+        await bundleUrl(`${origin}/v3/api-docs`);
         expect(accepted).toEqual(['application/json, */*;q=0.1']);
     });
 
