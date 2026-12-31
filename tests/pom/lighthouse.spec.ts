@@ -1,9 +1,9 @@
 // These run in Chromium only: elsewhere, asking for the fixture skips the test.
 
-import { createServer, type IncomingMessage, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import type { IncomingMessage } from 'node:http';
 import type { TestInfo } from '@playwright/test';
 import { expect, test } from '../../src/pom/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 /** What Lighthouse asked the site for. */
 const REQUESTS: IncomingMessage[] = [];
@@ -26,13 +26,12 @@ const TAB_ONLY = `${PAGE}<script>
 /** A page without a document type, which is bad practice. */
 const POOR_PAGE = '<title>Shop</title><h1>Shop</h1>';
 
-let server: Server;
 let site = '';
 
 test.describe.configure({ mode: 'default' });
 
 test.beforeAll(async () => {
-    server = createServer((request, response) => {
+    ({ origin: site } = await startServer((request, response) => {
         REQUESTS.push(request);
         const { url = '', headers } = request;
         if (url.startsWith('/broken')) {
@@ -48,18 +47,7 @@ test.beforeAll(async () => {
             response.setHeader('content-type', 'text/html');
             response.end(url === '/poor' ? POOR_PAGE : content);
         }
-    });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    site = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
-});
-
-test.afterAll(async () => {
-    server.closeAllConnections();
-    await new Promise((resolve) => {
-        server.close(resolve);
-    });
+    }));
 });
 
 /** Reads the names and values of the scores in the report. */

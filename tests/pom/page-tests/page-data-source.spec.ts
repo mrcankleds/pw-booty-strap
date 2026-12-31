@@ -1,9 +1,7 @@
 // The generated tests of a page whose data comes from a plain address, `dataFrom` in `page-data.ts`,
 // because its page object names no typed API.
 
-import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { temporaryFolder } from '../../../src/lib/testing/temporary-folder.ts';
@@ -18,6 +16,7 @@ import {
     type TPageSettings,
 } from '../../../src/pom/index.ts';
 import { USERS_API } from '../../api/.generated/users/index.ts';
+import { startServer } from '../../../src/lib/testing/start-server.ts';
 
 // Some tests wait for a request that is never sent, so they run side by side.
 test.describe.configure({ mode: 'parallel' });
@@ -76,10 +75,7 @@ const WRONG_PART: TPageSettings<DefinedPage, typeof test> = { whenEmpty: 'list.g
 
 /** What the shop's API answers. Its page asks for `products.data`. */
 let answer: unknown;
-/** The address of the shop. */
-let origin = '';
-
-const SERVER = createServer((request, response) => {
+const { origin: ORIGIN } = await startServer((request, response) => {
     const isApi = request.url?.startsWith('/api/') === true;
     response.writeHead(200, { 'content-type': isApi ? 'application/json' : 'text/html' });
     response.end(
@@ -96,28 +92,11 @@ const SERVER = createServer((request, response) => {
     );
 });
 
-test.beforeAll(async () => {
-    SERVER.listen(0, '127.0.0.1');
-    await once(SERVER, 'listening');
-    const address = SERVER.address();
-    origin = `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : '')}`;
-});
-
 test.beforeEach(() => {
     answer = { data: [{ id: 1 }], meta: { total: 1 } };
 });
 
-test.afterAll(() => {
-    SERVER.closeAllConnections();
-    SERVER.close();
-});
-
-// The server starts after the config is read, so its address is looked up here.
-test.use({
-    baseURL: async ({}, use) => {
-        await use(origin);
-    },
-});
+test.use({ baseURL: ORIGIN });
 
 /** The message of a step that fails or skips. */
 async function messageOf(step: Promise<unknown>): Promise<string> {

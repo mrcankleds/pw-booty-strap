@@ -1,10 +1,9 @@
 // The generated test that a page needs a sign-in, and what `generate-ui` finds out about one. The site
 // here closes its pages in every way that a real one may, and none of them is known to the test.
 
-import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { Locator, Page } from '@playwright/test';
@@ -20,6 +19,7 @@ import {
     type TPageData,
     type TPageSettings,
 } from '../../../src/pom/index.ts';
+import { startServer } from '../../../src/lib/testing/start-server.ts';
 
 // Some tests wait for a part that never appears, so they run side by side.
 test.describe.configure({ mode: 'parallel' });
@@ -81,10 +81,7 @@ const SITE: Partial<
 /** The same by path, so that only a path of the site finds something. */
 const ANSWERS = new Map(Object.entries(SITE));
 
-/** The address of the site. */
-let origin = '';
-
-const SERVER = createServer((request, response) => {
+const { origin: ORIGIN } = await startServer((request, response) => {
     const isSignedIn = request.headers.cookie?.includes('session=sam') === true;
     const answer = ANSWERS.get(request.url ?? '');
     if (typeof answer === 'function') {
@@ -94,23 +91,8 @@ const SERVER = createServer((request, response) => {
     }
 });
 
-test.beforeAll(async () => {
-    SERVER.listen(0, '127.0.0.1');
-    await once(SERVER, 'listening');
-    const address = SERVER.address();
-    origin = `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : '')}`;
-});
-
-test.afterAll(() => {
-    SERVER.closeAllConnections();
-    SERVER.close();
-});
-
-// The server starts after the config is read, so its address is looked up here.
 test.use({
-    baseURL: async ({}, use) => {
-        await use(origin);
-    },
+    baseURL: ORIGIN,
     // The saved login: one part in a cookie, and one in the local storage.
     storageState: async ({}, use) => {
         const cookie = { name: 'session', value: 'sam', domain: '127.0.0.1', path: '/' };
@@ -118,7 +100,7 @@ test.use({
             cookies: [
                 { ...cookie, expires: -1, httpOnly: true, secure: false, sameSite: 'Lax' as const },
             ],
-            origins: [{ origin, localStorage: [{ name: 'login', value: 'yes' }] }],
+            origins: [{ origin: ORIGIN, localStorage: [{ name: 'login', value: 'yes' }] }],
         });
     },
 });

@@ -1,8 +1,8 @@
-import { createServer } from 'node:http';
 import { BaseLocator, BasePage, expect, test } from '../../src/pom/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 /** A local server so that `http` (which bypasses page routing) can be tested offline. */
-const SERVER = createServer((request, response) => {
+const { origin: ORIGIN } = await startServer((request, response) => {
     if (request.url === '/api/users') {
         response.writeHead(200, { 'content-type': 'application/json' });
         response.end(JSON.stringify({ users: ['ann'] }));
@@ -11,14 +11,6 @@ const SERVER = createServer((request, response) => {
     response.writeHead(200, { 'content-type': 'text/html' });
     response.end('<h1>Home</h1>');
 });
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, '127.0.0.1', resolve);
-});
-const ADDRESS = SERVER.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-const ORIGIN = `http://127.0.0.1:${ADDRESS.port}`;
 
 class HomePage extends BasePage {
     public readonly path = '/';
@@ -30,12 +22,6 @@ class UsersPage extends BasePage<{ apiUrl: string }> {
 }
 
 test.use({ baseURL: ORIGIN, apiUrl: `${ORIGIN}/api` });
-
-test.afterAll(async () => {
-    await new Promise((resolve) => {
-        SERVER.close(resolve);
-    });
-});
 
 test.describe('web', () => {
     test('open creates the page object and navigates to its path', async ({ web, page }) => {

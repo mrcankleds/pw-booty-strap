@@ -1,8 +1,6 @@
 // The runtime of generated UI tests. Most tests here plant a fault in a small site, and check that the
 // right step finds it and says what to do.
 
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
 import { keepRunningSettings } from '../../../src/lib/settings/index.ts';
 import {
@@ -15,6 +13,7 @@ import {
     type TPageSettings,
 } from '../../../src/pom/index.ts';
 import { USERS_API } from '../../api/.generated/users/index.ts';
+import { startServer } from '../../../src/lib/testing/start-server.ts';
 
 // Some tests wait for what never appears, so they run side by side.
 test.describe.configure({ mode: 'parallel' });
@@ -289,7 +288,7 @@ async function onServer(
 ): Promise<void> {
     const { answer, onEmpty = "show('dialog')", asksApi = true, asksAfter = 0 } = site;
     const ask = `fetch('/api/users').then((r) => r.json()).then((users) => { if (users.length === 0) { ${onEmpty}; } });`;
-    const server = createServer((request, response) => {
+    const { origin, close } = await startServer((request, response) => {
         const isApi = request.url === '/api/users';
         response.writeHead(200, { 'content-type': isApi ? 'application/json' : 'text/html' });
         response.end(
@@ -302,18 +301,14 @@ async function onServer(
                    ${asksApi ? (asksAfter === 0 ? ask : `setTimeout(() => { ${ask} }, ${String(asksAfter)});`) : ''}
                    </script>`,
         );
-    }).listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const address = server.address();
-    const port = typeof address === 'object' ? address?.port : undefined;
+    });
     class ServedPage extends UsersPage {
-        public override readonly path = `http://127.0.0.1:${String(port)}/users`;
+        public override readonly path = `${origin}/users`;
     }
     try {
         await check(new PageTests('UsersPage', ServedPage, settings));
     } finally {
-        server.closeAllConnections();
-        server.close();
+        await close();
     }
 }
 

@@ -1,7 +1,7 @@
 // The generated test of links and images, against a small site of its own: what it asks for, what it
 // leaves alone, and what it says about something that does not work.
 
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { stripVTControlCharacters } from 'node:util';
 import { defineConfig } from '../../../src/define-config.ts';
 import {
@@ -13,6 +13,7 @@ import {
     type ILink,
     type IPageTestFixtures,
 } from '../../../src/pom/index.ts';
+import { startServer } from '../../../src/lib/testing/start-server.ts';
 
 /** What the site shows at each path. Other paths answer `404`, or what the test says. */
 type TSite = Partial<Record<string, string | ((response: ServerResponse) => void)>>;
@@ -49,7 +50,7 @@ async function withSite(
     const asked: string[] = [];
     const headers: IncomingMessage['headers'][] = [];
     const contents = new Map(Object.entries(pages));
-    const server = createServer((request, response) => {
+    const { origin, close } = await startServer((request, response) => {
         const path = request.url ?? '/';
         // Browsers say what a request is for, and the requests of the test do not.
         const isBrowser = request.headers['sec-fetch-dest'] !== undefined;
@@ -67,16 +68,10 @@ async function withSite(
             fallback(response);
         }
     });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    const port = typeof address === 'object' && address !== null ? address.port : 0;
     try {
-        await step({ origin: `http://127.0.0.1:${String(port)}`, asked, headers });
+        await step({ origin, asked, headers });
     } finally {
-        server.closeAllConnections();
-        server.close();
+        await close();
     }
 }
 
