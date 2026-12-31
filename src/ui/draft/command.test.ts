@@ -2,12 +2,13 @@ import { beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { UI_SETTINGS_KEY } from '../../lib/settings/index.ts';
+import { fakeConfig, installFakePlaywright } from '../../lib/testing/fake-playwright.ts';
 import { runExport } from '../../lib/testing/run-export.ts';
 import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
-/** Stands in for `defineConfig`, which would need the built package. */
-const configFile = (ui: string): string =>
-    `export default Object.defineProperty({}, Symbol.for('pw-booty-strap.ui-settings'), { value: ${ui} });`;
+/** The text of a config file with these UI settings. */
+const configFile = (ui: string): string => fakeConfig(UI_SETTINGS_KEY, ui);
 
 /**
  * Stands in for Playwright: keeps the test file that it is given, and answers from `look.json`, which
@@ -33,15 +34,11 @@ const LOOK = {
 let folder = '';
 beforeEach(async () => {
     folder = await temporaryFolder('pw-draft-');
-    const cli = join(folder, 'node_modules/@playwright/test');
-    await mkdir(cli, { recursive: true });
+    await installFakePlaywright(folder, PLAYWRIGHT);
     await mkdir(join(folder, 'tests'));
     const files = {
         'package.json': '{ "type": "module" }',
         'playwright.config.mjs': configFile('{}'),
-        'node_modules/@playwright/test/package.json':
-            '{ "type": "module", "exports": { "./cli": "./cli.js" } }',
-        'node_modules/@playwright/test/cli.js': PLAYWRIGHT,
     };
     for (const [name, text] of Object.entries(files)) {
         await writeFile(join(folder, name), text);

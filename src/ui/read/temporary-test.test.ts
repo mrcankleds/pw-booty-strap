@@ -1,23 +1,18 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { installFakePlaywright } from '../../lib/testing/fake-playwright.ts';
 import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { firstLine, readResult, runTemporaryTest } from './temporary-test.ts';
 
 let root = '';
 beforeEach(async () => {
     root = await temporaryFolder('pb-temporary-test-');
-    const cli = join(root, 'node_modules/@playwright/test');
-    await mkdir(cli, { recursive: true });
     await writeFile(join(root, 'package.json'), '{}');
-    await writeFile(
-        join(cli, 'package.json'),
-        '{ "type": "module", "exports": { "./cli": "./cli.js" } }',
-    );
     // Stands in for Playwright: gives back the test file that it was asked to run.
-    await writeFile(
-        join(cli, 'cli.js'),
+    await installFakePlaywright(
+        root,
         `import { readFileSync, writeFileSync } from 'node:fs';
         const { file, results } = JSON.parse(process.env.PW_BOOTY_STRAP_PAGES);
         writeFileSync(results + '/given.json', JSON.stringify(readFileSync(file, 'utf8')));

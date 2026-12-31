@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { findUiFiles } from '../project-files.ts';
 import { readPages } from './read-pages.ts';
+import { installFakePlaywright } from '../../lib/testing/fake-playwright.ts';
 import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 let root = '';
@@ -14,14 +15,8 @@ beforeEach(async () => {
 
 /** Puts a script in the place of Playwright. It knows where the results go as `results`. */
 async function standIn(script: string): Promise<void> {
-    const folder = join(root, 'node_modules/@playwright/test');
-    await mkdir(folder, { recursive: true });
-    await writeFile(
-        join(folder, 'package.json'),
-        '{ "type": "module", "exports": { "./cli": "./cli.js" } }',
-    );
-    await writeFile(
-        join(folder, 'cli.js'),
+    await installFakePlaywright(
+        root,
         `import { existsSync, writeFileSync } from 'node:fs';
         const { file, results, project } = JSON.parse(process.env.PW_BOOTY_STRAP_PAGES);
         const write = (name, value) => writeFileSync(results + '/' + name, JSON.stringify(value));

@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { API_SETTINGS_KEY } from '../lib/settings/index.ts';
+import { fakeConfig, installFakePlaywright } from '../lib/testing/fake-playwright.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
 
 /** The command as a URL, because Node cannot import an absolute Windows path. */
@@ -11,10 +13,9 @@ const RUNNER = `import(process.argv[1]).then(async ({ runCleanUp }) => {
     process.exitCode = await runCleanUp(process.argv.slice(3), process.argv[2]);
 });`;
 
-/** Stands in for `defineConfig`, which would need the built package. */
+/** The text of a config file with one API and these options for all APIs. */
 const configFile = (options: string): string =>
-    `const settings = { api: { shop: {} }, apiOptions: ${options} };
-export default Object.defineProperty({}, Symbol.for('pw-booty-strap.api-settings'), { value: settings });`;
+    fakeConfig(API_SETTINGS_KEY, `{ api: { shop: {} }, apiOptions: ${options} }`);
 
 let folder = '';
 beforeAll(async () => {
@@ -23,11 +24,8 @@ beforeAll(async () => {
     await writeFile(join(folder, 'off.mjs'), configFile('{}'));
     await writeFile(join(folder, 'on.mjs'), configFile('{ cleanUp: true }'));
     // A stand-in for Playwright that shows how it was started.
-    const cli = join(folder, 'node_modules/@playwright/test');
-    await mkdir(cli, { recursive: true });
-    await writeFile(join(cli, 'package.json'), '{ "exports": { "./cli": "./cli.js" } }');
-    await writeFile(
-        join(cli, 'cli.js'),
+    await installFakePlaywright(
+        folder,
         "console.log(process.argv.slice(2).join(' '), process.env.PW_BOOTY_STRAP_CLEAN_UP); process.exit(3);",
     );
 });

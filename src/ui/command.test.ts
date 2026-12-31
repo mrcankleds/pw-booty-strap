@@ -2,13 +2,14 @@ import { beforeAll, beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { UI_SETTINGS_KEY } from '../lib/settings/index.ts';
+import { fakeConfig, installFakePlaywright } from '../lib/testing/fake-playwright.ts';
 import { removeFolder } from '../lib/testing/remove-folder.ts';
 import { runExport } from '../lib/testing/run-export.ts';
 import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 
-/** Stands in for `defineConfig`, which would need the built package. */
-const configFile = (ui: string): string =>
-    `export default Object.defineProperty({}, Symbol.for('pw-booty-strap.ui-settings'), { value: ${ui} });`;
+/** The text of a config file with these UI settings. */
+const configFile = (ui: string): string => fakeConfig(UI_SETTINGS_KEY, ui);
 
 /**
  * Stands in for Playwright: answers as the page reader would, from `answers.json`, or fails to load
@@ -34,13 +35,7 @@ beforeAll(async () => {
     await writeFile(join(folder, 'on.mjs'), configFile('{}'));
     await writeFile(join(folder, 'elsewhere.mjs'), configFile("{ pages: 'src/pages.ts' }"));
     await writeFile(join(folder, 'wrong.mjs'), configFile('{ page: true }'));
-    const cli = join(folder, 'node_modules/@playwright/test');
-    await mkdir(cli, { recursive: true });
-    await writeFile(
-        join(cli, 'package.json'),
-        '{ "type": "module", "exports": { "./cli": "./cli.js" } }',
-    );
-    await writeFile(join(cli, 'cli.js'), PLAYWRIGHT);
+    await installFakePlaywright(folder, PLAYWRIGHT);
 });
 // Each test starts without answers, page data or generated tests.
 beforeEach(async () => {
