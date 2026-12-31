@@ -1,5 +1,5 @@
 export { definedOnly } from './defined-only.ts';
-export { isRecord, isUnknownArray } from './is-record.ts';
+export { arrayOf, isRecord, isUnknownArray } from './is-record.ts';
 export { listOf } from './list-of.ts';
 export { messageOf } from './message-of.ts';
 export { flagSuggestion, nearestMatch } from './nearest-match.ts';

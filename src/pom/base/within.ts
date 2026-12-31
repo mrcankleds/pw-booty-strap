@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { isUnknownArray } from '../../lib/values/index.ts';
+import { arrayOf } from '../../lib/values/index.ts';
 import {
     defineComponent,
     type TComponentName,
@@ -58,5 +58,5 @@ export function within<TDefinitions extends TParts>(
  */
 export function withinPartNames(section: object): readonly string[] {
     const names: unknown = Reflect.get(section, WITHIN_PARTS);
-    return isUnknownArray(names) ? names.filter((name) => typeof name === 'string') : [];
+    return arrayOf(names).filter((name) => typeof name === 'string');
 }

@@ -1,5 +1,6 @@
 // Reads JSON schemas of a document: what kind of value one describes, whatever way it is written.
 
+import { arrayOf } from '../../../lib/values/index.ts';
 import { childRecord, followRef, isRecord, type TJsonObject } from '../spec/json.ts';
 
 /**
@@ -146,7 +147,7 @@ export function propertiesOf(
     }
     seen.add(schema);
     const parts: unknown = schema['allOf'];
-    for (const part of Array.isArray(parts) ? parts : []) {
+    for (const part of arrayOf(parts)) {
         for (const [name, property] of propertiesOf(document, part, seen)) {
             properties.set(name, property);
         }
@@ -208,7 +209,7 @@ export function mergedSchema(
     const { schema } = found;
     seen.add(schema);
     const { allOf: parts, ...own } = schema;
-    const merged = (Array.isArray(parts) ? parts : []).flatMap(
+    const merged = arrayOf(parts).flatMap(
         (part: unknown) => mergedSchema(document, part, seen) ?? [],
     );
     const keywords = [...merged.map((part) => part.keywords), own].reduce<TJsonObject>(
@@ -218,7 +219,7 @@ export function mergedSchema(
     const names: unknown = own['required'];
     const required = new Set([
         ...merged.flatMap((part) => [...part.required]),
-        ...(Array.isArray(names) ? names.filter((name) => typeof name === 'string') : []),
+        ...arrayOf(names).filter((name) => typeof name === 'string'),
     ]);
     const inferred = TYPE_KEYWORDS.find(([keyword]) => keyword in keywords)?.[1];
     const types =

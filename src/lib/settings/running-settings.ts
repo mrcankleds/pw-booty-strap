@@ -2,7 +2,7 @@
 
 import type { IRefusalStatuses, IUiWords, TUiWord } from '../../define-config.ts';
 import type { ILighthouseOptions } from '../../pom/lighthouse/index.ts';
-import { isRecord, isUnknownArray } from '../values/index.ts';
+import { arrayOf, isRecord } from '../values/index.ts';
 import { SMALL_SCREEN_WIDTH } from './ui-files.ts';
 
 /**
@@ -104,7 +104,7 @@ export function lighthouseSettings(): readonly ILighthouseOptions[] {
     const { lighthouseOptions } = isRecord(settings) ? settings : {};
     // The compiler checks the values in the config, and the check itself refuses what is no score.
     const isOptions = (value: unknown): value is ILighthouseOptions => isRecord(value);
-    return isUnknownArray(lighthouseOptions) ? lighthouseOptions.filter(isOptions) : [];
+    return arrayOf(lighthouseOptions).filter(isOptions);
 }
 
 /**
@@ -141,7 +141,7 @@ export function smallScreenWidth(): number {
  */
 export function ignoredUiLinks(): readonly string[] {
     const ignore = uiOptions('links')?.['ignore'];
-    return isUnknownArray(ignore) ? ignore.filter((path) => typeof path === 'string') : [];
+    return arrayOf(ignore).filter((path) => typeof path === 'string');
 }
 
 /**

@@ -1,7 +1,7 @@
 // Who may do what with the endpoints of an API, as `permissions` in `test-data.ts` says it.
 
 import type { IIdentity } from '../../../auth/types.ts';
-import { isRecord, isUnknownArray, listOf } from '../../../lib/values/index.ts';
+import { arrayOf, isRecord, listOf } from '../../../lib/values/index.ts';
 import { refusalStatuses } from '../../../lib/settings/index.ts';
 
 /** The ending of a name that limits somebody to the records that they created. */
@@ -87,7 +87,7 @@ function namesIn(setting: unknown): {
     readonly full: ReadonlySet<string>;
     readonly own: ReadonlySet<string>;
 } {
-    const entries = isUnknownArray(setting) ? setting.map(String) : [];
+    const entries = arrayOf(setting).map(String);
     const full = new Set(entries.filter((entry) => !entry.endsWith(OWN)));
     const own = entries.filter((entry) => entry.endsWith(OWN)).map((e) => e.slice(0, -OWN.length));
     return { full, own: new Set(own.filter((name) => !full.has(name))) };

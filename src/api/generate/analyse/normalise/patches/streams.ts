@@ -1,6 +1,7 @@
 // Takes streams out of the answers that hey-api sees, and notes them for the typed client. The client
 // of hey-api would connect again for ever after a refusal, and reads JSON Lines as one value.
 
+import { arrayOf } from '../../../../../lib/values/index.ts';
 import type { TSpecVersion } from '../../../spec/detect-version.ts';
 import { childRecord, followRef, isRecord, setOwn, type TJsonObject } from '../../../spec/json.ts';
 import { forEachOperation, setStream } from '../../operations/index.ts';
@@ -73,7 +74,7 @@ function takeFromContent(document: TJsonObject, responses: TJsonObject): IFoundS
  * @returns The types.
  */
 function textsOf(listed: unknown): readonly string[] {
-    const types: readonly unknown[] = Array.isArray(listed) ? listed : [];
+    const types = arrayOf(listed);
     return types.filter((name) => typeof name === 'string');
 }
 

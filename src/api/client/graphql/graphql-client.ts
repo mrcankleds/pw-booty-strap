@@ -1,6 +1,6 @@
 // The typed client of a GraphQL API: each query and mutation is a call, sent through Playwright.
 
-import { isRecord, isUnknownArray } from '../../../lib/values/index.ts';
+import { arrayOf, isRecord, isUnknownArray } from '../../../lib/values/index.ts';
 import type {
     IGraphqlAnswer,
     IGraphqlClient,
@@ -82,7 +82,7 @@ async function readAnswer(response: Response): Promise<IGraphqlAnswer> {
         status,
         headers,
         data: isRecord(data) || data === null ? data : undefined,
-        errors: isUnknownArray(errors) ? errors.map(errorDetails) : [],
+        errors: arrayOf(errors).map(errorDetails),
     };
 }
 

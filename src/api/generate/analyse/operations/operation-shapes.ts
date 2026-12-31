@@ -1,5 +1,6 @@
 // Reads what the operations of a document send and answer: bodies, parameters and statuses.
 
+import { arrayOf } from '../../../../lib/values/index.ts';
 import type { TSpecVersion } from '../../spec/detect-version.ts';
 import { childRecord, followRef, isRecord, type TJsonObject } from '../../spec/json.ts';
 import { forEachOperation, parametersOf } from './operations.ts';
@@ -160,7 +161,7 @@ function formOf(
     ]);
     const required = fields.filter((field) => field['required'] === true).map(({ name }) => name);
     const listed: unknown = operation['consumes'];
-    const types: readonly unknown[] = Array.isArray(listed) ? listed : [];
+    const types = arrayOf(listed);
     const [type] = types;
     return {
         type: typeof type === 'string' ? type : 'multipart/form-data',
@@ -184,7 +185,7 @@ function listedType(
     key: 'consumes' | 'produces',
 ): string | undefined {
     const types: unknown = operation[key] ?? document[key];
-    const names: readonly unknown[] = Array.isArray(types) ? types : [];
+    const names = arrayOf(types);
     const isXml = names.every((name) => typeof name === 'string' && XML_TYPE.test(name));
     return isXml && typeof names[0] === 'string' ? names[0] : undefined;
 }

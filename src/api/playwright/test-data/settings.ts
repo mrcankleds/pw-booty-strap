@@ -1,7 +1,7 @@
 // Reads the values of `test-data.ts`, and skips the tests that lack one.
 
 import { test } from '@playwright/test';
-import { isRecord } from '../../../lib/values/index.ts';
+import { arrayOf, isRecord } from '../../../lib/values/index.ts';
 import { skipTest } from '../../../lib/skip-test.ts';
 import { TAGS, type TTag } from '../../../tags.ts';
 import type { ITestDataFixtures } from '../../types/index.ts';
@@ -30,7 +30,7 @@ export async function valueOf(value: unknown, fixtures: ITestDataFixtures): Prom
  * @returns The tags, each once.
  */
 export function testTags(given: unknown, own: readonly TTag[]): string[] {
-    const added = Array.isArray(given) ? given.map(String) : [];
+    const added = arrayOf(given).map(String);
     return [...new Set([TAGS.layer.api, ...own, TAGS.generated, ...added])];
 }
 

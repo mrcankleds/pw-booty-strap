@@ -1,5 +1,6 @@
 // Describes files and forms in the one way that hey-api can send and read them.
 
+import { arrayOf } from '../../../../../lib/values/index.ts';
 import { childRecord, followRef, isRecord, setOwn, type TJsonObject } from '../../../spec/json.ts';
 import { forEachOperation, parametersOf } from '../../operations/index.ts';
 
@@ -64,7 +65,7 @@ export function describeForms(document: TJsonObject): void {
         );
         if (fields.length > 0) {
             const listed: unknown = operation['consumes'] ?? document['consumes'];
-            const types: readonly unknown[] = Array.isArray(listed) ? listed : [];
+            const types = arrayOf(listed);
             const [multipart, encoded] = FORM_TYPES;
             const hasFile = fields.some(({ type }) => type === 'file');
             const isMultipart = hasFile || types.find(isFormType) === multipart;

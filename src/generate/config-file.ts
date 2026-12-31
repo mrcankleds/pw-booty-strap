@@ -11,7 +11,7 @@ import {
     PLAYWRIGHT_CONFIG_NAMES,
     UI_SETTINGS_KEY,
 } from '../lib/settings/index.ts';
-import { isRecord, messageOf } from '../lib/values/index.ts';
+import { arrayOf, isRecord, messageOf } from '../lib/values/index.ts';
 import { MINIMUM_NODE_PARTS, MINIMUM_NODE_VERSION } from '../lib/process/index.ts';
 import { importConfig } from './import-config.ts';
 
@@ -107,7 +107,7 @@ export interface ILoadedSettings {
  */
 function testDirOf(config: Readonly<Record<string, unknown>>, folder: string): string | undefined {
     const { projects } = config;
-    const entries: readonly unknown[] = Array.isArray(projects) ? projects : [];
+    const entries = arrayOf(projects);
     const testDir = [config, ...entries]
         .map((entry: unknown) => (isRecord(entry) ? entry['testDir'] : undefined))
         .find((value) => typeof value === 'string');
@@ -250,7 +250,7 @@ export async function loadRunSettings(path: string): Promise<ILoadedRunSettings>
     const settings: unknown = Reflect.get(config, API_SETTINGS_KEY);
     const apis = isRecord(settings) ? settings['api'] : undefined;
     const hasApis = isRecord(apis) && Object.keys(apis).length > 0;
-    const listed: readonly unknown[] = Array.isArray(config['projects']) ? config['projects'] : [];
+    const listed = arrayOf(config['projects']);
     const projects = listed
         .filter(isRecord)
         // `defineConfig` adds this one for API tests, which open no browser.

@@ -1,6 +1,7 @@
 // Patches an in-memory copy of the spec so that hey-api's output is predictable and strict.
 // The user's files are never touched.
 
+import { arrayOf } from '../../../../lib/values/index.ts';
 import type { THttpMethod } from '../../../types/index.ts';
 import type { TSpecVersion } from '../../spec/detect-version.ts';
 import {
@@ -229,7 +230,7 @@ function declarePathParameters(
             return;
         }
         const { parameters } = operation;
-        const own: readonly unknown[] = Array.isArray(parameters) ? parameters : [];
+        const own = arrayOf(parameters);
         operation['parameters'] = [
             ...own,
             ...missing.map((name) => ({ name, in: 'path', required: true, ...type })),

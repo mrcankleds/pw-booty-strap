@@ -1,6 +1,6 @@
 // `filterBy`: lists the items of an endpoint that match some criteria.
 
-import { isRecord, isUnknownArray } from '../../../lib/values/index.ts';
+import { arrayOf, isRecord } from '../../../lib/values/index.ts';
 import type { IEndpointList, TFilterMode } from '../../types/index.ts';
 import { isScalar, type TPositionalCall } from './arguments.ts';
 
@@ -86,7 +86,7 @@ function assertCriteria(
  */
 function itemsOf(body: unknown, key: string | undefined): readonly unknown[] {
     const items = key === undefined ? body : isRecord(body) ? body[key] : undefined;
-    return isUnknownArray(items) ? items : [];
+    return arrayOf(items);
 }
 
 /**

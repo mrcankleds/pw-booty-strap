@@ -46,3 +46,15 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export function isUnknownArray(value: unknown): value is readonly unknown[] {
     return Array.isArray(value);
 }
+
+/**
+ * Reads a value that should be an array, for a setting or a part of a schema that may be missing.
+ *
+ * @param value - The value.
+ * @returns The array, or an empty one for anything else.
+ *
+ * @internal
+ */
+export function arrayOf(value: unknown): readonly unknown[] {
+    return isUnknownArray(value) ? value : [];
+}
