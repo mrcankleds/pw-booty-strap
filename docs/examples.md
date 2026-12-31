@@ -6,6 +6,10 @@ a journey that crosses them. [Back to the index](README.md).
 This page shows the setup, the page objects and the journeys.
 [Identities and API Tests](examples-api.md) shows who the tests run as, their data and the API tests.
 
+**On this page:** [Using Them in Your Project](#using-them-in-your-project) ·
+[Configuration](#configuration) · [Page Objects](#page-objects) · [User Journeys](#user-journeys) ·
+[Generated Tests](#generated-tests)
+
 These are the files of the [examples folder](https://github.com/mrcankleds/pw-booty-strap/tree/main/examples), which is type-checked and run as part of this
 project's checks. The two sites they test are demos in the folder's `server/`; the tests are laid out as yours would be.
 

@@ -7,7 +7,8 @@ own tests. For a GraphQL API, see [GraphQL](graphql.md#generated-tests).
 **On this page:** [Setup](#setup) · [A Generated Test](#a-generated-test) ·
 [Test Coverage](#test-coverage) · [Running Tests by Tag](#running-tests-by-tag) ·
 [Test Data](#test-data) ·
-[Throwaway Environments](#throwaway-environments) · [Permissions](#permissions) ·
+[Throwaway Environments](#throwaway-environments) · [Refusal Statuses](#refusal-statuses) ·
+[Excluding Tests](#excluding-tests) · [Permissions](#permissions) ·
 [Files](#files) · [Skipped Tests](#skipped-tests) · [Better Tests from a Better Schema](#better-tests-from-a-better-schema) ·
 [Using the Values in Your Own Tests](#using-the-values-in-your-own-tests) ·
 [Notes](#notes)

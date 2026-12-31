@@ -68,7 +68,7 @@ export const GUIDES: Readonly<Record<string, ISearchMetadata>> = {
     'examples-api.md': {
         title: 'Playwright API Test Examples',
         description:
-            'Example identities, test data and API tests for two APIs, shown as whole files from a working project.',
+            'Example identities, test data and API tests for three APIs, shown as whole files from a working project.',
     },
     'examples.md': {
         title: 'Example Playwright Project in TypeScript',

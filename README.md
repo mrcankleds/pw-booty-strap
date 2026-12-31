@@ -272,16 +272,19 @@ reference for every exported class, function and type.
 - **Page objects:** [Page Objects](docs/page-objects.md) · [Component Library](docs/components.md) ·
   [Accessibility](docs/accessibility.md) · [Lighthouse](docs/lighthouse.md) ·
   [Generated UI Tests](docs/generated-ui-tests.md)
-- **API:** [API Testing](docs/api-testing.md) · [Backends](docs/backends.md) ·
-  [Generated Tests](docs/generated-tests.md) · [Cleaning Up](docs/cleaning-up.md)
+- **API:** [API Testing](docs/api-testing.md) · [GraphQL](docs/graphql.md) ·
+  [Backends](docs/backends.md) · [Generated Tests](docs/generated-tests.md) ·
+  [Cleaning Up](docs/cleaning-up.md)
 - **Sign-in:** [Authentication](docs/authentication.md)
-- **Running:** [Tags](docs/tags.md) · [CI and Debugging](docs/ci-and-debugging.md) ·
+- **Running:** [Tags](docs/tags.md) · [Linting](docs/linting.md) ·
+  [AI Assistants](docs/ai-assistants.md) · [CI and Debugging](docs/ci-and-debugging.md) ·
   [Troubleshooting](docs/troubleshooting.md)
-- **Reference:** [Versions and Stability](docs/stability.md) ·
+- **Reference:** [Upgrading from 0.5](docs/upgrading-from-0.5.md) ·
+  [Versions and Stability](docs/stability.md) ·
   [Changelog](https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md)
 
 Rather see a whole project? The [examples](docs/examples.md) test an online shop and the company that
-delivers its parcels, with two sites and two APIs.
+delivers its parcels, with two sites and three APIs.
 
 ## Contributing
 

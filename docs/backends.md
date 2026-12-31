@@ -6,7 +6,7 @@ what to set. [Back to the index](README.md).
 **On this page:** [Requirements](#requirements) · [Connect Your API](#connect-your-api) ·
 [Java](#java) · [.NET](#net) · [Python](#python) · [PHP](#php) · [Ruby](#ruby) ·
 [Node.js](#nodejs) · [Go](#go) · [Use a File Instead](#use-a-file-instead) ·
-[OpenAPI 3.2](#openapi-32) · [Development Certificates](#development-certificates) ·
+[YAML Merge Keys](#yaml-merge-keys) · [OpenAPI 3.2](#openapi-32) · [Development Certificates](#development-certificates) ·
 [Without an OpenAPI Document](#without-an-openapi-document)
 
 ## Requirements
@@ -15,11 +15,11 @@ Your tests run on Node.js and talk to your site and API over HTTP. Your backend 
 Node.js of its own. Keep the tests in a folder beside it, such as `e2e/`:
 `npx pw-booty-strap e2e --pom --api`.
 
-| Layer                                                  | What your backend needs         |
-| ------------------------------------------------------ | ------------------------------- |
-| [Page objects and UI tests](page-objects.md)           | Nothing                         |
-| [Sign-in](authentication.md)                           | Nothing                         |
-| [Typed API client and generated tests](api-testing.md) | An OpenAPI document, 2.0 to 3.2 |
+| Layer                                                  | What your backend needs                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------ |
+| [Page objects and UI tests](page-objects.md)           | Nothing                                                            |
+| [Sign-in](authentication.md)                           | Nothing                                                            |
+| [Typed API client and generated tests](api-testing.md) | An OpenAPI document, 2.0 to 3.2, or a [GraphQL](graphql.md) schema |
 
 ## Connect Your API
 

@@ -524,7 +524,7 @@ test('an order becomes a parcel', async ({ api }) => {
 A page names the API that its data comes from, as in `definePage({ path, api: 'delivery' })`. When
 the APIs belong to different owners, give your identities
 [a token for each](authentication.md#one-user-several-apis). The
-[examples](examples.md) test two sites and two APIs together.
+[examples](examples.md) test two sites and three APIs together.
 
 ## Schema URLs and Offline Runs
 
