@@ -1,4 +1,4 @@
-import type { ITarget } from './manifest.ts';
+import { filesAt, npmTarget, type ITarget } from './target.ts';
 
 /** One Angular package: its licence file, and each script that our page loads, all by SHA-256. */
 function angularPackage(
@@ -7,21 +7,12 @@ function angularPackage(
     licence: string,
     scripts: Readonly<Record<string, string>>,
 ): ITarget {
-    return {
-        name: `angular-${name}`,
-        host: 'npm',
-        source: `@angular/${name}`,
+    return npmTarget(
+        `@angular/${name}`,
         revision,
-        licence: 'MIT',
-        licencePath: 'LICENSE',
-        files: [
-            { path: 'LICENSE', sha256: licence },
-            ...Object.entries(scripts).map(([script, sha256]) => ({
-                path: `fesm2022/${script}.mjs`,
-                sha256,
-            })),
-        ],
-    };
+        { LICENSE: licence, ...filesAt(scripts, (script) => `fesm2022/${script}.mjs`) },
+        { name: `angular-${name}` },
+    );
 }
 
 /**
@@ -233,22 +224,14 @@ export const ANGULAR_TARGETS = {
             'platform-browser': '328f9b9ba13635dbab4a0cc64359ec9a25701ab5db146795d92ad843b95b35c8',
         },
     ),
-    rxjs: {
-        name: 'rxjs',
-        host: 'npm',
-        source: 'rxjs',
-        revision: '7.8.2',
-        licence: 'Apache-2.0',
-        licencePath: 'LICENSE.txt',
-        files: [
-            {
-                path: 'LICENSE.txt',
-                sha256: '81c407ac717813b0e3795402960e04003c7bba8ba59b621624707028531c9ade',
-            },
-            {
-                path: 'dist/bundles/rxjs.umd.min.js',
-                sha256: '2152e8a794982170a4c1dae32a74e31a81218fd74781c27b0d628a02bf532413',
-            },
-        ],
-    },
+    rxjs: npmTarget(
+        'rxjs',
+        '7.8.2',
+        {
+            'LICENSE.txt': '81c407ac717813b0e3795402960e04003c7bba8ba59b621624707028531c9ade',
+            'dist/bundles/rxjs.umd.min.js':
+                '2152e8a794982170a4c1dae32a74e31a81218fd74781c27b0d628a02bf532413',
+        },
+        { licence: 'Apache-2.0', licencePath: 'LICENSE.txt' },
+    ),
 } as const satisfies Record<string, ITarget>;

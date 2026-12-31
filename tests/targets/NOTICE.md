@@ -99,7 +99,8 @@ playwright test -c tests/targets/playwright.config.ts
 The pins are in `harness/manifest/`: `libraries.ts` for component libraries (`angular.ts` and
 `web-awesome.ts` for the two that are split into many files), `sites.ts` for AdminLTE, Selenium and
 what they load, and `manifest.ts` for the rest.
-1. Set `revision` to the new commit SHA (the full 40 characters) or the exact npm version.
+1. Set `revision` to the new commit SHA (the full 40 characters). For an npm package, it is the exact version:
+   the second argument of `npmTarget`.
 2. For every file of that target, download it at the new revision and compute its hash:
    - GitHub: `curl -sSL https://raw.githubusercontent.com/<source>/<revision>/<path> | shasum -a 256`
    - npm: `curl -sSL https://cdn.jsdelivr.net/npm/<source>@<revision>/<path> | shasum -a 256`
@@ -111,7 +112,7 @@ what they load, and `manifest.ts` for the rest.
    (a script missing from the manifest gets a 404 from the local server, or is refused if the page
    loads it from the CDN). The AdminLTE pages name the exact versions that they load, so update those
    packages together with it.
-4. Check the licence file is still the same licence; update `licence` if it changed. Update the tables
-   above too.
+4. Check the licence file is still the same licence; set `licence` if it changed. `npmTarget` assumes MIT.
+   Update the tables above too.
 5. Run `node tests/targets/harness/fetch.ts`, then the suite. A hash mismatch stops the fetch and writes
    nothing.

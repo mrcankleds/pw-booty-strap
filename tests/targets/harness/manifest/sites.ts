@@ -1,4 +1,4 @@
-import type { ITarget } from './manifest.ts';
+import { npmTarget, type ITarget } from './target.ts';
 
 /** Whole pages that other people wrote, and the scripts that they load from a CDN. */
 export const SITE_TARGETS = {
@@ -36,82 +36,43 @@ export const SITE_TARGETS = {
             },
         ],
     },
-    bootstrap: {
-        name: 'bootstrap',
-        host: 'npm',
-        source: 'bootstrap',
-        revision: '5.3.9',
-        licence: 'MIT',
-        licencePath: 'LICENSE',
-        files: [
-            {
-                path: 'LICENSE',
-                sha256: 'bc0cd18d94c028f1c0b62ec9fdaddcb9921c1e07c29cf52dc7df8cca9daf2488',
-            },
-            {
-                path: 'dist/js/bootstrap.min.js',
-                sha256: 'aecf7c4f6420b9362bcac4b723f20b617835b9f2dc5b07b1e95a63000e2ceb6c',
-            },
-        ],
-    },
-    popper: {
-        name: 'popper',
-        host: 'npm',
-        source: '@popperjs/core',
-        revision: '2.11.8',
-        licence: 'MIT',
-        licencePath: 'LICENSE.md',
-        files: [
-            {
-                path: 'LICENSE.md',
-                sha256: 'bf67e2c9b7974543bb18ced3a0b37f53729aaff953b442dd89a3adaf90fd93e8',
-            },
-            {
-                path: 'dist/umd/popper.min.js',
-                sha256: 'c212f4b505a86352aed62b24a8f16f999f821ecbe6456c7f3c8a04bc87968782',
-            },
-        ],
-    },
-    overlayScrollbars: {
-        name: 'overlayscrollbars',
-        host: 'npm',
-        source: 'overlayscrollbars',
-        revision: '2.17.1',
-        licence: 'MIT',
-        licencePath: 'package.json',
-        files: [
-            {
-                path: 'package.json',
-                sha256: '8fa4f84bbe1064a5d1e453d30cd4f8f78441e206bb1cca527ccccfb5c60b49de',
-            },
-            {
-                path: 'browser/overlayscrollbars.browser.es6.min.js',
-                sha256: '43f7c18224235e7567da01c72ecb959ff44c9b0d7df369d0ff5c52d8c761a602',
-            },
-        ],
-    },
-    tabulator: {
-        name: 'tabulator',
-        host: 'npm',
-        source: 'tabulator-tables',
-        revision: '6.7.1',
-        licence: 'MIT',
-        licencePath: 'LICENSE',
-        files: [
-            {
-                path: 'LICENSE',
-                sha256: '191a2ee554684e1064c897b432f0e1bc6dfa714ca045d3f6ea2cf692cbd398b7',
-            },
-            {
-                path: 'dist/js/tabulator.min.js',
-                sha256: '4e218e8d309e9b704089e7808f5484f5257ea645ba4e4808c0ae13969500d55c',
-            },
-            {
-                path: 'dist/css/tabulator_bootstrap5.min.css',
-                sha256: 'f1fe11a28e4f1a1ecd690b3ed32d8665534a7970b1c6a37d97a6dccc5537c437',
-            },
-        ],
-    },
+    bootstrap: npmTarget('bootstrap', '5.3.9', {
+        LICENSE: 'bc0cd18d94c028f1c0b62ec9fdaddcb9921c1e07c29cf52dc7df8cca9daf2488',
+        'dist/js/bootstrap.min.js':
+            'aecf7c4f6420b9362bcac4b723f20b617835b9f2dc5b07b1e95a63000e2ceb6c',
+    }),
+    popper: npmTarget(
+        '@popperjs/core',
+        '2.11.8',
+        {
+            'LICENSE.md': 'bf67e2c9b7974543bb18ced3a0b37f53729aaff953b442dd89a3adaf90fd93e8',
+            'dist/umd/popper.min.js':
+                'c212f4b505a86352aed62b24a8f16f999f821ecbe6456c7f3c8a04bc87968782',
+        },
+        { name: 'popper', licencePath: 'LICENSE.md' },
+    ),
+    overlayScrollbars: npmTarget(
+        'overlayscrollbars',
+        '2.17.1',
+        {
+            'package.json': '8fa4f84bbe1064a5d1e453d30cd4f8f78441e206bb1cca527ccccfb5c60b49de',
+            'browser/overlayscrollbars.browser.es6.min.js':
+                '43f7c18224235e7567da01c72ecb959ff44c9b0d7df369d0ff5c52d8c761a602',
+        },
+        { licencePath: 'package.json' },
+    ),
+    tabulator: npmTarget(
+        'tabulator-tables',
+        '6.7.1',
+        {
+            LICENSE: '191a2ee554684e1064c897b432f0e1bc6dfa714ca045d3f6ea2cf692cbd398b7',
+            'dist/js/tabulator.min.js':
+                '4e218e8d309e9b704089e7808f5484f5257ea645ba4e4808c0ae13969500d55c',
+            'dist/css/tabulator_bootstrap5.min.css':
+                'f1fe11a28e4f1a1ecd690b3ed32d8665534a7970b1c6a37d97a6dccc5537c437',
+        },
+        { name: 'tabulator' },
+    ),
     selenium: {
         name: 'selenium',
         host: 'github',

@@ -1,4 +1,4 @@
-import type { ITarget } from './manifest.ts';
+import { filesAt, npmTarget } from './target.ts';
 
 /** The components that our page uses, with the SHA-256 of each one's file. */
 const COMPONENTS = {
@@ -110,25 +110,13 @@ const CHUNKS = {
  * Web Awesome, the successor to Shoelace. It has its own file because the published build is split
  * into many small scripts, and the browser loads each one that a component needs.
  */
-export const WEB_AWESOME = {
-    name: 'webawesome',
-    host: 'npm',
-    source: '@awesome.me/webawesome',
-    revision: '3.16.0',
-    licence: 'MIT',
-    licencePath: 'LICENSE.md',
-    files: [
-        {
-            path: 'LICENSE.md',
-            sha256: 'e024db6c0a83b08f33eedda3eb92d90439169903f7d9d7cfeb200c989cd62881',
-        },
-        ...Object.entries(COMPONENTS).map(([name, sha256]) => ({
-            path: `dist-cdn/components/${name}/${name}.js`,
-            sha256,
-        })),
-        ...Object.entries(CHUNKS).map(([hash, sha256]) => ({
-            path: `dist-cdn/chunks/chunk.${hash}.js`,
-            sha256,
-        })),
-    ],
-} as const satisfies ITarget;
+export const WEB_AWESOME = npmTarget(
+    '@awesome.me/webawesome',
+    '3.16.0',
+    {
+        'LICENSE.md': 'e024db6c0a83b08f33eedda3eb92d90439169903f7d9d7cfeb200c989cd62881',
+        ...filesAt(COMPONENTS, (name) => `dist-cdn/components/${name}/${name}.js`),
+        ...filesAt(CHUNKS, (hash) => `dist-cdn/chunks/chunk.${hash}.js`),
+    },
+    { name: 'webawesome', licencePath: 'LICENSE.md' },
+);

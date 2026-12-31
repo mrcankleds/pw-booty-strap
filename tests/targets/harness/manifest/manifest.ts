@@ -8,30 +8,9 @@
 
 import { LIBRARY_TARGETS } from './libraries.ts';
 import { SITE_TARGETS } from './sites.ts';
+import type { ITarget } from './target.ts';
 
-/** One file of a target: its path in the repository or package and the expected SHA-256 (hex). */
-export interface ITargetFile {
-    readonly path: string;
-    readonly sha256: string;
-}
-
-/** A pinned repository or npm package, and the files taken from it. */
-export interface ITarget {
-    /** Short name; the first URL segment the static server uses and the cache folder name. */
-    readonly name: string;
-    /** Where the files come from. */
-    readonly host: 'github' | 'npm';
-    /** `owner/repo` on GitHub, or the name of an npm package. */
-    readonly source: string;
-    /** The full commit SHA, or the exact version of the package. */
-    readonly revision: string;
-    /** SPDX identifier of the licence. */
-    readonly licence: string;
-    /** The licence file, or `package.json` if the package has none. Always also listed in `files`. */
-    readonly licencePath: string;
-    /** Every file the suite needs, including the licence file. */
-    readonly files: readonly ITargetFile[];
-}
+export type { ITarget, ITargetFile } from './target.ts';
 
 export const TARGETS = {
     ...LIBRARY_TARGETS,
