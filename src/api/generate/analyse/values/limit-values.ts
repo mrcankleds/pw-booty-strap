@@ -3,7 +3,7 @@
 
 import { allowedValues, mergedSchema } from '../schemas.ts';
 import type { TJsonObject } from '../../spec/json.ts';
-import { literal } from '../../../../generate/index.ts';
+import { literal, quote } from '../../../../generate/index.ts';
 import { changedObjects, DEEPEST, sendableFields, type ISchemaValue } from './object-fields.ts';
 import {
     identifies,
@@ -156,9 +156,11 @@ function textsOf(keywords: TJsonObject, path: string): readonly TLimitValue[] {
         if (length === undefined || length < 1 || length > LONGEST_TEXT) {
             return undefined;
         }
-        return typeof pattern === 'string'
-            ? textMatching(pattern, { minLength: length, maxLength: length })
-            : `textOfLength(${String(length)})`;
+        if (typeof pattern !== 'string') {
+            return `textOfLength(${String(length)})`;
+        }
+        const text = textMatching(pattern, { minLength: length, maxLength: length });
+        return text === undefined ? undefined : quote(text);
     };
     return ends(
         path,

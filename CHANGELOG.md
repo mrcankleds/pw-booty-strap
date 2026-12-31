@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- **Shorter mocks.** `util.network.mock.operation` makes the fields that you leave out from the schema, so give
+  only those that matter, such as `{ status: 'shipped' }`, or no body at all. It returns the whole body. See
+  [Mocking in Page Tests](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/api-testing.md#mocking-in-page-tests)
+
 ## 0.8.0 - 2026-12-31
 
 ### Added

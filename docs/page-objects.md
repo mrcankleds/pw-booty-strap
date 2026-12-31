@@ -404,7 +404,7 @@ Every page has `this.util`, which adds two network helpers to Playwright:
   as a substring. So use `'**/api/users'`, or a path that resolves against `baseURL`. A query string is part
   of the URL. Start waiting before the action that sends the request
 - `util.network.mock.operation(api, id, body)` serves a response validated against a generated API
-  schema (see [API Testing](api-testing.md))
+  schema, and makes the fields that you leave out (see [API Testing](api-testing.md))
 
 For everything else, use Playwright directly, such as `this.page`, `context.cookies()` or
 `page.route`.

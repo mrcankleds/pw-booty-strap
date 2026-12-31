@@ -23,6 +23,7 @@ import type {
     ICallControls,
     IOperationRequest,
     IOperationTypes,
+    TDeepPartial,
     TOperationTypes,
 } from './operation-types.ts';
 import type { IGraphqlClient, IGraphqlMeta } from './graphql/index.ts';
@@ -218,11 +219,12 @@ export interface IMockOperationOptions {
  * @remarks
  * The route pattern and method come from the operation's metadata, and `body` is validated
  * against its response schema before anything is served, so a mock that drifts from the API
- * fails at once.
+ * fails at once. Give only the fields that matter: the others that it requires are made from the schema.
+ * It returns the whole body.
  *
  * @example
  * ```ts
- * await this.util.network.mock.operation('users', 'getUserById', { id: 1, name: 'Ada' });
+ * const user = await this.util.network.mock.operation('users', 'getUserById', { name: 'Ada' });
  * ```
  *
  * @typeParam TApi - A slug or a definition.
@@ -233,9 +235,9 @@ export interface IMockOperationOptions {
 export type TMockOperation = <TApi extends TApiReference, TId extends TOperationIdOf<TApi>>(
     api: TApi,
     operationId: TId,
-    body: TOperationResponse<TApi, TId>,
+    body?: TDeepPartial<TOperationResponse<TApi, TId>>,
     options?: IMockOperationOptions,
-) => Promise<void>;
+) => Promise<TOperationResponse<TApi, TId>>;
 
 /**
  * The `api` member of a page that names an API.

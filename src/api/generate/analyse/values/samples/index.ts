@@ -1,7 +1,7 @@
 // Valid values for the schemas of a document, as source text.
 
-export { limitOf, rangeOf } from './sample-ranges.ts';
-export { LONGEST_TEXT, patternTest, textMatching, textOf } from './sample-texts.ts';
+export { limitOf, numberOf, rangeOf } from './sample-ranges.ts';
+export { formatText, LONGEST_TEXT, patternTest, textMatching, textOf } from './sample-texts.ts';
 export {
     givenExample,
     identifies,

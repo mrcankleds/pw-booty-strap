@@ -1,31 +1,64 @@
-// The pure half of `NetworkUtility.mockOperation`: checking a mock body and building its route.
+// The pure half of `NetworkUtility.mockOperation`: finding a mock's body and building its route.
 
 import { escapeRegExp } from '../../lib/values/index.ts';
 import { pathPattern } from '../path-pattern.ts';
-import type { IApiDefinition, IOperationMeta } from '../types/index.ts';
+import type { IApiDefinition, IOperationMeta, IResponseSchema } from '../types/index.ts';
 
 /**
- * Finds an operation and checks that a mock body matches its response schema.
+ * What a mock serves.
+ *
+ * @internal
+ */
+interface IMockedOperation {
+    /** The operation's metadata. */
+    readonly operation: IOperationMeta;
+    /** The whole body. */
+    readonly body: unknown;
+}
+
+/**
+ * Whether a body matches a response schema.
+ *
+ * @param schema - The schema.
+ * @param body - The body.
+ * @returns `true` when it does.
+ */
+async function matches(schema: IResponseSchema, body: unknown): Promise<boolean> {
+    return schema.parseAsync(body).then(
+        () => true,
+        () => false,
+    );
+}
+
+/**
+ * Finds an operation and the body to serve for it. A body that matches the response schema stays as it
+ * is. Otherwise, what is missing is made from the schema, and the result is checked.
  *
  * @param definition - The API.
  * @param operationId - The operation's SDK function name.
- * @param body - The body that would be served.
- * @returns The operation's metadata.
+ * @param given - The body, or the part of it that matters.
+ * @returns The operation and its body.
  * @throws An `Error` when the operation is unknown or the body fails its schema.
  *
  * @internal
  */
-export async function validateMockBody(
+export async function mockedOperation(
     definition: IApiDefinition,
     operationId: string,
-    body: unknown,
-): Promise<IOperationMeta> {
+    given: unknown,
+): Promise<IMockedOperation> {
     const operation = Object.entries(definition.operations).find(
         ([name]) => name === operationId,
     )?.[1];
     if (operation === undefined) {
         throw new Error(`The API "${definition.slug}" has no operation "${operationId}".`);
     }
+    if (await matches(operation.response, given)) {
+        return { operation, body: given };
+    }
+    // Imported here, because few tests need it and it loads Zod.
+    const { completeBody } = await import('./mock-body.ts');
+    const body = completeBody(operation.response, given);
     try {
         await operation.response.parseAsync(body);
     } catch (error) {
@@ -35,7 +68,7 @@ export async function validateMockBody(
             { cause: error },
         );
     }
-    return operation;
+    return { operation, body };
 }
 
 /**

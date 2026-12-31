@@ -298,6 +298,22 @@ test('the page runs with a mocked status', async ({ web }) => {
 });
 ```
 
+**Give only what matters.** The fields that you leave out are made from the schema, at any depth, and you get
+the whole body back to compare the page with:
+
+```ts
+const { mock } = page.util.network;
+const order = await mock.operation('shop', 'getOrder', { status: 'shipped' });
+const products = await mock.operation('shop', 'listProducts', [{}, {}, { stock: 0 }]); // three of them
+const user = await mock.operation('shop', 'getUser'); // all of it, or one item for a list
+```
+
+- Made-up values are plain and the same each time: `1`, `First name`, `test@example.com`
+- Only required fields are made. An object that does not say which it requires gets them all
+- A body that is complete already is served as it is
+- If a text needs a pattern that is not easy to meet, the error names the field, so that you can give it
+- For a file, such as an image, use Playwright's `page.route`
+
 A mock resolves its base URL in the same way as [a page's client](#endpoints-on-pages). The mock of
 a path with a parameter, such as `/users/{id}`, also answers its neighbours, such as `/users/me`. If
 you mock both, register `/users/me` last: the newest mock that matches wins.

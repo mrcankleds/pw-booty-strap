@@ -222,13 +222,21 @@ const BY_DEFINITION: TApiClientOf<typeof USERS_API> = new UsersBySlug(PAGE, { ap
 const MOCKS = [
     mockOperation('users', 'getUserById', { id: 1, name: 'Ada' }, { status: 200 }),
     mockOperation(USERS_API, 'listUsers', []),
-    // @ts-expect-error -- the response needs an id
     mockOperation('users', 'getUserById', { name: 'Ada' }),
+    mockOperation('users', 'listUsers', [{}, { name: 'Ada' }]),
+    mockOperation('users', 'getUserById'),
+    // @ts-expect-error -- the id is a number
+    mockOperation('users', 'getUserById', { id: '1' }),
+    // @ts-expect-error -- the field is called "name"
+    mockOperation('users', 'getUserById', { nme: 'Ada' }),
     // @ts-expect-error -- not an operation of the users API
     mockOperation('users', 'deleteEverything', {}),
     // @ts-expect-error -- not a registered slug
     mockOperation('billing', 'getUserById', {}),
 ];
+
+// A mock says what it serves, with the fields that were left out.
+const MOCKED: Promise<TUserResponse<'read'>> = mockOperation('users', 'getUserById');
 
 // The api fixture has one typed client per registered slug.
 const CREATED = APIS.users.createUser({ body: { name: 'Ada' } });
@@ -297,6 +305,7 @@ const MISUSE = [
 export const CHECKED = [
     CREATED,
     LISTED,
+    MOCKED,
     SAME_CLIENT,
     ENDPOINT_LIST,
     ENDPOINT_QUERY,

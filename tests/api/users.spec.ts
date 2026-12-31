@@ -268,4 +268,20 @@ test.describe('typed calls through a page', () => {
             users.util.network.mock.operation('users', 'getUserById', { id: '1', name: 'x' }),
         ).rejects.toThrow(/does not match its response schema/u);
     });
+
+    test('mockOperation makes the fields that are left out, and returns the body', async ({
+        web,
+    }) => {
+        const users = await web.open(UsersPage, { api: 'users' });
+        const list = await users.util.network.mock.operation('users', 'listUsers', [
+            {},
+            { name: 'Grace' },
+        ]);
+        expect(list).toMatchObject([{ id: 1 }, { id: 2, name: 'Grace' }]);
+        const served = await users.page.evaluate(async (origin): Promise<unknown> => {
+            const response = await fetch(`${origin}/users`);
+            return response.json();
+        }, ORIGIN);
+        expect(served).toEqual(list);
+    });
 });

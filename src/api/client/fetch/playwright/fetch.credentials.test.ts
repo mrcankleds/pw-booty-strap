@@ -1,9 +1,7 @@
 import { describe, expect, mock, spyOn, test } from 'bun:test';
 import * as z from 'zod';
 import { LOGGER } from '../../../../log/index.ts';
-import { validateMockBody } from '../../../playwright/mock.ts';
 import type { TSecurityScheme } from '../../../types/index.ts';
-import type { IApiDefinition } from '../../../types/index.ts';
 import {
     createPlaywrightFetch,
     type IPlaywrightFetchOptions,
@@ -234,44 +232,6 @@ describe('createPlaywrightFetch secrecy', () => {
             expect(spy).not.toHaveBeenCalled();
             spy.mockRestore();
         }
-    });
-});
-
-describe('validateMockBody', () => {
-    const definition: IApiDefinition = {
-        slug: 'demo',
-        baseUrl: 'http://127.0.0.1',
-        sdk: {},
-        operations: {
-            getThing: {
-                method: 'GET',
-                path: '/things/{id}',
-                security: [],
-                response: z.object({ id: z.number() }),
-            },
-        },
-        auth: {},
-    };
-
-    test('accepts a body that matches the response schema', async () => {
-        const operation = await validateMockBody(definition, 'getThing', { id: 1 });
-        expect(operation.path).toBe('/things/{id}');
-    });
-
-    test('rejects a body that fails the schema', async () => {
-        const failure = await validateMockBody(definition, 'getThing', { id: 'x' }).then(
-            () => undefined,
-            (error: unknown) => error,
-        );
-        expect(String(failure)).toMatch(/does not match its response schema/u);
-    });
-
-    test('rejects an unknown operation', async () => {
-        const failure = await validateMockBody(definition, 'nope', {}).then(
-            () => undefined,
-            (error: unknown) => error,
-        );
-        expect(String(failure)).toMatch(/no operation/u);
     });
 });
 

@@ -4,11 +4,14 @@ export { brokenFields } from './broken-values.ts';
 export { limitFields } from './limit-values.ts';
 export { objectCode, type ISampleFields } from './object-fields.ts';
 export {
+    formatText,
     givenExample,
     limitOf,
+    numberOf,
     rangeOf,
     sampleFields,
     sampleOf,
+    textMatching,
     textOf,
     type ISampleContext,
 } from './samples/index.ts';
