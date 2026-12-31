@@ -1,5 +1,6 @@
 // Describes each endpoint as its generated tests need it: names, operations, and what it belongs to.
 
+import { capitalised, uniqueName } from '../../../lib/values/index.ts';
 import { identifierKeys } from '../../identifier-key.ts';
 import { lastParameter, parameterNames } from '../../path-pattern.ts';
 import { endpointOf, type IEndpointInfo } from '../analyse/endpoints.ts';
@@ -8,7 +9,6 @@ import type { IOperationShape, IOperationInfo } from '../analyse/operations/inde
 import { mergedSchema } from '../analyse/schemas.ts';
 import type { TJsonObject } from '../spec/json.ts';
 import { PLUMBING_SEGMENT, resourceNameOf } from '../analyse/resources.ts';
-import { pascalCase } from '../output/emit-text.ts';
 import { quote } from '../../../generate/index.ts';
 
 /** The methods that generated tests call. */
@@ -148,10 +148,7 @@ function distinctNames(
     const chosen = new Map<string, string>();
     for (const [key, names] of candidates) {
         const wanted = names.find((name) => uses.get(name.toLowerCase()) === 1) ?? names.at(-1);
-        let name = wanted ?? '';
-        for (let count = 2; taken.has(name.toLowerCase()); count += 1) {
-            name = `${wanted ?? ''}${String(count)}`;
-        }
+        const name = uniqueName(wanted ?? '', (other) => taken.has(other.toLowerCase()));
         taken.add(name.toLowerCase());
         chosen.set(key, name);
     }
@@ -170,7 +167,7 @@ function namesOf(path: string, name: string, folder: string): IEndpointNames {
     const camel = name.charAt(0).toLowerCase() + name.slice(1);
     const one = splitWords(name).join(' ').toLowerCase();
     const segment = splitWords(namingSegments(path).at(-1) ?? '').map((word) => word.toLowerCase());
-    const client = segment.map((word, index) => (index === 0 ? word : pascalCase(word))).join('');
+    const client = segment.map((word, index) => (index === 0 ? word : capitalised(word))).join('');
     return {
         folder,
         post: `new${name}`,

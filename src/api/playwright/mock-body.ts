@@ -1,7 +1,7 @@
 // Fills in what a mock body leaves out, from the response schema of its operation.
 
 import * as z from 'zod';
-import { definedOnly, isRecord, isUnknownArray } from '../../lib/values/index.ts';
+import { capitalised, definedOnly, isRecord, isUnknownArray } from '../../lib/values/index.ts';
 import { formatText, limitOf, numberOf, textMatching } from '../generate/analyse/values/index.ts';
 import {
     allowedValues,
@@ -237,7 +237,7 @@ function textFor(keywords: TJsonObject, place: IPlace): string | undefined {
         return textMatching(pattern, keywords);
     }
     const words = splitWords(name).join(' ').toLowerCase();
-    const text = `${words.charAt(0).toUpperCase()}${words.slice(1)} ${count}`.trim() || 'Text';
+    const text = `${capitalised(words)} ${count}`.trim() || 'Text';
     return text
         .padEnd(limitOf(keywords, 'minLength') ?? 0, 'x')
         .slice(0, limitOf(keywords, 'maxLength'));

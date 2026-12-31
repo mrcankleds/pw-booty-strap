@@ -1,6 +1,6 @@
 // Renders the generated tests of a GraphQL API, and the `test-data.ts` that users edit.
 
-import { listOf } from '../../../../lib/values/index.ts';
+import { capitalised, listOf } from '../../../../lib/values/index.ts';
 import {
     getNamedType,
     type GraphQLField,
@@ -9,7 +9,7 @@ import {
 } from 'graphql';
 import type { IApiTestKinds } from '../../../../define-config.ts';
 import { GENERATED_MARKER, keyOf, literal, quote } from '../../../../generate/index.ts';
-import { apiConstantOf, pascalCase } from '../../output/emit-text.ts';
+import { apiConstantOf } from '../../output/emit-text.ts';
 import { fieldsIn, isComposite } from '../emit-schema.ts';
 import { sampleArguments, wrongArguments, type TEffect } from './sample-arguments.ts';
 import { NAME_ONLY, sampleSelection } from './sample-selection.ts';
@@ -76,7 +76,7 @@ function header(input: IGraphqlTestInput): readonly string[] {
  * @returns The name, such as `reviewQueryArgs`.
  */
 function argsName(kind: TKind, field: TField): string {
-    return `${field.name}${pascalCase(kind)}Args`;
+    return `${field.name}${capitalised(kind)}Args`;
 }
 
 /**

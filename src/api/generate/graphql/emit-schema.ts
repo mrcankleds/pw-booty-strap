@@ -1,6 +1,6 @@
 // Renders `schema.ts` of a GraphQL API: its types for the compiler, and what the client has to know.
 
-import { listOf } from '../../../lib/values/index.ts';
+import { capitalised, listOf } from '../../../lib/values/index.ts';
 import {
     getNamedType,
     isAbstractType,
@@ -29,7 +29,7 @@ import {
 } from 'graphql';
 import { GENERATED_MARKER, keyOf, literal, quote } from '../../../generate/index.ts';
 import type { IGraphqlFieldMeta } from '../../types/index.ts';
-import { apiConstantOf, pascalCase, unionOf, upperSnake } from '../output/emit-text.ts';
+import { apiConstantOf, unionOf, upperSnake } from '../output/emit-text.ts';
 import { scalarOf } from './scalars.ts';
 
 /** A type that has fields, or members that have. */
@@ -68,7 +68,7 @@ export function fieldsIn(type: TComposite): readonly GraphQLField<unknown, unkno
 function schemaNames(
     slug: string,
 ): Readonly<Record<'enums' | 'inputs' | 'meta' | 'schema' | 'types', string>> {
-    const name = pascalCase(slug);
+    const name = capitalised(slug);
     return {
         types: `I${name}Types`,
         inputs: `I${name}Inputs`,

@@ -1,6 +1,6 @@
 // Renders the per-resource type aliases of the wrapper, such as `TUserRequest<'create'>`.
 
-import { listOf } from '../../../lib/values/index.ts';
+import { listOf, uniqueName } from '../../../lib/values/index.ts';
 import { CRUD_OPERATIONS, type TResourceOperation } from '../../types/index.ts';
 import type { IResourceGroup } from '../analyse/resources.ts';
 import { operationTypeNames } from './emit-text.ts';
@@ -100,10 +100,9 @@ export function localNamesOf(
     const taken = new Set([...declared, ...imported]);
     const local = new Map<string, string>();
     for (const name of imported) {
-        let candidate = name;
-        for (let attempt = 1; declared.has(name) && taken.has(candidate); attempt += 1) {
-            candidate = `${name}Op${attempt === 1 ? '' : String(attempt)}`;
-        }
+        const candidate = declared.has(name)
+            ? uniqueName(`${name}Op`, (other) => taken.has(other))
+            : name;
         taken.add(candidate);
         local.set(name, candidate);
     }

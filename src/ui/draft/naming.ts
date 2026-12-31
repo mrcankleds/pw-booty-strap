@@ -1,5 +1,6 @@
 // Turns what a page says into names for code: the class, its file, its sections and its parts.
 
+import { capitalised, uniqueName } from '../../lib/values/index.ts';
 import type { IPagePart, IRoleQuery } from '../../lib/page-draft.ts';
 import type { TComponentName } from '../../pom/base/index.ts';
 import type { TPageName } from '../../pom/templates/types.ts';
@@ -69,16 +70,6 @@ function wordsOf(text: string): readonly string[] {
     const isLatin = !/(?=\P{ASCII})\p{L}/u.test(plain);
     const letters = (isLatin ? plain : text).replace(/['’]/gu, '');
     return letters.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-}
-
-/**
- * Writes a word with a capital letter.
- *
- * @param word - The word.
- * @returns It, such as `Sign`.
- */
-function capitalised(word: string): string {
-    return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
 /**
@@ -242,10 +233,8 @@ export function matchingFileName(className: string, pattern: IPagePattern): stri
 export function takeName(taken: Set<string>, wanted: readonly string[]): string {
     const names = wanted.filter((name) => name !== '');
     const last = names.at(-1) ?? 'part';
-    let name = names.find((candidate) => !taken.has(candidate));
-    for (let number = 2; name === undefined; number += 1) {
-        name = taken.has(`${last}${String(number)}`) ? undefined : `${last}${String(number)}`;
-    }
+    const isTaken = (name: string): boolean => taken.has(name);
+    const name = names.find((candidate) => !isTaken(candidate)) ?? uniqueName(last, isTaken);
     taken.add(name);
     return name;
 }

@@ -1,12 +1,12 @@
 // Renders the files that wrap hey-api's output: the per-API wrapper, `auth.ts` and the
 // registry. Everything here is a pure function from data to text.
 
-import { listOf } from '../../../lib/values/index.ts';
+import { capitalised, listOf } from '../../../lib/values/index.ts';
 import type { TCleanUpSetting, TFilterMode, TSecurityScheme } from '../../types/index.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
 import type { IOperationInfo } from '../analyse/operations/index.ts';
 import type { IResourceGroup } from '../analyse/resources.ts';
-import { apiConstantOf, operationTypeNames, pascalCase, unionOf, upperSnake } from './emit-text.ts';
+import { apiConstantOf, operationTypeNames, unionOf, upperSnake } from './emit-text.ts';
 import { declaredByResource, localNamesOf, localOf, renderResource } from './emit-resources.ts';
 import {
     collectImportNames,
@@ -120,7 +120,7 @@ export function renderWrapper(input: IWrapperInput): string {
     const schemesInUse = Object.entries(input.securitySchemes ?? {}).filter(([name]) =>
         used.has(name),
     );
-    const operationsName = `I${pascalCase(slug)}Operations`;
+    const operationsName = `I${capitalised(slug)}Operations`;
     const constant = apiConstantOf(slug);
     const declared = new Set([
         'IApiDefinition',

@@ -1,3 +1,4 @@
+import { capitalised } from '../../../lib/values/index.ts';
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,7 @@ import {
     renderWrapper,
     resolveSdkNames,
 } from './emit.ts';
-import { pascalCase, upperSnake } from './emit-text.ts';
+import { upperSnake } from './emit-text.ts';
 import { loadSpec } from '../spec/load.ts';
 import { normaliseSpec } from '../analyse/normalise/index.ts';
 import { groupEndpoints } from '../analyse/endpoints.ts';
@@ -57,7 +58,7 @@ async function renderUsers(): Promise<{
     const operations = listOperations(normalised.document, '3.0');
     const exported = new Set(
         operations.flatMap((operation) => {
-            const name = pascalCase(operation.id);
+            const name = capitalised(operation.id);
             return [`T${name}Request`, `T${name}Response`, `z${name}Response`];
         }),
     );

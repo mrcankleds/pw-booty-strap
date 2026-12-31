@@ -1,5 +1,6 @@
 // Makes arguments that a query or a mutation accepts, or refuses, as source text.
 
+import { capitalised } from '../../../../lib/values/index.ts';
 import {
     getNamedType,
     getNullableType,
@@ -20,7 +21,6 @@ import {
 } from 'graphql';
 import { keyOf, quote } from '../../../../generate/index.ts';
 import { textOf } from '../../analyse/values/index.ts';
-import { pascalCase } from '../../output/emit-text.ts';
 import { fieldsIn, isComposite } from '../emit-schema.ts';
 import { scalarOf } from '../scalars.ts';
 
@@ -111,7 +111,7 @@ function typeToFind(context: ISampleContext, name: string): string | undefined {
     if (owner === undefined) {
         return effect === 'read' ? getNamedType(field.type).name : undefined;
     }
-    return effect === 'read' || effect === 'create' ? pascalCase(owner) : undefined;
+    return effect === 'read' || effect === 'create' ? capitalised(owner) : undefined;
 }
 
 /**

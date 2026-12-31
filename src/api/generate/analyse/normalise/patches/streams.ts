@@ -1,7 +1,7 @@
 // Takes streams out of the answers that hey-api sees, and notes them for the typed client. The client
 // of hey-api would connect again for ever after a refusal, and reads JSON Lines as one value.
 
-import { arrayOf } from '../../../../../lib/values/index.ts';
+import { arrayOf, capitalised, uniqueName } from '../../../../../lib/values/index.ts';
 import type { TSpecVersion } from '../../../spec/detect-version.ts';
 import { childRecord, followRef, isRecord, setOwn, type TJsonObject } from '../../../spec/json.ts';
 import { forEachOperation, setStream } from '../../operations/index.ts';
@@ -154,11 +154,8 @@ export function moveStreams(document: TJsonObject, version: TSpecVersion): void 
         }
         const schemas = namedSchemas(document, version);
         const id = String(operation['operationId']);
-        const wanted = `${id.charAt(0).toUpperCase()}${id.slice(1)}StreamItem`;
-        let schemaName = wanted;
-        for (let count = 2; Object.hasOwn(schemas, schemaName); count += 1) {
-            schemaName = `${wanted}${String(count)}`;
-        }
+        const wanted = `${capitalised(id)}StreamItem`;
+        const schemaName = uniqueName(wanted, (name) => Object.hasOwn(schemas, name));
         setOwn(schemas, schemaName, item);
         setStream(operation, { type, isText, isOnly, schemaName });
     });

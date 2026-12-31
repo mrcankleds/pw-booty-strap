@@ -1,7 +1,7 @@
 // Patches an in-memory copy of the spec so that hey-api's output is predictable and strict.
 // The user's files are never touched.
 
-import { arrayOf } from '../../../../lib/values/index.ts';
+import { arrayOf, capitalised, uniqueName } from '../../../../lib/values/index.ts';
 import type { THttpMethod } from '../../../types/index.ts';
 import type { TSpecVersion } from '../../spec/detect-version.ts';
 import {
@@ -86,7 +86,7 @@ export function toCamelCase(text: string): string {
     const camel = splitWords(text)
         .map((word, index) => {
             const lower = word.toLowerCase();
-            return index === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1);
+            return index === 0 ? lower : capitalised(lower);
         })
         .join('');
     return /^[0-9]/u.test(camel) ? `op${camel}` : camel;
@@ -278,10 +278,7 @@ function canonicaliseOperationIds(document: TJsonObject, warnings: string[]): vo
             typeof original === 'string' && splitWords(original).length > 0
                 ? toCamelCase(original)
                 : idFromRoute(method, path);
-        let id = wanted;
-        for (let attempt = 2; used.has(id); attempt += 1) {
-            id = `${wanted}${String(attempt)}`;
-        }
+        const id = uniqueName(wanted, (name) => used.has(name));
         if (id !== wanted) {
             const reason = RESERVED_IDS.includes(wanted) ? 'reserved' : 'used twice';
             warnings.push(

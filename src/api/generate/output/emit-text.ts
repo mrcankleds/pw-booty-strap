@@ -1,20 +1,9 @@
 // Writes values as TypeScript source text: names, quoted literals and keys, shared by every
 // renderer of the generated files.
 
+import { capitalised } from '../../../lib/values/index.ts';
 import { splitWords } from '../analyse/normalise/index.ts';
 import { quote } from '../../../generate/index.ts';
-
-/**
- * Upper-cases the first letter: `getUserById` becomes `GetUserById`.
- *
- * @param text - The identifier.
- * @returns The PascalCase form.
- *
- * @internal
- */
-export function pascalCase(text: string): string {
-    return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 /**
  * Makes a function that names one kind of generated type or schema after an operation.
@@ -24,7 +13,7 @@ export function pascalCase(text: string): string {
  * @returns A function from an operation id to the name.
  */
 function operationName(prefix: 'T' | 'z', suffix: string): (id: string) => string {
-    return (id) => `${prefix}${pascalCase(id)}${suffix}`;
+    return (id) => `${prefix}${capitalised(id)}${suffix}`;
 }
 
 /**

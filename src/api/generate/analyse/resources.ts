@@ -1,5 +1,6 @@
 // Groups operations into resources and CRUD operations, from their routes and the config.
 
+import { capitalised } from '../../../lib/values/index.ts';
 import type { THttpMethod, TResourceOperation } from '../../types/index.ts';
 import type { IResourceOverride } from '../../../define-config.ts';
 import type { IOperationInfo } from './operations/index.ts';
@@ -52,9 +53,7 @@ export function resourceNameOf(segment: string): string {
         : /(?:ss|us|is)$/iu.test(last)
           ? last
           : last.replace(/s$/iu, '');
-    return [...words, singular]
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-        .join('');
+    return [...words, singular].map((word) => capitalised(word.toLowerCase())).join('');
 }
 
 /**
