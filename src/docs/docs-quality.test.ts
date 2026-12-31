@@ -65,15 +65,19 @@ const headings = (prose: string): { level: number; text: string }[] =>
         text: match[2] ?? '',
     }));
 
+/** The anchor GitHub gives a heading that its page has once. */
+const slugOf = (heading: string): string =>
+    heading
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+        .replaceAll(' ', '-');
+
 /** The anchors GitHub gives a page's headings; repeated headings get a numbered suffix. */
 function anchors(file: string): Set<string> {
     const found = new Set<string>();
     for (const { text } of headings(parse(file).prose)) {
-        const slug = text
-            .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-            .toLowerCase()
-            .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-            .replaceAll(' ', '-');
+        const slug = slugOf(text);
         let unique = slug;
         for (let count = 1; found.has(unique); count += 1) {
             unique = `${slug}-${count}`;
@@ -207,6 +211,39 @@ test.each(PAGES)('%s has working relative links and described images', (file) =>
     const relative = links.filter((link) => !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(link));
     expect(relative.flatMap((link) => linkProblem(file, link) ?? [])).toEqual([]);
     expect(prose).not.toMatch(/!\[\s*\]\(/);
+});
+
+/** The guides, without the index of them. */
+const GUIDES = PAGES.filter((file) => file.startsWith('docs/') && file !== 'docs/README.md');
+
+/** A guide with more sections than this needs a menu. */
+const SECTIONS_WITHOUT_MENU = 3;
+
+test.each(GUIDES)('%s lists its sections under "On this page", in order', (file) => {
+    const { prose } = parse(file);
+    const sections = headings(prose)
+        .filter(({ level }) => level === 2)
+        .map(({ text }) => slugOf(text));
+    const menu = /^\*\*On this page:\*\*[\s\S]*?\n\n/mu.exec(prose)?.[0];
+    if (menu === undefined) {
+        expect(sections.length).toBeLessThanOrEqual(SECTIONS_WITHOUT_MENU);
+        return;
+    }
+    const listed = [...menu.matchAll(/\]\(#([^)]+)\)/gu)].map((match) => match[1] ?? '');
+    // A menu may also list subsections.
+    expect(listed.filter((anchor) => sections.includes(anchor))).toEqual(sections);
+});
+
+test.each([
+    ['README.md', 'docs/'],
+    ['docs/README.md', ''],
+])('the guide list in %s has every guide', (file, folder) => {
+    // In the root README, a link elsewhere on the page does not count.
+    const [, list = read(file)] = read(file).split('\n## Guides\n');
+    const missing = GUIDES.map((guide) => path.posix.basename(guide)).filter(
+        (guide) => !list.includes(`](${folder}${guide})`),
+    );
+    expect(missing).toEqual([]);
 });
 
 const { scripts: SCRIPTS } = JSON.parse(read('package.json')) as {
