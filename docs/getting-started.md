@@ -5,9 +5,9 @@ Create a working Playwright Test project with one command, then write a test of 
 
 **On this page:** [Choosing a Setup](#choosing-a-setup) · [Requirements](#requirements) ·
 [Create a Project](#create-a-project) ·
-[Environment and Browsers](#environment-and-browsers) ·
 [Write a Test of Your Own Site](#write-a-test-of-your-own-site) ·
 [Get Tests Written for You](#get-tests-written-for-you) · [Next Steps](#next-steps) ·
+[Environment and Browsers](#environment-and-browsers) ·
 [Project Structure](#project-structure) · [Safe by Default](#safe-by-default) ·
 [Add to an Existing Project](#add-to-an-existing-project) · [Options](#options) ·
 [Generate Everything](#generate-everything) ·
@@ -87,51 +87,6 @@ npm test
 If a step of `--install` fails, it stops with exit code 1, keeps your files and prints the steps that
 are left. On Linux, browsers can need system libraries, which it does not install. Playwright says so,
 and `npx playwright install-deps` adds them.
-
-## Environment and Browsers
-
-New projects include `env.ts` and `.env.example`. Start with the defaults, or copy
-`.env.example` to `.env` and uncomment the settings you want to change. Keep `.env` out of Git.
-Values set in your shell or CI win over the file. Set `BASE_URL` for a different site and set
-`BROWSERS` to choose the browser projects for this run.
-
-```dotenv
-BASE_URL=https://staging.example.test
-BROWSERS=mobile, firefox
-```
-
-```ts
-// env.ts
-import { defineEnv } from 'pw-booty-strap';
-
-export const ENV = defineEnv({
-    BASE_URL: 'http://localhost:3000',
-    BROWSERS: {
-        default: ['chromium'],
-        mobile: ['iPhone 15', 'Pixel 7'],
-        all: ['chromium', 'firefox', 'webkit', 'iPhone 15'],
-    },
-});
-```
-
-Your editor completes the device names from your installed Playwright. Choose bundled engines
-(`chromium`, `firefox`, `webkit`), installed `chrome` or `msedge` channels, or a Playwright device.
-Install the underlying engine, for example `npx playwright install firefox webkit` for Firefox and
-iPhone. Use `npx playwright test --list` to see the resulting projects. `generate-ui` opens pages in
-the default browser selection.
-
-Pass `browsers: ENV.BROWSERS` to the toolkit's `defineConfig`, or pass an array such as
-`browsers: ['chromium']` directly. Existing `projects` can sit alongside it if their names are
-distinct. With `api` or `ui` configured, the generated API checks run once without a browser,
-accessibility checks run in the first selected browser, and Lighthouse runs once if the selection
-includes Chromium. Install the browser engines yourself when changing the selection.
-
-`defineEnv` looks for `.env` in the working directory. To use an app-independent file and resolve
-it from an ES module, pass `{ file: new URL('.env.test', import.meta.url) }`. This also anchors the
-file when the VS Code Playwright extension starts in a workspace that contains the config in a subfolder. A CommonJS module can
-use `{ file: require('node:path').join(__dirname, '.env.test') }`. For runs launched from a subfolder,
-also pass the config explicitly with `npx playwright test -c ../playwright.config.ts`.
-Use `{ file: false }` to read only the existing process environment.
 
 ## Write a Test of Your Own Site
 
@@ -220,6 +175,51 @@ step 1, follow [what it prints](existing-projects.md), then run `draft`.
 - Sign in as different users: [Authentication](authentication.md)
 - Run on CI: `npx pw-booty-strap add ci`. See [CI and Debugging](ci-and-debugging.md)
 - See a finished test project: [Examples](examples.md)
+
+## Environment and Browsers
+
+New projects include `env.ts` and `.env.example`. Start with the defaults, or copy
+`.env.example` to `.env` and uncomment the settings you want to change. Keep `.env` out of Git.
+Values set in your shell or CI win over the file. Set `BASE_URL` for a different site and set
+`BROWSERS` to choose the browser projects for this run.
+
+```dotenv
+BASE_URL=https://staging.example.test
+BROWSERS=mobile, firefox
+```
+
+```ts
+// env.ts
+import { defineEnv } from 'pw-booty-strap';
+
+export const ENV = defineEnv({
+    BASE_URL: 'http://localhost:3000',
+    BROWSERS: {
+        default: ['chromium'],
+        mobile: ['iPhone 15', 'Pixel 7'],
+        all: ['chromium', 'firefox', 'webkit', 'iPhone 15'],
+    },
+});
+```
+
+Your editor completes the device names from your installed Playwright. Choose bundled engines
+(`chromium`, `firefox`, `webkit`), installed `chrome` or `msedge` channels, or a Playwright device.
+Install the underlying engine, for example `npx playwright install firefox webkit` for Firefox and
+iPhone. Use `npx playwright test --list` to see the resulting projects. `generate-ui` opens pages in
+the default browser selection.
+
+Pass `browsers: ENV.BROWSERS` to the toolkit's `defineConfig`, or pass an array such as
+`browsers: ['chromium']` directly. Existing `projects` can sit alongside it if their names are
+distinct. With `api` or `ui` configured, the generated API checks run once without a browser,
+accessibility checks run in the first selected browser, and Lighthouse runs once if the selection
+includes Chromium. Install the browser engines yourself when changing the selection.
+
+`defineEnv` looks for `.env` in the working directory. To use an app-independent file and resolve
+it from an ES module, pass `{ file: new URL('.env.test', import.meta.url) }`. This also anchors the
+file when the VS Code Playwright extension starts in a workspace that contains the config in a subfolder. A CommonJS module can
+use `{ file: require('node:path').join(__dirname, '.env.test') }`. For runs launched from a subfolder,
+also pass the config explicitly with `npx playwright test -c ../playwright.config.ts`.
+Use `{ file: false }` to read only the existing process environment.
 
 ## Project Structure
 
