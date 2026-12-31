@@ -147,32 +147,33 @@ For a repository on Azure Repos, a branch policy with a build validation runs it
 
 ## Browser Matrix
 
-With the lists in [Environment and Browsers](getting-started.md#environment-and-browsers), use a
-Chromium-only job on pull requests and a larger selection in the nightly job. Add a schedule
-under `on`, and use the following matrix and steps in the test job, in place of its own install and test steps.
+With the lists in [Environment and Browsers](getting-started.md#environment-and-browsers), pull
+requests can run Chromium only, and a nightly run a larger selection. Change three places in the
+workflow: add a schedule under `on`, add the strategy to the test job, and put the two steps below in
+place of its own install and test steps.
 
 ```yaml
 # Under on:
 schedule:
-    - cron: '17 2 * * *'
+  - cron: '17 2 * * *'
 
 # In jobs.test:
 strategy:
-    matrix:
-        include:
-            - selection: default
-              install: chromium
-            - selection: all
-              install: chromium firefox webkit
-    fail-fast: false
+  matrix:
+    include:
+      - selection: default
+        install: chromium
+      - selection: all
+        install: chromium firefox webkit
+  fail-fast: false
 
-# After npm ci:
+# In the steps of jobs.test, after npm ci:
 - run: npx playwright install --with-deps ${{ matrix.install }}
   if: (github.event_name == 'schedule') == (matrix.selection == 'all')
 - run: npm test
   if: (github.event_name == 'schedule') == (matrix.selection == 'all')
   env:
-      BROWSERS: ${{ matrix.selection }}
+    BROWSERS: ${{ matrix.selection }}
 ```
 
 The install names are the underlying browser engines. The `all` list includes an iPhone profile,
