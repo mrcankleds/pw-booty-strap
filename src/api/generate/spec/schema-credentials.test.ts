@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { TSchemaSetting } from '../../../define-config.ts';
-import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
+import { errorOf, rejectionOf } from '../../../lib/testing/rejection-of.ts';
 import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 import { parseApiSettings, type IResolvedApiConfig } from '../../config.ts';
 import { SchemaAccessError } from './bundle/index.ts';
@@ -93,7 +93,7 @@ describe('schemaCredentials', () => {
         const found = (await schemaCredentials(apis, await identitiesFile(), options())).get(
             'shop',
         );
-        const error: unknown = await found?.read().catch((reason: unknown) => reason);
+        const error = await errorOf(found?.read());
         expect(error).toBeInstanceOf(SchemaAccessError);
         expect(String(error)).toContain('Missing environment variable PB_TEST_NEVER_SET');
     });

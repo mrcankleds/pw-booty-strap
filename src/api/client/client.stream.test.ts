@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import * as z from 'zod';
-import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { errorOf, rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { startServer } from '../../lib/testing/start-server.ts';
 import type { IApiDefinition, IStreamMeta } from '../types/index.ts';
 import type { IAnswer } from './fetch/index.ts';
@@ -184,9 +184,7 @@ describe('a stream', () => {
 describe('a stream that fails', () => {
     test('says which status the server answered with', async () => {
         route = (outgoing) => outgoing.writeHead(503).end('busy');
-        const failure: unknown = await feed()
-            .take(0)
-            .catch((error: unknown) => error);
+        const failure = await errorOf(feed().take(0));
         expect(failure).toMatchObject({ name: 'ApiError', status: 503, body: 'busy' });
     });
 

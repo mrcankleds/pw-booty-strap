@@ -8,6 +8,7 @@ import { RefPolicyError } from './ref-policy-error.ts';
 import { loadSpec } from '../load.ts';
 import { startServer } from '../../../../lib/testing/start-server.ts';
 import { temporaryFolder } from '../../../../lib/testing/temporary-folder.ts';
+import { errorOf, rejectionOf } from '../../../../lib/testing/rejection-of.ts';
 
 const INFO = { title: 'T', version: '1' };
 const SCHEMA = { type: 'object', properties: { id: { type: 'string' } } };
@@ -84,16 +85,6 @@ function specWithMany(refs: readonly string[]): Record<string, unknown> {
     return { openapi: '3.0.3', info: INFO, paths: {}, components: { schemas } };
 }
 
-/** Awaits a promise that should reject and returns the error. */
-async function failure(promise: Promise<unknown>): Promise<unknown> {
-    try {
-        await promise;
-    } catch (error: unknown) {
-        return error;
-    }
-    return undefined;
-}
-
 /** Loads a file spec from the project root. */
 async function loadFile(path: string): Promise<unknown> {
     return loadSpec('x', path, { cwd: project, offline: false });
@@ -106,7 +97,7 @@ describe('file schemas', () => {
             join(project, 'api.json'),
             JSON.stringify(specWith('../outside/secret.json')),
         );
-        const error = await failure(loadFile('api.json'));
+        const error = await errorOf(loadFile('api.json'));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain('../outside/secret.json');
         expect(String(error)).toContain('Move the file inside the project');
@@ -116,14 +107,14 @@ describe('file schemas', () => {
         const file = join(outside, 'secret.json');
         await writeFile(file, JSON.stringify(SCHEMA));
         await writeFile(join(project, 'api.json'), JSON.stringify(specWith(file)));
-        expect(await failure(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
+        expect(await errorOf(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
     });
 
     test('refuse a symlink that leads outside', async () => {
         await writeFile(join(outside, 'secret.json'), JSON.stringify(SCHEMA));
         await symlink(join(outside, 'secret.json'), join(project, 'link.json'), 'file');
         await writeFile(join(project, 'api.json'), JSON.stringify(specWith('link.json')));
-        expect(await failure(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
+        expect(await errorOf(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
     });
 
     test('refuse nested refs that leave the project', async () => {
@@ -136,7 +127,7 @@ describe('file schemas', () => {
             join(project, 'api.json'),
             JSON.stringify(specWith('common.json#/Wrapper')),
         );
-        expect(await failure(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
+        expect(await errorOf(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
     });
 
     test('allow ../common.json inside the project, in a folder with spaces', async () => {
@@ -168,7 +159,7 @@ describe('file schemas', () => {
         const remote = await serve(json('/s.json', SCHEMA));
         const ref = `${remote.origin}/s.json?token=hunter2`;
         await writeFile(join(project, 'api.json'), JSON.stringify(specWith(ref)));
-        const error = await failure(loadFile('api.json'));
+        const error = await errorOf(loadFile('api.json'));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain(`${remote.origin}/s.json?[redacted]`);
         expect(String(error)).not.toContain('hunter2');
@@ -177,7 +168,7 @@ describe('file schemas', () => {
 
     test('refuse file: URLs', async () => {
         await writeFile(join(project, 'api.json'), JSON.stringify(specWith('file:///etc/hosts')));
-        expect(await failure(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
+        expect(await errorOf(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
     });
 
     test('refuse a network ref hidden in a nested file', async () => {
@@ -187,7 +178,7 @@ describe('file schemas', () => {
             JSON.stringify({ Thing: { $ref: `${remote.origin}/s.json` } }),
         );
         await writeFile(join(project, 'api.json'), JSON.stringify(specWith('common.json#/Thing')));
-        expect(await failure(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
+        expect(await errorOf(loadFile('api.json'))).toBeInstanceOf(RefPolicyError);
         expect(remote.hits()).toBe(0);
     });
 
@@ -214,7 +205,7 @@ describe('file schemas', () => {
                 },
             }),
         );
-        const error = await failure(loadSpec('x', 'api.json', { cwd: project, offline: true }));
+        const error = await errorOf(loadSpec('x', 'api.json', { cwd: project, offline: true }));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(server.hits()).toBe(0);
     });
@@ -224,19 +215,19 @@ describe('file schemas', () => {
             join(project, 'api.json'),
             `{"padding":"${'x'.repeat(MAX_DOCUMENT_BYTES)}"}`,
         );
-        expect(String(await failure(loadFile('api.json')))).toContain('byte limit');
+        expect(String(await errorOf(loadFile('api.json')))).toContain('byte limit');
     });
 
     test('refuse a ref that is not valid percent-encoding', async () => {
         await writeFile(join(project, 'api.json'), JSON.stringify(specWith('bad%zz.json')));
-        const error = await failure(loadFile('api.json'));
+        const error = await errorOf(loadFile('api.json'));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain('not a valid path');
     });
 
     test('name the ref that points at a missing file', async () => {
         await writeFile(join(project, 'api.json'), JSON.stringify(specWith('missing.json')));
-        const error = await failure(loadFile('api.json'));
+        const error = await errorOf(loadFile('api.json'));
         expect(String(error)).toContain('missing.json');
         expect(String(error)).toContain('cannot be read');
     });
@@ -248,7 +239,7 @@ describe('file schemas', () => {
         );
         await Promise.all(names.map(async (name) => writeFile(join(project, name), '{}')));
         await writeFile(join(project, 'api.json'), JSON.stringify(specWithMany(names)));
-        const error = await failure(loadFile('api.json'));
+        const error = await errorOf(loadFile('api.json'));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain('references more than');
     });
@@ -277,7 +268,7 @@ describe('URL schemas', () => {
         await loadSpec('x', `${good.origin}/openapi.json`, { cwd: project, offline: false });
         const before = await readFile(join(project, 'docs/api-schema/snapshots/x.json'), 'utf8');
         const bad = await serve(json('/openapi.json', specWith('file:///etc/hosts')));
-        const error = await failure(
+        const error = await errorOf(
             loadSpec('x', `${bad.origin}/openapi.json`, { cwd: project, offline: false }),
         );
         expect(error).toBeInstanceOf(RefPolicyError);
@@ -290,7 +281,7 @@ describe('URL schemas', () => {
     test('refuse a protocol-relative ref to another host', async () => {
         const bad = await serve(json('/openapi.json', specWith('//other.example/x.json')));
         expect(
-            await failure(
+            await errorOf(
                 loadSpec('x', `${bad.origin}/openapi.json`, { cwd: project, offline: false }),
             ),
         ).toBeInstanceOf(RefPolicyError);
@@ -299,7 +290,7 @@ describe('URL schemas', () => {
     test('refuse cross-origin refs without contacting that origin', async () => {
         const other = await serve(json('/s.json', SCHEMA));
         const bad = await serve(json('/openapi.json', specWith(`${other.origin}/s.json`)));
-        const error = await failure(
+        const error = await errorOf(
             loadSpec('x', `${bad.origin}/openapi.json`, { cwd: project, offline: false }),
         );
         expect(error).toBeInstanceOf(RefPolicyError);
@@ -311,7 +302,7 @@ describe('URL schemas', () => {
         const remote = await serve(json('/openapi.json', {}));
         const withUser = `http://user:pw@${new URL(remote.origin).host}/s.json`;
         const bad = await serve(json('/openapi.json', specWith(withUser)));
-        const error = await failure(
+        const error = await errorOf(
             loadSpec('x', `${bad.origin}/openapi.json`, { cwd: project, offline: false }),
         );
         expect(error).toBeInstanceOf(RefPolicyError);
@@ -322,7 +313,7 @@ describe('URL schemas', () => {
         const remote = await serve(json('/openapi.json', {}));
         const { host } = new URL(remote.origin);
         const options = { cwd: project, offline: false };
-        const error = await failure(
+        const error = await errorOf(
             loadSpec('x', `http://user:pw-1@${host}/openapi.json?token=t-2`, options),
         );
         expect(error).toBeInstanceOf(RefPolicyError);
@@ -333,7 +324,7 @@ describe('URL schemas', () => {
 
     test('refuse a schema URL that is not valid, without repeating it', async () => {
         const options = { cwd: project, offline: false };
-        const error = await failure(loadSpec('x', 'http://user:pw-1@bad host/s.json', options));
+        const error = await errorOf(loadSpec('x', 'http://user:pw-1@bad host/s.json', options));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain('not a valid URL');
         expect(String(error)).not.toContain('pw-1');
@@ -349,7 +340,7 @@ describe('URL schemas', () => {
             response.end();
             return true;
         });
-        const error = await failure(
+        const error = await errorOf(
             loadSpec('x', `${remote.origin}/s.json`, { cwd: project, offline: false }),
         );
         expect(error).toBeInstanceOf(RefPolicyError);
@@ -382,7 +373,7 @@ describe('URL schemas', () => {
         const options = { cwd: project, offline: false };
         const followed = await loadSpec('x', `${remote.origin}/old.json`, options);
         expect(followed.document['openapi']).toBe('3.0.3');
-        const error = await failure(loadSpec('y', `${remote.origin}/leak.json`, options));
+        const error = await errorOf(loadSpec('y', `${remote.origin}/leak.json`, options));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain('different origin');
         expect(other.hits()).toBe(0);
@@ -397,7 +388,7 @@ describe('URL schemas', () => {
             response.end(' '.repeat(MAX_DOCUMENT_BYTES + 1));
             return true;
         });
-        const error = await failure(
+        const error = await errorOf(
             loadSpec('x', `${remote.origin}/openapi.json`, { cwd: project, offline: false }),
         );
         expect(String(error)).toContain('byte limit');
@@ -410,7 +401,7 @@ describe('URL schemas', () => {
             response.end();
             return true;
         });
-        const error = await failure(bundleUrl(`${remote.origin}/openapi.json`));
+        const error = await errorOf(bundleUrl(`${remote.origin}/openapi.json`));
         expect(String(error)).toContain('redirected more than');
         expect(remote.hits()).toBeLessThan(10);
     });
@@ -421,7 +412,7 @@ describe('URL schemas', () => {
             response.end();
             return true;
         });
-        const error = await failure(bundleUrl(`${remote.origin}/openapi.json`));
+        const error = await errorOf(bundleUrl(`${remote.origin}/openapi.json`));
         expect(String(error)).toContain('without a usable location');
     });
 
@@ -435,10 +426,10 @@ describe('URL schemas', () => {
                 return true;
             }),
         );
-        expect(String(await failure(bundleUrl(`${remote.origin}/page.html`)))).toContain(
+        expect(String(await errorOf(bundleUrl(`${remote.origin}/page.html`)))).toContain(
             'did not return JSON or YAML',
         );
-        expect(String(await failure(bundleUrl(`${remote.origin}/list.json`)))).toContain(
+        expect(String(await errorOf(bundleUrl(`${remote.origin}/list.json`)))).toContain(
             'not an OpenAPI',
         );
     });
@@ -475,7 +466,7 @@ describe('URL schemas', () => {
 
     test('refuse a ref that is not a valid URL', async () => {
         const remote = await serve(json('/openapi.json', specWith(' padded.json')));
-        const error = await failure(bundleUrl(`${remote.origin}/openapi.json`));
+        const error = await errorOf(bundleUrl(`${remote.origin}/openapi.json`));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain('not a valid URL');
     });
@@ -491,7 +482,7 @@ describe('URL schemas', () => {
                 return true;
             }),
         );
-        const error = await failure(bundleUrl(`${remote.origin}/openapi.json`));
+        const error = await errorOf(bundleUrl(`${remote.origin}/openapi.json`));
         expect(error).toBeInstanceOf(RefPolicyError);
         expect(String(error)).toContain('references more than');
         expect(remote.hits()).toBe(MAX_DOCUMENTS);
@@ -522,7 +513,7 @@ describe('whole-load limits', () => {
             }),
         );
         const limits = { documentBytes: 1000, totalBytes: 1000 };
-        const error = await failure(bundleUrl(`${remote.origin}/openapi.json`, { limits }));
+        const error = await errorOf(bundleUrl(`${remote.origin}/openapi.json`, { limits }));
         expect(String(error)).toContain('for all of its documents together');
         expect(remote.hits()).toBeLessThan(parts.length + 1);
         const bundled = await bundleUrl(`${remote.origin}/openapi.json`, {
@@ -537,7 +528,7 @@ describe('whole-load limits', () => {
             parts.map(async (name) => writeFile(join(project, name), JSON.stringify(part))),
         );
         const root = join(project, 'openapi.json');
-        const error = await failure(bundleFile(root, project, { limits: { totalBytes: 1000 } }));
+        const error = await errorOf(bundleFile(root, project, { limits: { totalBytes: 1000 } }));
         expect(String(error)).toContain('for all of its documents together');
         const bundled = await bundleFile(root, project, { limits: { totalBytes: 10_000 } });
         expect(bundled['openapi']).toBe('3.0.3');
@@ -554,8 +545,11 @@ describe('whole-load limits', () => {
         return `openapi: 3.1.0\ninfo: { title: T, version: '1' }\npaths: {}\nx-more:\n${lines.join('')}`;
     }
 
-    /** Loads the same YAML from a URL and from a file, and returns both errors. */
-    async function failures(text: string, limits = {}): Promise<string[]> {
+    /** Two ways to load the same YAML: from a URL and from a file. */
+    async function loadersOf(
+        text: string,
+        limits = {},
+    ): Promise<readonly (() => Promise<unknown>)[]> {
         const remote = await serve((_url, response) => {
             response.end(text);
             return true;
@@ -563,39 +557,41 @@ describe('whole-load limits', () => {
         const file = join(project, 'openapi.yaml');
         await writeFile(file, text);
         return [
-            String(await failure(bundleUrl(`${remote.origin}/openapi.yaml`, { limits }))),
-            String(await failure(bundleFile(file, project, { limits }))),
+            async () => bundleUrl(`${remote.origin}/openapi.yaml`, { limits }),
+            async () => bundleFile(file, project, { limits }),
         ];
     }
 
     test('refuse YAML that is small until its aliases are written out', async () => {
         const text = bomb(20);
         expect(text.length).toBeLessThan(2000);
-        for (const error of await failures(text)) {
-            expect(error).toContain('when its YAML aliases are written out');
+        for (const load of await loadersOf(text)) {
+            expect(await rejectionOf(load())).toContain('when its YAML aliases are written out');
         }
     });
 
     test('count YAML aliases towards the limit for all documents', async () => {
-        for (const error of await failures(bomb(3), { totalBytes: 1500 })) {
-            expect(error).toContain('for all of its documents together');
+        for (const load of await loadersOf(bomb(3), { totalBytes: 1500 })) {
+            expect(await rejectionOf(load())).toContain('for all of its documents together');
         }
     });
 
     test('refuse a YAML alias inside itself', async () => {
-        for (const error of await failures(`${bomb(1)}  loop: &loop { next: *loop }\n`)) {
-            expect(error).toContain('Use a $ref there instead');
+        for (const load of await loadersOf(`${bomb(1)}  loop: &loop { next: *loop }\n`)) {
+            expect(await rejectionOf(load())).toContain('Use a $ref there instead');
         }
     });
 
     test('write out the YAML aliases of an ordinary schema', async () => {
-        expect(await failures(bomb(3))).toEqual(['undefined', 'undefined']);
+        for (const load of await loadersOf(bomb(3))) {
+            expect(await load()).toHaveProperty(['x-more', 'a2', 9, 9, 9], 'x');
+        }
     });
 
     test('stop when the whole load takes too long, though each request is quick enough', async () => {
         const remote = await serve(either(json('/openapi.json', specWithMany(parts)), slow(80)));
         const limits = { requestTimeoutMs: 5000, totalTimeoutMs: 200 };
-        const error = await failure(bundleUrl(`${remote.origin}/openapi.json`, { limits }));
+        const error = await errorOf(bundleUrl(`${remote.origin}/openapi.json`, { limits }));
         expect(String(error)).toContain('ms limit for a whole schema');
     });
 
@@ -615,7 +611,7 @@ describe('whole-load limits', () => {
         setTimeout(() => {
             controller.abort();
         }, 50);
-        const error = await failure(
+        const error = await errorOf(
             loadSpec('x', `${remote.origin}/openapi.json`, {
                 cwd: project,
                 offline: false,

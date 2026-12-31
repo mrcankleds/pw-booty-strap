@@ -15,6 +15,7 @@ import {
     origin,
     useEchoServer,
 } from '../../../testing/playwright-fetch.ts';
+import { errorOf } from '../../../../lib/testing/rejection-of.ts';
 
 useEchoServer();
 
@@ -136,10 +137,7 @@ describe('createPlaywrightFetch alternatives and origins', () => {
 
     test('fails clearly when no group is satisfied', async () => {
         const send = either({ A: () => '', B: () => '' }, [['A'], ['B']]);
-        const failure = await send(`${origin}/v1/x`, undefined, 'op').then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(send(`${origin}/v1/x`, undefined, 'op'));
         expect(String(failure)).toContain('"A"');
     });
 
@@ -179,10 +177,7 @@ describe('createPlaywrightFetch alternatives and origins', () => {
             operations: { secured: { method: 'GET', path: '/x', security: [['Scheme']] } },
             baseUrl: 'http://127.0.0.1:1',
         });
-        const failure = await send('http://127.0.0.1:1/x', undefined, 'secured').then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(send('http://127.0.0.1:1/x', undefined, 'secured'));
         const text = String(failure);
         expect(text).not.toContain(secret);
         expect(text).not.toContain('a+key%21');
@@ -199,10 +194,7 @@ describe('createPlaywrightFetch secrecy', () => {
             fetchFor(scheme, { auth: {} }),
         ];
         for (const send of cases) {
-            const failure = await send(`${origin}/v1/items/1`, undefined, 'secured').then(
-                () => undefined,
-                (error: unknown) => error,
-            );
+            const failure = await errorOf(send(`${origin}/v1/items/1`, undefined, 'secured'));
             expect(failure).toBeInstanceOf(Error);
             expect(String(failure)).toContain('Scheme');
             expect(String(failure)).not.toContain(SECRET);
@@ -215,10 +207,7 @@ describe('createPlaywrightFetch secrecy', () => {
             securitySchemes: { Scheme: { type: 'apiKey', in: 'header', name: 'X-API-Key' } },
             operations: { secured: { method: 'GET', path: '/x', security: [['Scheme']] } },
         });
-        const failure = await send('http://127.0.0.1:1/x', undefined, 'secured').then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(send('http://127.0.0.1:1/x', undefined, 'secured'));
         expect(failure).toBeInstanceOf(Error);
         expect(String(failure)).not.toContain(SECRET);
     });
@@ -280,11 +269,10 @@ describe('createPlaywrightFetch caller-supplied secrets', () => {
                 securitySchemes: {},
                 operations: {},
             });
-            failure = await send('http://127.0.0.1:1/x', {
-                headers: { Authorization: 'Bearer s3cret' },
-            }).then(
-                () => undefined,
-                (error: unknown) => error,
+            failure = await errorOf(
+                send('http://127.0.0.1:1/x', {
+                    headers: { Authorization: 'Bearer s3cret' },
+                }),
             );
         } finally {
             LOGGER.setLevel(previous);
@@ -301,10 +289,7 @@ describe('createPlaywrightFetch caller-supplied secrets', () => {
             securitySchemes: { Key: { type: 'apiKey', in: 'query', name: 'key' } },
             operations: {},
         });
-        const failure = await send('http://127.0.0.1:1/x?key=qs3cret').then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(send('http://127.0.0.1:1/x?key=qs3cret'));
         expect(failure).toBeInstanceOf(Error);
         expect(String(failure)).not.toContain('qs3cret');
     });

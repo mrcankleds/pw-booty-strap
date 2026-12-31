@@ -13,6 +13,7 @@ import type { IGraphqlDefinition, IGraphqlMeta, IIdentityHandle } from '../../ty
 import { ApiError } from '../ApiError.ts';
 import { openClient } from '../open-client.ts';
 import { createGraphqlClient, GraphqlError } from './index.ts';
+import { errorOf } from '../../../lib/testing/rejection-of.ts';
 
 // The queries run against `graphql` itself, with the meta data that the generator writes, so that a query
 // which a real server would refuse fails here.
@@ -127,13 +128,6 @@ const definition = (path = '', extra: Partial<IGraphqlDefinition> = {}): IGraphq
 const clientOf = (api = definition()): ILooseClient =>
     createGraphqlClient(api, context) as unknown as ILooseClient;
 
-/** What a promise was rejected with. */
-const failureOf = async (promise: Promise<unknown> | undefined): Promise<unknown> =>
-    promise?.then(
-        () => undefined,
-        (error: unknown) => error,
-    );
-
 /** The text of the last query. */
 const lastQuery = (): string =>
     (JSON.parse(RECEIVED.at(-1)?.body ?? '{}') as { query: string }).query;
@@ -239,17 +233,17 @@ describe('a mistake', () => {
     test('in an argument names those that there are, and sends nothing', async () => {
         const client = clientOf();
 
+        expect(String(await errorOf(client.query['media']?.({ di: '1' }, { id: true })))).toContain(
+            '"media" has no argument "di". It has: id.',
+        );
         expect(
-            String(await failureOf(client.query['media']?.({ di: '1' }, { id: true }))),
-        ).toContain('"media" has no argument "di". It has: id.');
-        expect(
-            String(await failureOf(client.query['page']?.({}, { next: { $: { a: 1 } } }))),
+            String(await errorOf(client.query['page']?.({}, { next: { $: { a: 1 } } }))),
         ).toContain('"next" has no argument "a". It has none.');
         expect(RECEIVED).toEqual([]);
     });
 
     test('of asking an object for nothing is explained', async () => {
-        expect(String(await failureOf(clientOf().query['page']?.({}, { nodes: true })))).toContain(
+        expect(String(await errorOf(clientOf().query['page']?.({}, { nodes: true })))).toContain(
             '"nodes" has fields of its own, so say which you want',
         );
     });
@@ -257,7 +251,7 @@ describe('a mistake', () => {
 
 describe('an answer with errors', () => {
     test('rejects with their codes, although the status is 200', async () => {
-        const failure = await failureOf(clientOf().mutation['removeBook']?.({ id: '1' }));
+        const failure = await errorOf(clientOf().mutation['removeBook']?.({ id: '1' }));
 
         expect(failure).toBeInstanceOf(GraphqlError);
         expect(failure).toBeInstanceOf(ApiError);
@@ -278,10 +272,10 @@ describe('an answer with errors', () => {
     test('shows what the API says when the config allows it', async () => {
         const client = clientOf(definition('', { includeErrorBody: true }));
 
-        expect(String(await failureOf(client.mutation['removeBook']?.({ id: '1' })))).toContain(
+        expect(String(await errorOf(client.mutation['removeBook']?.({ id: '1' })))).toContain(
             '- Only Ada may remove Emma. (FORBIDDEN) at removeBook',
         );
-        const refused = await failureOf(
+        const refused = await errorOf(
             client.query['search']?.({ filter: { kind: 'BOOK' } }, { oops: true, nope: true }),
         );
         expect(String(refused)).toMatch(/answered with 2 errors \(no code\)\.\n- /u);
@@ -295,7 +289,7 @@ describe('an answer with errors', () => {
     });
 
     test('that is no answer of a GraphQL API says to check the address', async () => {
-        const failure = await failureOf(clientOf(definition('/page')).query['count']?.());
+        const failure = await errorOf(clientOf(definition('/page')).query['count']?.());
 
         expect(String(failure)).toContain(
             'has neither data nor errors, so check that the base URL',

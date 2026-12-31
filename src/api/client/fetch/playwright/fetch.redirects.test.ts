@@ -15,6 +15,7 @@ import {
     useEchoServer,
 } from '../../../testing/playwright-fetch.ts';
 import { startServer } from '../../../../lib/testing/start-server.ts';
+import { errorOf } from '../../../../lib/testing/rejection-of.ts';
 
 useEchoServer();
 
@@ -159,10 +160,7 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
         setTimeout(() => {
             controller.abort('plain text');
         }, 50);
-        const failure = await pending.then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(pending);
         expect(failure).toBeInstanceOf(DOMException);
         expect(failure).toHaveProperty('name', 'AbortError');
         // Wait for the slow route to answer, so that the late response reaches the cleanup.
@@ -194,29 +192,22 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
     test('redirect manual returns the 3xx; error throws a TypeError', async () => {
         const manual = await send()(`${routesOrigin}/v1/to-other`, { redirect: 'manual' });
         expect(manual.status).toBe(302);
-        const failure = await send()(`${routesOrigin}/v1/to-other`, { redirect: 'error' }).then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(send()(`${routesOrigin}/v1/to-other`, { redirect: 'error' }));
         expect(failure).toBeInstanceOf(TypeError);
         expect(String(failure)).not.toContain(SECRET);
     });
 
     test('a redirect loop stops with a TypeError', async () => {
-        const failure = await send()(`${routesOrigin}/v1/loop`).then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(send()(`${routesOrigin}/v1/loop`));
         expect(failure).toBeInstanceOf(TypeError);
     });
 
     test('an already aborted signal throws its reason before any work', async () => {
         const reason = new Error('stop');
-        const failure = await send()(`${routesOrigin}/v1/slow`, {
-            signal: AbortSignal.abort(reason),
-        }).then(
-            () => undefined,
-            (error: unknown) => error,
+        const failure = await errorOf(
+            send()(`${routesOrigin}/v1/slow`, {
+                signal: AbortSignal.abort(reason),
+            }),
         );
         expect(failure).toBe(reason);
     });
@@ -228,10 +219,7 @@ describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
         setTimeout(() => {
             controller.abort(reason);
         }, 50);
-        const failure = await pending.then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(pending);
         expect(failure).toBe(reason);
     });
 
@@ -378,10 +366,7 @@ describe('createPlaywrightFetch query credentials across redirects', () => {
         });
         try {
             hops.set('api/start', () => 'http://127.0.0.1:1/refused');
-            const refused = await send(`${apiOrigin}/start`).then(
-                () => undefined,
-                (error: unknown) => error,
-            );
+            const refused = await errorOf(send(`${apiOrigin}/start`));
             expect(String(refused)).toContain('failed');
 
             hops.set('api/start', () => `${awayOrigin}/land`);
@@ -389,9 +374,8 @@ describe('createPlaywrightFetch query credentials across redirects', () => {
                 controller.abort();
                 return '/never';
             });
-            const aborted = await send(`${apiOrigin}/start`, { signal: controller.signal }).then(
-                () => undefined,
-                (error: unknown) => error,
+            const aborted = await errorOf(
+                send(`${apiOrigin}/start`, { signal: controller.signal }),
             );
             expect(aborted).toBeInstanceOf(DOMException);
         } finally {
@@ -417,10 +401,7 @@ describe('createPlaywrightFetch query credentials across redirects', () => {
             [`${apiOrigin}/secured`, '"Token" cannot be sent'],
         ] as const) {
             const id = url.endsWith('/secured') ? 'secured' : undefined;
-            const failure = await send(url, undefined, id).then(
-                () => undefined,
-                (error: unknown) => error,
-            );
+            const failure = await errorOf(send(url, undefined, id));
             expect(String(failure)).toContain(expected);
             expect(String(failure)).not.toContain('hidden');
         }
@@ -447,9 +428,8 @@ describe('createPlaywrightFetch query credentials across redirects', () => {
                 operations: {},
                 baseUrl: apiOrigin,
             });
-            const failure = await send(`${apiOrigin}/start`, { signal: controller.signal }).then(
-                () => undefined,
-                (error: unknown) => error,
+            const failure = await errorOf(
+                send(`${apiOrigin}/start`, { signal: controller.signal }),
             );
             expect(failure).toBeInstanceOf(DOMException);
             await disposed.promise;

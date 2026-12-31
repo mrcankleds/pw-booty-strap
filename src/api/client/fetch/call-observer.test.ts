@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { neverArrived, observed, type IAnswer, type TFinishCall } from './call-observer.ts';
+import { errorOf } from '../../../lib/testing/rejection-of.ts';
 
 /** Collects what an observer is told. */
 function recorder(): { finish: TFinishCall; outcomes: (IAnswer | 'not sent' | undefined)[] } {
@@ -43,7 +44,7 @@ test('still reports the answer to the request when what it redirected to cannot 
         onAnswer(new Response(null, { status: 303, headers: { location: '/users/1' } }));
         return Promise.reject(failure);
     });
-    expect(await sent.catch((error: unknown) => error)).toBe(failure);
+    expect(await errorOf(sent)).toBe(failure);
     expect(outcomes).toEqual([{ status: 303, location: '/users/1', body: '' }]);
 });
 

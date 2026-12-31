@@ -6,6 +6,7 @@ import { loginRequest } from '../login-request.ts';
 import { TokenEndpointError } from './TokenEndpointError.ts';
 import * as oauth2 from './oauth2.ts';
 import type { ITokenProvider, ITokenProviderContext } from '../../types.ts';
+import { errorOf } from '../../../lib/testing/rejection-of.ts';
 
 const SECRET = 'dummy-echoed-secret';
 const CONTEXT: ITokenProviderContext = {
@@ -18,16 +19,6 @@ afterEach(async () => {
     await server?.stop();
     server = undefined;
 });
-
-/** Returns what a promise rejected with. */
-async function failureOf(work: Promise<unknown>): Promise<unknown> {
-    return work.then(
-        () => {
-            throw new Error('Expected a rejection.');
-        },
-        (error: unknown) => error,
-    );
-}
 
 /** Everything that a reporter or logger could print from an error, including nested causes. */
 function printed(error: unknown): string {
@@ -112,7 +103,7 @@ describe('echoed secrets in token errors', () => {
                         json: { error: 'invalid_client', [echoedIn]: `Rejected ${sent}` },
                     };
                 });
-                const error = await failureOf(provider(`${server.origin}/token`).acquire(CONTEXT));
+                const error = await errorOf(provider(`${server.origin}/token`).acquire(CONTEXT));
                 expect(error).toBeInstanceOf(TokenEndpointError);
                 expect(sent).not.toBe('');
                 expect(printed(error)).not.toContain(sent);
@@ -150,7 +141,7 @@ describe('token requests that get no response', () => {
         test(`${name} does not quote the URL, message or cause`, async () => {
             const cause = Object.assign(new Error(`connect ${SECRET}`), { code: 'ECONNREFUSED' });
             const fetch = failingFetch(new TypeError(`Failed for ${tokenUrl}`, { cause }));
-            const error = await failureOf(provider.acquire({ ...CONTEXT, fetch }));
+            const error = await errorOf(provider.acquire({ ...CONTEXT, fetch }));
             expect(printed(error)).not.toContain(SECRET);
             expect(printed(error)).toContain('idp.example.test');
             expect(printed(error)).toContain('ECONNREFUSED');
@@ -158,14 +149,14 @@ describe('token requests that get no response', () => {
 
         test(`${name} copies no unknown error code`, async () => {
             const fetch = failingFetch(Object.assign(new Error('failed'), { code: SECRET }));
-            const error = await failureOf(provider.acquire({ ...CONTEXT, fetch }));
+            const error = await errorOf(provider.acquire({ ...CONTEXT, fetch }));
             expect(printed(error)).not.toContain(SECRET);
         });
 
         test(`${name} rethrows an abort`, async () => {
             const abort = new DOMException('The operation was aborted.', 'AbortError');
             const fetch = failingFetch(abort);
-            expect(await failureOf(provider.acquire({ ...CONTEXT, fetch }))).toBe(abort);
+            expect(await errorOf(provider.acquire({ ...CONTEXT, fetch }))).toBe(abort);
         });
     }
 
@@ -175,7 +166,7 @@ describe('token requests that get no response', () => {
             headers: { authorization: `Bearer ${SECRET}\nsecond-line` },
             extract: { json: 'token' },
         });
-        expect(printed(await failureOf(provider.acquire(CONTEXT)))).not.toContain(SECRET);
+        expect(printed(await errorOf(provider.acquire(CONTEXT)))).not.toContain(SECRET);
     });
 
     test('an invalid URL is not quoted', async () => {
@@ -183,6 +174,6 @@ describe('token requests that get no response', () => {
             clientId: 'c',
             tokenUrl: `not a url ${SECRET}`,
         });
-        expect(printed(await failureOf(provider.acquire(CONTEXT)))).not.toContain(SECRET);
+        expect(printed(await errorOf(provider.acquire(CONTEXT)))).not.toContain(SECRET);
     });
 });

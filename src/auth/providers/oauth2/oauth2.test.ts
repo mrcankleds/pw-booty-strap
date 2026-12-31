@@ -10,7 +10,7 @@ import { TokenEndpointError } from './TokenEndpointError.ts';
 import { env } from '../../define.ts';
 import type { IToken, ITokenProviderContext } from '../../types.ts';
 import * as oauth2 from './oauth2.ts';
-import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
+import { errorOf, rejectionOf } from '../../../lib/testing/rejection-of.ts';
 
 /** What the next token request should answer with. */
 let answer: (request: IFakeRequest) => IFakeResponse = () => ({ json: { access_token: 'a' } });
@@ -255,7 +255,7 @@ describe('errors', () => {
             clientSecret: 'TOPSECRET',
             tokenUrl: url(),
         });
-        const failure = await provider.acquire(CONTEXT).catch((error: unknown) => error);
+        const failure = await errorOf(provider.acquire(CONTEXT));
         expect(failure).toBeInstanceOf(TokenEndpointError);
         if (!(failure instanceof TokenEndpointError)) {
             return;

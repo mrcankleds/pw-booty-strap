@@ -5,7 +5,7 @@ import { defineIdentities } from '../define.ts';
 import { fakeBrowser } from '../testing/fake-browser.ts';
 import { IdentityManager } from './IdentityManager.ts';
 import { expectedMode } from '../../lib/testing/expected-mode.ts';
-import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { errorOf, rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { uiLogin } from '../providers/storage-state.ts';
 import type {
@@ -178,7 +178,7 @@ describe('IdentityManager tokens', () => {
             admin: { token: failing, credentials: { reports: failing } },
         });
         const handle: IIdentityHandle = manager.handle('admin');
-        const error: unknown = await handle.token().catch((reason: unknown) => reason);
+        const error = await errorOf(handle.token());
         expect(error).toMatchObject({
             message: 'The token of the identity "admin" is not available: refused',
             cause: refused,

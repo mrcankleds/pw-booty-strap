@@ -7,6 +7,7 @@ import { createApiClient } from './client.ts';
 import { createEndpointClient } from './endpoint/index.ts';
 import type { IApiDefinition } from '../types/index.ts';
 import { startServer } from '../../lib/testing/start-server.ts';
+import { errorOf } from '../../lib/testing/rejection-of.ts';
 
 let origin = '';
 let context: APIRequestContext;
@@ -76,34 +77,20 @@ describe('createApiClient', () => {
 
     test('an error status rejects with an ApiError carrying the real status', async () => {
         const client = createApiClient(definition(origin), context);
-        const failure = await client['missing']?.().then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(client['missing']?.());
         expect(failure).toBeInstanceOf(ApiError);
         expect(failure).toMatchObject({ status: 404 });
     });
 
     test('a failure without a response is a plain Error naming the operation', async () => {
         const client = createApiClient(definition('http://127.0.0.1:1'), context);
-        const failure = await client['missing']?.().then(
-            () => undefined,
-            (error: unknown) => error,
-        );
+        const failure = await errorOf(client['missing']?.());
         expect(failure).not.toBeInstanceOf(ApiError);
         expect(failure).toBeInstanceOf(Error);
         expect(String(failure)).toContain('missing failed before a response');
         expect(failure).toHaveProperty('cause');
     });
 });
-
-/** What a rejected call rejected with, or `undefined` if it resolved. */
-async function failureOf(call: unknown): Promise<unknown> {
-    return Promise.resolve(call).then(
-        () => undefined,
-        (error: unknown) => error,
-    );
-}
 
 /** A definition whose single operation `op` runs the given SDK function. */
 function withSdk(
@@ -127,7 +114,7 @@ describe('createApiClient failure paths', () => {
             withSdk(async () => Promise.resolve({ error: new Error('refused') })),
             context,
         );
-        const failure = await failureOf(client['op']?.());
+        const failure = await errorOf(client['op']?.());
         expect(String(failure)).toContain('op failed before a response was received: refused');
     });
 
@@ -150,7 +137,7 @@ describe('createApiClient failure paths', () => {
                 throw error;
             },
         ]) {
-            const failure = await failureOf(createApiClient(withSdk(sdk), context)['op']?.());
+            const failure = await errorOf(createApiClient(withSdk(sdk), context)['op']?.());
             const shown = Bun.inspect(failure);
             expect(shown).toContain('is not valid JSON: GET /op');
             expect(shown).toContain('op ');
@@ -165,7 +152,7 @@ describe('createApiClient failure paths', () => {
             ),
             context,
         );
-        const failure = await failureOf(client['op']?.());
+        const failure = await errorOf(client['op']?.());
         expect(String(failure)).toContain('could not be built');
         expect(String(failure)).not.toContain('hidden');
     });
@@ -184,7 +171,7 @@ describe('createApiClient failure paths', () => {
         const pending: unknown = Reflect.apply(call, undefined, [
             { signal: AbortSignal.abort(reason) },
         ]);
-        const failure = await failureOf(pending);
+        const failure = await errorOf(Promise.resolve(pending));
         expect(failure).toBe(reason);
     });
 
@@ -195,12 +182,12 @@ describe('createApiClient failure paths', () => {
             withSdk(async () => Promise.resolve({ error: parseError, response: ok })),
             context,
         );
-        expect(await failureOf(first['op']?.())).toBe(parseError);
+        expect(await errorOf(first['op']?.())).toBe(parseError);
         const second = createApiClient(
             withSdk(async () => Promise.resolve({ error: 'text', response: ok })),
             context,
         );
-        expect(String(await failureOf(second['op']?.()))).toContain(
+        expect(String(await errorOf(second['op']?.()))).toContain(
             'op returned an invalid response.',
         );
     });
@@ -210,7 +197,7 @@ describe('createApiClient failure paths', () => {
             withSdk(async () => Promise.resolve({})),
             context,
         );
-        expect(String(await failureOf(client['op']?.()))).toContain(
+        expect(String(await errorOf(client['op']?.()))).toContain(
             'The SDK function "op" did not return a result.',
         );
     });
@@ -225,7 +212,7 @@ describe('createApiClient failure paths', () => {
             withSdk(async () => Promise.resolve(result), false),
             context,
         );
-        expect(String(await failureOf(client['op']?.()))).toContain(
+        expect(String(await errorOf(client['op']?.()))).toContain(
             'The API "demo" has no operation "op".',
         );
     });
@@ -325,7 +312,7 @@ function answering(
 describe('ApiError', () => {
     test('names the operation, method and path template, and leaves the body out', async () => {
         const client = createApiClient(answering(404, { token: 'body-secret' }), context);
-        const failure = await failureOf(client['op']?.());
+        const failure = await errorOf(client['op']?.());
         expect(failure).toBeInstanceOf(ApiError);
         expect(failure).toMatchObject({
             message: 'op failed with 404: GET /users/{id}',
@@ -346,16 +333,16 @@ describe('ApiError', () => {
         const off = createApiClient(answering(404, body, { includeErrorBody: true }), context, {
             includeErrorBody: false,
         });
-        expect(await failureOf(byClient['op']?.())).toHaveProperty('message', expected);
-        expect(await failureOf(byApi['op']?.())).toHaveProperty('message', expected);
-        expect(await failureOf(off['op']?.())).toHaveProperty('message', plain);
+        expect(await errorOf(byClient['op']?.())).toHaveProperty('message', expected);
+        expect(await errorOf(byApi['op']?.())).toHaveProperty('message', expected);
+        expect(await errorOf(off['op']?.())).toHaveProperty('message', plain);
     });
 
     test('shortens a long body', async () => {
         const client = createApiClient(answering(500, 'x'.repeat(5000)), context, {
             includeErrorBody: true,
         });
-        const failure = await failureOf(client['op']?.());
+        const failure = await errorOf(client['op']?.());
         const message = failure instanceof Error ? failure.message : '';
         expect(message.length).toBeLessThan(1100);
         expect(message).toEndWith('…');
@@ -369,7 +356,7 @@ describe('ApiValidationError', () => {
             context,
             { includeErrorBody: true },
         );
-        const failure = await failureOf(client['op']?.());
+        const failure = await errorOf(client['op']?.());
         if (!(failure instanceof ApiValidationError)) {
             throw new Error('Expected an ApiValidationError.');
         }
@@ -392,7 +379,7 @@ describe('ApiValidationError', () => {
     test('lists at most ten issues', async () => {
         const tags = Array.from({ length: 14 }, (_, index) => index);
         const client = createApiClient(answering(200, { id: 1, tags }), context);
-        const failure = await failureOf(client['op']?.());
+        const failure = await errorOf(client['op']?.());
         const message = failure instanceof Error ? failure.message : '';
         expect(message).toContain('tags.9: ');
         expect(message).not.toContain('tags.10: ');
@@ -405,7 +392,7 @@ describe('ApiValidationError', () => {
         const reported = async (): Promise<unknown> => Promise.resolve({ error });
         const thrown = async (): Promise<unknown> => Promise.reject(error ?? new Error('none'));
         for (const sdk of [reported, thrown]) {
-            const failure = await failureOf(createApiClient(withSdk(sdk), context)['op']?.());
+            const failure = await errorOf(createApiClient(withSdk(sdk), context)['op']?.());
             expect(failure).toBeInstanceOf(ApiValidationError);
             expect(failure).toMatchObject({ status: undefined, method: 'GET', path: '/op' });
             const message = failure instanceof Error ? failure.message : '';
@@ -508,7 +495,10 @@ describe('createApiClient path parameters', () => {
             },
             context,
         );
-        return failureOf(client.op());
+        return client.op().then(
+            () => undefined,
+            (error: unknown) => error,
+        );
     }
 
     test.each(['.', '..', ''])('refuses %p before a credential or a request', async (value) => {

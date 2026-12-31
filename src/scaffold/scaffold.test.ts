@@ -5,13 +5,7 @@ import path from 'node:path';
 import { OptionsError, resolveOptions } from './options.ts';
 import { ConflictError, planProject, scaffoldProject } from './scaffold.ts';
 import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
-
-/** Resolves with the reason a promise rejected, or `undefined` if it fulfilled. */
-const rejection = async (promise: Promise<unknown>): Promise<unknown> =>
-    promise.then(
-        () => undefined,
-        (error: unknown) => error,
-    );
+import { errorOf } from '../lib/testing/rejection-of.ts';
 
 /**
  * Makes creating files below a folder fail. Permissions are not used, because Windows ignores them
@@ -46,19 +40,19 @@ describe('scaffoldProject', () => {
         const existing = path.join(workDir, 'playwright.config.js');
         await writeFile(existing, '// mine\n');
 
-        const error = await rejection(scaffoldProject(resolveOptions({ targetDir: workDir })));
+        const error = await errorOf(scaffoldProject(resolveOptions({ targetDir: workDir })));
         expect(error).toBeInstanceOf(ConflictError);
         expect(await readFile(existing, 'utf8')).toBe('// mine\n');
-        expect(
-            await rejection(readFile(path.join(workDir, 'package.json'), 'utf8')),
-        ).toBeInstanceOf(Error);
+        expect(await errorOf(readFile(path.join(workDir, 'package.json'), 'utf8'))).toBeInstanceOf(
+            Error,
+        );
     });
 
     test('re-running is safe: the second run conflicts and changes nothing', async () => {
         const options = resolveOptions({ targetDir: workDir });
         await scaffoldProject(options);
         const before = await readFile(path.join(workDir, 'package.json'), 'utf8');
-        expect(await rejection(scaffoldProject(options))).toBeInstanceOf(ConflictError);
+        expect(await errorOf(scaffoldProject(options))).toBeInstanceOf(ConflictError);
         expect(await readFile(path.join(workDir, 'package.json'), 'utf8')).toBe(before);
     });
 });
@@ -66,7 +60,7 @@ describe('scaffoldProject', () => {
 describe('advice about a conflict', () => {
     test('a folder with a project is pointed to a new folder or to add', async () => {
         await writeFile(path.join(workDir, 'package.json'), '{}');
-        const error = await rejection(planProject(resolveOptions({ targetDir: workDir })));
+        const error = await errorOf(planProject(resolveOptions({ targetDir: workDir })));
         expect(String(error)).toContain('pw-booty-strap e2e');
         expect(String(error)).toContain('pw-booty-strap add pom');
         expect(String(error)).not.toContain('move/rename');
@@ -74,7 +68,7 @@ describe('advice about a conflict', () => {
 
     test('any other folder is told to choose another one', async () => {
         await writeFile(path.join(workDir, 'tsconfig.json'), '{}');
-        const error = await rejection(planProject(resolveOptions({ targetDir: workDir })));
+        const error = await errorOf(planProject(resolveOptions({ targetDir: workDir })));
         expect(String(error)).toContain('Choose an empty or new directory');
     });
 });
@@ -88,20 +82,20 @@ describe('symlinked or non-directory parents', () => {
         await symlink(outside, path.join(target, 'tests'), 'junction');
 
         const options = resolveOptions({ targetDir: target });
-        const planned = await rejection(planProject(options));
+        const planned = await errorOf(planProject(options));
         expect(planned).toBeInstanceOf(ConflictError);
         expect(planned).toMatchObject({ conflicts: ['tests'] });
         expect(String(planned)).toContain(
             '- tests (a link or a file, where a real folder is needed)',
         );
-        expect(await rejection(scaffoldProject(options))).toBeInstanceOf(ConflictError);
+        expect(await errorOf(scaffoldProject(options))).toBeInstanceOf(ConflictError);
         expect(await readdir(outside)).toEqual([]);
         expect(await readdir(target)).toEqual(['tests']);
     });
 
     test('a file where a directory is needed is a conflict', async () => {
         await writeFile(path.join(workDir, 'tests'), 'not a directory');
-        const error = await rejection(planProject(resolveOptions({ targetDir: workDir })));
+        const error = await errorOf(planProject(resolveOptions({ targetDir: workDir })));
         expect(error).toMatchObject({ conflicts: ['tests'] });
     });
 
@@ -119,7 +113,7 @@ describe('symlinked or non-directory parents', () => {
         await symlink(path.join(workDir, 'gone'), link, 'junction');
         const options = resolveOptions({ targetDir: link });
         for (const attempt of [planProject, scaffoldProject]) {
-            const error = await rejection(attempt(options));
+            const error = await errorOf(attempt(options));
             expect(error).toBeInstanceOf(OptionsError);
             expect(String(error)).toContain(`${link} is a symbolic link that leads nowhere.`);
         }
@@ -135,7 +129,7 @@ describe('failure part-way through writing', () => {
         const open = denyFilesIn(tests);
         try {
             const options = resolveOptions({ targetDir: workDir, api: true });
-            const error = await rejection(scaffoldProject(options));
+            const error = await errorOf(scaffoldProject(options));
             expect(error).toMatchObject({ code: 'EACCES' });
         } finally {
             open.mockRestore();
@@ -151,7 +145,7 @@ describe('failure part-way through writing', () => {
         const unlink = spyOn(fsPromises, 'unlink').mockRejectedValue(new Error('cleanup failed'));
         try {
             const options = resolveOptions({ targetDir: workDir, api: true });
-            const error = await rejection(scaffoldProject(options));
+            const error = await errorOf(scaffoldProject(options));
             expect(error).toMatchObject({ code: 'EACCES' });
             expect(unlink).toHaveBeenCalled();
         } finally {
@@ -170,7 +164,7 @@ describe('failure part-way through writing', () => {
             },
         );
         try {
-            const error = await rejection(scaffoldProject(resolveOptions({ targetDir: target })));
+            const error = await errorOf(scaffoldProject(resolveOptions({ targetDir: target })));
             expect(error).toMatchObject({ code: 'ENOSPC' });
         } finally {
             write.mockRestore();

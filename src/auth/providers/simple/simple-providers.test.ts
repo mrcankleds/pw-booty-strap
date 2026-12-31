@@ -11,7 +11,7 @@ import { basicCredentials } from './basic-credentials.ts';
 import { customToken } from './custom-token.ts';
 import { loginRequest } from '../login-request.ts';
 import { staticToken } from './static-token.ts';
-import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
+import { errorOf, rejectionOf } from '../../../lib/testing/rejection-of.ts';
 
 const CONTEXT: ITokenProviderContext = {
     fetch: globalThis.fetch,
@@ -131,9 +131,9 @@ describe('loginRequest', () => {
 
     test('fails with status only, or when the token is missing', async () => {
         answer = () => ({ status: 403, json: { secret: 'LEAK' } });
-        const failure = await loginRequest({ url: url(), extract: { json: 'x' } })
-            .acquire(CONTEXT)
-            .catch((error: unknown) => error);
+        const failure = await errorOf(
+            loginRequest({ url: url(), extract: { json: 'x' } }).acquire(CONTEXT),
+        );
         expect(String(failure)).toContain('status 403');
         expect(String(failure)).not.toContain('LEAK');
         answer = () => ({ json: { other: 1 } });

@@ -1,4 +1,24 @@
-// A small helper that turns a rejected promise into its message.
+// Small helpers that wait for a promise to reject, and fail the test when it does not.
+
+/**
+ * Waits for a promise that must reject and returns what it rejected with.
+ *
+ * @param promise - A promise expected to reject. It may be missing, as from an optional call.
+ * @returns The error, which need not be an `Error`.
+ * @throws Error when there is no promise, or when it resolves.
+ *
+ * @internal
+ */
+export async function errorOf(promise: Promise<unknown> | undefined): Promise<unknown> {
+    const outcome = await promise?.then(
+        () => undefined,
+        (error: unknown) => ({ error }),
+    );
+    if (outcome === undefined) {
+        throw new Error('Expected the promise to reject.');
+    }
+    return outcome.error;
+}
 
 /**
  * Waits for a promise that must reject and returns the error message.
@@ -14,12 +34,6 @@
  * @internal
  */
 export async function rejectionOf(promise: Promise<unknown>): Promise<string> {
-    const outcome = await promise.then(
-        () => undefined,
-        (error: unknown) => ({ error }),
-    );
-    if (outcome === undefined) {
-        throw new Error('Expected the promise to reject.');
-    }
-    return outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
+    const error = await errorOf(promise);
+    return error instanceof Error ? error.message : String(error);
 }

@@ -7,6 +7,7 @@ import {
     type IPlaywrightFetchOptions,
     type TPlaywrightFetch,
 } from './fetch.ts';
+import { errorOf } from '../../../../lib/testing/rejection-of.ts';
 
 useEchoServer();
 
@@ -179,11 +180,11 @@ describe('createPlaywrightFetch 401 retry', () => {
             },
         });
         dropped.add('default-1');
-        const failure: unknown = await send(`${apiOrigin}/secured`, { method: 'POST' })
-            .catch((error: unknown) => error)
-            .finally(() => {
+        const failure = await errorOf(
+            send(`${apiOrigin}/secured`, { method: 'POST' }).finally(() => {
                 dropped.clear();
-            });
+            }),
+        );
         expect(failure).toBeInstanceOf(Error);
         expect(received.slice(-2)).toEqual(['Bearer default-0', 'Bearer default-1']);
         // The server may have created something, so clean-up must not take it for refused.
@@ -262,12 +263,11 @@ describe('createPlaywrightFetch 401 retry', () => {
             }
             return forceRefresh ? 'renewed' : 'first';
         });
-        const failure = await send(`${apiOrigin}/secured`, {
-            method: 'POST',
-            signal: controller.signal,
-        }).then(
-            () => undefined,
-            (error: unknown) => error,
+        const failure = await errorOf(
+            send(`${apiOrigin}/secured`, {
+                method: 'POST',
+                signal: controller.signal,
+            }),
         );
         expect(failure).toBe(reason);
     });

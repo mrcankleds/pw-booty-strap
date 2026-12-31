@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import * as z from 'zod';
-import { rejectionOf } from '../../lib/testing/rejection-of.ts';
+import { errorOf, rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { startServer } from '../../lib/testing/start-server.ts';
 import type { ICredentialContext, IRawResponse } from '../types/index.ts';
 import { createBinder, type IApiClientOptions, type TBoundRawCall } from './bind-operation.ts';
@@ -157,9 +157,8 @@ describe('a raw call', () => {
 
     test.each([{}, { anonymous: true }])('rejects with the abort reason, %p', async (options) => {
         const reason = new Error('cancelled');
-        const failure = await read('json', { ...options, signal: AbortSignal.abort(reason) }).then(
-            () => undefined,
-            (error: unknown) => error,
+        const failure = await errorOf(
+            read('json', { ...options, signal: AbortSignal.abort(reason) }),
         );
         expect(failure).toBe(reason);
         expect(SEEN).toEqual([]);
