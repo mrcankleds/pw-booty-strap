@@ -1,1 +1,1 @@
-export { ALL_TARGETS, TARGETS, type ITarget, type ITargetFile } from './manifest.ts';
+export { ALL_TARGETS, TARGETS, type ITarget } from './manifest.ts';

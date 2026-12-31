@@ -15,8 +15,8 @@ function isExternal(url: URL | string): boolean {
 /** The cached copy of each pinned npm file, by the CDN address that pages load it from. */
 const CDN_FILES: ReadonlyMap<string, string> = new Map(
     ALL_TARGETS.filter((target) => target.host === 'npm').flatMap((target) =>
-        target.files.map(
-            (file) => [sourceUrl(target, file.path), cachedFilePath(target, file.path)] as const,
+        Object.keys(target.files).map(
+            (file) => [sourceUrl(target, file), cachedFilePath(target, file)] as const,
         ),
     ),
 );

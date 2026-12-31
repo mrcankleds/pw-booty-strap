@@ -44,11 +44,8 @@ export class TargetServer {
 
     public constructor(targets: readonly ITarget[] = ALL_TARGETS, cacheRoot: string = CACHE_ROOT) {
         for (const target of targets) {
-            for (const file of target.files) {
-                this.files.set(
-                    servedPath(target, file.path),
-                    cachedFilePath(target, file.path, cacheRoot),
-                );
+            for (const file of Object.keys(target.files)) {
+                this.files.set(servedPath(target, file), cachedFilePath(target, file, cacheRoot));
             }
         }
         for (const page of readdirSync(PAGES_DIR)) {

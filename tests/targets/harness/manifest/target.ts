@@ -1,8 +1,5 @@
-/** One file of a target: its path in the repository or package and the expected SHA-256 (hex). */
-export interface ITargetFile {
-    readonly path: string;
-    readonly sha256: string;
-}
+/** The expected SHA-256 (hex) of each file, by its path in the repository or package. */
+type THashes = Readonly<Record<string, string>>;
 
 /** A pinned repository or npm package, and the files taken from it. */
 export interface ITarget {
@@ -19,11 +16,8 @@ export interface ITarget {
     /** The licence file, or `package.json` if the package has none. Always also listed in `files`. */
     readonly licencePath: string;
     /** Every file the suite needs, including the licence file. */
-    readonly files: readonly ITargetFile[];
+    readonly files: THashes;
 }
-
-/** The SHA-256 of each file, by its path. */
-type THashes = Readonly<Record<string, string>>;
 
 /** What an npm package may say when it differs from most: MIT, with a `LICENSE` file. */
 type TNpmDetails = Partial<Pick<ITarget, 'licence' | 'licencePath' | 'name'>>;
@@ -51,7 +45,7 @@ export function npmTarget(
         licence: 'MIT',
         licencePath: 'LICENSE',
         ...details,
-        files: Object.entries(files).map(([path, sha256]) => ({ path, sha256 })),
+        files,
     };
 }
 

@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALL_TARGETS, type ITarget, type ITargetFile } from './manifest/index.ts';
+import { ALL_TARGETS, type ITarget } from './manifest/index.ts';
 import { isMissingPathError } from '../../../src/lib/files/index.ts';
 
 /** Where verified files are cached: `node_modules/.cache/targets`, which git already ignores. */
@@ -77,19 +77,20 @@ export function sourceUrl(target: ITarget, file: string): string {
 /** Checks one file in the cache against its pinned hash. */
 async function checkFile(
     target: ITarget,
-    file: ITargetFile,
+    file: string,
+    sha256: string,
     cacheRoot = CACHE_ROOT,
 ): Promise<TFileState> {
     let bytes: Buffer;
     try {
-        bytes = await readFile(cachedFilePath(target, file.path, cacheRoot));
+        bytes = await readFile(cachedFilePath(target, file, cacheRoot));
     } catch (error: unknown) {
         if (isMissingPathError(error)) {
             return 'missing';
         }
         throw error;
     }
-    return sha256Of(bytes) === file.sha256 ? 'valid' : 'corrupt';
+    return sha256Of(bytes) === sha256 ? 'valid' : 'corrupt';
 }
 
 /** Writes bytes next to their destination and renames them into place. */
@@ -109,8 +110,8 @@ async function writeAtomically(destination: string, bytes: Uint8Array): Promise<
  *
  * @throws An `Error` on a non-200 response, a redirect, or a hash mismatch.
  */
-async function download(target: ITarget, file: ITargetFile): Promise<Uint8Array> {
-    const url = sourceUrl(target, file.path);
+async function download(target: ITarget, file: string, sha256: string): Promise<Uint8Array> {
+    const url = sourceUrl(target, file);
     const response = await fetch(url, {
         headers: { 'User-Agent': USER_AGENT },
         redirect: 'error',
@@ -121,9 +122,9 @@ async function download(target: ITarget, file: ITargetFile): Promise<Uint8Array>
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
     const actual = sha256Of(bytes);
-    if (actual !== file.sha256) {
+    if (actual !== sha256) {
         throw new Error(
-            `HASH MISMATCH for ${target.name}:${file.path}\n  expected ${file.sha256}\n  received ${actual}\n` +
+            `HASH MISMATCH for ${target.name}:${file}\n  expected ${sha256}\n  received ${actual}\n` +
                 `  from ${url}\nThe upstream bytes differ from the pin. Nothing was written.`,
         );
     }
@@ -142,17 +143,17 @@ export async function ensureTarget(
     cacheRoot = CACHE_ROOT,
 ): Promise<IFileReport[]> {
     const reports: IFileReport[] = [];
-    for (const file of target.files) {
-        const state = await checkFile(target, file, cacheRoot);
+    for (const [file, sha256] of Object.entries(target.files)) {
+        const state = await checkFile(target, file, sha256, cacheRoot);
         if (state === 'valid') {
-            reports.push({ target: target.name, path: file.path, action: 'cached' });
+            reports.push({ target: target.name, path: file, action: 'cached' });
             continue;
         }
-        const bytes = await download(target, file);
-        await writeAtomically(cachedFilePath(target, file.path, cacheRoot), bytes);
+        const bytes = await download(target, file, sha256);
+        await writeAtomically(cachedFilePath(target, file, cacheRoot), bytes);
         reports.push({
             target: target.name,
-            path: file.path,
+            path: file,
             action: state === 'corrupt' ? 'repaired' : 'downloaded',
         });
     }
@@ -170,10 +171,10 @@ export async function verifyCache(
 ): Promise<string[]> {
     const problems: string[] = [];
     for (const target of targets) {
-        for (const file of target.files) {
-            const state = await checkFile(target, file, cacheRoot);
+        for (const [file, sha256] of Object.entries(target.files)) {
+            const state = await checkFile(target, file, sha256, cacheRoot);
             if (state !== 'valid') {
-                problems.push(`${state.toUpperCase()}: ${target.name}:${file.path}`);
+                problems.push(`${state.toUpperCase()}: ${target.name}:${file}`);
             }
         }
     }
