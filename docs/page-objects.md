@@ -303,8 +303,8 @@ export class ParcelsPage extends definePage({ path: `${DELIVERY_URL}/parcels` })
 ```
 
 `web.open(ParcelsPage)` then works beside the pages of your main site, in the same test if you like.
-A saved browser login can cover either site: see
-[Choosing an Identity](authentication.md#choosing-an-identity).
+A saved browser login can cover one site or both: see
+[Several APIs or Sites](authentication.md#several-apis-or-sites).
 
 ## Parts of a Page
 

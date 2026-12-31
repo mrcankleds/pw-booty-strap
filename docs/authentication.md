@@ -205,6 +205,51 @@ test.use({ identity: { ui: 'guest' } }); // signed out; the API is still the adm
   `identity: { ui: 'guest' }` there to avoid it. A browser starts only when a login has to be made,
   so API tests whose identities have no `uiLogin` need no browser
 
+### Several APIs or Sites
+
+A test has one user for all its APIs, and one for all its sites. Most other cases need only a line or two:
+
+| You want                              | Do this                                                                                |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| One user, with a token for each API   | Name [a credential after each API](#one-user-several-apis)                             |
+| Another user for one API call         | Use `apiAs`, as in `apiAs('courier').delivery.getParcel()`                             |
+| Another user for one site             | Choose that user in the tests of the site: `test.use({ identity: { ui: 'courier' } })` |
+| One user, signed in to several sites  | Sign in to each site in the same `uiLogin`, as below                                   |
+| Two users in the browser, in one test | Open a second, signed-out window, as below                                             |
+
+**One user, signed in to several sites.** The saved login keeps every site that you sign in to:
+
+```ts
+// tests/auth/identities.ts
+import { defineIdentities, uiLogin } from 'pw-booty-strap/auth';
+
+export const IDENTITIES = defineIdentities({
+    manager: {
+        storageState: uiLogin(async ({ page }) => {
+            for (const site of ['https://shop.example', 'https://delivery.example']) {
+                await page.goto(`${site}/login`);
+                await page.getByRole('button', { name: 'Sign in' }).click();
+                await page.getByRole('heading', { name: 'Welcome' }).waitFor(); // signed in
+            }
+        }),
+    },
+});
+```
+
+**Two users in one test.** A new window starts with the login of `identity.ui`, so ask for an empty one. Then
+sign in there as the second user:
+
+```ts
+test('a manager and a courier', async ({ page, browser }) => {
+    await page.goto('/parcels'); // the manager
+
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const courierPage = await context.newPage();
+    await courierPage.goto('https://delivery.example/login'); // nobody yet: sign in here
+    await context.close();
+});
+```
+
 ## Providers
 
 | Provider                                            | Use it for                                                                                                                                                      |
