@@ -1,5 +1,7 @@
 // Small helpers that wait for a promise to reject, and fail the test when it does not.
 
+import { messageOf } from '../values/index.ts';
+
 /**
  * Waits for a promise that must reject and returns what it rejected with.
  *
@@ -35,5 +37,5 @@ export async function errorOf(promise: Promise<unknown> | undefined): Promise<un
  */
 export async function rejectionOf(promise: Promise<unknown>): Promise<string> {
     const error = await errorOf(promise);
-    return error instanceof Error ? error.message : String(error);
+    return messageOf(error);
 }

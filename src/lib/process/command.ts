@@ -3,7 +3,7 @@
 
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { enableVerbose, LOGGER } from '../../log/index.ts';
-import { flagSuggestion } from '../values/index.ts';
+import { flagSuggestion, messageOf } from '../values/index.ts';
 
 /** The values of the flags of a command, typed by its options. */
 type TFlags<TOptions extends ParseArgsOptionsConfig> = ReturnType<
@@ -47,9 +47,7 @@ export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
             allowPositionals,
         }));
     } catch (error: unknown) {
-        const problem =
-            flagSuggestion(argv, Object.keys(options)) ??
-            (error instanceof Error ? error.message : String(error));
+        const problem = flagSuggestion(argv, Object.keys(options)) ?? messageOf(error);
         LOGGER.error(`${problem}\nRun with --help for usage.`);
         return 2;
     }
@@ -63,7 +61,7 @@ export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
     try {
         return await run(flags, positionals);
     } catch (error: unknown) {
-        LOGGER.error(error instanceof Error ? error.message : String(error));
+        LOGGER.error(messageOf(error));
         // Never the cause: it can quote private data, such as a downloaded schema.
         if (error instanceof Error && error.stack !== undefined) {
             LOGGER.debug(error.stack);

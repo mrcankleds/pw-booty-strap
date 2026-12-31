@@ -1,5 +1,6 @@
 // Adds a GitHub Actions workflow to an existing project.
 
+import { messageOf } from '../../../lib/values/index.ts';
 import path from 'node:path';
 import { installBrowser } from '../../../browsers/names.ts';
 import { loadRunSettings, type ILoadedRunSettings } from '../../../generate/index.ts';
@@ -41,7 +42,7 @@ async function runSettings(
         try {
             return await loadRunSettings(path.resolve(targetDir, config));
         } catch (error: unknown) {
-            LOG.debug(error instanceof Error ? error.message : String(error));
+            LOG.debug(messageOf(error));
             return undefined;
         }
     }

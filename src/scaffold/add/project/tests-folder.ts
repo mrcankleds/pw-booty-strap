@@ -1,5 +1,6 @@
 // Finds the folder in which `add` puts new files, so that Playwright runs the new specs at once.
 
+import { messageOf } from '../../../lib/values/index.ts';
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { loadTestDir } from '../../../generate/index.ts';
@@ -43,7 +44,7 @@ async function testDirIn(file: string): Promise<string | undefined> {
     try {
         return await loadTestDir(file);
     } catch (error: unknown) {
-        LOG.debug(error instanceof Error ? error.message : String(error));
+        LOG.debug(messageOf(error));
     }
     const text = await readFile(file, 'utf8').catch(() => '');
     const plain = PLAIN_TEST_DIR.exec(text)?.[2];

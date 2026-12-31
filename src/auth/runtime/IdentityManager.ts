@@ -1,5 +1,6 @@
 // Resolves identities to tokens and storage states for one worker.
 
+import { messageOf } from '../../lib/values/index.ts';
 import type { Browser } from '@playwright/test';
 import { LOGGER } from '../../log/index.ts';
 import { StorageStateLogins } from './StorageStateLogins.ts';
@@ -188,7 +189,7 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
             return await this.store.get(name, credential, provider, options);
         } catch (error) {
             const label = credential === 'default' ? 'token' : `credential "${credential}"`;
-            const reason = error instanceof Error ? error.message : String(error);
+            const reason = messageOf(error);
             throw new Error(`The ${label} of the identity "${name}" is not available: ${reason}`, {
                 cause: error,
             });

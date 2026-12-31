@@ -1,5 +1,6 @@
 // Runs the commands that install a project, for `--install`.
 
+import { messageOf } from '../../lib/values/index.ts';
 import { spawn } from 'node:child_process';
 import { commandText } from '../../lib/process/index.ts';
 import { LOGGER } from '../../log/index.ts';
@@ -119,7 +120,7 @@ export async function runCommands(
                 return { left, problem: `Failed with exit code ${String(code)}: ${text}` };
             }
         } catch (error: unknown) {
-            const reason = error instanceof Error ? error.message : String(error);
+            const reason = messageOf(error);
             const [program = ''] = command;
             return {
                 left,

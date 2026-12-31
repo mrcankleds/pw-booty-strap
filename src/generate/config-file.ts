@@ -11,7 +11,7 @@ import {
     PLAYWRIGHT_CONFIG_NAMES,
     UI_SETTINGS_KEY,
 } from '../lib/settings/index.ts';
-import { isRecord } from '../lib/values/index.ts';
+import { isRecord, messageOf } from '../lib/values/index.ts';
 import { MINIMUM_NODE_PARTS, MINIMUM_NODE_VERSION } from '../lib/process/index.ts';
 import { importConfig } from './import-config.ts';
 
@@ -57,7 +57,7 @@ const LOADING_HINTS: readonly (readonly [pattern: RegExp, hint: string])[] = [
  * @returns The message, with a suggestion when the cause is a known one.
  */
 function loadingMessage(path: string, error: unknown): string {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     const hint = LOADING_HINTS.find(([pattern]) => pattern.test(reason))?.[1];
     return `Could not load ${path}: ${reason}${hint === undefined ? '' : `\n${hint} This command loads the file with Node, which allows less than Playwright does.`}`;
 }

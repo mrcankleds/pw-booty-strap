@@ -7,7 +7,7 @@ import { IdentityManager } from '../../../auth/runtime/IdentityManager.ts';
 import type { IIdentities } from '../../../auth/types.ts';
 import type { ISchemaSource } from '../../../define-config.ts';
 import { importProjectFile } from '../../../generate/index.ts';
-import { isRecord } from '../../../lib/values/index.ts';
+import { isRecord, messageOf } from '../../../lib/values/index.ts';
 import { LOGGER } from '../../../log/index.ts';
 import { credentialNameFor } from '../../client/index.ts';
 import { DEFAULT_IDENTITIES_PATH, type IResolvedApiConfig } from '../../config.ts';
@@ -89,7 +89,7 @@ function credentialOf(
                     ? identity.header(credential, { rejected })
                     : identity.token(credential, { rejected }));
             } catch (error: unknown) {
-                const reason = error instanceof Error ? error.message : String(error);
+                const reason = messageOf(error);
                 throw new SchemaAccessError(`Could not download the "${slug}" schema. ${reason}`, {
                     cause: error,
                 });

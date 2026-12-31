@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { isRecord } from '../../lib/values/index.ts';
+import { isRecord, messageOf } from '../../lib/values/index.ts';
 import {
     PAGE_NAMES_FILE,
     type IPageApi,
@@ -52,7 +52,7 @@ function apiOf(page: object): IPageApi | undefined {
 async function writeSeen(file: string, see: () => Promise<unknown>): Promise<void> {
     const seen = await see().catch(
         (error: unknown): IPageLookProblem => ({
-            problem: error instanceof Error ? error.message : String(error),
+            problem: messageOf(error),
         }),
     );
     mkdirSync(dirname(file), { recursive: true });
@@ -196,7 +196,7 @@ export class PageReader {
                 parts: [],
                 needsSignIn,
                 hasForm,
-                problem: error instanceof Error ? error.message : String(error),
+                problem: messageOf(error),
             };
         }
         this.#write('description', description);
@@ -212,7 +212,7 @@ export class PageReader {
         try {
             visit = await this.#visit(fixtures);
         } catch (error: unknown) {
-            visit = { problem: error instanceof Error ? error.message : String(error) };
+            visit = { problem: messageOf(error) };
         }
         this.#write('visit', visit);
     }
@@ -233,7 +233,7 @@ export class PageReader {
         try {
             visit = await this.#compareSignedOut(fixtures, seen);
         } catch (error: unknown) {
-            visit = { problem: error instanceof Error ? error.message : String(error) };
+            visit = { problem: messageOf(error) };
         }
         this.#write('signed-out', visit);
     }

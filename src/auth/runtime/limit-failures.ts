@@ -2,7 +2,7 @@
 
 import { readFile, rm, stat } from 'node:fs/promises';
 import { writeFileAtomic } from '../../lib/files/index.ts';
-import { isRecord } from '../../lib/values/index.ts';
+import { isRecord, messageOf } from '../../lib/values/index.ts';
 
 /** How often a login may fail in one run. Sites often lock an account after five failures. */
 const MOST_FAILURES = 3;
@@ -88,7 +88,7 @@ export async function limitFailures(
         await rm(file, { force: true });
         return state;
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = messageOf(error);
         const failures: IFailures = { runner: process.ppid, count: count + 1, message };
         await writeFileAtomic(file, JSON.stringify(failures), { mode: 0o600 });
         throw error;

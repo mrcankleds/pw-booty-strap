@@ -1,5 +1,6 @@
 // Finds and reads an API's schema: a URL (with a local snapshot), a file, or a list of files.
 
+import { messageOf } from '../../../lib/values/index.ts';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, posix, relative, resolve } from 'node:path';
@@ -203,7 +204,7 @@ export async function loadDownloaded(
             ) {
                 throw error;
             }
-            reason = error instanceof Error ? error.message : String(error);
+            reason = messageOf(error);
             LOG.debug(`${slug}: download failed, falling back to snapshot`);
         }
     }

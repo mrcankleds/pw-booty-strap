@@ -1,5 +1,6 @@
 // Deletes what earlier runs left behind because they were stopped before they could.
 
+import { messageOf } from '../../../lib/values/index.ts';
 import { join, resolve } from 'node:path';
 import { acquireLock } from '../../../auth/internal/file-lock.ts';
 import { LOGGER } from '../../../log/index.ts';
@@ -148,7 +149,7 @@ export async function removeLeftoversBeforeTests(remove: TRemoveItem): Promise<v
         });
         warnAboutLeft(left);
     } catch (error: unknown) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = messageOf(error);
         LOGGER.child('clean-up').warn(`What earlier runs left was not deleted: ${reason}`);
     }
 }

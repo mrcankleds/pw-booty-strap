@@ -1,5 +1,6 @@
 // Deletes recorded items through the API, as the identity that created them or one that may.
 
+import { messageOf } from '../../../lib/values/index.ts';
 import type { APIRequestContext } from '@playwright/test';
 import type { IIdentityHandle } from '../../../auth/types.ts';
 import { createBinder } from '../../client/index.ts';
@@ -181,7 +182,7 @@ export class ItemRemover {
                 return { problem: 'the API did not answer in time.', isRefused: false };
             }
             // Nobody has no credential to send, for example.
-            const problem = error instanceof Error ? error.message : String(error);
+            const problem = messageOf(error);
             return { problem, isRefused: true };
         }
     }

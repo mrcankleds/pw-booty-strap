@@ -1,5 +1,6 @@
 // Reads the schema of a GraphQL API: from files, from an address of a file, or by asking the API.
 
+import { messageOf } from '../../../lib/values/index.ts';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -36,7 +37,7 @@ function readText(text: string, label: string): GraphQLSchema {
     try {
         return buildSchema(text, { assumeValidSDL: true });
     } catch (error: unknown) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = messageOf(error);
         throw new Error(`${label} is not a valid GraphQL schema: ${reason}`, { cause: error });
     }
 }
@@ -58,7 +59,7 @@ function readIntrospection(document: unknown, label: string): GraphQLSchema {
         // `buildClientSchema` checks the shape itself, and throws when it is another.
         return buildClientSchema(found as unknown as IntrospectionQuery);
     } catch (error: unknown) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = messageOf(error);
         throw new Error(`${label} is not a complete GraphQL schema: ${reason}`, { cause: error });
     }
 }
@@ -99,7 +100,7 @@ async function askForSchema(url: string, options: ILoadOptions): Promise<TJsonOb
         if (error instanceof SchemaAccessError || options.signal?.aborted === true) {
             throw error;
         }
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = messageOf(error);
         throw new Error(`${reason} ${advice}`, { cause: error });
     }
     const found = introspectionIn(parsed(text));
