@@ -1,13 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeAll, describe, expect, test } from 'bun:test';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
 import { introspectionIn, isGraphqlApi } from './schema-kind.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 let project = '';
 beforeAll(async () => {
-    project = await mkdtemp(join(tmpdir(), 'pb-kind-'));
+    project = await temporaryFolder('pb-kind-');
     await mkdir(join(project, 'docs/api-schema'), { recursive: true });
     await writeFile(join(project, 'docs/api-schema/reviews.graphql'), 'type Query { a: Int }');
     await writeFile(join(project, 'asked.json'), '{"data":{"__schema":{}}}');
@@ -16,9 +15,6 @@ beforeAll(async () => {
     for (const name of ['shop.graphql', 'shop2.GQL', 'shop3.graphqls', 'b.graphql', 'shop.yaml']) {
         await writeFile(join(project, name), '');
     }
-});
-afterAll(async () => {
-    await removeFolder(project);
 });
 
 describe('isGraphqlApi', () => {

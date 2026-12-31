@@ -1,8 +1,7 @@
 import { expect, spyOn, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 import { LOGGER } from '../../../log/index.ts';
 import { parseApiSettings } from '../../config.ts';
 import { schemaCredentials } from './schema-credentials.ts';
@@ -12,7 +11,7 @@ const DEFINE = new URL('../../../auth/define.ts', import.meta.url).href;
 const PROVIDERS = new URL('../../../auth/providers/simple/index.ts', import.meta.url).href;
 
 test('warns when the token for a schema would travel over plain http', async () => {
-    const cwd = await mkdtemp(join(tmpdir(), 'pb-http-'));
+    const cwd = await temporaryFolder('pb-http-');
     const file = join(cwd, 'identities.ts');
     await writeFile(
         file,
@@ -29,5 +28,4 @@ export const IDENTITIES = defineIdentities({ main: { token: staticToken('t') } }
     });
     expect(warn.mock.calls.flat().join('\n')).toContain('api.example.test uses plain http');
     warn.mockRestore();
-    await removeFolder(cwd);
 });

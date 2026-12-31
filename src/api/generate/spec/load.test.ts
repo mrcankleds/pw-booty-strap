@@ -1,14 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createServer, type Server, type ServerResponse } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ISchemaCredential } from './bundle/index.ts';
 import { loadSpec } from './load.ts';
 import { isRecord, resolvePointer } from './json.ts';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 const FIXTURES = fileURLToPath(new URL('../../../../tests/api/fixtures/', import.meta.url));
 const INFO = { title: 'T', version: '1' };
@@ -17,14 +16,13 @@ let project = '';
 const SERVERS: Server[] = [];
 
 beforeEach(async () => {
-    project = await mkdtemp(join(tmpdir(), 'pb-load-'));
+    project = await temporaryFolder('pb-load-');
 });
 
-afterEach(async () => {
+afterEach(() => {
     SERVERS.splice(0).forEach((server) => {
         server.close();
     });
-    await removeFolder(project);
 });
 
 /** Serves a body on 127.0.0.1, counting requests. */

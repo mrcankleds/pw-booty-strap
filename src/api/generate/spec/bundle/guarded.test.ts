@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import { createServer, type Server, type ServerResponse } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bundleFile, bundleUrl } from './guarded.ts';
 import { MAX_DOCUMENT_BYTES, MAX_DOCUMENTS } from './budget.ts';
 import { RefPolicyError } from './ref-policy-error.ts';
 import { loadSpec } from '../load.ts';
-import { removeFolder } from '../../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../../lib/testing/temporary-folder.ts';
 
 const INFO = { title: 'T', version: '1' };
 const SCHEMA = { type: 'object', properties: { id: { type: 'string' } } };
@@ -19,18 +18,17 @@ let outside = '';
 const SERVERS: Server[] = [];
 
 beforeEach(async () => {
-    area = await realpath(await mkdtemp(join(tmpdir(), 'pb-guard-')));
+    area = await realpath(await temporaryFolder('pb-guard-'));
     project = join(area, 'my project');
     outside = join(area, 'outside');
     await mkdir(project, { recursive: true });
     await mkdir(outside, { recursive: true });
 });
 
-afterEach(async () => {
+afterEach(() => {
     SERVERS.splice(0).forEach((server) => {
         server.close();
     });
-    await removeFolder(area);
 });
 
 /** The handler of a test server: returns `true` when it answered the request itself. */

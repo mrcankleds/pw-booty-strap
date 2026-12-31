@@ -1,13 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { beforeAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as z from 'zod';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
 import { runExport } from '../../lib/testing/run-export.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 // Generates one awkward schema once, then checks the files by compiling and running them.
 // Generation runs in `node` rather than in this Bun process, because Node is what most users have.
@@ -108,7 +107,7 @@ async function problemsIn(skipLibCheck: boolean): Promise<string[]> {
 
 beforeAll(async () => {
     // The compiler prints paths relative to the real folder, which macOS reaches through a link.
-    project = await realpath(await mkdtemp(join(tmpdir(), 'pb-awkward-')));
+    project = await realpath(await temporaryFolder('pb-awkward-'));
     // A junction needs no privilege on Windows. Elsewhere the type is ignored.
     await symlink(join(REPO, 'node_modules'), join(project, 'node_modules'), 'junction');
     await writeFile(join(project, 'package.json'), '{ "type": "module" }');
@@ -151,10 +150,6 @@ beforeAll(async () => {
             '}\n',
     );
 }, 120_000);
-
-afterAll(async () => {
-    await removeFolder(project);
-});
 
 describe('a schema that hey-api mistranslates', () => {
     test('type-checks for a strict consumer without allowImportingTsExtensions', async () => {

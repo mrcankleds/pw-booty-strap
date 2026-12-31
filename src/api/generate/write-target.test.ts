@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
 import { runExport } from '../../lib/testing/run-export.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 const ENTRY = new URL('generate.ts', import.meta.url);
 const SCHEMA = JSON.stringify({
@@ -14,7 +13,7 @@ const SCHEMA = JSON.stringify({
 });
 
 test('says which server generated tests will write to, when only the schema names it', async () => {
-    const project = await mkdtemp(join(tmpdir(), 'pb-target-'));
+    const project = await temporaryFolder('pb-target-');
     await mkdir(join(project, 'tests/auth'), { recursive: true });
     await writeFile(join(project, 'tests/auth/identities.ts'), 'export const IDENTITIES = {};\n');
     await writeFile(join(project, 'schema.json'), SCHEMA);
@@ -30,5 +29,4 @@ test('says which server generated tests will write to, when only the schema name
         'warnings',
         expect.arrayContaining([expect.stringContaining('https://api.example.test')]),
     );
-    await removeFolder(project);
 }, 60_000);

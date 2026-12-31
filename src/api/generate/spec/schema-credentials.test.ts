@@ -1,10 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { TSchemaSetting } from '../../../define-config.ts';
 import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 import { parseApiSettings, type IResolvedApiConfig } from '../../config.ts';
 import { SchemaAccessError } from './bundle/index.ts';
 import { schemaCredentials } from './schema-credentials.ts';
@@ -16,10 +15,7 @@ const URL_OF_SCHEMA = 'https://api.example.com/openapi.json';
 
 let project = '';
 beforeEach(async () => {
-    project = await mkdtemp(join(tmpdir(), 'pb-credentials-'));
-});
-afterEach(async () => {
-    await removeFolder(project);
+    project = await temporaryFolder('pb-credentials-');
 });
 
 /** An online run in the project. */

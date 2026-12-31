@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { GENERATOR_PACKAGES, ownManifest } from '../../scaffold/templates.ts';
 import {
@@ -10,14 +9,11 @@ import {
     NEEDED_PACKAGES,
     uninstalledGeneratorPackages,
 } from './generator-packages.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 let dir = '';
 beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'pb-packages-'));
-});
-afterEach(async () => {
-    await removeFolder(dir);
+    dir = await temporaryFolder('pb-packages-');
 });
 
 describe('uninstalledGeneratorPackages', () => {

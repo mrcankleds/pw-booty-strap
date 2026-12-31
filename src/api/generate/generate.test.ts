@@ -1,16 +1,16 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as z from 'zod';
 import { rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { removeFolder } from '../../lib/testing/remove-folder.ts';
 import { runExport } from '../../lib/testing/run-export.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 // Generation runs in `node` rather than in this Bun process, because Node is what most users have.
 
@@ -82,14 +82,10 @@ async function expectTypeChecks(files: readonly string[]): Promise<void> {
 }
 
 beforeAll(async () => {
-    project = await mkdtemp(join(tmpdir(), 'pb-generate-'));
+    project = await temporaryFolder('pb-generate-');
     // A junction needs no privilege on Windows. Elsewhere the type is ignored.
     await symlink(join(REPO, 'node_modules'), join(project, 'node_modules'), 'junction');
     await writeFile(join(project, 'package.json'), '{ "type": "module" }');
-});
-
-afterAll(async () => {
-    await removeFolder(project);
 });
 
 describe('generateApis', () => {
@@ -264,26 +260,22 @@ describe('generateApis', () => {
     }, 60_000);
 
     test('a crash in hey-api gives its reason and leaves no log file behind', async () => {
-        const folder = await mkdtemp(join(tmpdir(), 'pb-crash-'));
-        try {
-            await writeFile(join(folder, 'file'), '');
-            const document = {
-                openapi: '3.0.3',
-                info: { title: 'Crash', version: '1.0.0' },
-                paths: { '/ping': { get: { responses: { '200': { description: 'ok' } } } } },
-            };
-            // A folder cannot be created below a file, so writing the output fails.
-            const { stderr } = await runExport(
-                new URL('hey-api/run-hey-api.ts', import.meta.url),
-                'runHeyApi',
-                [document, join(folder, 'file', 'generated')],
-                folder,
-            );
-            expect(stderr).toMatch(/^Error: Could not generate the API client: \S/mu);
-            expect(await readdir(folder)).toEqual(['file']);
-        } finally {
-            await removeFolder(folder);
-        }
+        const folder = await temporaryFolder('pb-crash-');
+        await writeFile(join(folder, 'file'), '');
+        const document = {
+            openapi: '3.0.3',
+            info: { title: 'Crash', version: '1.0.0' },
+            paths: { '/ping': { get: { responses: { '200': { description: 'ok' } } } } },
+        };
+        // A folder cannot be created below a file, so writing the output fails.
+        const { stderr } = await runExport(
+            new URL('hey-api/run-hey-api.ts', import.meta.url),
+            'runHeyApi',
+            [document, join(folder, 'file', 'generated')],
+            folder,
+        );
+        expect(stderr).toMatch(/^Error: Could not generate the API client: \S/mu);
+        expect(await readdir(folder)).toEqual(['file']);
     }, 60_000);
 
     test('keeps wrapper and SDK in step for $ref path items, reserved ids and clashing names', async () => {

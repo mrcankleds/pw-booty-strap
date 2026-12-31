@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
 import { runExport, type IExportRun } from '../../lib/testing/run-export.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 // Generation runs in `node` rather than in this Bun process, because Node is what most users have.
 
@@ -22,16 +21,13 @@ let project = '';
 let outside = '';
 
 beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'pb generate boundary-'));
+    root = await temporaryFolder('pb generate boundary-');
     project = join(root, 'project');
     outside = join(root, 'outside');
     await mkdir(project);
     await mkdir(outside);
     await writeFile(join(project, 'package.json'), '{ "type": "module" }');
     await writeFile(join(project, 'schema.json'), JSON.stringify(SPEC));
-});
-afterEach(async () => {
-    await removeFolder(root);
 });
 
 /** Runs the generator under Node. */

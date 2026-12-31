@@ -1,9 +1,8 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeAll, expect, test } from 'bun:test';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
 import { runExport } from '../../lib/testing/run-export.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 
 // Field names that mean something to JavaScript itself must reach the generated values as fields.
 
@@ -26,7 +25,7 @@ const SCHEMA = `{
 let project = '';
 
 beforeAll(async () => {
-    project = await mkdtemp(join(tmpdir(), 'pb-names-'));
+    project = await temporaryFolder('pb-names-');
     await mkdir(join(project, 'tests/auth'), { recursive: true });
     await writeFile(join(project, 'tests/auth/identities.ts'), 'export const IDENTITIES = {};\n');
     await writeFile(join(project, 'schema.json'), SCHEMA);
@@ -40,10 +39,6 @@ beforeAll(async () => {
     ]);
     expect(stderr).toBe('');
 }, 60_000);
-
-afterAll(async () => {
-    await removeFolder(project);
-});
 
 test('keeps __proto__ and constructor as fields of the body that is sent', async () => {
     const data = await readFile(join(project, 'tests/generated/api/pets/things/data.ts'), 'utf8');

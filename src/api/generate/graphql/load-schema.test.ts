@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { buildSchema, graphqlSync, type GraphQLSchema } from 'graphql';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
 import type { TSchemaSetting } from '../../../define-config.ts';
 import { loadGraphql } from './load-schema.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 const SHOP = 'type Query { price(id: ID!): Float }';
 
@@ -15,12 +14,11 @@ let project = '';
 let server: Server | undefined;
 
 beforeEach(async () => {
-    project = await mkdtemp(join(tmpdir(), 'pb-load-graphql-'));
+    project = await temporaryFolder('pb-load-graphql-');
 });
-afterEach(async () => {
+afterEach(() => {
     server?.close();
     server = undefined;
-    await removeFolder(project);
 });
 
 /** Answers each request with what `answer` gives for its path and body, and returns the address. */
