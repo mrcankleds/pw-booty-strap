@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { IPageArea, IPagePart } from '../../../lib/page-draft.ts';
+import type { IPageArea, IPagePart } from '../../../../lib/page-draft.ts';
 import { renderPythonDraft } from './emit-python-draft.ts';
 
 /** Renders a page, and gives the lines that set its attributes. */

@@ -340,3 +340,22 @@ test('explains flags that do not go together', async () => {
     await rm(join(folder, 'playwright.config.mjs'));
     expect(draft(2, '/login', '--language', 'python')).toContain('say where your site is');
 });
+
+test('writes tests in Python beside the page objects, and says how to run them', async () => {
+    await answer(LOOK);
+    const flags = ['--language', 'python', '--tests'];
+
+    const text = draft(0, '/login', ...flags);
+
+    expect(text).toContain('Wrote 2 files:');
+    expect(text).toContain('pytest tests/test_login_page.py --base-url <address of your site>');
+    expect(await readFile(join(folder, 'tests/test_login_page.py'), 'utf8')).toContain(
+        'expect(login_page.sign_in).to_be_visible()',
+    );
+    await rm(join(folder, 'tests/pages/login_page.py'));
+    expect(draft(1, '/login', ...flags)).toContain('tests/test_login_page.py exists already');
+    expect(existsSync(join(folder, 'tests/pages/login_page.py'))).toBe(false);
+
+    expect(draft(2, '/login', '--tests')).toContain('`pw-booty-strap generate-ui` writes tests');
+    expect(draft(2, '/login', ...flags, '--folder', 'my pages')).toContain('Python cannot import');
+});

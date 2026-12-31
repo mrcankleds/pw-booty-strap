@@ -190,6 +190,18 @@ tests of this package are for TypeScript and JavaScript only.
   add `--storage-state state.json`. Keep that file out of Git, because it lets anybody sign in as you
 - **Another folder.** `--folder e2e/pages` puts the file there
 
+Add `--tests` for first tests too, such as `tests/test_login_page.py`. They check that the page opens and
+shows each part of the draft, and that it does not scroll sideways on a small screen. With
+`--storage-state`, they use that login too. They are plain tests for `pytest`, and yours to edit:
+
+```sh
+npx pw-booty-strap draft /login --language python --tests --base-url http://localhost:3000
+pip install pytest-playwright
+pytest tests/test_login_page.py --base-url http://localhost:3000
+```
+
+If you rename or delete a part in the page object, do the same in its test.
+
 **What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
 login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.
 The address goes in the file as you typed it, so leave out anything secret, such as a token after a `?`.
@@ -216,6 +228,7 @@ What is typed in a field is never written down. Content in an `<iframe>` is not 
 | `--links`                | List the pages that the address links to, and draft those that you pick                     |
 | `--language <name>`      | `typescript` or `python`. Default: `typescript`                                             |
 | `--folder <path>`        | Python only: the folder for the page objects. Default: beside yours, or `tests/pages`       |
+| `--tests`                | Python only: write first tests for `pytest` too                                             |
 | `--base-url <url>`       | Python only: where your site is, to open it without a Playwright config                     |
 | `--browser <name>`       | With no config: `chromium`, `firefox`, `webkit`, `chrome` or `msedge`. Default: `chromium`  |
 | `--storage-state <path>` | With no config: a login that Playwright saved                                               |

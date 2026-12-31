@@ -6,13 +6,28 @@ import {
     type IPageArea,
     type IPageLook,
     type IRoleQuery,
-} from '../../../lib/page-draft.ts';
-import { areaNames, partNames, takeName } from '../naming.ts';
-import { DRAFT_NOTES } from './emit-draft.ts';
+} from '../../../../lib/page-draft.ts';
+import { areaNames, partNames, takeName } from '../../naming.ts';
+import { DRAFT_NOTES } from '../emit-draft.ts';
 
 /** The words that Python keeps for itself. */
 const KEYWORDS =
     'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield';
+
+/** The same words, to look one up. */
+const KEYWORD_SET: ReadonlySet<string> = new Set(KEYWORDS.split(' '));
+
+/**
+ * Whether Python allows a name.
+ *
+ * @param name - The name.
+ * @returns `false` for one with a space, for example, and for a word that Python keeps for itself.
+ *
+ * @internal
+ */
+export function isPythonName(name: string): boolean {
+    return /^[\p{XIDS}_]\p{XIDC}*$/u.test(name) && !KEYWORD_SET.has(name);
+}
 
 /** What every draft has already. */
 const TAKEN: readonly string[] = ['goto', 'page'];
@@ -35,8 +50,10 @@ function snakeCase(words: readonly string[]): string {
  *
  * @param text - The text, which may come from a page.
  * @returns The source text.
+ *
+ * @internal
  */
-function literal(text: string): string {
+export function literal(text: string): string {
     // Python has the escapes of JSON, which leaves these characters as they are.
     return JSON.stringify(text).replace(
         /[\u007f-\u009f\u2028\u2029]/gu,
@@ -66,7 +83,18 @@ function byRole(query: IRoleQuery): string {
 /** Writes the attributes of one page object, and gives each a name of its own. */
 class AttributeWriter {
     /** The names that are used. */
-    readonly #taken = new Set([...TAKEN, ...KEYWORDS.split(' ')]);
+    readonly #taken = new Set([...TAKEN, ...KEYWORD_SET]);
+    /** The names of the parts so far. */
+    readonly #parts: string[] = [];
+
+    /**
+     * Lists the attributes that are parts of the page, and not areas around them.
+     *
+     * @returns Their names.
+     */
+    public get parts(): readonly string[] {
+        return this.#parts;
+    }
 
     /**
      * Writes the attributes for an area.
@@ -89,7 +117,9 @@ class AttributeWriter {
             const wanted = [...names, ...names.map((name) => [...words, ...name])];
             const from =
                 part.within === undefined ? root : `${root}.get_by_role(${byRole(part.within)})`;
-            lines.push(this.#attribute(this.#name(wanted, ['part']), from, part));
+            const name = this.#name(wanted, ['part']);
+            this.#parts.push(name);
+            lines.push(this.#attribute(name, from, part));
         }
         return lines;
     }
@@ -124,6 +154,23 @@ class AttributeWriter {
 }
 
 /**
+ * Writes the attributes of a page object.
+ *
+ * @param look - What was on the page.
+ * @returns The lines, and the names of the parts, which are the same each time.
+ *
+ * @internal
+ */
+export function attributesOf(look: IPageLook): {
+    readonly lines: readonly string[];
+    readonly parts: readonly string[];
+} {
+    const writer = new AttributeWriter();
+    const lines = look.areas.flatMap((area) => writer.area(area));
+    return { lines, parts: writer.parts };
+}
+
+/**
  * Renders the draft of a page object in Python.
  *
  * @param className - Its name.
@@ -133,8 +180,7 @@ class AttributeWriter {
  * @internal
  */
 export function renderPythonDraft(className: string, look: IPageLook): string {
-    const writer = new AttributeWriter();
-    const attributes = look.areas.flatMap((area) => writer.area(area));
+    const { lines: attributes } = attributesOf(look);
     const usesPattern = attributes.some((line) => line.includes('name=re.compile('));
     return [
         ...(usesPattern ? ['import re', ''] : []),

@@ -1,6 +1,6 @@
 // The `draft` command: parses its flags, writes a first page object and says what to do with it.
 
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { ParseArgsOptionsConfig } from 'node:util';
 import {
     assertGenerationRuntime,
@@ -31,6 +31,7 @@ import {
     type ILookOptions,
     type ISiteFlags,
 } from './look/index.ts';
+import { planTests } from './emit/index.ts';
 import { classNameOf, isClassName } from './naming.ts';
 
 /** Text printed by `draft --help`. */
@@ -46,6 +47,7 @@ Options:
   --name <name>      Name of the page object, such as LoginPage (default: from the address)
   --language <name>  typescript or python (default: typescript). Python gets a plain Playwright class
   --folder <path>    Folder for page objects in Python (default: beside yours, or tests/pages)
+  --tests            Write first tests for pytest too, beside that folder. For Python only
   --identity <name>  Who opens the pages, one of your identities (default: that of your tests)
   --config <path>    Playwright config (default: playwright.config.*)
   --project <name>   Playwright project to open the pages in (default: the first that runs @ui tests)
@@ -66,6 +68,7 @@ const OPTIONS = {
     name: { type: 'string' },
     language: { type: 'string' },
     folder: { type: 'string' },
+    tests: { type: 'boolean' },
     'base-url': { type: 'string' },
     browser: { type: 'string' },
     'storage-state': { type: 'string' },
@@ -135,9 +138,10 @@ function leftOutReport(draft: IDraft): readonly string[] {
  * Says what was written and what is left to do.
  *
  * @param result - What was done.
+ * @param testCommand - What runs the tests, when some were written.
  * @returns The text.
  */
-function report(result: IDraftResult): string {
+function report(result: IDraftResult, testCommand: string | undefined): string {
     const { written, drafts, pages, hasPages } = result;
     const lines = drafts.flatMap(({ exportLine }) => exportLine ?? []);
     const these = lines.length === 1 ? 'this line' : 'these lines';
@@ -153,6 +157,9 @@ function report(result: IDraftResult): string {
               ]),
         `Edit ${edited}: rename parts, delete what no test needs, and check that nothing in it is private.`,
         'Add what appears later, such as dialogs and messages. A draft cannot see them.',
+        ...(testCommand === undefined
+            ? []
+            : [`Install pytest-playwright, and run the tests:\n       ${testCommand}`]),
     ];
     return [
         fileList('Wrote', written),
@@ -167,11 +174,12 @@ function report(result: IDraftResult): string {
  * Shows what was done, and why some pages have no draft.
  *
  * @param result - What was done.
+ * @param testCommand - What runs the tests, when some were written.
  * @returns The exit code: `1` when a page has no draft.
  */
-function showResult(result: IDraftResult): number {
+function showResult(result: IDraftResult, testCommand: string | undefined): number {
     if (result.drafts.length > 0) {
-        LOGGER.info(report(result));
+        LOGGER.info(report(result, testCommand));
     }
     for (const problem of result.problems) {
         LOGGER.error(problem);
@@ -257,6 +265,12 @@ interface IDraftRequest {
     readonly links: boolean;
     /** The language of the drafts. */
     readonly language: TDraftLanguage;
+    /** Whether to write tests too. */
+    readonly tests: boolean;
+    /** Where the site is, when it is opened without a config. */
+    readonly baseURL: string | undefined;
+    /** The login to open the pages with, without a config. */
+    readonly storageState: string | undefined;
     /** The flags to repeat in a command for the user, each after a space. */
     readonly flags: string;
 }
@@ -278,7 +292,10 @@ const PYTHON_ONLY = ['folder', 'base-url', 'browser', 'storage-state'] as const;
 
 /** The values of the flags that take one. */
 type TFlagValues = ISiteFlags &
-    Readonly<Partial<Record<(typeof REPEATED)[number], string | undefined>>>;
+    Readonly<Partial<Record<(typeof REPEATED)[number], string | undefined>>> & {
+        /** Whether to write tests too. */
+        readonly tests?: boolean | undefined;
+    };
 
 /**
  * Lets the user choose among a page and those that it links to.
@@ -307,6 +324,25 @@ async function chooseLinked(
 }
 
 /**
+ * Writes the command that runs the new tests in Python.
+ *
+ * @param result - What was done.
+ * @param request - What was drafted.
+ * @returns The command, or `undefined` when there are no tests.
+ */
+function testCommandOf(result: IDraftResult, request: IDraftRequest): string | undefined {
+    const testFiles = result.drafts.flatMap(({ testFile }) => testFile ?? []);
+    if (testFiles.length === 0) {
+        return undefined;
+    }
+    const { given, baseURL } = request;
+    const site = baseURL === undefined ? '<address of your site>' : shellQuote(baseURL);
+    const isWhole = baseURL === undefined && given.every(({ address }) => URL.canParse(address));
+    const options = isWhole ? [] : ['--base-url', site];
+    return ['pytest', ...testFiles.map((file) => shellQuote(file)), ...options].join(' ');
+}
+
+/**
  * Drafts the pages, and shows what was done.
  *
  * @param files - The project's files.
@@ -319,9 +355,20 @@ async function draftRequested(
     options: ILookOptions,
     request: IDraftRequest,
 ): Promise<number> {
-    const { given, links, language } = request;
+    const { given, links, language, storageState } = request;
+    const tests = request.tests
+        ? planTests(files.cwd, dirname(files.pages), storageState)
+        : undefined;
+    if (typeof tests === 'string') {
+        LOGGER.error(tests);
+        return 2;
+    }
     const wanted = links ? await chooseLinked(files, options, request) : given;
-    return wanted.length === 0 ? 0 : showResult(await draftPages(files, options, wanted, language));
+    if (wanted.length === 0) {
+        return 0;
+    }
+    const result = await draftPages(files, options, wanted, { language, tests });
+    return showResult(result, testCommandOf(result, request));
 }
 
 /**
@@ -353,6 +400,9 @@ function requestOf(values: TFlagValues, given: IArguments): IDraftRequest | stri
     if (language !== 'python' && misplaced !== undefined) {
         return `--${misplaced} is for page objects in Python, so add --language python.`;
     }
+    if (language !== 'python' && values.tests === true) {
+        return '--tests is for page objects in Python, so add --language python. For yours, `pw-booty-strap generate-ui` writes tests.';
+    }
     const pages = pagesOf(given);
     const flags = REPEATED.flatMap((name) => {
         const value = values[name];
@@ -360,7 +410,15 @@ function requestOf(values: TFlagValues, given: IArguments): IDraftRequest | stri
     });
     return typeof pages === 'string'
         ? pages
-        : { given: pages, links: given.links, language, flags: flags.join('') };
+        : {
+              given: pages,
+              links: given.links,
+              language,
+              tests: values.tests === true,
+              baseURL: values['base-url'],
+              storageState: values['storage-state'],
+              flags: `${flags.join('')}${values.tests === true ? ' --tests' : ''}`,
+          };
 }
 
 /**

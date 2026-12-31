@@ -1,6 +1,6 @@
 /**
  * Python drafts smoke test: drafts page objects in an empty Python project, type-checks them with mypy
- * and uses them with Playwright for Python, also for a page behind a sign-in.
+ * and uses them with Playwright for Python and pytest, also for a page behind a sign-in.
  * Needs the built package, Chromium, Chrome, and a Python with `requirements.txt` installed, which
  * `PYTHON` names when it is not `python3`.
  * Run: bun run build && bun tests/python/draft-python.ts
@@ -51,7 +51,17 @@ const SERVERS: Bun.Subprocess[] = [];
 
 /** Drafts one page. */
 async function draft(address: string, name: string, ...flags: readonly string[]): Promise<void> {
-    const args = [COMMAND, 'draft', address, '--name', name, '--language', 'python', ...flags];
+    const args = [
+        COMMAND,
+        'draft',
+        address,
+        '--name',
+        name,
+        '--language',
+        'python',
+        '--tests',
+        ...flags,
+    ];
     await run(PROJECT, 'node', ...args);
 }
 
@@ -78,14 +88,21 @@ try {
     const login = ['--storage-state', 'tests/state.json'];
     await draft('/', 'ParcelsPage', '--base-url', SITES.delivery, ...login);
 
-    await run(TESTS, PYTHON, '-m', 'mypy', '--strict', 'pages');
+    await run(TESTS, PYTHON, '-m', 'mypy', '--strict', '--explicit-package-bases', '.');
     await run(TESTS, PYTHON, 'check_parts.py', SITES.shop, 'login_page', 'LoginPage');
     await run(TESTS, PYTHON, 'check_parts.py', SITES.shop, 'catalogue_page', 'CataloguePage');
     const parcels = ['parcels_page', 'ParcelsPage', 'state.json'];
     await run(TESTS, PYTHON, 'check_parts.py', SITES.delivery, ...parcels);
 
+    // The tests that were written with them. The last page needs the saved login.
+    const pytest = [PYTHON, '-m', 'pytest', '-q', '--browser-channel', 'chrome', '--base-url'];
+    const shop = ['tests/test_login_page.py', 'tests/test_catalogue_page.py'];
+    const delivery = ['tests/test_courier_login_page.py', 'tests/test_parcels_page.py'];
+    await run(PROJECT, ...pytest, SITES.shop, ...shop);
+    await run(PROJECT, ...pytest, SITES.delivery, ...delivery);
+
     const left = await readdir(PROJECT);
-    if (left.join() !== 'tests') {
+    if (left.some((name) => name !== 'tests' && !name.startsWith('.') && name !== 'test-results')) {
         throw new Error(`Other files are left: ${left.join(', ')}`);
     }
     const written = await readFile(path.join(TESTS, 'pages/login_page.py'), 'utf8');

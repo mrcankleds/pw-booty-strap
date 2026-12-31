@@ -9,7 +9,12 @@ import { assertWritablePath } from '../../lib/files/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import { assertIndexIsOurs, pageClasses, writePageIndex } from '../page-index.ts';
 import { shownPath, type IUiProject } from '../project-files.ts';
-import { renderDraft, renderPythonDraft } from './emit/index.ts';
+import {
+    renderDraft,
+    renderPythonDraft,
+    renderPythonTests,
+    type IPythonTests,
+} from './emit/index.ts';
 import { lookAt, type ILookOptions } from './look/index.ts';
 import { fileNameOf, matchingFileName, pythonFileName } from './naming.ts';
 
@@ -50,6 +55,8 @@ export interface IPageToDraft {
 export interface IDraft {
     /** The file, relative to the project root. */
     readonly file: string;
+    /** The file with its tests, relative to the project root, when there is one. */
+    readonly testFile: string | undefined;
     /** The line that exports it, or `undefined` when that was written too. */
     readonly exportLine: string | undefined;
     /** How many things were left out, by reason. */
@@ -72,6 +79,26 @@ export interface IDraftResult {
     readonly pages: string;
     /** Whether that file is there. */
     readonly hasPages: boolean;
+}
+
+/**
+ * What to write for each page.
+ *
+ * @internal
+ */
+export interface IDraftFormat {
+    /** The language. */
+    readonly language: TDraftLanguage;
+    /** The tests to write too, in Python only. `generate-ui` writes those in TypeScript. */
+    readonly tests: IPythonTests | undefined;
+}
+
+/** The files of one draft. Every path is absolute. */
+interface IDraftFiles {
+    /** The page object. */
+    readonly file: string;
+    /** Its tests, when they are wanted. */
+    readonly testFile: string | undefined;
 }
 
 /** Where a new page object would go, or what is in the way of it. */
@@ -149,40 +176,65 @@ export async function findPlaces(
 }
 
 /**
- * Checks that nothing is in the way of the new page objects, before any page is opened.
+ * Finds the places for a new page object and its tests.
+ *
+ * @param cwd - The project root.
+ * @param place - The place of the page object.
+ * @param className - Its name.
+ * @param tests - The tests to write too.
+ * @returns The places. The first is that of the page object.
+ */
+function placesOf(
+    cwd: string,
+    place: TPlace,
+    className: string,
+    tests: IPythonTests | undefined,
+): readonly TPlace[] {
+    return tests === undefined
+        ? [place]
+        : [place, newFile(cwd, join(tests.folder, `test_${pythonFileName(className)}`), className)];
+}
+
+/**
+ * Checks that nothing is in the way of the new files, before any page is opened.
  *
  * @param files - The project's files.
  * @param wanted - The pages to draft.
- * @param language - The language of the drafts.
- * @returns The absolute path of the file of each, in the same order.
+ * @param format - What to write for each.
+ * @returns The files of each, in the same order.
  * @throws An `Error` that lists everything that is in the way.
  */
 async function freeFiles(
     files: IUiProject,
     wanted: readonly IPageToDraft[],
-    language: TDraftLanguage,
-): Promise<readonly string[]> {
-    const placeOf = await findPlaces(files, language);
+    format: IDraftFormat,
+): Promise<readonly IDraftFiles[]> {
+    const { cwd } = files;
+    const placeOf = await findPlaces(files, format.language);
     const byName = new Map<string, string>();
     const problems: string[] = [];
-    const free: string[] = [];
+    const free: IDraftFiles[] = [];
     for (const { address, className } of wanted) {
-        const place = placeOf(className);
         const same = byName.get(className);
         byName.set(className, address);
         if (same !== undefined) {
             problems.push(
                 `${same} and ${address} would both be called ${className}. Draft one of them on its own, with --name.`,
             );
-        } else if ('problem' in place) {
-            problems.push(place.problem);
-        } else {
-            await assertWritablePath(files.cwd, place.file);
-            free.push(place.file);
+            continue;
+        }
+        const places = placesOf(cwd, placeOf(className), className, format.tests);
+        problems.push(...places.flatMap((place) => ('problem' in place ? [place.problem] : [])));
+        const [file, testFile] = places.flatMap((place) => ('file' in place ? [place.file] : []));
+        if (file !== undefined) {
+            free.push({ file, testFile });
         }
     }
     if (problems.length > 0) {
         throw new Error(problems.join('\n'));
+    }
+    for (const file of free.flatMap((each) => [each.file, each.testFile ?? each.file])) {
+        await assertWritablePath(cwd, file);
     }
     return free;
 }
@@ -222,12 +274,35 @@ async function findExportLines(
 }
 
 /**
+ * Writes one page object, and its tests when they are wanted.
+ *
+ * @param writer - What writes the files.
+ * @param place - Where they go.
+ * @param className - The name of the page object.
+ * @param look - What was on the page.
+ * @param format - What to write.
+ */
+async function writeDraft(
+    writer: FileWriter,
+    place: IDraftFiles,
+    className: string,
+    look: IPageLook,
+    format: IDraftFormat,
+): Promise<void> {
+    const { language, tests } = format;
+    await writer.writeOnce(place.file, DRAFT_LANGUAGES[language](className, look));
+    if (tests !== undefined && place.testFile !== undefined) {
+        await writer.writeOnce(place.testFile, renderPythonTests(className, look, tests));
+    }
+}
+
+/**
  * Writes the first drafts of page objects. A page that cannot be seen does not stop the others.
  *
  * @param files - The project's files.
  * @param options - How to open the pages.
  * @param wanted - The pages.
- * @param language - The language of the drafts.
+ * @param format - What to write for each.
  * @returns What was written, and what is left to do.
  * @throws An `Error` when something is in the way, or Playwright cannot open any page.
  *
@@ -237,10 +312,11 @@ export async function draftPages(
     files: IUiProject,
     options: ILookOptions,
     wanted: readonly IPageToDraft[],
-    language: TDraftLanguage,
+    format: IDraftFormat,
 ): Promise<IDraftResult> {
     const { cwd, pages, pattern } = files;
-    const free = await freeFiles(files, wanted, language);
+    const { language } = format;
+    const free = await freeFiles(files, wanted, format);
     const addresses = wanted.map(({ address }) => address);
     LOGGER.info(
         `Opening ${addresses.join(', ')} to see what is on ${wanted.length === 1 ? 'it' : 'them'}…`,
@@ -252,17 +328,19 @@ export async function draftPages(
     const problems: string[] = [];
     for (const [index, { className }] of wanted.entries()) {
         const look = looks[index];
-        const file = free[index];
-        if (file === undefined || look === undefined) {
+        const place = free[index];
+        if (place === undefined || look === undefined) {
             continue;
         }
         if (typeof look === 'string') {
             problems.push(look);
             continue;
         }
-        await writer.writeOnce(file, DRAFT_LANGUAGES[language](className, look));
+        const { file, testFile } = place;
+        await writeDraft(writer, place, className, look, format);
         drafts.push({
             file: shownPath(cwd, file),
+            testFile: testFile === undefined ? undefined : shownPath(cwd, testFile),
             exportLine: exportLine(className, file),
             leftOut: look.leftOut,
         });

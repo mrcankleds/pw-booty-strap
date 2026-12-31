@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Page objects in Python.** `npx pw-booty-strap draft /login --language python` writes a plain Playwright
   class. It works in a Python project without a Playwright config: say where your site is with `--base-url`.
   See [Draft a Page](docs/page-objects.md#draft-a-page-from-your-site)
+- **Tests in Python.** Add `--tests` for first pytest tests: the page opens, shows its parts, and fits on a
+  small screen
 
 ### Changed
 

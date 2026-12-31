@@ -311,6 +311,7 @@ current one, and every command takes `--help`.
 | `--links`                                          | List the pages that the address links to, and draft those that you pick.                                                                         |
 | `--language <name>`                                | `typescript` or `python`. Default: `typescript`.                                                                                                 |
 | `--folder <path>`                                  | Python only: the folder for the page objects.                                                                                                    |
+| `--tests`                                          | Python only: write first tests for `pytest` too.                                                                                                 |
 | `--base-url <url>`                                 | Python only: where your site is, to open it without a Playwright config.                                                                         |
 | `--browser <name>`, `--storage-state <path>`       | With no config: the browser, and a login that Playwright saved.                                                                                  |
 | `--identity <name>`                                | Who opens the page: one of your identities.                                                                                                      |
