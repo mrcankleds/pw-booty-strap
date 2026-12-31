@@ -1,8 +1,9 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ApiError } from '../../src/api/index.ts';
 import { BasePage, definePage } from '../../src/pom/index.ts';
 import { USERS_API } from './.generated/users/index.ts';
 import { expect, test } from './.generated/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 process.env['USERS_API_KEY_AUTH'] = 'test-key';
 process.env['USERS_BEARER_AUTH'] = 'test-token';
@@ -98,7 +99,7 @@ function routeUsers(incoming: IncomingMessage, outgoing: ServerResponse, pathnam
     }
 }
 
-const SERVER = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     SEEN.push(incoming.headers);
     const url = new URL(incoming.url ?? '/', 'http://127.0.0.1');
     if (url.pathname === '/') {
@@ -108,14 +109,6 @@ const SERVER = createServer((incoming, outgoing) => {
     }
     routeUsers(incoming, outgoing, url.pathname);
 });
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, '127.0.0.1', resolve);
-});
-const ADDRESS = SERVER.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
 
 test.use({ baseURL: ORIGIN, apiBaseUrls: { users: ORIGIN } });
 

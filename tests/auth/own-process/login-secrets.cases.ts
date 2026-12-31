@@ -1,12 +1,13 @@
 // Signs in through the browser by every route there is. Run by `login-secrets.spec.ts`, never on
 // their own.
 
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { createApiTest } from '../../../src/api/index.ts';
 import { defineIdentities, staticToken, uiLogin } from '../../../src/auth/index.ts';
 import { keepsPasskeys } from '../../../src/auth/runtime/passkeys.ts';
 import { TEAM_API } from '../../api/.generated/team/index.ts';
+import { startServer } from '../../../src/lib/testing/start-server.ts';
 
 /** From the environment, because a trace also holds the source of the tests. */
 const PASSWORD = process.env['LOGIN_SECRETS_PASSWORD'] ?? '';
@@ -47,7 +48,7 @@ function answerAsApi(
     process.stdout.write(`${method} ${url} as ${headers.cookie ?? 'nobody'}\n`);
 }
 
-const SITE = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     let sent = '';
     incoming.on('data', (chunk: Buffer) => {
         sent += chunk.toString();
@@ -64,13 +65,6 @@ const SITE = createServer((incoming, outgoing) => {
         }
     });
 });
-await new Promise<void>((resolve) => {
-    SITE.listen(0, '127.0.0.1', resolve);
-});
-SITE.unref();
-const ADDRESS = SITE.address();
-const PORT = typeof ADDRESS === 'object' ? ADDRESS?.port : undefined;
-const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
 
 /** Signs in as a user of the site. */
 const loginAs = (name: string) => ({

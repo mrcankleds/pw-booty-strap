@@ -1,9 +1,10 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { inspect } from 'node:util';
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { createPlaywrightFetch } from '../../src/api/client/fetch/index.ts';
 import { ApiValidationError, createApiClient } from '../../src/api/client/index.ts';
 import { USERS_API } from './.generated/users/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 // These run under Playwright Test and Node on purpose. Playwright Test adds the `use` options to
 // every request context that is created, and Node's errors quote the values that they reject.
@@ -26,7 +27,7 @@ const ROUTES = new Map<string, (outgoing: ServerResponse, incoming: IncomingMess
 
 /** Starts a server that records every request. */
 async function listen(name: string): Promise<string> {
-    const server = createServer((incoming, outgoing) => {
+    const { origin } = await startServer((incoming, outgoing) => {
         const path = (incoming.url ?? '').split('?')[0] ?? '';
         SEEN.push({ server: name, path, headers: incoming.headers });
         const route = ROUTES.get(`${name}${path}`);
@@ -36,15 +37,7 @@ async function listen(name: string): Promise<string> {
             route(outgoing, incoming);
         }
     });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    server.unref();
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-        throw new Error('Server has no TCP port.');
-    }
-    return `http://127.0.0.1:${String(address.port)}`;
+    return origin;
 }
 
 const API = await listen('api');

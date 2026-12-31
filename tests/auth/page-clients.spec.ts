@@ -1,8 +1,8 @@
-import { createServer } from 'node:http';
 import { createApiTest } from '../../src/api/index.ts';
 import { customToken, defineIdentities, staticToken } from '../../src/auth/index.ts';
 import { BasePage, definePage } from '../../src/pom/index.ts';
 import { USERS_API } from '../api/.generated/users/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 // A typed page's `api` and the `api` fixture are two routes to one API, so each test here checks
 // that they send the same credentials, to the same place, under the same retry policy.
@@ -14,7 +14,7 @@ const REVOKED = new Set<string>();
 
 /** Starts a local users API and returns its origin. */
 async function listen(name: string): Promise<string> {
-    const server = createServer((incoming, outgoing) => {
+    const { origin } = await startServer((incoming, outgoing) => {
         const authorization = incoming.headers.authorization ?? '';
         SEEN.push(`${name} ${authorization}`);
         outgoing.writeHead(REVOKED.has(authorization) ? 401 : 200, {
@@ -22,16 +22,7 @@ async function listen(name: string): Promise<string> {
         });
         outgoing.end(JSON.stringify({ id: 1, name: 'Ada' }));
     });
-    await new Promise<void>((resolve) => {
-        server.listen(0, '127.0.0.1', resolve);
-    });
-    // The servers end with the worker.
-    server.unref();
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-        throw new Error('Server has no TCP port.');
-    }
-    return `http://127.0.0.1:${String(address.port)}`;
+    return origin;
 }
 
 const GENERATED_ORIGIN = await listen('generated');

@@ -1,4 +1,4 @@
-import { createServer, type IncomingHttpHeaders } from 'node:http';
+import type { IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { expect, test as base, type Browser } from '@playwright/test';
 import {
@@ -10,12 +10,13 @@ import {
 } from '../../src/auth/index.ts';
 import { IdentityManager } from '../../src/auth/runtime/IdentityManager.ts';
 import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 /** The headers of every request to `/login`, newest last. */
 const LOGINS: IncomingHttpHeaders[] = [];
 
 /** A site where `/login?user=<name>` signs a user in, and every page shows who that is. */
-const SITE = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     const url = new URL(incoming.url ?? '/', 'http://127.0.0.1');
     const user = url.searchParams.get('user');
     if (url.pathname === '/login') {
@@ -27,14 +28,6 @@ const SITE = createServer((incoming, outgoing) => {
     });
     outgoing.end(`<p id="who">${incoming.headers.cookie ?? 'anonymous'}</p>`);
 });
-await new Promise<void>((resolve) => {
-    SITE.listen(0, '127.0.0.1', resolve);
-});
-const ADDRESS = SITE.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
 const DIRECTORY = join(await temporaryFolder('pb-login-state-'), 'auth');
 
 const IDENTITIES = defineIdentities(
@@ -63,10 +56,6 @@ const IDENTITIES = defineIdentities(
 const test = withIdentities(base, IDENTITIES);
 
 test.use({ baseURL: ORIGIN });
-
-test.afterAll(() => {
-    SITE.close();
-});
 
 /** Signs in with a provider under the name `web`, and returns the user that a test would be. */
 async function userAfter(browser: Browser, storageState: IStorageStateProvider): Promise<string> {

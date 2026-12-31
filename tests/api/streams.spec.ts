@@ -1,8 +1,9 @@
 // Streams, read through the typed client while they arrive, against a local server.
 
-import { createServer, type ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import { json } from 'node:stream/consumers';
 import { expect, test } from './.generated/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 const ADA = {
     uuid: '0b9c2f0e-6c0b-4c39-9d0b-0a3a5f1c7e01',
@@ -39,7 +40,7 @@ async function namesUntil(
     return names;
 }
 
-const SERVER = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     if (incoming.url === '/changes') {
         outgoing.writeHead(200, { 'content-type': 'text/event-stream' });
         outgoing.write(': welcome\n\n');
@@ -58,15 +59,6 @@ const SERVER = createServer((incoming, outgoing) => {
         outgoing.end(isStream ? 'data: Forty\n\ndata: two\n\n' : '"Forty two"');
     });
 });
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, '127.0.0.1', resolve);
-});
-SERVER.unref();
-const ADDRESS = SERVER.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
 
 test.use({ apiBaseUrls: { team: ORIGIN } });
 

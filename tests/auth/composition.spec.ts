@@ -1,8 +1,8 @@
-import { createServer } from 'node:http';
 import { createApiTest } from '../../src/api/index.ts';
 import { defineIdentities, staticToken } from '../../src/auth/index.ts';
 import { BasePage } from '../../src/pom/index.ts';
 import { USERS_API } from '../api/.generated/users/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 /** The token that the local server accepts. */
 const TOKEN = 'demo-token';
@@ -10,7 +10,7 @@ const TOKEN = 'demo-token';
 /** The token that the local server last saw on a request, or `undefined`. */
 let lastAuthorization: string | undefined;
 
-const SERVER = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     lastAuthorization = incoming.headers.authorization;
     if (incoming.url === '/home') {
         outgoing.writeHead(200, { 'content-type': 'text/html' });
@@ -23,14 +23,6 @@ const SERVER = createServer((incoming, outgoing) => {
     });
     outgoing.end(JSON.stringify(allowed ? { id: 1, name: 'Ada' } : { ok: true }));
 });
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, '127.0.0.1', resolve);
-});
-const ADDRESS = SERVER.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
 
 /** A page object for the local server's home page. */
 class HomePage extends BasePage {
@@ -63,10 +55,6 @@ const { test, expect } = createApiTest(
 );
 
 test.use({ baseURL: ORIGIN, apiUrl: ORIGIN, apiBaseUrls: { users: ORIGIN } });
-
-test.afterAll(() => {
-    SERVER.close();
-});
 
 test('web, http, api, apiAs and auth share one test', async ({ web, http, api, apiAs, auth }) => {
     const home = await web.open(HomePage);

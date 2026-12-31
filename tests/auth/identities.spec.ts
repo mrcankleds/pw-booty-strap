@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage } from 'node:http';
+import type { IncomingMessage } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createApiTest, tokenFor } from '../../src/api/index.ts';
@@ -8,6 +8,7 @@ import { expectedMode } from '../../src/lib/testing/expected-mode.ts';
 import { definePage } from '../../src/pom/index.ts';
 import { USERS_API } from '../api/.generated/users/index.ts';
 import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 /** The tokens that the API server accepts. Removing one simulates a revoked token. */
 const VALID = new Set<string>();
@@ -27,7 +28,7 @@ const OAUTH = await FakeOAuthServer.start((request) => {
     return { json: { access_token: token, token_type: 'Bearer', expires_in: 3600 } };
 });
 
-const API = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     SEEN.push(incoming.headers);
     const send = (status: number, body: unknown, cookie?: string): void => {
         outgoing.writeHead(status, {
@@ -61,14 +62,6 @@ const API = createServer((incoming, outgoing) => {
         send(404, {});
     }
 });
-await new Promise<void>((resolve) => {
-    API.listen(0, '127.0.0.1', resolve);
-});
-const ADDRESS = API.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
 const DIRECTORY = await temporaryFolder('pb-auth-spec-');
 
 /** A client-credentials provider for a client id of the fake provider. */
@@ -128,7 +121,6 @@ test.use({ baseURL: ORIGIN, apiBaseUrls: { users: ORIGIN } });
 
 test.afterAll(async () => {
     await OAUTH.stop();
-    API.close();
 });
 
 /** The call that every test makes. */

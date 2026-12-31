@@ -1,5 +1,4 @@
 import { constants, createHmac, generateKeyPairSync, verify, type KeyObject } from 'node:crypto';
-import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
 import { createApiTest } from '../../src/api/index.ts';
@@ -14,12 +13,13 @@ import {
     type TJwtAlgorithm,
 } from '../../src/auth/index.ts';
 import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 // The unit tests of these providers run on Bun. These run on Node, as a user's tests do, because
 // the two have their own `node:crypto` and `fetch`.
 
 /** A login that gives a token in its body and one in a cookie, and a token endpoint that refuses everybody. */
-const SERVER = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     if (incoming.url === '/login') {
         outgoing.writeHead(200, {
             'content-type': 'application/json',
@@ -31,13 +31,6 @@ const SERVER = createServer((incoming, outgoing) => {
         outgoing.end('{"error":"invalid_grant","error_description":"client-secret is wrong"}');
     }
 });
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, '127.0.0.1', resolve);
-});
-SERVER.unref();
-const ADDRESS = SERVER.address();
-const PORT = typeof ADDRESS === 'object' ? ADDRESS?.port : undefined;
-const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
 const DIRECTORY = await temporaryFolder('pb-providers-');
 
 const LOGIN = { url: `${ORIGIN}/login`, body: { user: 'ada', password: 'dummy' } };

@@ -1,22 +1,14 @@
 // API tests of a project whose machine has no browser. Run by `no-browser.spec.ts`, never on their own.
 
-import { createServer } from 'node:http';
 import { createApiTest } from '../../../src/api/index.ts';
 import { defineIdentities, staticToken, uiLogin } from '../../../src/auth/index.ts';
 import { TEAM_API } from '../../api/.generated/team/index.ts';
+import { startServer } from '../../../src/lib/testing/start-server.ts';
 
-const SITE = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     outgoing.writeHead(200, { 'content-type': 'text/plain' });
     outgoing.end(incoming.headers.authorization ?? 'nobody');
 });
-await new Promise<void>((resolve) => {
-    SITE.listen(0, '127.0.0.1', resolve);
-});
-SITE.unref();
-const ADDRESS = SITE.address();
-const PORT = typeof ADDRESS === 'object' ? ADDRESS?.port : undefined;
-
-const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
 
 const { test, expect } = createApiTest(
     { team: { ...TEAM_API, baseUrl: ORIGIN } },

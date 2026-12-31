@@ -1,29 +1,21 @@
-import { createServer } from 'node:http';
 import { createApiTest } from '../../src/api/index.ts';
 import { BasePage } from '../../src/pom/index.ts';
 import { USERS_API } from '../api/.generated/users/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 /** Authorization of every request, oldest first. */
 const SEEN: string[] = [];
 
 // Refuses everything, so a client that retries is seen to send a second request.
-const SERVER = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     SEEN.push(incoming.headers.authorization ?? '');
     outgoing.writeHead(401, { 'content-type': 'application/json' });
     outgoing.end('{"reason":"refused"}');
 });
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, '127.0.0.1', resolve);
-});
-const ADDRESS = SERVER.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-
 /** The users API, with a credential that differs on renewal, as a retry needs. */
 const API = {
     ...USERS_API,
-    baseUrl: `http://127.0.0.1:${String(ADDRESS.port)}`,
+    baseUrl: ORIGIN,
     auth: {
         ApiKeyAuth: () => 'key',
         BearerAuth: ({ identity, forceRefresh }) =>
@@ -53,10 +45,6 @@ const REFUSED = { status: 401, message: expect.stringContaining('refused') };
 
 test.beforeEach(() => {
     SEEN.length = 0;
-});
-
-test.afterAll(() => {
-    SERVER.close();
 });
 
 test('api sends no identity, does not retry and shows the body', async ({ api }) => {

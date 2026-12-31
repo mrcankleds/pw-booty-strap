@@ -1,11 +1,12 @@
 // Endpoint clients, through a page and through the `api` fixture, against a local server.
 
-import { createServer, type IncomingMessage } from 'node:http';
+import type { IncomingMessage } from 'node:http';
 import { ApiError } from '../../src/api/index.ts';
 import { registerApis, resolveApi } from '../../src/api/playwright/page-registry.ts';
 import { BasePage, definePage } from '../../src/pom/index.ts';
 import { TEAM_API } from './.generated/team/index.ts';
 import { expect, test } from './.generated/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
 const ADA = '0b9c2f0e-6c0b-4c39-9d0b-0a3a5f1c7e01';
 const GRACE = '7e0f8b52-51d6-4d0f-8f0a-3f0f3f6f9d02';
@@ -102,7 +103,7 @@ async function answer(incoming: IncomingMessage, pathname: string): Promise<IAns
         : notesAnswer(method, noteId, body);
 }
 
-const SERVER = createServer((incoming, outgoing) => {
+const { origin: ORIGIN } = await startServer((incoming, outgoing) => {
     const url = new URL(incoming.url ?? '/', 'http://127.0.0.1');
     if (url.pathname === '/') {
         outgoing.writeHead(200, { 'content-type': 'text/html' }).end('<h1>Team</h1>');
@@ -118,15 +119,6 @@ const SERVER = createServer((incoming, outgoing) => {
         outgoing.end(body === undefined ? undefined : JSON.stringify(body));
     });
 });
-
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, '127.0.0.1', resolve);
-});
-const ADDRESS = SERVER.address();
-if (ADDRESS === null || typeof ADDRESS === 'string') {
-    throw new Error('Server has no TCP port.');
-}
-const ORIGIN = `http://127.0.0.1:${String(ADDRESS.port)}`;
 
 test.use({ baseURL: ORIGIN, apiBaseUrls: { team: ORIGIN } });
 

@@ -1,16 +1,15 @@
 // What a page sees when it saves something, clean-up is on and the API answers with a redirect. It
 // is here and not in `tests/api`, because browsers differ in this and this suite runs in all three.
 
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { CreationLog } from '../../src/api/playwright/clean-up/CreationLog.ts';
 import { CreationTracker } from '../../src/api/playwright/clean-up/CreationTracker.ts';
 import { trackPages } from '../../src/api/playwright/clean-up/index.ts';
 import { temporaryFolder } from '../../src/lib/testing/temporary-folder.ts';
 import { TEAM_API } from '../api/.generated/team/index.ts';
+import { startServer } from '../../src/lib/testing/start-server.ts';
 
-const SERVER = createServer(({ method, url }, response) => {
+const { origin: ORIGIN } = await startServer(({ method, url }, response) => {
     if (method === 'POST') {
         response.writeHead(303, { location: `${String(url)}/ada` }).end();
         return;
@@ -19,26 +18,16 @@ const SERVER = createServer(({ method, url }, response) => {
     response.end(url === '/' ? '<!doctype html><title>Members</title>' : '{"uuid":"ada"}');
 });
 let folder = '';
-let baseUrl = '';
 
 test.beforeAll(async () => {
     folder = await temporaryFolder('pb-page-redirects-');
-    SERVER.listen(0, '127.0.0.1');
-    await once(SERVER, 'listening');
-    const address = SERVER.address();
-    baseUrl = `http://127.0.0.1:${String(typeof address === 'object' ? address?.port : '')}`;
-});
-
-test.afterAll(() => {
-    SERVER.closeAllConnections();
-    SERVER.close();
 });
 
 test('a page follows a redirect after a save, and clean-up knows the item', async ({ page }) => {
     const log = await CreationLog.create(folder);
-    const tracker = new CreationTracker(log, { team: { ...TEAM_API, baseUrl } });
+    const tracker = new CreationTracker(log, { team: { ...TEAM_API, baseUrl: ORIGIN } });
     const finish = await trackPages(page.context(), tracker, '');
-    await page.goto(baseUrl);
+    await page.goto(ORIGIN);
 
     const answer = await page.evaluate(async () => {
         const response = await fetch('/members', { method: 'POST', body: '{}' });
