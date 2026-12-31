@@ -20,6 +20,7 @@ be in the `node_modules` of a folder above. Read the one that you need, not all 
 | Sign in, or test as several users                         | `authentication.md`        |
 | Delete what a test created                                | `cleaning-up.md`           |
 | Change what the generated tests do                        | `generated-ui-tests.md`, `generated-tests.md` |
+| Run the tests in CI, or read a trace                      | `ci-and-debugging.md`      |
 | Fix an error that you do not know                         | `troubleshooting.md`       |
 
 ## Rules
