@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { IPagePart } from '../../lib/page-draft.ts';
+import type { IPagePart } from '../../../lib/page-draft.ts';
 import { renderDraft } from './emit-draft.ts';
 
 /** Renders a page with one area, and gives the lines of its parts. */

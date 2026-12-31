@@ -309,6 +309,7 @@ current one, and every command takes `--help`.
 | **`pw-booty-strap draft <address...>`**            | Write first page objects from running pages. See [Draft a Page](page-objects.md#draft-a-page-from-your-site).                                    |
 | `--name <name>`                                    | The name of the page object. Default: from the address.                                                                                          |
 | `--links`                                          | List the pages that the address links to, and draft those that you pick.                                                                         |
+| `--language <name>`                                | `typescript` or `python`. Default: `typescript`.                                                                                                 |
 | `--identity <name>`                                | Who opens the page: one of your identities.                                                                                                      |
 | `--project <name>`, `--config <path>`              | As for `generate-ui`.                                                                                                                            |
 | `--verbose`                                        | Diagnostic output.                                                                                                                               |

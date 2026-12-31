@@ -47,7 +47,7 @@ const PAGES = ['Home', 'Help', 'Basket'].map((label) => ({
 /** Chooses pages with these answers. Gives their page objects and what was shown. */
 async function choose(...answers: readonly string[]) {
     const { result, shown } = await converse(answers, async (terminal) =>
-        choosePages(PAGES, terminal),
+        choosePages(PAGES, '', terminal),
     );
     return { chosen: result.map(({ className }) => className), shown };
 }
@@ -65,5 +65,5 @@ test('chooses nothing after an empty answer, or when the input ends', async () =
 
 test('chooses nothing by itself where nobody can answer', async () => {
     const terminal = { input: new PassThrough(), output: new PassThrough() };
-    expect(await choosePages(PAGES, terminal)).toEqual([]);
+    expect(await choosePages(PAGES, '', terminal)).toEqual([]);
 });

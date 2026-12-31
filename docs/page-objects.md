@@ -157,6 +157,32 @@ the first of similar pages, such as `/item/1` and `/item/2`. In CI, it prints th
 npx pw-booty-strap draft --links /
 ```
 
+**In Python.** `--language python` writes a plain Playwright class, such as `tests/pages/login_page.py`. It
+needs nothing from this package to run:
+
+```sh
+npx pw-booty-strap draft /login --language python
+```
+
+```python
+from playwright.sync_api import Page
+
+
+class LoginPage:
+    def __init__(self, page: Page) -> None:
+        self.page = page
+
+        # form
+        self.email = page.get_by_role("textbox", name="Email", exact=True)
+        self.sign_in = page.get_by_role("button", name="Sign in", exact=True)
+
+    def goto(self) -> None:
+        self.page.goto("/login")
+```
+
+`goto` needs a base URL, such as `--base-url` of `pytest-playwright`. The components, fixtures and generated
+tests of this package are for TypeScript and JavaScript only.
+
 **What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
 login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.
 The address goes in the file as you typed it, so leave out anything secret, such as a token after a `?`.
@@ -181,6 +207,7 @@ What is typed in a field is never written down. Content in an `<iframe>` is not 
 | ------------------- | ------------------------------------------------------------------------------------------- |
 | `--name <name>`     | The name of the page object. Default: from the address, so `/login` is `LoginPage`          |
 | `--links`           | List the pages that the address links to, and draft those that you pick                     |
+| `--language <name>` | `typescript` or `python`. Default: `typescript`                                             |
 | `--identity <name>` | Who opens the pages: one of your [identities](authentication.md). Default: as in your tests |
 | `--project <name>`  | The Playwright project to open the pages in. Default: the first that runs `@ui` tests       |
 | `--config <path>`   | The Playwright config. Default: `playwright.config.ts`, or `.js`, `.mts` and so on          |

@@ -7,6 +7,7 @@ import {
     matchingFileName,
     NameGiver,
     propertyName,
+    pythonFileName,
 } from './naming.ts';
 
 describe('the name of a page object', () => {
@@ -131,4 +132,13 @@ test.each([
 ])('%s is found by %s as %s', (className, text, name) => {
     const pattern = parsePagePattern(text);
     expect(pattern && matchingFileName(className, pattern)).toBe(name);
+});
+
+test.each([
+    ['LoginPage', 'login_page.py'],
+    ['SignInPage', 'sign_in_page.py'],
+    ['Help', 'help_page.py'],
+    ['Page', 'page.py'],
+])('names the file of %s in Python', (className, name) => {
+    expect(pythonFileName(className)).toBe(name);
 });

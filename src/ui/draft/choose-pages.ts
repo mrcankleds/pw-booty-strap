@@ -76,6 +76,7 @@ export function readChoice(answer: string, count: number): readonly number[] | u
  * Shows the pages, and asks which to draft. Where nobody can answer, it says which command to run.
  *
  * @param pages - The pages.
+ * @param flags - What that command needs besides the addresses, such as ` --language python`.
  * @param terminal - Where the user is. Tests replace it.
  * @returns Those that the user wants.
  *
@@ -83,6 +84,7 @@ export function readChoice(answer: string, count: number): readonly number[] | u
  */
 export async function choosePages(
     pages: readonly IOfferedPage[],
+    flags: string,
     terminal: ITerminal = OWN_TERMINAL,
 ): Promise<readonly IPageToDraft[]> {
     const offered = pages.slice(0, MOST_PAGES);
@@ -101,7 +103,7 @@ export async function choosePages(
     if (!canAnswer(terminal)) {
         const words = offered.map(({ address }) => shellQuote(address));
         LOGGER.info(
-            `To draft them, run this with the ones you want:\n  pw-booty-strap draft ${words.join(' ')}`,
+            `To draft them, run this with the ones you want:\n  pw-booty-strap draft ${words.join(' ')}${flags}`,
         );
         return [];
     }

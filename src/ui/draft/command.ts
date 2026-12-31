@@ -14,11 +14,13 @@ import { writePageIndex } from '../page-index.ts';
 import { findUiFiles, type IUiProject } from '../project-files.ts';
 import { choosePages, pagesToOffer } from './choose-pages.ts';
 import {
+    DRAFT_LANGUAGES,
     draftPages,
     findPlaces,
     type IDraft,
     type IDraftResult,
     type IPageToDraft,
+    type TDraftLanguage,
 } from './draft-page.ts';
 import { linksOf, type ILookOptions } from './look.ts';
 import { classNameOf, isClassName } from './naming.ts';
@@ -34,6 +36,7 @@ Arguments:
 Options:
   --links            List the pages that the address links to, and draft those that you pick
   --name <name>      Name of the page object, such as LoginPage (default: from the address)
+  --language <name>  typescript or python (default: typescript). Python gets a plain Playwright class
   --identity <name>  Who opens the pages, one of your identities (default: that of your tests)
   --config <path>    Playwright config (default: playwright.config.*)
   --project <name>   Playwright project to open the pages in (default: the first that runs @ui tests)
@@ -49,6 +52,7 @@ and never overwrites one of yours. With a pattern in \`ui.pages\`, it updates th
 const OPTIONS = {
     links: { type: 'boolean' },
     name: { type: 'string' },
+    language: { type: 'string' },
     identity: { type: 'string' },
     config: { type: 'string' },
     project: { type: 'string' },
@@ -64,6 +68,16 @@ const REASONS = {
     ambiguous: 'with the same name as something else',
     tooMany: 'in an area that has many already',
 } as const satisfies Record<TLeftOutReason, string>;
+
+/**
+ * Whether a draft can be in a language.
+ *
+ * @param name - The language as typed.
+ * @returns `true` for one of {@link DRAFT_LANGUAGES}.
+ */
+function isLanguage(name: string): name is TDraftLanguage {
+    return Object.hasOwn(DRAFT_LANGUAGES, name);
+}
 
 /**
  * Finds what is wrong with an address.
@@ -225,15 +239,17 @@ async function prepareFiles(configFile: string, cwd: string): Promise<IUiProject
  * @param files - The project's files.
  * @param options - How to open the page.
  * @param given - The page.
+ * @param language - The language of the drafts.
  * @returns The chosen pages.
  */
 async function chooseLinked(
     files: IUiProject,
     options: ILookOptions,
     given: readonly IPageToDraft[],
+    language: TDraftLanguage,
 ): Promise<readonly IPageToDraft[]> {
     const start = given[0]?.address ?? '/';
-    const placeOf = await findPlaces(files);
+    const placeOf = await findPlaces(files, language);
     LOGGER.info(`Opening ${start} to see where its links go…`);
     const links = [{ address: start, label: '' }, ...(await linksOf(files, options, start))];
     const offered = pagesToOffer(links, (className) => 'file' in placeOf(className));
@@ -241,7 +257,7 @@ async function chooseLinked(
         LOGGER.info(`Every page that ${start} links to has a page object already.`);
         return [];
     }
-    return choosePages(offered);
+    return choosePages(offered, language === 'typescript' ? '' : ` --language ${language}`);
 }
 
 /**
@@ -262,7 +278,13 @@ export async function runDraft(
         options: OPTIONS,
         help: DRAFT_HELP,
         allowPositionals: true,
-        run: async ({ config, name, project, identity, links = false }, addresses) => {
+        run: async (values, addresses) => {
+            const { config, name, project, identity, links = false } = values;
+            const { language = 'typescript' } = values;
+            if (!isLanguage(language)) {
+                LOGGER.error(`--language is one of: ${Object.keys(DRAFT_LANGUAGES).join(', ')}.`);
+                return 2;
+            }
             const given = pagesOf({ addresses, name, links });
             if (typeof given === 'string') {
                 LOGGER.error(given);
@@ -272,11 +294,11 @@ export async function runDraft(
             const configFile = config ?? findConfigFile(cwd);
             const files = await prepareFiles(configFile, cwd);
             const options = { cwd, configFile, project, identity };
-            const wanted = links ? await chooseLinked(files, options, given) : given;
+            const wanted = links ? await chooseLinked(files, options, given, language) : given;
             if (wanted.length === 0) {
                 return 0;
             }
-            const result = await draftPages(files, options, wanted);
+            const result = await draftPages(files, options, wanted, language);
             return showResult(result);
         },
     });

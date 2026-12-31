@@ -82,7 +82,32 @@ function capitalised(word: string): string {
 }
 
 /**
- * Writes a text as the name of a property.
+ * Splits a text into the words of a name.
+ *
+ * @param text - The text, such as "Sign in".
+ * @returns The first words, or none when the text has no letters or digits.
+ */
+function nameWords(text: string): readonly string[] {
+    return wordsOf(text).slice(0, MOST_WORDS);
+}
+
+/**
+ * Writes words as the name of a property in TypeScript.
+ *
+ * @param words - The words, such as `Sign` and `in`.
+ * @returns The name, such as `signIn`, or an empty string when there are no words.
+ */
+function camelCase(words: readonly string[]): string {
+    const [first = '', ...rest] = words;
+    const start =
+        first === first.toUpperCase()
+            ? first.toLowerCase()
+            : first.charAt(0).toLowerCase() + first.slice(1);
+    return start + rest.map(capitalised).join('');
+}
+
+/**
+ * Writes a text as the name of a property in TypeScript.
  *
  * @param text - The text, such as "Sign in".
  * @returns The name, such as `signIn`, or an empty string when the text has no letters or digits.
@@ -90,12 +115,7 @@ function capitalised(word: string): string {
  * @internal
  */
 export function propertyName(text: string): string {
-    const [first = '', ...rest] = wordsOf(text).slice(0, MOST_WORDS);
-    const start =
-        first === first.toUpperCase()
-            ? first.toLowerCase()
-            : first.charAt(0).toLowerCase() + first.slice(1);
-    return start + rest.map(capitalised).join('');
+    return camelCase(nameWords(text));
 }
 
 /**
@@ -183,6 +203,19 @@ function kebabName(className: string): string {
 }
 
 /**
+ * Names the file of a page object in Python.
+ *
+ * @param className - The page object, such as `SignInPage`.
+ * @returns The name, such as `sign_in_page.py`.
+ *
+ * @internal
+ */
+export function pythonFileName(className: string): string {
+    const name = kebabName(className).replaceAll('-', '_');
+    return name === 'page' ? 'page.py' : `${name}_page.py`;
+}
+
+/**
  * Names the file of a page object so that a pattern finds it.
  *
  * @param className - The page object, such as `LoginPage`.
@@ -203,8 +236,10 @@ export function matchingFileName(className: string, pattern: IPagePattern): stri
  * @param taken - The names that are used.
  * @param wanted - The names, best first.
  * @returns The name, with a number if none is free.
+ *
+ * @internal
  */
-function takeName(taken: Set<string>, wanted: readonly string[]): string {
+export function takeName(taken: Set<string>, wanted: readonly string[]): string {
     const names = wanted.filter((name) => name !== '');
     const last = names.at(-1) ?? 'part';
     let name = names.find((candidate) => !taken.has(candidate));
@@ -219,40 +254,42 @@ function takeName(taken: Set<string>, wanted: readonly string[]): string {
  * Lists the names that suit an area.
  *
  * @param area - The area.
- * @returns The names, best first.
+ * @returns The words of each name, best first.
+ *
+ * @internal
  */
-function areaNames(area: IRoleQuery): readonly string[] {
+export function areaNames(area: IRoleQuery): readonly (readonly string[])[] {
     const { role, name = '' } = area;
     const usual = AREA_NAMES[role] ?? role;
     if (SINGLE_AREAS.has(role)) {
-        return [usual];
+        return [[usual]];
     }
     // "Main" is a common name for the navigation, and says little without that word.
     const isNavigation = role === 'navigation' && !/\bnav/iu.test(name);
-    const own = propertyName(isNavigation && name !== '' ? `${name} navigation` : name);
-    return own === '' ? [usual] : [own, propertyName(`${name} ${usual}`)];
+    const own = nameWords(isNavigation && name !== '' ? `${name} navigation` : name);
+    return own.length === 0 ? [[usual]] : [own, nameWords(`${name} ${usual}`)];
 }
 
 /**
  * Lists the names that suit a part.
  *
  * @param part - The part.
- * @returns The names, best first.
+ * @returns The words of each name, best first.
+ *
+ * @internal
  */
-function partNames(part: IPagePart): readonly string[] {
+export function partNames(part: IPagePart): readonly (readonly string[])[] {
     const { role, name = '', level } = part;
     const kind = KINDS[role] ?? role;
     if (level === 1) {
-        return ['title'];
+        return [['title']];
     }
-    const withKind = propertyName(name) + kind.split(' ').map(capitalised).join('');
-    if (name === '') {
-        return [propertyName(kind)];
-    }
-    return role === 'heading' ? [withKind] : [propertyName(name), withKind];
+    const own = nameWords(name);
+    const withKind = [...own, ...kind.split(' ')];
+    return role === 'heading' || own.length === 0 ? [withKind] : [own, withKind];
 }
 
-/** Gives names that are each used once. */
+/** Gives the names in a TypeScript page object, each used once. */
 export class NameGiver {
     /** The names of sections, and those that every object has. */
     readonly #sections = new Set<string>([
@@ -268,7 +305,8 @@ export class NameGiver {
      */
     public section(area: IRoleQuery): string {
         const names = areaNames(area);
-        return takeName(this.#sections, [...names, `${names[0] ?? ''}Section`]);
+        const wanted = [...names, [...(names[0] ?? []), 'section']];
+        return takeName(this.#sections, wanted.map(camelCase));
     }
 
     /**
@@ -284,7 +322,7 @@ export class NameGiver {
                 ? [...Object.keys(COMPONENT_NAMES), ...Object.getOwnPropertyNames(Object.prototype)]
                 : [],
         );
-        return parts.map((part) => takeName(taken, partNames(part)));
+        return parts.map((part) => takeName(taken, partNames(part).map(camelCase)));
     }
 
     /**

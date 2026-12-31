@@ -293,3 +293,29 @@ test('says when every linked page has a page object, or the first page cannot be
     await writeFile(join(folder, 'links.json'), '[{ "status": 500 }]');
     expect(draft(1, '--links', '/')).toContain('/ answered 500');
 });
+
+test('writes a page object in Python, which no file exports', async () => {
+    await usePattern();
+    await answer(LOOK);
+
+    const text = draft(0, '/login', '--language', 'python');
+
+    expect(text).toContain('Wrote 1 file:');
+    expect(text).toContain('1. Edit tests/pages/login_page.py:');
+    expect(await readdir(join(folder, 'tests/pages'))).toEqual(['login_page.py']);
+    expect(await readFile(join(folder, 'tests/pages/login_page.py'), 'utf8')).toContain(
+        'self.sign_in = page.get_by_role("button", name="Sign in", exact=True)',
+    );
+    expect(draft(1, '/login', '--language', 'python')).toContain('login_page.py exists already');
+});
+
+test('keeps the language in the command for linked pages, and refuses one that it does not know', async () => {
+    await writeFile(join(folder, 'links.json'), '[[{ "address": "/basket", "label": "" }]]');
+
+    expect(draft(0, '--links', '/', '--language', 'python')).toContain(
+        'pw-booty-strap draft / /basket --language python\n',
+    );
+    expect(draft(2, '/login', '--language', 'ruby')).toContain(
+        '--language is one of: typescript, python.',
+    );
+});

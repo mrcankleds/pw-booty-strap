@@ -1,14 +1,22 @@
 // Renders the first draft of a page object, which then belongs to the user.
 
-import { keyOf, quote } from '../../generate/index.ts';
+import { keyOf, quote } from '../../../generate/index.ts';
 import {
     namePattern,
     type IPageLook,
     type IPagePart,
     type IRoleQuery,
-} from '../../lib/page-draft.ts';
-import { PACKAGE_FIXTURES } from '../project-files.ts';
-import { NameGiver } from './naming.ts';
+} from '../../../lib/page-draft.ts';
+import { PACKAGE_FIXTURES } from '../../project-files.ts';
+import { NameGiver } from '../naming.ts';
+
+/** What every draft tells its reader, in any language. */
+export const DRAFT_NOTES: readonly string[] = [
+    'A first draft, written once by `pw-booty-strap draft`. It is yours to edit:',
+    '- Give the parts the names that your team uses, and delete those that no test needs.',
+    '- Read the names before you commit them. They come from the page, so check that none is private.',
+    '- Add what appears later, such as dialogs and messages. A draft cannot see them.',
+];
 
 /** The function that declares each kind of control. */
 const FACTORIES: Readonly<Record<string, string>> = {
@@ -90,10 +98,7 @@ class DraftWriter {
         return [
             `import { ${imports} } from ${quote(PACKAGE_FIXTURES)};`,
             '',
-            '// A first draft, written once by `pw-booty-strap draft`. It is yours to edit:',
-            '// - Give the parts the names that your team uses, and delete those that no test needs.',
-            '// - Read the names before you commit them. They come from the page, so check that none is private.',
-            '// - Add what appears later, such as dialogs and messages. A draft cannot see them.',
+            ...DRAFT_NOTES.map((note) => `// ${note}`),
             `export class ${className} extends definePage({`,
             `    path: ${quote(look.path)},`,
             '    sections: {',

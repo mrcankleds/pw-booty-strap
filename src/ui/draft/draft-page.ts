@@ -9,9 +9,26 @@ import { assertWritablePath } from '../../lib/files/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import { assertIndexIsOurs, pageClasses, writePageIndex } from '../page-index.ts';
 import { shownPath, type IUiProject } from '../project-files.ts';
-import { renderDraft } from './emit-draft.ts';
+import { renderDraft, renderPythonDraft } from './emit/index.ts';
 import { lookAt, type ILookOptions } from './look.ts';
-import { fileNameOf, matchingFileName } from './naming.ts';
+import { fileNameOf, matchingFileName, pythonFileName } from './naming.ts';
+
+/**
+ * The languages that a draft can be in, with what writes it.
+ *
+ * @internal
+ */
+export const DRAFT_LANGUAGES = {
+    typescript: renderDraft,
+    python: renderPythonDraft,
+} as const satisfies Record<string, (className: string, look: IPageLook) => string>;
+
+/**
+ * A language that a draft can be in.
+ *
+ * @internal
+ */
+export type TDraftLanguage = keyof typeof DRAFT_LANGUAGES;
 
 /**
  * A page to draft.
@@ -61,17 +78,50 @@ export interface IDraftResult {
 type TPlace = { readonly file: string } | { readonly problem: string };
 
 /**
+ * Finds what is in the way of a new file.
+ *
+ * @param cwd - The project root.
+ * @param file - The file.
+ * @param className - The page object that goes there.
+ * @returns The place.
+ */
+function newFile(cwd: string, file: string, className: string): TPlace {
+    return existsSync(file)
+        ? {
+              problem: `${shownPath(cwd, file)} exists already, so nothing was written. ${otherName(className)}`,
+          }
+        : { file };
+}
+
+/**
+ * Suggests another name for a page object.
+ *
+ * @param className - The name that is taken.
+ * @returns The sentence.
+ */
+function otherName(className: string): string {
+    return `Choose another name, such as --name New${className}.`;
+}
+
+/**
  * Finds where new page objects go, and what is in the way of them.
  *
  * @param files - The project's files.
+ * @param language - The language of the page objects.
  * @returns A function that finds the place of one page object, by its name.
  * @throws An `Error` when the file with the exports cannot be written.
  *
  * @internal
  */
-export async function findPlaces(files: IUiProject): Promise<(className: string) => TPlace> {
+export async function findPlaces(
+    files: IUiProject,
+    language: TDraftLanguage,
+): Promise<(className: string) => TPlace> {
     const { cwd, pages, pattern } = files;
     const folder = dirname(pages);
+    if (language === 'python') {
+        return (className) => newFile(cwd, join(folder, pythonFileName(className)), className);
+    }
     const others = existsSync(folder) ? await readdir(folder) : [];
     const exported = existsSync(pages) ? await readFile(pages, 'utf8') : '';
     let classes: ReadonlyMap<string, string> = new Map();
@@ -84,19 +134,16 @@ export async function findPlaces(files: IUiProject): Promise<(className: string)
             pattern === undefined
                 ? fileNameOf(className, others, extname(pages))
                 : matchingFileName(className, pattern);
-        const file = join(folder, name);
-        const other = `Choose another name, such as --name New${className}.`;
-        if (existsSync(file)) {
-            return {
-                problem: `${shownPath(cwd, file)} exists already, so nothing was written. ${other}`,
-            };
+        const place = newFile(cwd, join(folder, name), className);
+        if ('problem' in place) {
+            return place;
         }
         const isExported = new RegExp(`\\b${className}\\b`, 'u').test(exported);
         const owner = classes.get(className) ?? (isExported ? pages : undefined);
         return owner === undefined
-            ? { file }
+            ? place
             : {
-                  problem: `${shownPath(cwd, owner)} has a ${className} already, so nothing was written. ${other}`,
+                  problem: `${shownPath(cwd, owner)} has a ${className} already, so nothing was written. ${otherName(className)}`,
               };
     };
 }
@@ -106,14 +153,16 @@ export async function findPlaces(files: IUiProject): Promise<(className: string)
  *
  * @param files - The project's files.
  * @param wanted - The pages to draft.
+ * @param language - The language of the drafts.
  * @returns The absolute path of the file of each, in the same order.
  * @throws An `Error` that lists everything that is in the way.
  */
 async function freeFiles(
     files: IUiProject,
     wanted: readonly IPageToDraft[],
+    language: TDraftLanguage,
 ): Promise<readonly string[]> {
-    const placeOf = await findPlaces(files);
+    const placeOf = await findPlaces(files, language);
     const byName = new Map<string, string>();
     const problems: string[] = [];
     const free: string[] = [];
@@ -153,11 +202,32 @@ function exportLineOf(className: string, path: string, pages: string): string {
 }
 
 /**
+ * Prepares the lines that export new page objects.
+ *
+ * @param files - The project's files.
+ * @param language - The language of the page objects.
+ * @returns A function that writes the line of one, or `undefined` when the user has none to add: the
+ * file with the exports is generated, or the language has no such file.
+ */
+async function findExportLines(
+    files: IUiProject,
+    language: TDraftLanguage,
+): Promise<(className: string, file: string) => string | undefined> {
+    const { pages, pattern } = files;
+    if (language !== 'typescript' || pattern !== undefined) {
+        return () => undefined;
+    }
+    const exported = existsSync(pages) ? await readFile(pages, 'utf8') : '';
+    return (className, file) => exportLineOf(className, importPath(dirname(pages), file), exported);
+}
+
+/**
  * Writes the first drafts of page objects. A page that cannot be seen does not stop the others.
  *
  * @param files - The project's files.
  * @param options - How to open the pages.
  * @param wanted - The pages.
+ * @param language - The language of the drafts.
  * @returns What was written, and what is left to do.
  * @throws An `Error` when something is in the way, or Playwright cannot open any page.
  *
@@ -167,16 +237,16 @@ export async function draftPages(
     files: IUiProject,
     options: ILookOptions,
     wanted: readonly IPageToDraft[],
+    language: TDraftLanguage,
 ): Promise<IDraftResult> {
     const { cwd, pages, pattern } = files;
-    const free = await freeFiles(files, wanted);
+    const free = await freeFiles(files, wanted, language);
     const addresses = wanted.map(({ address }) => address);
     LOGGER.info(
         `Opening ${addresses.join(', ')} to see what is on ${wanted.length === 1 ? 'it' : 'them'}…`,
     );
     const looks = await lookAt(files, options, addresses);
-    const hasPages = existsSync(pages);
-    const exported = hasPages ? await readFile(pages, 'utf8') : '';
+    const exportLine = await findExportLines(files, language);
     const writer = new FileWriter(cwd);
     const drafts: IDraft[] = [];
     const problems: string[] = [];
@@ -190,17 +260,14 @@ export async function draftPages(
             problems.push(look);
             continue;
         }
-        await writer.writeOnce(file, renderDraft(className, look));
+        await writer.writeOnce(file, DRAFT_LANGUAGES[language](className, look));
         drafts.push({
             file: shownPath(cwd, file),
-            exportLine:
-                pattern === undefined
-                    ? exportLineOf(className, importPath(dirname(pages), file), exported)
-                    : undefined,
+            exportLine: exportLine(className, file),
             leftOut: look.leftOut,
         });
     }
-    if (pattern !== undefined && drafts.length > 0) {
+    if (language === 'typescript' && pattern !== undefined && drafts.length > 0) {
         await writePageIndex({ ...files, pattern }, writer);
     }
     return {
@@ -208,6 +275,6 @@ export async function draftPages(
         drafts,
         problems,
         pages: shownPath(cwd, pages),
-        hasPages,
+        hasPages: existsSync(pages),
     };
 }
