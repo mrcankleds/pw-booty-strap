@@ -157,50 +157,13 @@ the first of similar pages, such as `/item/1` and `/item/2`. In CI, it prints th
 npx pw-booty-strap draft --links /
 ```
 
-**In Python.** `--language python` writes a plain Playwright class, such as `tests/pages/login_page.py`. It
-needs nothing from this package to run:
-
-```sh
-npx pw-booty-strap draft /login --language python --base-url http://localhost:3000
-```
-
-```python
-from playwright.sync_api import Page
-
-
-class LoginPage:
-    def __init__(self, page: Page) -> None:
-        self.page = page
-
-        # form
-        self.email = page.get_by_role("textbox", name="Email", exact=True)
-        self.sign_in = page.get_by_role("button", name="Sign in", exact=True)
-
-    def goto(self) -> None:
-        self.page.goto("/login")
-```
-
-`goto` needs a base URL, such as `--base-url` of `pytest-playwright`. The components, fixtures and generated
-tests of this package are for TypeScript and JavaScript only.
-- **You need Node.js** to run the command, but no `package.json` and no Playwright config. In a project
-  that has a config made with this package, leave out `--base-url` to use it
-- **Browsers.** The command cannot use those of Playwright for Python when they are of another version. To
-  use the Chrome or Edge of your computer, add `--browser chrome` or `--browser msedge`
-- **Pages behind a sign-in.** Save the login in Python with `context.storage_state(path="state.json")`, and
-  add `--storage-state state.json`. Keep that file out of Git, because it lets anybody sign in as you
-- **Another folder.** `--folder e2e/pages` puts the file there
-
-Add `--tests` for first tests too, such as `tests/test_login_page.py`. They check that the page opens and
-shows each part of the draft, and that it does not scroll sideways on a small screen. With
-`--storage-state`, they use that login too. They are plain tests for `pytest`, and yours to edit:
+**In Python.** `--language python` writes a plain Playwright class, such as `tests/pages/login_page.py`, and
+`--tests` adds first tests for `pytest`. They need nothing from this package to run, and no Playwright
+config. [Python](python.md) goes from an empty folder to tests behind a sign-in:
 
 ```sh
 npx pw-booty-strap draft /login --language python --tests --base-url http://localhost:3000
-pip install pytest-playwright
-pytest tests/test_login_page.py --base-url http://localhost:3000
 ```
-
-If you rename or delete a part in the page object, do the same in its test.
 
 **What it does.** It opens the page with your Playwright config, so your `baseURL`, `webServer` and saved
 login apply. If you have no `webServer`, start your site first. It only looks: it never clicks or types.

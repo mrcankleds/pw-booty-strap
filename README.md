@@ -183,6 +183,8 @@ Already have a project? [Add them to it](docs/existing-projects.md), in TypeScri
 npx pw-booty-strap add pom api auth
 ```
 
+Tests in Python? [Write the first ones](docs/python.md) from the pages of your site.
+
 ### Page Objects
 
 Use what is on a page by name:
@@ -238,19 +240,20 @@ test.use({ identity: { api: 'admin', ui: 'shopper' } });
 `npm init playwright` is Playwright's own starter. If a config and example tests are all you need,
 use it. This package starts in the same place and goes further:
 
-|                                       | `npm init playwright`                                     | `pw-booty-strap`                                                    |
-| ------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| Config and an example test            | Yes                                                       | Yes                                                                 |
-| Installs the browsers                 | Yes                                                       | With `--install`                                                    |
-| GitHub Actions workflow               | Optional                                                  | No, but there is [a guide](docs/ci-and-debugging.md)                |
-| JavaScript                            | Yes                                                       | [In your own project](docs/existing-projects.md)                    |
-| Page objects with components          | No                                                        | With `--pom`                                                        |
-| Typed API client from OpenAPI         | No                                                        | With `--api`                                                        |
-| Typed API client from GraphQL         | No                                                        | [With `--api`](docs/graphql.md)                                     |
-| Tests generated from pages and schema | No                                                        | [UI](docs/generated-ui-tests.md) and [API](docs/generated-tests.md) |
-| Token handling                        | No                                                        | With `--auth`                                                       |
-| Linter for common test mistakes       | No                                                        | [With `--lint`](docs/linting.md)                                    |
-| Skill for AI assistants               | [For Playwright](https://playwright.dev/docs/test-agents) | [With `--ai`](docs/ai-assistants.md)                                |
+|                                       | `npm init playwright`                                                      | `pw-booty-strap`                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Config and an example test            | Yes                                                                        | Yes                                                                 |
+| Installs the browsers                 | Yes                                                                        | With `--install`                                                    |
+| GitHub Actions workflow               | Optional                                                                   | No, but there is [a guide](docs/ci-and-debugging.md)                |
+| JavaScript                            | Yes                                                                        | [In your own project](docs/existing-projects.md)                    |
+| Python                                | No, but Playwright has [its own](https://playwright.dev/python/docs/intro) | [Page objects and first tests](docs/python.md)                      |
+| Page objects with components          | No                                                                         | With `--pom`                                                        |
+| Typed API client from OpenAPI         | No                                                                         | With `--api`                                                        |
+| Typed API client from GraphQL         | No                                                                         | [With `--api`](docs/graphql.md)                                     |
+| Tests generated from pages and schema | No                                                                         | [UI](docs/generated-ui-tests.md) and [API](docs/generated-tests.md) |
+| Token handling                        | No                                                                         | With `--auth`                                                       |
+| Linter for common test mistakes       | No                                                                         | [With `--lint`](docs/linting.md)                                    |
+| Skill for AI assistants               | [For Playwright](https://playwright.dev/docs/test-agents)                  | [With `--ai`](docs/ai-assistants.md)                                |
 
 Choose something else if:
 - You want the lower-level `playwright` library, or component testing
@@ -264,7 +267,7 @@ Choose something else if:
 The [documentation site](https://mrcankleds.github.io/pw-booty-strap/) has every guide, and the API
 reference for every exported class, function and type.
 - **Start:** [Get Started](docs/getting-started.md) · [Existing Projects](docs/existing-projects.md) ·
-  [Examples](docs/examples.md) · [Identities and API Tests](docs/examples-api.md)
+  [Python](docs/python.md) · [Examples](docs/examples.md) · [Identities and API Tests](docs/examples-api.md)
 - **Page objects:** [Page Objects](docs/page-objects.md) · [Component Library](docs/components.md) ·
   [Accessibility](docs/accessibility.md) · [Lighthouse](docs/lighthouse.md) ·
   [Generated UI Tests](docs/generated-ui-tests.md)

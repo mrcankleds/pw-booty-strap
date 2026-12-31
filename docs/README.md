@@ -9,6 +9,7 @@ guide stands alone and starts with a short summary.
 | ------------------------------------------- | ----------------------------------------------------------------------- |
 | [Get Started](getting-started.md)           | Create a project, choose options, understand what was generated.        |
 | [Existing Projects](existing-projects.md)   | Add page objects, API testing or sign-in to a project you already have. |
+| [Python](python.md)                         | Write first tests in Python from the pages of your site.                |
 | [Examples](examples.md)                     | See a whole consumer project: its config, pages and journeys.           |
 | [Identities and API Tests](examples-api.md) | See the same project sign in, make data and test its APIs.              |
 

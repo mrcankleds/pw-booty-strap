@@ -80,6 +80,11 @@ export const GUIDES: Readonly<Record<string, ISearchMetadata>> = {
         description:
             'Add page objects, typed API calls or sign-in to a Playwright Test project you already have.',
     },
+    'python.md': {
+        title: 'Write Playwright Tests in Python',
+        description:
+            'Get page objects and first pytest tests in Python from the pages of your site, also behind a sign-in.',
+    },
     'generated-tests.md': {
         title: 'Generate Playwright API Tests from OpenAPI',
         description:

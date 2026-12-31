@@ -11,7 +11,7 @@ const SIDEBARS: SidebarsConfig = {
             type: 'category',
             label: 'Start',
             collapsed: false,
-            items: ['getting-started', 'existing-projects', 'examples', 'examples-api'],
+            items: ['getting-started', 'existing-projects', 'python', 'examples', 'examples-api'],
         },
         {
             type: 'category',
