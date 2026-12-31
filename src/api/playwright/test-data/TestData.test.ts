@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { mkdtemp, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test as playwrightTest } from '@playwright/test';
 import { keepRunningSettings } from '../../../lib/settings/index.ts';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 import type { IApiDefinition, ITestDataFixtures } from '../../types/index.ts';
 import type { ITestIdentities } from './Permissions.ts';
 import { pick } from '../pick.ts';
@@ -209,12 +208,11 @@ describe('a value that tests put back', () => {
         setTimeout.mockClear();
         stored = { theme: 'light', version: 1 };
         // The locks are in the folder that the tests run in.
-        root = await mkdtemp(join(tmpdir(), 'pb-original-value-'));
+        root = await temporaryFolder('pb-original-value-');
         process.chdir(root);
     });
-    afterEach(async () => {
+    afterEach(() => {
         process.chdir(home);
-        await removeFolder(root);
     });
 
     test('is not read by a second worker until the first has put it back', async () => {

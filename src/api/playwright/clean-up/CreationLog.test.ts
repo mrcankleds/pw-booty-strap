@@ -1,10 +1,9 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { appendFile, mkdtemp, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, expect, test } from 'bun:test';
+import { appendFile, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CreationLog } from './CreationLog.ts';
 import { removeCreations } from './CreationTracker.ts';
-import { removeFolder } from '../../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../../lib/testing/temporary-folder.ts';
 
 const USER = { api: 'shop', baseUrl: 'https://x.test', endpoint: '/users', identity: 'admin' };
 /** A marker of a process that cannot exist here any more, and one from another machine. */
@@ -13,11 +12,8 @@ const ENDED = 2 ** 30;
 let root = '';
 let directory = '';
 beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'pb-creation-log-'));
+    root = await temporaryFolder('pb-creation-log-');
     directory = join(root, '.clean-up');
-});
-afterEach(async () => {
-    await removeFolder(root);
 });
 
 /** The path of the only log file. */
