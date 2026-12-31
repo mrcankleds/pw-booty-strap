@@ -1,5 +1,6 @@
 export { definedOnly } from './defined-only.ts';
 export { isRecord, isUnknownArray } from './is-record.ts';
+export { listOf } from './list-of.ts';
 export { flagSuggestion, nearestMatch } from './nearest-match.ts';
 export { escapeRegExp, spacedText } from './text-pattern.ts';
 export { hasUniqueEnding, uniqueEnding } from './unique-ending.ts';

@@ -1,6 +1,7 @@
 // The tests of who may do what. They run once for each person that `permissions` in `test-data.ts` is
 // about, so that a change to it counts without generating again.
 
+import { listOf } from '../../../../../lib/values/index.ts';
 import { parameterNames } from '../../../../path-pattern.ts';
 import { arrayItems, mergedSchema } from '../../../analyse/schemas.ts';
 import { optionsName, type TBodyMethod } from '../../emit-data.ts';
@@ -58,11 +59,11 @@ export function permissionTests(writer: EndpointWriter): readonly IGeneratedTest
  * @returns The tests.
  */
 function testsOf(writer: EndpointWriter, action: IAction): readonly IGeneratedTest[] {
-    return [
+    return listOf(
         ...allowedTest(writer, action),
-        ...(action.name === 'list' ? limitedTest(writer, action.operation) : []),
+        action.name === 'list' && limitedTest(writer, action.operation),
         refusedTest(writer, action),
-    ];
+    );
 }
 
 /**
@@ -86,19 +87,15 @@ function testsOfDelete(writer: EndpointWriter): readonly IGeneratedTest[] {
  */
 function actionsBefore(writer: EndpointWriter): readonly IAction[] {
     const { own, item, hasList } = writer.model;
-    return [
-        ...(own.post === undefined
-            ? []
-            : [
-                  {
-                      name: 'post',
-                      operation: own.post,
-                      ...(own.post.hasBody ? { method: 'post' as const } : {}),
-                  },
-              ]),
-        ...(own.get === undefined ? [] : [{ name: hasList ? 'list' : 'get', operation: own.get }]),
-        ...(item.get === undefined ? [] : [{ name: 'get', operation: item.get }]),
-    ];
+    return listOf<IAction>(
+        own.post !== undefined && {
+            name: 'post',
+            operation: own.post,
+            ...(own.post.hasBody ? { method: 'post' } : {}),
+        },
+        own.get !== undefined && { name: hasList ? 'list' : 'get', operation: own.get },
+        item.get !== undefined && { name: 'get', operation: item.get },
+    );
 }
 
 /**
@@ -163,10 +160,7 @@ function people(
     action: IAction,
     outcome: string,
 ): ITestPeople {
-    const args = [
-        quote(writer.model.path),
-        ...(who === 'limited' ? [] : [writer.nameOf(action.name)]),
-    ];
+    const args = listOf(quote(writer.model.path), who !== 'limited' && writer.nameOf(action.name));
     return { who, args, outcome };
 }
 
@@ -195,15 +189,13 @@ function allowedTest(writer: EndpointWriter, action: IAction): readonly IGenerat
             tags: ['security.auth'],
             needs: usesItem ? (creates ? undefined : 'item') : writer.ownNeed,
             steps: {
-                arrange: [
-                    ...(creates
-                        ? [
-                              `const creator = DATA.creatorFor(${quote(path)}, person, { api, apiAs });`,
-                              `const ${writer.idName(operation)} = await ${names.create}({ api, creator });`,
-                          ]
-                        : []),
+                arrange: listOf(
+                    creates && [
+                        `const creator = DATA.creatorFor(${quote(path)}, person, { api, apiAs });`,
+                        `const ${writer.idName(operation)} = await ${names.create}({ api, creator });`,
+                    ],
                     ...bodyLines(writer, action),
-                ],
+                ),
                 act: [`const { status } = await ${theirCall(writer, action)};`],
                 assert: [writer.expectSuccess(operation, 'status')],
             },

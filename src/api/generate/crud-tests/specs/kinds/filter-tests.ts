@@ -1,5 +1,6 @@
 // The tests that a query parameter of a list leaves out the records that do not match.
 
+import { listOf } from '../../../../../lib/values/index.ts';
 import { parameterNames } from '../../../../path-pattern.ts';
 import { accepts, allowedValues, mergedSchema } from '../../../analyse/schemas.ts';
 import type { IParameterShape } from '../../../analyse/operations/index.ts';
@@ -152,18 +153,17 @@ function filterTest(
         tags: [],
         needs: 'item',
         steps: {
-            arrange: [
+            arrange: listOf(
                 // Under a parent, it would get another parent, and so be in another list.
-                ...(own.post !== undefined && parent === undefined
-                    ? [
-                          '// Another one, for the filter to leave out.',
-                          `await ${names.create}({ api });`,
-                      ]
-                    : []),
-                ...(needed === undefined ? [] : [`const options = await ${needed}({ api });`]),
+                own.post !== undefined &&
+                    parent === undefined && [
+                        '// Another one, for the filter to leave out.',
+                        `await ${names.create}({ api });`,
+                    ],
+                needed !== undefined && `const options = await ${needed}({ api });`,
                 `const everything = await ${everything};`,
                 `const value = DATA.filterValue(${place}, ${record}, everything);`,
-            ],
+            ),
             act: [`const { data, response } = await ${call};`],
             assert: [
                 writer.expectSuccess(list),

@@ -1,5 +1,6 @@
 // Renders the per-resource type aliases of the wrapper, such as `TUserRequest<'create'>`.
 
+import { listOf } from '../../../lib/values/index.ts';
 import { CRUD_OPERATIONS, type TResourceOperation } from '../../types/index.ts';
 import type { IResourceGroup } from '../analyse/resources.ts';
 import { operationTypeNames } from './emit-text.ts';
@@ -164,7 +165,7 @@ function resourceTypeNames(group: IResourceGroup): IResourceTypeNames {
 export function declaredByResource(group: IResourceGroup): string[] {
     const hasBody = operationsWithBody(group).length > 0;
     const names = resourceTypeNames(group);
-    return [names.responses, names.response, ...(hasBody ? [names.requests, names.request] : [])];
+    return listOf(names.responses, names.response, hasBody && [names.requests, names.request]);
 }
 
 /**

@@ -1,5 +1,6 @@
 // The tests that show that each method of an endpoint works.
 
+import { listOf } from '../../../../../lib/values/index.ts';
 import { mergedSchema } from '../../../analyse/schemas.ts';
 import { itemIn, ownKeyIn } from '../../comparable-fields.ts';
 import { changedFields, itemSent, type TBodyMethod } from '../../emit-data.ts';
@@ -44,12 +45,11 @@ export function createTest(writer: EndpointWriter): readonly IGeneratedTest[] {
             steps: {
                 arrange: post.hasBody ? [`const body = await ${names.post}({ api });`] : [],
                 act: [`const { ${compares ? 'data, ' : ''}response } = await ${call};`],
-                assert: [
+                assert: listOf(
                     writer.expectSuccess(post),
-                    ...(compares
-                        ? [`expect(data).toMatchObject(${writer.expected(comparison, 'body')});`]
-                        : []),
-                ],
+                    compares &&
+                        `expect(data).toMatchObject(${writer.expected(comparison, 'body')});`,
+                ),
             },
         },
     ];
@@ -108,10 +108,7 @@ export function readTest(writer: EndpointWriter): readonly IGeneratedTest[] {
     const { fields, sentIn } = writer.comparison('post', get.shape.response);
     const created = `${shared.item}.body(${sentIn === undefined ? '' : quote(sentIn)})`;
     const isCreated = model.own.post?.hasBody === true && fields.length > 0;
-    const found = [
-        ...(identifier === undefined ? [] : [identifier]),
-        ...(isCreated ? [`...${picked(created, fields)}`] : []),
-    ];
+    const found = listOf(identifier, isCreated && `...${picked(created, fields)}`);
     const call = writer.call(get, '.withResponse', { id: writer.idName(get) });
     return [
         {
@@ -122,14 +119,11 @@ export function readTest(writer: EndpointWriter): readonly IGeneratedTest[] {
             needs: 'item',
             steps: {
                 act: [`const { ${found.length === 0 ? '' : 'data, '}response } = await ${call};`],
-                assert: [
+                assert: listOf(
                     writer.expectSuccess(get),
-                    ...(found.length === 0
-                        ? []
-                        : [
-                              `expect(data).toMatchObject(${wrapped(`{ ${found.join(', ')} }`, wrapper)});`,
-                          ]),
-                ],
+                    found.length > 0 &&
+                        `expect(data).toMatchObject(${wrapped(`{ ${found.join(', ')} }`, wrapper)});`,
+                ),
             },
         },
     ];
@@ -292,11 +286,11 @@ export function requestBody(
     const made = `await ${writer.model.names[method]}({ api })`;
     const { wrapper } = itemIn(writer.input.document, operation.shape.body?.schema);
     const own = repeatedId(writer, operation, method);
-    const parts = [
+    const parts = listOf(
         `...(${made})`,
-        ...(own === undefined || wrapper !== undefined ? [] : [own]),
-        ...(change === undefined ? [] : [`...${change}`]),
-    ];
+        wrapper === undefined && own,
+        change !== undefined && `...${change}`,
+    );
     const body = parts.length === 1 ? made : `{ ${parts.join(', ')} }`;
     return own === undefined || wrapper === undefined
         ? body
@@ -370,15 +364,13 @@ export function removeTest(writer: EndpointWriter): readonly IGeneratedTest[] {
                 act: [
                     `const { response } = await ${writer.call(remove, '.withResponse', { id })};`,
                 ],
-                assert: [
+                assert: listOf(
                     writer.expectSuccess(remove),
-                    ...(get === undefined
-                        ? []
-                        : [
-                              `const { status } = await ${writer.call(get, '.raw', { id })};`,
-                              expectStatus('status', writer.refusals(get, 'unknownId', [404, 410])),
-                          ]),
-                ],
+                    get !== undefined && [
+                        `const { status } = await ${writer.call(get, '.raw', { id })};`,
+                        expectStatus('status', writer.refusals(get, 'unknownId', [404, 410])),
+                    ],
+                ),
             },
         },
     ];

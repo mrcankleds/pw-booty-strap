@@ -1,6 +1,7 @@
 // Renders the pieces of the wrapper file that do not depend on its overall layout: the imports,
 // the `sdk` member and the endpoints.
 
+import { listOf } from '../../../lib/values/index.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
 import type { IOperationInfo } from '../analyse/operations/index.ts';
 import { localOf } from './emit-resources.ts';
@@ -198,10 +199,10 @@ export function renderEndpoints(slug: string, endpoints: readonly IEndpointInfo[
         'const ENDPOINTS = {',
         ...endpoints.map(({ path, methods, list }) => {
             const members = [...methods].map(([method, { collection, item }]) => {
-                const forms = [
-                    ...(collection === undefined ? [] : [`collection: ${quote(collection.id)}`]),
-                    ...(item === undefined ? [] : [`item: ${quote(item.id)}`]),
-                ];
+                const forms = listOf(
+                    collection !== undefined && `collection: ${quote(collection.id)}`,
+                    item !== undefined && `item: ${quote(item.id)}`,
+                );
                 return `${method}: { ${forms.join(', ')} }`;
             });
             const described = list === undefined ? '' : `, list: ${literal(list)}`;

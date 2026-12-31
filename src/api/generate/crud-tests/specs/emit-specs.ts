@@ -1,5 +1,6 @@
 // Decides which tests an endpoint gets, and in which file each of them goes.
 
+import { listOf } from '../../../../lib/values/index.ts';
 import type { ITestInput } from '../emit-data.ts';
 import type { IEndpointModel } from '../endpoint-models.ts';
 import {
@@ -65,44 +66,36 @@ function testsOf(writer: EndpointWriter): readonly IGeneratedTest[] {
         needs: ownNeed,
         maker: own.post.hasBody ? names.post : undefined,
     };
-    return [
+    return listOf(
         ...createTest(writer),
-        ...(post === undefined
-            ? []
-            : [
-                  ...anonymousTest(writer, post),
-                  ...limitTest(writer, post, 'post'),
-                  ...brokenTest(writer, post, 'post'),
-              ]),
+        post !== undefined && [
+            ...anonymousTest(writer, post),
+            ...limitTest(writer, post, 'post'),
+            ...brokenTest(writer, post, 'post'),
+        ],
         ...listTest(writer),
-        ...(own.get === undefined
-            ? []
-            : anonymousTest(writer, { operation: own.get, needs: ownNeed })),
+        own.get !== undefined && anonymousTest(writer, { operation: own.get, needs: ownNeed }),
         ...readTest(writer),
         ...filterTests(writer),
-        ...(item.get === undefined
-            ? []
-            : [
-                  ...anonymousTest(writer, { operation: item.get, needs: 'item' }),
-                  ...unknownTest(writer, item.get),
-              ]),
+        item.get !== undefined && [
+            ...anonymousTest(writer, { operation: item.get, needs: 'item' }),
+            ...unknownTest(writer, item.get),
+        ],
         ...changes,
-        ...(remove === undefined || remove.hasBody
-            ? []
-            : [
-                  ...anonymousTest(writer, { operation: remove, needs: 'item' }),
-                  // Many APIs answer that the item is gone, which it is.
-                  ...([404, ...(writer.input.refusals.unknownId ?? [])].some((status) =>
-                      isDeclared(remove, status),
-                  )
-                      ? unknownTest(writer, remove)
-                      : []),
-              ]),
+        remove !== undefined &&
+            !remove.hasBody &&
+            listOf(
+                ...anonymousTest(writer, { operation: remove, needs: 'item' }),
+                // Many APIs answer that the item is gone, which it is.
+                [404, ...(writer.input.refusals.unknownId ?? [])].some((status) =>
+                    isDeclared(remove, status),
+                ) && unknownTest(writer, remove),
+            ),
         ...streamTests(writer),
         ...permissionTests(writer),
         ...removeTest(writer),
         ...untestedTests(writer.model),
-    ];
+    );
 }
 
 /**

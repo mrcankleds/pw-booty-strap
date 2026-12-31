@@ -1,6 +1,7 @@
 // Renders the values of the generated tests: a `data.ts` for the API and for each endpoint, and the
 // `test-data.ts` that users edit.
 
+import { listOf } from '../../../lib/values/index.ts';
 import type { IApiTestKinds, IRefusalStatuses } from '../../../define-config.ts';
 import { parameterNames } from '../../path-pattern.ts';
 import type { IBodyShape } from '../analyse/operations/index.ts';
@@ -303,19 +304,18 @@ export function changedFields(
 export function renderApiData(input: ITestInput): string {
     const { slug, imports } = input;
     const constant = apiConstantOf(slug);
-    return [
+    return listOf(
         ...testFileHeader(input),
         "import { TestData } from 'pw-booty-strap/api';",
         `import { ${constant} } from ${quote(imports.client)};`,
         `import { TEST_DATA } from ${quote(imports.testData)};`,
-        ...(imports.identities === undefined
-            ? []
-            : [`import { IDENTITIES } from ${quote(imports.identities)};`]),
+        imports.identities !== undefined &&
+            `import { IDENTITIES } from ${quote(imports.identities)};`,
         '',
         '/** Makes the values that the tests of each endpoint use, with yours over them. */',
-        `export const DATA = new TestData(${[constant, 'TEST_DATA', ...(imports.identities === undefined ? [] : ['IDENTITIES'])].join(', ')});`,
+        `export const DATA = new TestData(${listOf(constant, 'TEST_DATA', imports.identities !== undefined && 'IDENTITIES').join(', ')});`,
         '',
-    ].join('\n');
+    ).join('\n');
 }
 
 /**
@@ -377,23 +377,18 @@ export class TestDataEmitter {
             body.includes(`${name}(`),
         );
         const createParent = parent?.names.create ?? '';
-        return [
+        return listOf(
             ...testFileHeader(this.#input),
-            ...(helpers.length === 0
-                ? []
-                : [`import { ${helpers.join(', ')} } from 'pw-booty-strap/api';`]),
-            ...(this.#types.size === 0
-                ? []
-                : [
-                      `import type { ${[...this.#types].sort().join(', ')} } from ${quote(imports.types)};`,
-                  ]),
+            helpers.length > 0 && `import { ${helpers.join(', ')} } from 'pw-booty-strap/api';`,
+            this.#types.size > 0 &&
+                `import type { ${[...this.#types].sort().join(', ')} } from ${quote(imports.types)};`,
             "import { DATA } from '../data.js';",
-            ...(parent !== undefined && body.includes(`, ${createParent});`)
-                ? [`import { ${createParent} } from ${quote(`../${parent.names.folder}/data.js`)};`]
-                : []),
+            parent !== undefined &&
+                body.includes(`, ${createParent});`) &&
+                `import { ${createParent} } from ${quote(`../${parent.names.folder}/data.js`)};`,
             '',
             body,
-        ].join('\n');
+        ).join('\n');
     }
 
     /**
@@ -637,12 +632,12 @@ export class TestDataEmitter {
             ];
         }
         const options = optionsName(post);
-        const parts = [
-            ...(post.hasBody ? [`body: ${names.post}`] : []),
-            ...(options === undefined ? [] : [`options: ${options}`]),
-            ...(parameterNames(path).length === 0 ? [] : [`parent: ${names.parent}`]),
+        const parts = listOf(
+            post.hasBody && `body: ${names.post}`,
+            options !== undefined && `options: ${options}`,
+            parameterNames(path).length > 0 && `parent: ${names.parent}`,
             ...this.#identifierPart(itemPath, post, typed),
-        ];
+        );
         return [
             comment(`Creates ${names.one} for a test to use, and gives its identifier.`),
             `${start}, { ${parts.join(', ')} });`,
@@ -690,7 +685,7 @@ export class TestDataEmitter {
  */
 export function renderTestData(slug: string, models: readonly IEndpointModel[]): string {
     const example = models.find((model) => bodyOperation(model, 'post') !== undefined);
-    return [
+    return listOf(
         '// Created once by pw-booty-strap. It is yours to edit and is never overwritten.',
         `// The generated tests of the ${slug} API use these values instead of those from its schema.`,
         "import type { TApiTestData } from 'pw-booty-strap/api';",
@@ -698,12 +693,9 @@ export function renderTestData(slug: string, models: readonly IEndpointModel[]):
         '',
         '/** Your values, by endpoint. A skipped test says what to add. */',
         `export const TEST_DATA: TApiTestData<${quote(slug)}, typeof test> = {`,
-        ...(example === undefined
-            ? []
-            : [
-                  `    // ${quote(example.path)}: { post: { … }, skip: { 'The title of a test': 'The reason' } },`,
-              ]),
+        example !== undefined &&
+            `    // ${quote(example.path)}: { post: { … }, skip: { 'The title of a test': 'The reason' } },`,
         '};',
         '',
-    ].join('\n');
+    ).join('\n');
 }

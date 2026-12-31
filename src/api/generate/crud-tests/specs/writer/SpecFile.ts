@@ -1,5 +1,6 @@
 // Renders one test file of an endpoint.
 
+import { listOf } from '../../../../../lib/values/index.ts';
 import {
     METHOD_TAGS,
     type IGeneratedTest,
@@ -124,15 +125,13 @@ export class SpecFile {
         }
         const values = valueNames(model).filter((name) => used.has(name));
         const helpers = ['pick', 'textOfLength', 'uniqueText'].filter((name) => used.has(name));
-        return [
-            ...(code.includes('TAGS.') ? ["import { TAGS } from 'pw-booty-strap';"] : []),
-            ...(helpers.length === 0
-                ? []
-                : [`import { ${helpers.join(', ')} } from 'pw-booty-strap/api';`]),
+        return listOf(
+            code.includes('TAGS.') && "import { TAGS } from 'pw-booty-strap';",
+            helpers.length > 0 && `import { ${helpers.join(', ')} } from 'pw-booty-strap/api';`,
             `import { ${used.has('expect') ? 'expect, ' : ''}test } from ${quote(input.imports.registry)};`,
             "import { DATA } from '../data.js';",
-            ...(values.length === 0 ? [] : [`import { ${values.join(', ')} } from './data.js';`]),
-        ];
+            values.length > 0 && `import { ${values.join(', ')} } from './data.js';`,
+        );
     }
 
     /**
@@ -151,21 +150,19 @@ export class SpecFile {
         if (needed.length === 0 && !(changes && changesWhatExists(model))) {
             return [];
         }
-        return [
+        return listOf(
             '// The tests run in turn. After one fails, the rest start again with these hooks.',
             "test.describe.configure({ mode: 'default' });",
             '',
             ...needed.map((need) => `const ${shared[need]} = DATA.shared(${makers[need]});`),
-            ...(needed.length === 0
-                ? []
-                : [
-                      'test.beforeAll(async ({ api }) => {',
-                      ...needed.map((need) => `${INDENT}await ${shared[need]}.create({ api });`),
-                      '});',
-                      '',
-                  ]),
+            needed.length > 0 && [
+                'test.beforeAll(async ({ api }) => {',
+                ...needed.map((need) => `${INDENT}await ${shared[need]}.create({ api });`),
+                '});',
+                '',
+            ],
             ...restores,
-        ];
+        );
     }
 
     /**
@@ -315,22 +312,20 @@ export class SpecFile {
         const isForPeople = fixtures.includes('apiAs');
         const calls = [...arrange, ...act, ...assert].join('\n');
         const { client } = writer.model.names;
-        const body = [
+        const body = listOf(
             ...guard(writer, operation),
-            ...(calls.includes(`${client}.`) || calls.includes(`${client}[`)
-                ? [writer.open()]
-                : []),
-            ...(isForPeople ? [writer.open('theirs', 'apiAs(person.name)')] : []),
+            (calls.includes(`${client}.`) || calls.includes(`${client}[`)) && writer.open(),
+            isForPeople && writer.open('theirs', 'apiAs(person.name)'),
             ...writer.take(needs, operation),
             ...arrange,
             '',
             ...act,
             '',
             ...assert,
-        ];
+        );
         // Somebody else's request may need nothing from the test's own identity.
         const isOwn = !isForPeople || /\bapi\b/u.test(body.join('\n'));
-        const all = [...(isOwn ? ['api'] : []), ...fixtures].join(', ');
+        const all = listOf(isOwn && 'api', ...fixtures).join(', ');
         return [`test(${name}, ${details}async ({ ${all} }) => {`, ...indented(body), '});', ''];
     }
 
@@ -342,10 +337,10 @@ export class SpecFile {
      */
     #detailsOf(test: IGeneratedTest): string {
         const method = METHOD_TAGS[test.operation.method];
-        const names = [
-            ...(method === undefined ? [] : [method]),
+        const names = listOf(
+            method,
             ...this.#tagsOf(test).filter((tag) => !this.#commonTags.includes(tag)),
-        ].map((tag) => `TAGS.${tag}`);
+        ).map((tag) => `TAGS.${tag}`);
         const [only] = names;
         if (only === undefined) {
             return '';

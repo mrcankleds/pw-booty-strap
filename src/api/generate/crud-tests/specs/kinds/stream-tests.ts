@@ -1,5 +1,6 @@
 // The tests of operations that answer with a stream.
 
+import { listOf } from '../../../../../lib/values/index.ts';
 import { mergedSchema } from '../../../analyse/schemas.ts';
 import type { IStreamedOperation } from '../../endpoint-models.ts';
 import type { EndpointWriter, IGeneratedTest } from '../writer/index.ts';
@@ -19,11 +20,11 @@ export function streamTests(writer: EndpointWriter): readonly IGeneratedTest[] {
         const needs = isItem ? ('item' as const) : writer.ownNeed;
         const maker = operation.hasBody ? writer.model.names.post : undefined;
         const request = { operation, needs, maker };
-        return [
+        return listOf(
             openTest(writer, streamed, identifierOf(writer, request)),
             // One that can answer with JSON as well has this test already.
-            ...(operation.stream?.isOnly === true ? anonymousTest(writer, request) : []),
-        ];
+            operation.stream?.isOnly === true && anonymousTest(writer, request),
+        );
     });
 }
 

@@ -1,6 +1,7 @@
 // Renders the files that wrap hey-api's output: the per-API wrapper, `auth.ts` and the
 // registry. Everything here is a pure function from data to text.
 
+import { listOf } from '../../../lib/values/index.ts';
 import type { TCleanUpSetting, TFilterMode, TSecurityScheme } from '../../types/index.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
 import type { IOperationInfo } from '../analyse/operations/index.ts';
@@ -152,7 +153,7 @@ export function renderWrapper(input: IWrapperInput): string {
     });
     const sdkMembers = renderSdkMembers(operations, input.sdkNames);
 
-    return [
+    return listOf(
         GENERATED_MARKER,
         '// Regenerate with `pw-booty-strap generate-api`.',
         '',
@@ -175,15 +176,14 @@ export function renderWrapper(input: IWrapperInput): string {
         '    },',
         '    endpoints: ENDPOINTS,',
         `    filter: ${quote(input.filter)},`,
-        ...(input.includeErrorBody === true ? ['    includeErrorBody: true,'] : []),
-        ...(input.cleanUp === false ? ['    cleanUp: false,'] : []),
+        input.includeErrorBody === true && '    includeErrorBody: true,',
+        input.cleanUp === false && '    cleanUp: false,',
         `    auth: ${hasAuth ? 'AUTH' : '{}'},`,
-        ...(schemesInUse.length > 0
-            ? [`    securitySchemes: ${literal(Object.fromEntries(schemesInUse))},`]
-            : []),
+        schemesInUse.length > 0 &&
+            `    securitySchemes: ${literal(Object.fromEntries(schemesInUse))},`,
         '};',
         '',
-    ].join('\n');
+    ).join('\n');
 }
 
 /**
@@ -275,18 +275,16 @@ export function renderRegistry(
     identitiesImport?: string,
     cleanUp: TCleanUpSetting = false,
 ): string {
-    const options = [
-        ...(identitiesImport === undefined ? [] : ['identities: IDENTITIES']),
-        ...(cleanUp === false ? [] : [`cleanUp: ${literal(cleanUp)}`]),
-    ];
-    return [
+    const options = listOf(
+        identitiesImport !== undefined && 'identities: IDENTITIES',
+        cleanUp !== false && `cleanUp: ${literal(cleanUp)}`,
+    );
+    return listOf(
         GENERATED_MARKER,
         '// Regenerate with `pw-booty-strap generate-api`.',
         "import { createApiTest } from 'pw-booty-strap/api';",
         ...slugs.map((slug) => `import { ${apiConstantOf(slug)} } from './${slug}/index.js';`),
-        ...(identitiesImport === undefined
-            ? []
-            : [`import { IDENTITIES } from ${quote(identitiesImport)};`]),
+        identitiesImport !== undefined && `import { IDENTITIES } from ${quote(identitiesImport)};`,
         '',
         "declare module 'pw-booty-strap/api' {",
         '    /** Registers every generated API by slug. */',
@@ -301,7 +299,7 @@ export function renderRegistry(
         '/** `test` with the `api` fixture, and `expect`. */',
         `export const { test, expect } = createApiTest(REGISTRY${options.length === 0 ? '' : `, { ${options.join(', ')} }`});`,
         '',
-    ].join('\n');
+    ).join('\n');
 }
 
 /**
