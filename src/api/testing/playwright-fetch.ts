@@ -75,3 +75,12 @@ export async function echo(
         .object({ headers: z.record(z.string(), z.string()), url: z.string() })
         .parse(await response.json());
 }
+
+/**
+ * Finds the last part of the path of a request, by which a test server tells its requests apart.
+ * @param input - The request, or its URL.
+ * @returns The last part, which is empty when the path ends with a slash.
+ */
+export function lastSegment(input: Request | string | URL): string {
+    return new URL(input instanceof Request ? input.url : input).pathname.split('/').at(-1) ?? '';
+}

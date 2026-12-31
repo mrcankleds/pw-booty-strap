@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { context, useEchoServer } from '../../../testing/playwright-fetch.ts';
+import { context, lastSegment, useEchoServer } from '../../../testing/playwright-fetch.ts';
 import { startServer } from '../../../../lib/testing/start-server.ts';
 import type { IIdentityHandle, TCredential } from '../../../types/index.ts';
 import {
@@ -9,11 +9,6 @@ import {
 } from './fetch.ts';
 
 useEchoServer();
-
-/** The last segment of a request's path, which names its route here. */
-function lastSegment(input: Request | string | URL): string {
-    return new URL(input instanceof Request ? input.url : input).pathname.split('/').at(-1) ?? '';
-}
 
 describe('createPlaywrightFetch 401 retry', () => {
     let apiOrigin = '';

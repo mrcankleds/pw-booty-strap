@@ -7,15 +7,16 @@ import {
     type IPlaywrightFetchOptions,
     type TPlaywrightFetch,
 } from './fetch.ts';
-import { SECRET, context, origin, useEchoServer } from '../../../testing/playwright-fetch.ts';
+import {
+    SECRET,
+    context,
+    lastSegment,
+    origin,
+    useEchoServer,
+} from '../../../testing/playwright-fetch.ts';
 import { startServer } from '../../../../lib/testing/start-server.ts';
 
 useEchoServer();
-
-/** The last segment of a request's path, which names its route here. */
-function lastSegment(input: Request | string | URL): string {
-    return new URL(input instanceof Request ? input.url : input).pathname.split('/').at(-1) ?? '';
-}
 
 describe('createPlaywrightFetch redirects, cancellation and disposal', () => {
     const apiKeyScheme: TSecurityScheme = { type: 'apiKey', in: 'header', name: 'X-API-Key' };
