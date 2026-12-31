@@ -1,17 +1,13 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, expect, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { commandText } from '../../lib/process/index.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { addExactCommand, workspaceRootFlags } from './package-manager.ts';
 
 let dir = '';
 beforeEach(async () => {
-    dir = await mkdtemp(path.join(tmpdir(), 'pb-manager-'));
-});
-afterEach(async () => {
-    await removeFolder(dir);
+    dir = await temporaryFolder('pb-manager-');
 });
 
 const WORKSPACE = { workspaces: ['apps/*'] };

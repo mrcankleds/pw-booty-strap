@@ -1,21 +1,17 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, expect, test } from 'bun:test';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import { findLinter } from './find-linter.ts';
 
 let root = '';
 let project = '';
 beforeEach(async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'pb linter '));
+    root = await temporaryFolder('pb linter ');
     project = path.join(root, 'packages', 'e2e');
     // The search ends at the root of the repository, so it never leaves the test's folder.
     await mkdir(path.join(root, '.git'));
     await mkdir(project, { recursive: true });
-});
-afterEach(async () => {
-    await removeFolder(root);
 });
 
 test.each([

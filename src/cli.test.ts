@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { cp, mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { cp, mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { removeFolder } from './lib/testing/remove-folder.ts';
+import { temporaryFolder } from './lib/testing/temporary-folder.ts';
 
 // Each test starts a process, which takes longer than the default limit on a slow machine.
 setDefaultTimeout(30_000);
@@ -25,10 +24,7 @@ const runWith = async (runtime: 'bun' | 'node', ...args: string[]) => {
 
 let workDir = '';
 beforeEach(async () => {
-    workDir = await mkdtemp(path.join(tmpdir(), 'pw-bootstrap-'));
-});
-afterEach(async () => {
-    await removeFolder(workDir);
+    workDir = await temporaryFolder('pw-bootstrap-');
 });
 
 describe('cli', () => {

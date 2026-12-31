@@ -1,10 +1,9 @@
 // A project that already uses Playwright, for tests of the commands that extend one.
 
-import { afterEach, beforeEach } from 'bun:test';
-import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach } from 'bun:test';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { removeFolder } from './remove-folder.ts';
+import { temporaryFolder } from './temporary-folder.ts';
 
 /** The command line of this package, which Bun runs from its source. */
 const CLI = path.join(import.meta.dir, '..', '..', 'cli.ts');
@@ -44,13 +43,10 @@ interface IExistingProjectHarness {
 export function useExistingProject(): IExistingProjectHarness {
     let dir = '';
     beforeEach(async () => {
-        dir = await mkdtemp(path.join(tmpdir(), 'pb add '));
+        dir = await temporaryFolder('pb add ');
         for (const [file, content] of Object.entries(EXISTING)) {
             await writeFile(path.join(dir, file), content);
         }
-    });
-    afterEach(async () => {
-        await removeFolder(dir);
     });
     return {
         get dir() {

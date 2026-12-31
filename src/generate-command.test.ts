@@ -1,9 +1,8 @@
-import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runGenerate } from './generate-command.ts';
-import { removeFolder } from './lib/testing/remove-folder.ts';
+import { temporaryFolder } from './lib/testing/temporary-folder.ts';
 import { LOGGER } from './log/index.ts';
 
 const LOGGED: string[] = [];
@@ -16,10 +15,7 @@ const SPIES = (['error', 'warn', 'info'] as const).map((level) =>
 let dir = '';
 beforeEach(async () => {
     LOGGED.length = 0;
-    dir = await mkdtemp(path.join(tmpdir(), 'pw generate '));
-});
-afterEach(async () => {
-    await removeFolder(dir);
+    dir = await temporaryFolder('pw generate ');
 });
 afterAll(() => {
     for (const spy of SPIES) {

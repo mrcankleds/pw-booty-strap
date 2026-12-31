@@ -1,11 +1,10 @@
 // `--install`. The programs that it starts are stand-ins, so nothing is installed or downloaded.
 
-import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from 'bun:test';
-import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from 'bun:test';
+import { chmod, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LOGGER } from '../../log/index.ts';
-import { removeFolder } from '../../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../../lib/testing/temporary-folder.ts';
 import {
     previewCommands,
     reportProblem,
@@ -50,7 +49,7 @@ let dir = '';
 let programs = '';
 beforeEach(async () => {
     // Characters that a shell would interpret, in a name that Windows accepts too.
-    dir = await realpath(await mkdtemp(path.join(tmpdir(), "pb install & it's %PATH% ")));
+    dir = await realpath(await temporaryFolder("pb install & it's %PATH% "));
     programs = path.join(dir, 'programs');
     await mkdir(programs);
     await writeFile(path.join(programs, 'stand-in.cjs'), STAND_IN);
@@ -63,9 +62,6 @@ beforeEach(async () => {
         await chmod(script, 0o755);
         await writeFile(`${script}.cmd`, `@node "%~dp0stand-in.cjs" ${name} %*\r\n`);
     }
-});
-afterEach(async () => {
-    await removeFolder(dir);
 });
 
 /** Runs the command line under Node, as users do, with the stand-ins first on the `PATH`. */

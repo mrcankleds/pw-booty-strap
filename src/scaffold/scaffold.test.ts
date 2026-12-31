@@ -1,11 +1,10 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import * as fsPromises from 'node:fs/promises';
-import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { OptionsError, resolveOptions } from './options.ts';
 import { ConflictError, planProject, scaffoldProject } from './scaffold.ts';
-import { removeFolder } from '../lib/testing/remove-folder.ts';
+import { temporaryFolder } from '../lib/testing/temporary-folder.ts';
 
 /** Resolves with the reason a promise rejected, or `undefined` if it fulfilled. */
 const rejection = async (promise: Promise<unknown>): Promise<unknown> =>
@@ -30,10 +29,7 @@ const denyFilesIn = (folder: string) => {
 
 let workDir = '';
 beforeEach(async () => {
-    workDir = await mkdtemp(path.join(tmpdir(), 'pw-bootstrap-'));
-});
-afterEach(async () => {
-    await removeFolder(workDir);
+    workDir = await temporaryFolder('pw-bootstrap-');
 });
 
 describe('scaffoldProject', () => {
