@@ -5,6 +5,7 @@ Create a working Playwright Test project with one command, then write a test of 
 
 **On this page:** [Choosing a Setup](#choosing-a-setup) · [Requirements](#requirements) ·
 [Create a Project](#create-a-project) ·
+[Environment and Browsers](#environment-and-browsers) ·
 [Write a Test of Your Own Site](#write-a-test-of-your-own-site) ·
 [Get Tests Written for You](#get-tests-written-for-you) · [Next Steps](#next-steps) ·
 [Project Structure](#project-structure) · [Safe by Default](#safe-by-default) ·
@@ -31,9 +32,9 @@ You can write your tests in TypeScript or JavaScript. A new project is TypeScrip
 package writes first page objects and tests: see [Python](python.md).
 
 It is not the right choice for the lower-level `playwright` library, component testing or Yarn
-Plug'n'Play. It is pre-1.0 (see [Stability](stability.md)), and it does not write a
-CI workflow. It installs packages and browsers only when you ask it to, with
-[`--install`](#install-everything-at-once).
+Plug'n'Play. It is pre-1.0: see [Stability](stability.md). It installs packages and browsers only when
+you ask it to, with [`--install`](#install-everything-at-once), and writes a GitHub Actions workflow
+only when you run [`add ci`](ci-and-debugging.md#github-actions).
 
 ## Requirements
 
@@ -165,10 +166,11 @@ of `npx`, such as `pnpm exec`, `yarn` or `bunx`.
 
 ### The Address of Your Site
 
-`--url` only writes the address to your config. It does not open the site, and it does not change where
-your API tests send requests: that is each API's own [`baseUrl`](api-testing.md).
+In a new project, `--url` writes the address to `env.ts`, as the default of `BASE_URL`. A `BASE_URL` in
+your shell, in CI or in `.env` wins over it. `--url` does not open the site, and it does not change where
+your API tests send requests: that is each API's own [`baseUrl`](api-testing.md#configuration).
 - Give the whole address, with `https://` or `http://`
-- Leave out user names, passwords and anything from a `?` or `#` on. The config is a file that you
+- Leave out user names, passwords and anything from a `?` or `#` on. `env.ts` is a file that you
   share. For a site behind a browser login prompt, use Playwright's
   [`httpCredentials`](https://playwright.dev/docs/api/class-testoptions#test-options-http-credentials)
   and read the password from an environment variable
@@ -286,7 +288,7 @@ current one, and every command takes `--help`.
 | `--version`                                        | Print the version.                                                                                                                               |
 | **`pw-booty-strap add <layers> [directory]`**      | Add `pom`, `api`, `auth`, `lint`, `ci`, `ai` or several of them to a project you have. See [Existing Projects](existing-projects.md).            |
 | `--package-manager`, `-p <bun\|npm\|pnpm\|yarn>`   | Which commands to print. Default: the one whose lockfile the project has.                                                                        |
-| `--url <address>`                                  | The site to test. Goes in the config if `add` creates one, and is otherwise printed as a setting to add.                                         |
+| `--url <address>`                                  | The site to test. Goes in the files that `add` creates. If you have a config, it is also printed as a setting to add.                            |
 | `--install`                                        | Also install the packages, but no browsers.                                                                                                      |
 | `--ai [list]`                                      | As above. The same as `add ai`, but it can name the assistants.                                                                                  |
 | `--learning`                                       | As above.                                                                                                                                        |

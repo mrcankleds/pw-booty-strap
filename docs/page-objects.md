@@ -10,12 +10,12 @@ The `pw-booty-strap/pom` entry point has `@playwright/test` as a peer dependency
 npx pw-booty-strap my-tests --pom --install
 ```
 
-In an existing project, install it with `npm install --save-dev pw-booty-strap`.
+In an existing project, run `npx pw-booty-strap add pom`: see [Existing Projects](existing-projects.md).
 
 **On this page:** [Page Object Levels](#page-object-levels) · [The Basics](#the-basics) · [Look Only Inside a Container](#look-only-inside-a-container) · [Draft a Page](#draft-a-page-from-your-site) · [definePage](#pages-with-definepage) ·
 [Several Sites](#several-sites) · [Parts of a Page](#parts-of-a-page) · [defineComponent](#components-with-definecomponent) ·
 [`util` Toolkit](#the-util-toolkit) · [BaseLocator](#baselocator) · [Fixtures](#fixtures) ·
-[Starter](#starter-with---pom)
+[Starter](#starter-with---pom) · [Next](#next)
 
 Ready-made components (dialog, tabs, table and more) are in the [component library](components.md),
 which also lists the [method names](components.md#vocabulary) they share and their

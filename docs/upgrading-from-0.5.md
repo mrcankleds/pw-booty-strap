@@ -1,11 +1,17 @@
 # Upgrading from 0.5
 
-Install the 0.6 release, update the UI settings, then regenerate your UI tests.
+Install the newest release, update the UI settings, then generate your clients and tests again.
 [Back to the index](README.md).
 
 ```sh
-npm install --save-dev pw-booty-strap@^0.6.0
+npm install --save-dev pw-booty-strap@latest
 ```
+
+If you use API testing, install the `@hey-api` packages in the same command, or npm fails: see
+[Upgrading](stability.md#upgrading).
+
+The settings below changed in 0.6.0. The
+[changelog](https://github.com/mrcankleds/pw-booty-strap/blob/main/CHANGELOG.md) lists what came after.
 
 ## Update UI Settings
 
@@ -38,8 +44,9 @@ export default defineConfig({
 - Set `fullReport` beside the devices. Individual Playwright projects and `test.use()` can still
   configure `lighthouseOptions` and `accessibilityOptions` under `use`
 
-Run `npx pw-booty-strap generate-ui` if you have generated UI tests, then run your suite. Changing
-values such as the width or minimum scores takes effect on subsequent runs without regeneration.
+Run `npx pw-booty-strap generate` to bring your generated clients and tests up to date, then run your
+suite. A later change to a value, such as the width or a minimum score, applies on the next test run,
+without generating again.
 
 ## Choose Browsers from Your Environment
 

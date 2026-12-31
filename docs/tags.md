@@ -161,8 +161,12 @@ The change applies on the next test run. You do not need to generate again. Then
 
 ## Projects by Tag
 
-A project in your config can choose its tests by tag with `withTag`. Here API tests run once, without
-a browser. Every other test, also one without tags, runs in the browser.
+With [`browsers`](getting-started.md#environment-and-browsers) in your config, as in new projects, you
+need nothing here: this package adds an `api`, `accessibility` and `lighthouse` project itself, for what
+your config uses.
+
+If you list `projects` yourself, choose the tests of each by tag with `withTag`. Here API tests run once,
+without a browser. Every other test, also one without tags, runs in the browser.
 
 ```ts
 // playwright.config.ts

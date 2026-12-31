@@ -60,7 +60,7 @@ Fix a common problem or turn on debug logging. [Back to the index](README.md).
 | `npm install` fails with `ERESOLVE` and names `zod`                                       | API testing needs Zod 4, so upgrade Zod. If you need Zod 3, and not `pw-booty-strap/api`, put `legacy-peer-deps=true` in `.npmrc`.                                                                                                                       |
 | `npm install` fails with `ERESOLVE` and names `lighthouse`                                | [Lighthouse checks](lighthouse.md) need at least Lighthouse 13.9.1, so upgrade it: `npm install --save-dev lighthouse@13`. If you need an older one, put `legacy-peer-deps=true` in `.npmrc`.                                                            |
 | Yarn 1 says `The engine "node" is incompatible with this module` for `lighthouse`         | Upgrade to at least Node 22.19, or remove `lighthouse` from `package.json` and set `ui: { lighthouse: false }`.                                                                                                                                          |
-| `npm install` fails with `ERESOLVE` and names `typescript-eslint`                         | `typescript-eslint` does not accept TypeScript 7 yet. Use TypeScript 6 until it does: `npm install --save-dev typescript@6 typescript-eslint eslint`.                                                                                                    |
+| `npm install` fails with `ERESOLVE` and names `typescript-eslint`                         | `typescript-eslint` does not accept TypeScript 7 yet. `npx pw-booty-strap add lint` prints a command that installs version 6 for ESLint beside your version 7. See [TypeScript 7](linting.md#typescript-7).                                              |
 | `yarn dlx` or `yarn install` finds no version of `pw-booty-strap` that is old enough      | Yarn waits a day before it uses a new release. Try again the next day, or use `npx`.                                                                                                                                                                     |
 | `playwright.config.ts has no api`, or `not through this package's defineConfig`           | Import `defineConfig` from `pw-booty-strap` and list your APIs. See [Configuration](api-testing.md#configuration).                                                                                                                                       |
 | `Could not load …/playwright.config.ts`                                                   | `generate-api` loads the config with Node, which allows less than Playwright. See [Configuration](api-testing.md#configuration).                                                                                                                         |
@@ -92,8 +92,8 @@ Fix a common problem or turn on debug logging. [Back to the index](README.md).
 ## Debugging
 
 Diagnostic output is off by default. Set `PW_BOOTY_STRAP_LOG` to `silent`, `error`, `warn`,
-`info` (default) or `debug`, or pass `--verbose` to the CLI, `generate-api` or `generate-ui`,
-which is the same as `debug`:
+`info` (default) or `debug`. Every command except `clean-up` also takes `--verbose`, which is the same
+as `debug`:
 
 ```sh
 npx pw-booty-strap my-tests --verbose --dry-run

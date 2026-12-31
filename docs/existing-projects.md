@@ -22,10 +22,13 @@ npx pw-booty-strap add pom api auth
 The layers are `pom`, `api` and `auth`. Name the ones you want, in any order. You get one list of
 changes and one install command for all of them. You can add another layer later.
 
-`add lint` adds ESLint, alone or with layers. If you have a linter, it writes nothing and says how that one
-can check your tests: see [Linting](linting.md). `add ci` adds a GitHub Actions workflow that runs your
-tests: see [CI and Debugging](ci-and-debugging.md#github-actions). `add ai` adds a skill that tells your AI assistant how to
-use this package: see [AI Assistants](ai-assistants.md).
+`add` takes three more names, alone or with layers:
+- `lint` adds ESLint. If you have a linter, it writes nothing and says how that one can check your
+  tests: see [Linting](linting.md)
+- `ci` adds a GitHub Actions workflow that runs your tests: see
+  [CI and Debugging](ci-and-debugging.md#github-actions)
+- `ai` adds a skill that tells your AI assistant how to use this package: see
+  [AI Assistants](ai-assistants.md)
 
 To work on a project elsewhere, name its folder last: `add pom api packages/e2e`. If the folder is
 itself called `pom`, `api`, `auth`, `lint`, `ci` or `ai`, write it as a path, such as `./api`. The flags are in the
@@ -36,7 +39,7 @@ Without a `package.json`, `add` stops, unless the folder is part of a
 [Get Started](getting-started.md).
 
 To set the address of the site you test too, add `--url https://staging.example.com`. It goes in the
-config if `add` creates one. Otherwise `add` prints it with the other settings for `use`. See
+files that `add` creates. If you have a config already, `add` also prints it as a setting for `use`. See
 [The Address of Your Site](getting-started.md#the-address-of-your-site).
 
 To install the packages too, add `--install`. It runs the one install command and nothing else, because
@@ -48,7 +51,7 @@ that updates it.
 
 `add` only creates new files. It never edits an existing one.
 
-| Layer  | Files                                                                                                          |
+| Name   | Files                                                                                                          |
 | ------ | -------------------------------------------------------------------------------------------------------------- |
 | `pom`  | `tests/example-pom.spec.ts`, `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts` |
 | `api`  | `docs/api-schema/example.yaml`, `docs/api-schema/README.md`                                                    |
@@ -56,6 +59,9 @@ that updates it.
 | `ai`   | `.claude/skills/pw-booty-strap/SKILL.md`, `.agents/skills/pw-booty-strap/SKILL.md` or both                     |
 | `lint` | `eslint.config.mjs`, unless you have a linter                                                                  |
 | `ci`   | `.github/workflows/e2e.yml` at the root of the repository, unless a workflow runs Playwright already           |
+
+Each of the three layers also creates `env.ts` and `.env.example`, unless you have them: see
+**Environment** under [Manual Changes](#manual-changes).
 
 If your Playwright config has a `testDir`, the files go there instead of `tests/`: see
 [Test Folder](#test-folder).
@@ -100,10 +106,10 @@ of another tool, it leaves that one alone and prints only the other two:
 "generate": "pw-booty-strap generate"
 ```
 
-**`.gitignore`.** After `add api` or `add auth`, add `playwright/.auth/`. It holds tokens and
-saved logins.
+**`.gitignore`.** Add the lines that `add` prints. `.env` can hold secrets, and after `add api` or
+`add auth`, `playwright/.auth/` holds tokens and saved logins.
 
-**Environment.** `add` creates `env.ts` and `.env.example` when those paths are free. It preserves
+**Environment.** A layer creates `env.ts` and `.env.example` when those paths are free. It preserves
 existing files, including environment modules with another extension, and prints the settings to add.
 If the app already uses `.env`, a newly added Playwright config starts with literal defaults.
 Choose an explicit test file such as `.env.test` before importing the environment module into the config. See
