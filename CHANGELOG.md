@@ -4,13 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.7.1 - 2026-12-31
 
 ### Fixed
 
 - `npm run lint` no longer fails on the client of a GraphQL API without enums or input types. Run
   `npx pw-booty-strap generate-api` once to get this
-- `totp` refuses a very long secret that is not valid without delay
+- `totp` answers at once when it is given a very long secret that is not valid
 
 ## 0.7.0 - 2026-12-30
 
