@@ -29,9 +29,11 @@ const layerFiles = async (layer: TOptionalLayer) =>
     renderLayers(resolveOptions({ targetDir: dir, [layer]: true }), [layer]);
 
 const envFiles = async (layer: TOptionalLayer) =>
-    (await renderProject(resolveOptions({ targetDir: dir, [layer]: true }))).filter(
-        ({ path: file }) => file === 'env.ts' || file === '.env.example',
-    );
+    (
+        await renderProject(
+            resolveOptions({ targetDir: dir, packageManager: 'npm', [layer]: true }),
+        )
+    ).filter(({ path: file }) => file === 'env.ts' || file === '.env.example');
 
 describe.each([...OPTIONAL_LAYERS])('add %s', (layer) => {
     test('writes the environment and layer files, preserving existing files', async () => {

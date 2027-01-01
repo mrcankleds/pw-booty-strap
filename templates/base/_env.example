@@ -1,9 +1,13 @@
-# Copy to .env to override the defaults in env.ts.
+# Settings for your computer only. Copy this file to .env, and remove the "# " before a setting to use it.
+# Your shell and CI win over .env. An empty value means the default.
+# The defaults, for everyone, are in env.ts.
+
 # Address of the site under test.
 # BASE_URL=http://localhost:3000
 
-# A list from env.ts or a comma-separated selection such as mobile,firefox.
-# BROWSERS=default
+# A browser, a list from env.ts such as mobile, or several of them: mobile,firefox
+# For a browser that you have not used before, first run: {{exec}} playwright install firefox
+# BROWSERS=firefox
 
 # Playwright treats focused tests as errors and retries failures in CI.
 # CI=1

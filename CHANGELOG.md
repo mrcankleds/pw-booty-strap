@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   comment names every check that you can turn off, and `lighthouse: true` stands for the default scores. The checks
   are the same as before. The long form is in
   [Generated UI Tests](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/generated-ui-tests.md#every-check-in-one-config)
+- `.env.example` says who each setting is for and how to install another browser, and
+  [Get Started](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/getting-started.md#environment-and-browsers)
+  has a table of where each setting belongs
 
 ### Fixed
 

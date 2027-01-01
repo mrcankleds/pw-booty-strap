@@ -21,6 +21,7 @@ describe('add with several layers', () => {
         expect(code).toBe(0);
         const options = resolveOptions({
             targetDir: PROJECT.dir,
+            packageManager: 'npm',
             pom: true,
             api: true,
             auth: true,

@@ -191,12 +191,28 @@ step 1, follow [what it prints](existing-projects.md), then run `draft`.
 
 ## Environment and Browsers
 
-New projects include `env.ts` and `.env.example`. Start with the defaults, or copy
-`.env.example` to `.env` and uncomment the settings you want to change. Keep `.env` out of Git.
-Values set in your shell or CI win over the file. Set `BASE_URL` for a different site and set
-`BROWSERS` to choose the browser projects for this run.
+A new project runs without changing any of these. Each setting has one place:
+
+| To change                                  | Edit                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| The site or browsers for everyone          | `env.ts`, which `--url` and `--browsers` fill in                    |
+| The site or browsers on your computer      | `.env`, a copy of `.env.example` that stays out of Git              |
+| The site or browsers for one run, or in CI | The variables `BASE_URL` and `BROWSERS`, which win over `.env`      |
+| Servers, projects and UI checks            | `playwright.config.ts`, with every option of Playwright             |
+| The address of an API                      | Its `baseUrl` in `playwright.config.ts`, and not `BASE_URL`         |
+| Passwords and other secrets                | Variables, which an [identity](authentication.md) reads when needed |
+
+An empty value means the default from `env.ts`. To use Firefox on your computer:
 
 ```dotenv
+# .env
+BROWSERS=firefox
+```
+
+Name several with commas. A list from `env.ts`, such as `mobile`, counts as a name too:
+
+```dotenv
+# .env
 BASE_URL=https://staging.example.test
 BROWSERS=mobile, firefox
 ```
@@ -217,15 +233,17 @@ export const ENV = defineEnv({
 
 Your editor completes the device names from your installed Playwright. Choose bundled engines
 (`chromium`, `firefox`, `webkit`), installed `chrome` or `msedge` channels, or a Playwright device.
-Install the underlying engine, for example `npx playwright install firefox webkit` for Firefox and
-iPhone. Use `npx playwright test --list` to see the resulting projects. `generate-ui` opens pages in
+Choosing a browser does not install it, and the `install:browsers` script only installs those that the
+project was made with. Install the underlying engine yourself, for example
+`npx playwright install firefox webkit` for Firefox and iPhone. Then use `npx playwright test --list` to
+see the resulting projects. `generate-ui` opens pages in
 the default browser selection.
 
 Pass `browsers: ENV.BROWSERS` to the toolkit's `defineConfig`, or pass an array such as
 `browsers: ['chromium']` directly. Existing `projects` can sit alongside it if their names are
 distinct. With `api` or `ui` configured, the generated API checks run once without a browser,
 accessibility checks run in the first selected browser, and Lighthouse runs once if the selection
-includes Chromium. Install the browser engines yourself when changing the selection.
+includes Chromium.
 
 `defineEnv` looks for `.env` in the working directory. To use an app-independent file and resolve
 it from an ES module, pass `{ file: new URL('.env.test', import.meta.url) }`. This also anchors the

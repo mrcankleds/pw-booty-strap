@@ -89,6 +89,9 @@ describe('renderProject', () => {
         const options = resolveOptions({ targetDir: 'demo', packageManager: 'pnpm' });
         const pkg = contentOf(await renderProject(options), 'package.json');
         expect(pkg).toContain('pnpm exec playwright install chromium');
+        expect(contentOf(await renderProject(options), '.env.example')).toContain(
+            'pnpm exec playwright install firefox',
+        );
     });
 });
 
