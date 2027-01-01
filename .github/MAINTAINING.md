@@ -40,7 +40,7 @@ unpublish it: that breaks projects that already use it, and its number can never
   `devDependencies` and `peerDependencies`, and in that table. Read the notes on `js-yaml` in
   [`dependabot.yml`](dependabot.yml) first. Then check whether each workaround in
   `src/api/generate/analyse/normalise/patches/hey-api-patches.ts` is still needed, and run `bun run verify` and
-  `bun run compat`
+  `bun run compat`. A unit test fails when `FIXED_JS_YAML` in `src/scaffold/templates.ts` is no longer needed
 - **A new lowest Node.** Change `engines.node` in `package.json` and `src/lib/process/node-version.ts`, then
   correct the pages that `src/docs/supported-versions.test.ts` lists
 - **TypeScript 7 support in typescript-eslint or TypeDoc.** Until then each has a workspace with a

@@ -12,6 +12,7 @@ import {
 import {
     GENERATOR_PACKAGES,
     localPackageFor,
+    FIXED_JS_YAML,
     ownManifest,
     renderProject,
     type IGeneratedFile,
@@ -434,6 +435,44 @@ describe('generator packages', () => {
             expect(entryOf(generated, 'devDependencies', name)).toBe(generatorVersions[name]);
             expect(contentOf(without, 'package.json')).not.toContain(name);
         }
+    });
+});
+
+describe('the js-yaml of the generator packages', () => {
+    test('is replaced with --api and npm, and in no other project', async () => {
+        const overridesWith = async (options: object): Promise<unknown> => {
+            const files = await renderProject(resolveOptions({ targetDir: 'demo', ...options }));
+            return parseRecord(contentOf(files, 'package.json'))['overrides'];
+        };
+        expect(await overridesWith({ api: true, packageManager: 'npm' })).toEqual({
+            '@hey-api/json-schema-ref-parser': { 'js-yaml': FIXED_JS_YAML },
+        });
+        expect(
+            await overridesWith({ pom: true, auth: true, packageManager: 'npm' }),
+        ).toBeUndefined();
+        for (const packageManager of ['bun', 'pnpm', 'yarn']) {
+            expect(await overridesWith({ api: true, packageManager })).toBeUndefined();
+        }
+    });
+
+    test('still needs replacing: if not, delete FIXED_JS_YAML and its part of the guide', async () => {
+        const parser = await readJsonRecord(
+            new URL(
+                '../../node_modules/@hey-api/json-schema-ref-parser/package.json',
+                import.meta.url,
+            ),
+        );
+        const wanted = String(entryOf(parser, 'dependencies', 'js-yaml'));
+        expect(Bun.semver.satisfies(wanted, FIXED_JS_YAML)).toBe(false);
+    });
+
+    test('has the same range in the guide', async () => {
+        const guide = await readFile(
+            new URL('../../docs/troubleshooting.md', import.meta.url),
+            'utf8',
+        );
+        const ranges = [...guide.matchAll(/js-yaml['"]: "?(\^[\d.]+)/gu)].map(([, range]) => range);
+        expect(ranges).toEqual([FIXED_JS_YAML, FIXED_JS_YAML, FIXED_JS_YAML]);
     });
 });
 

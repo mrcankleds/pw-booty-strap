@@ -8,20 +8,42 @@ Fix a common problem or turn on debug logging. [Back to the index](README.md).
 
 ## Installing
 
-| You see                                                                              | What to do                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `command not found: bun` / `node`                                                    | Add them to your `PATH` (see your shell profile).                                                                                                                                                                                                      |
-| `Cannot find module 'pw-booty-strap/pom'`                                            | Run `npm install`. In a project you did not scaffold, run `npm install --save-dev pw-booty-strap @playwright/test` first.                                                                                                                              |
-| `404` for `pw-booty-strap` on install                                                | Check the spelling, and that your registry (`npm config get registry`) can reach the public npm packages.                                                                                                                                              |
-| Browser missing when running tests                                                   | Run the `install:browsers` script, or `npx playwright install <browser>`.                                                                                                                                                                              |
-| `Cannot find type definition file for 'node'` with Yarn                              | Plug'n'Play is not supported. Put `nodeLinker: node-modules` in `.yarnrc.yml` and install again.                                                                                                                                                       |
-| `npm install` reports moderate vulnerabilities with the API layer                    | They come from `js-yaml`, a dependency of the `@hey-api` generator packages, which run only during `generate-api`, on schemas that you choose. The pinned generator does not use a fixed release yet. Projects without the API layer do not have them. |
-| `npm install` fails with `ERESOLVE` and names a `@hey-api` package                   | The project has another version than the one this package needs. Change to that one: see [Upgrading](api-testing.md#upgrading). If you need yours, and not `pw-booty-strap/api`, put `legacy-peer-deps=true` in `.npmrc`.                              |
-| `npm install` fails with `ERESOLVE` and names `zod`                                  | API testing needs Zod 4, so upgrade Zod. If you need Zod 3, and not `pw-booty-strap/api`, put `legacy-peer-deps=true` in `.npmrc`.                                                                                                                     |
-| `npm install` fails with `ERESOLVE` and names `lighthouse`                           | [Lighthouse checks](lighthouse.md) need at least Lighthouse 13.9.1, so upgrade it: `npm install --save-dev lighthouse@13`. If you need an older one, put `legacy-peer-deps=true` in `.npmrc`.                                                          |
-| Yarn 1 says `The engine "node" is incompatible with this module` for `lighthouse`    | Upgrade to at least Node 22.19, or remove `lighthouse` from `package.json` and set `ui: { lighthouse: false }`.                                                                                                                                        |
-| `npm install` fails with `ERESOLVE` and names `typescript-eslint`                    | `typescript-eslint` does not accept TypeScript 7 yet. `npx pw-booty-strap add lint` prints a command that installs version 6 for ESLint beside your version 7. See [TypeScript 7](linting.md#typescript-7).                                            |
-| `yarn dlx` or `yarn install` finds no version of `pw-booty-strap` that is old enough | Yarn waits a day before it uses a new release. Try again the next day, or use `npx`.                                                                                                                                                                   |
+| You see                                                                              | What to do                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command not found: bun` / `node`                                                    | Add them to your `PATH` (see your shell profile).                                                                                                                                                                         |
+| `Cannot find module 'pw-booty-strap/pom'`                                            | Run `npm install`. In a project you did not scaffold, run `npm install --save-dev pw-booty-strap @playwright/test` first.                                                                                                 |
+| `404` for `pw-booty-strap` on install                                                | Check the spelling, and that your registry (`npm config get registry`) can reach the public npm packages.                                                                                                                 |
+| Browser missing when running tests                                                   | Run the `install:browsers` script, or `npx playwright install <browser>`.                                                                                                                                                 |
+| `Cannot find type definition file for 'node'` with Yarn                              | Plug'n'Play is not supported. Put `nodeLinker: node-modules` in `.yarnrc.yml` and install again.                                                                                                                          |
+| `npm install` reports moderate vulnerabilities with the API layer                    | They come from `js-yaml`, which the `@hey-api` packages use to read the schemas that you choose. New npm projects get a fixed release. In another project, see [A Fixed js-yaml](#a-fixed-js-yaml).                       |
+| `npm install` fails with `ERESOLVE` and names a `@hey-api` package                   | The project has another version than the one this package needs. Change to that one: see [Upgrading](api-testing.md#upgrading). If you need yours, and not `pw-booty-strap/api`, put `legacy-peer-deps=true` in `.npmrc`. |
+| `npm install` fails with `ERESOLVE` and names `zod`                                  | API testing needs Zod 4, so upgrade Zod. If you need Zod 3, and not `pw-booty-strap/api`, put `legacy-peer-deps=true` in `.npmrc`.                                                                                        |
+| `npm install` fails with `ERESOLVE` and names `lighthouse`                           | [Lighthouse checks](lighthouse.md) need at least Lighthouse 13.9.1, so upgrade it: `npm install --save-dev lighthouse@13`. If you need an older one, put `legacy-peer-deps=true` in `.npmrc`.                             |
+| Yarn 1 says `The engine "node" is incompatible with this module` for `lighthouse`    | Upgrade to at least Node 22.19, or remove `lighthouse` from `package.json` and set `ui: { lighthouse: false }`.                                                                                                           |
+| `npm install` fails with `ERESOLVE` and names `typescript-eslint`                    | `typescript-eslint` does not accept TypeScript 7 yet. `npx pw-booty-strap add lint` prints a command that installs version 6 for ESLint beside your version 7. See [TypeScript 7](linting.md#typescript-7).               |
+| `yarn dlx` or `yarn install` finds no version of `pw-booty-strap` that is old enough | Yarn waits a day before it uses a new release. Try again the next day, or use `npx`.                                                                                                                                      |
+
+### A Fixed js-yaml
+
+The advisory is about YAML merge keys, which the generator does not read, so it does not affect you. To get rid
+of the message, add this and install again. For npm, or Bun 1.5 and later, in `package.json`:
+
+```json
+"overrides": { "@hey-api/json-schema-ref-parser": { "js-yaml": "^5.6.2" } }
+```
+
+For Yarn, also in `package.json`:
+
+```json
+"resolutions": { "@hey-api/json-schema-ref-parser/js-yaml": "^5.6.2" }
+```
+
+For pnpm, in `pnpm-workspace.yaml`:
+
+```yaml
+overrides:
+  '@hey-api/json-schema-ref-parser>js-yaml': ^5.6.2
+```
 
 ## Commands and Config
 

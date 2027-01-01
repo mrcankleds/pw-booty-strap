@@ -44,6 +44,8 @@ export interface IPlaceholders {
     readonly extraScripts: string;
     /** The entries for TypeScript in `devDependencies`. ESLint needs an older one beside it. */
     readonly typescript: string;
+    /** With `--api` and npm, what replaces a dependency that has an advisory. */
+    readonly overrides: string;
     /** The command that checks the types. */
     readonly typecheck: string;
     /** The files that ESLint checks. */

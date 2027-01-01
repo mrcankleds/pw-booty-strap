@@ -197,6 +197,17 @@ export const GENERATOR_PACKAGES = [
 export type TGeneratorPackage = (typeof GENERATOR_PACKAGES)[number];
 
 /**
+ * A `js-yaml` without the advisory of the one that `@hey-api/json-schema-ref-parser` asks for.
+ *
+ * @remarks
+ * Only npm reports it on every install, so only its projects start with it. Others need it written in
+ * another way: `docs/troubleshooting.md` shows how. Delete it all when a test says that it is not needed.
+ *
+ * @internal
+ */
+export const FIXED_JS_YAML = '^5.6.2';
+
+/**
  * The parts of this package's `package.json` that generated projects are derived from.
  *
  * @internal
@@ -392,6 +403,24 @@ const lintScripts = (
     options.lint === undefined ? [] : [['lint', 'eslint .']];
 
 /**
+ * Writes the setting that replaces a dependency of the generator packages.
+ *
+ * @param options - Validated options.
+ * @returns The setting, which follows `devDependencies` and so starts with a comma, or nothing.
+ */
+function overridesText(options: IScaffoldOptions): string {
+    if (!options.api || options.packageManager !== 'npm') {
+        return '';
+    }
+    return `,
+  "overrides": {
+    "@hey-api/json-schema-ref-parser": {
+      "js-yaml": "${FIXED_JS_YAML}"
+    }
+  }`;
+}
+
+/**
  * Works out the placeholders that depend on `--lint`.
  *
  * @param options - Validated options.
@@ -455,6 +484,7 @@ async function placeholderValues(options: IScaffoldOptions): Promise<IPlaceholde
         extraScripts: [...lintScripts(options), ...generateScripts(options)]
             .map(([name, command]) => `,\n    "${name}": "${command}"`)
             .join(''),
+        overrides: overridesText(options),
         ...lintPlaceholders(options),
         learning: learningLines(options.ai?.isLearning === true),
     };

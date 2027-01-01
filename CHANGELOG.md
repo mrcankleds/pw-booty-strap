@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `generate-ui` and `draft` now say when two files export the same page object as a constant, as in
   `export const LoginPage = definePage({ … })`. Before, they said so only for classes, and `generate-ui` could
   leave both pages out without a word
+- `npm install` in a new project with `--api` no longer reports moderate vulnerabilities. They came from
+  `js-yaml`, a dependency of the client generator. For a project that you have, see
+  [A Fixed js-yaml](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/troubleshooting.md#a-fixed-js-yaml)
 
 ## 0.9.0 - 2026-12-31
 
