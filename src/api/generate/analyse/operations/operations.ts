@@ -11,6 +11,7 @@ import {
     setOwn,
     type TJsonObject,
 } from '../../spec/json.ts';
+import { withoutTrailingSlashes } from '../../../../lib/values/index.ts';
 import { safeUrl } from '../../../../log/format.ts';
 import { securityGroupsOf } from './security.ts';
 import { streamOf, type IStreamInfo } from './stream-info.ts';
@@ -203,7 +204,7 @@ export function listOperations(document: TJsonObject, version: TSpecVersion): IO
 export function baseUrlOf(document: TJsonObject, version: TSpecVersion): string | undefined {
     const url = version === '2.0' ? swaggerBaseUrl(document) : openApiBaseUrl(document);
     return url !== undefined && /^https?:\/\//u.test(url)
-        ? url.replace(/^(https?:\/\/)[^/?#]*@/u, '$1').replace(/\/+$/u, '')
+        ? withoutTrailingSlashes(url.replace(/^(https?:\/\/)[^/?#]*@/u, '$1'))
         : undefined;
 }
 

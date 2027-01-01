@@ -2,6 +2,7 @@
 
 import type { Page, Route } from '@playwright/test';
 import { followsTemplate } from '../../api/path-pattern.ts';
+import { withoutTrailingSlashes } from '../../lib/values/index.ts';
 
 /**
  * Whether an address ends in the path of an endpoint, whatever address the API has in the browser.
@@ -13,7 +14,7 @@ import { followsTemplate } from '../../api/path-pattern.ts';
  * @internal
  */
 export function endsWithEndpoint(pathname: string, endpoint: string): boolean {
-    const segments = pathname.replace(/\/+$/u, '').split('/');
+    const segments = withoutTrailingSlashes(pathname).split('/');
     const count = endpoint.split('/').filter((segment) => segment !== '').length;
     return followsTemplate(`/${segments.slice(-count).join('/')}`, '', endpoint);
 }

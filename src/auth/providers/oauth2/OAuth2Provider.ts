@@ -1,5 +1,6 @@
 // The OAuth 2.0 token provider behind `oauth2.*`.
 
+import { withoutTrailingSlashes } from '../../../lib/values/index.ts';
 import { newJwtId, signJwt, type TJwtAlgorithm } from '../jwt.ts';
 import { issueToken } from '../token.ts';
 import {
@@ -324,7 +325,7 @@ export class OAuth2Provider implements ITokenProvider {
      *   is neither https nor loopback.
      */
     private async discover(context: ITokenProviderContext, issuer: TSecret): Promise<string> {
-        const base = (await resolveSecret(issuer, `${this.kind} issuer`)).replace(/\/+$/u, '');
+        const base = withoutTrailingSlashes(await resolveSecret(issuer, `${this.kind} issuer`));
         warnIfInsecure(base, context.log, 'OIDC discovery');
         const response = await fetchWithoutRedirects(
             context.fetch,

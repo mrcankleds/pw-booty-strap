@@ -1,6 +1,6 @@
 // The pure half of `NetworkUtility.mockOperation`: finding a mock's body and building its route.
 
-import { escapeRegExp } from '../../lib/values/index.ts';
+import { escapeRegExp, withoutTrailingSlashes } from '../../lib/values/index.ts';
 import { pathPattern } from '../path-pattern.ts';
 import type { IApiDefinition, IOperationMeta, IResponseSchema } from '../types/index.ts';
 
@@ -83,6 +83,6 @@ export async function mockedOperation(
  */
 export function operationRoute(baseUrl: string, path: string): RegExp {
     const base = new URL(baseUrl);
-    const prefix = escapeRegExp(base.origin + base.pathname.replace(/\/+$/u, ''));
+    const prefix = escapeRegExp(base.origin + withoutTrailingSlashes(base.pathname));
     return new RegExp(`^${prefix}${pathPattern(path).source}/?(?:\\?.*)?$`, 'u');
 }

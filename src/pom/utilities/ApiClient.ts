@@ -1,4 +1,5 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import { withoutTrailingSlashes } from '../../lib/values/index.ts';
 
 /** Request options accepted by every {@link ApiClient} method; the same as Playwright's own. */
 type TRequestOptions = Parameters<APIRequestContext['fetch']>[1];
@@ -35,7 +36,7 @@ export class ApiClient {
     public constructor(request: APIRequestContext, baseUrl: string) {
         this.request = request;
         // Stored without a trailing slash so that {@link ApiClient.url} can always add one.
-        this.baseUrl = baseUrl.replace(/\/+$/u, '');
+        this.baseUrl = withoutTrailingSlashes(baseUrl);
     }
 
     /**

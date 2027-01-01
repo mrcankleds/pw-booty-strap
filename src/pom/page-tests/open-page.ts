@@ -2,6 +2,7 @@
 // server answered and which errors the page threw.
 
 import type { Locator, Page, Response } from '@playwright/test';
+import { withoutTrailingSlashes } from '../../lib/values/index.ts';
 import { addressOf, type TPageClass } from './page-class.ts';
 import { partsOf } from './page-parts.ts';
 import type { IAnyPageSettings, IPageTestFixtures } from './types.ts';
@@ -73,7 +74,7 @@ interface IOpenOptions {
  */
 function placeOf(url: URL): string {
     const route = /^#!?\//u.test(url.hash) ? url.hash.replace(/\?.*$/u, '') : '';
-    return `${url.origin}${url.pathname}`.replace(/\/+$/u, '') + route.replace(/\/+$/u, '');
+    return withoutTrailingSlashes(`${url.origin}${url.pathname}`) + withoutTrailingSlashes(route);
 }
 
 /**

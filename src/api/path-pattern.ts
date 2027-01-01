@@ -1,6 +1,6 @@
 // Turns OpenAPI path templates such as `/users/{id}` into regular expressions.
 
-import { escapeRegExp } from '../lib/values/index.ts';
+import { escapeRegExp, withoutTrailingSlashes } from '../lib/values/index.ts';
 
 /**
  * Writes a path template as a regular-expression source.
@@ -37,10 +37,10 @@ function decoded(segment: string): string {
  * @returns The encoded path, without slashes at either end.
  */
 function encodedTemplate(template: string): string {
-    return new URL(`http://localhost/${template.replace(/^\/+/u, '')}`).pathname
+    const { pathname } = new URL(`http://localhost/${template.replace(/^\/+/u, '')}`);
+    return withoutTrailingSlashes(pathname.replace(/^\/+/u, ''))
         .replace(/%7B/gu, '{')
-        .replace(/%7D/gu, '}')
-        .replace(/^\/+|\/+$/gu, '');
+        .replace(/%7D/gu, '}');
 }
 
 /**
@@ -81,7 +81,7 @@ export function readTemplate(
     template: string,
 ): Readonly<Record<string, string>> | undefined {
     const encoded = encodedTemplate(template);
-    const prefix = escapeRegExp(basePath.replace(/\/+$/u, ''));
+    const prefix = escapeRegExp(withoutTrailingSlashes(basePath));
     const rest = encoded === '' ? '/*' : `/+${templateSource(encoded, '([^/]+)')}/?`;
     const values = new RegExp(`^${prefix}${rest}$`, 'u').exec(pathname)?.slice(1);
     if (values === undefined) {

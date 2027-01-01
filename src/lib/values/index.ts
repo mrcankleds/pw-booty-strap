@@ -7,3 +7,4 @@ export { flagSuggestion, nearestMatch } from './nearest-match.ts';
 export { escapeRegExp, spacedText } from './text-pattern.ts';
 export { hasUniqueEnding, uniqueEnding } from './unique-ending.ts';
 export { uniqueName } from './unique-name.ts';
+export { withoutTrailingSlashes } from './without-trailing-slashes.ts';
