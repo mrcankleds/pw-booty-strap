@@ -144,7 +144,8 @@ describe('cli', () => {
         [['--api'], 'npm run api:generate'],
     ])('%p prints one command that generates', async (flags, command) => {
         const { stdout } = await run(path.join(workDir, 'one'), ...flags, '-p', 'npm');
-        const steps = stdout.split('\n').map((line) => line.trim());
+        const required = stdout.split('Then test your own site:')[0] ?? '';
+        const steps = required.split('\n').map((line) => line.trim());
         expect(steps.filter((line) => line.includes('generate'))).toEqual([command]);
     });
 

@@ -321,6 +321,12 @@ function valueAt(value: unknown, keys: readonly string[]): unknown {
     return current;
 }
 
+/** The script that writes the tests of the page objects, and the command that it runs. */
+export const UI_GENERATE = {
+    script: 'ui:generate',
+    command: 'pw-booty-strap generate-ui',
+} as const;
+
 /** The script that generates everything, in a project with more than one kind of generated file. */
 export const GENERATE_ALL_SCRIPT = 'generate';
 
@@ -337,7 +343,7 @@ export function generateScripts(
 ): readonly (readonly [name: string, command: string])[] {
     const parts = [
         ...(options.api ? [['api:generate', 'pw-booty-strap generate-api'] as const] : []),
-        ...(options.pom ? [['ui:generate', 'pw-booty-strap generate-ui'] as const] : []),
+        ...(options.pom ? [[UI_GENERATE.script, UI_GENERATE.command] as const] : []),
     ];
     return parts.length > 1 ? [[GENERATE_ALL_SCRIPT, 'pw-booty-strap generate'], ...parts] : parts;
 }

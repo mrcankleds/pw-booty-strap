@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## 0.10.0 - Unreleased
 
+### Changed
+
+- A new project now says how to go on from the example to **a test of your own site**, with the commands for your
+  package manager, and for an address with a path such as `https://example.com/shop/`
+
 ### Fixed
 
 - `generate-ui` and `draft` now say when two files export the same page object as a constant, as in

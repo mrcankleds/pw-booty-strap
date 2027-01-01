@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-// This test is self-contained so it passes offline. To test a real site, replace
-// page.setContent(...) with: await page.goto('https://your-site.example');
+// This test is self-contained so it passes offline. To test your own site, set BASE_URL
+// in env.ts and replace page.setContent(...) with: await page.goto('./');
 test('clicking a button updates the page', async ({ page }) => {
   await page.setContent(
     '<button onclick="this.textContent = \'Clicked\'">Click me</button>',

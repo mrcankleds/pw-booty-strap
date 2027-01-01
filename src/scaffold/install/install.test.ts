@@ -124,6 +124,7 @@ describe('a new project with --install', () => {
             `${manager} run generate`,
         ]);
         expect(stepsUnder('Next steps:', stdout)).toEqual([`${manager} run test`]);
+        expect(stdout).toContain('Then test your own site:');
         for (const { cwd, npxPackage } of await starts()) {
             expect(cwd).toBe(path.join(dir, 'my tests'));
             expect(npxPackage).toBeUndefined();
@@ -153,6 +154,7 @@ describe('a new project with --install', () => {
             'npm run ui:generate',
             'npm run test',
         ]);
+        expect(stdout).not.toContain('Then test your own site:');
         expect(stderr).toContain('Failed with exit code 7: npx playwright install chromium\n');
         expect(stderr).toContain('Your files are in place.');
         expect(await readdir(path.join(dir, 'app'))).toContain('playwright.config.ts');

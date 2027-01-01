@@ -37,6 +37,7 @@ import {
     type TCommand,
     localInstall,
 } from './scaffold/install/index.ts';
+import { siteSteps } from './scaffold/site-steps.ts';
 import { generateScripts, ownManifest } from './scaffold/templates.ts';
 
 /** Text printed by `--help`. Option names and choices come from the shared constants. */
@@ -200,7 +201,7 @@ function installCommands(
 
 /**
  * Says what was created, runs the commands that get the new project ready if asked to, and prints
- * those that are left.
+ * those that are left. Then it says how to test the user's own site.
  *
  * @param options - The options the project was created with.
  * @param result - What {@link scaffoldProject} wrote.
@@ -225,6 +226,10 @@ async function finishProject(
         ...[...left, [options.packageManager, 'run', 'test']].map((step) => commandText(step)),
     ];
     LOGGER.info(`\nNext steps:\n${steps.map((step) => `  ${step}`).join('\n')}\n${local.note}`);
+    // After a failure, only what is left to do matters.
+    if (problem === undefined) {
+        LOGGER.info(`\n${siteSteps(options)}\n`);
+    }
     return reportProblem(problem);
 }
 

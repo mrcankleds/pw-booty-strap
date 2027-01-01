@@ -54,7 +54,7 @@ npm test
 
 The new project has one example test, which passes without a network. For more browsers than Chromium,
 add `--browsers chromium,firefox,webkit`. If you give no folder name, the project goes in the current
-folder.
+folder. At the end, the command prints how to go on with a test of your own site.
 
 With another package manager, swap `npx` for one of these. The new project then uses that package
 manager too, and the command prints the matching next steps.
