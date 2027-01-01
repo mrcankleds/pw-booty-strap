@@ -56,10 +56,27 @@ test('CommonJS page objects are exported in the same way', async () => {
     );
 });
 
-test('no files give no index, and two files with one name are an error', async () => {
+test('no files give no index', async () => {
     expect(await indexOf('pages/*.ts', {})).toBe('');
-    const files = { 'pages/a.ts': 'export class A {}', 'pages/b.ts': 'export class A {}' };
+});
+
+test.each([
+    'export class A {}',
+    'export const A = definePage({});',
+    'export const A: TPage =\n    pom.definePage<TConfig>({});',
+    'export const A = class extends BasePage {};',
+    'const A = definePage({});\nmodule.exports = { A };',
+])('two files with one name are an error: %j', async (page) => {
+    const files = { 'pages/a.ts': 'export class A {}', 'pages/b.ts': page };
     await expect(indexOf('pages/*.ts', files)).rejects.toThrow(
         'pages/a.ts and pages/b.ts both export A. Rename one of them.',
+    );
+});
+
+test('two files may have a constant of the same name that is no page object', async () => {
+    const page =
+        "const inner = definePage({});\nexport const PATH = '/a';\nexport const make = () => definePage({});";
+    expect(await indexOf('pages/*.ts', { 'pages/a.ts': page, 'pages/b.ts': page })).toBe(
+        `${MARKER}export * from './a.js';\nexport * from './b.js';\n`,
     );
 });

@@ -18,10 +18,16 @@ import { shownPath, type IUiProject } from './project-files.ts';
 /** Files that a wide pattern, such as `*.ts`, finds beside page objects. */
 const OTHER_FILES = /^(?:index|page-data)\.\w+$|\.(?:d|spec|test)\.\w+$/u;
 
+/** What follows the name of a constant that is a page object: `definePage`, or a class. */
+const PAGE_VALUE = String.raw`\s*(?::[^=]+)?=\s*(?:(?:[\w$]+\.)?definePage|class)\b`;
+
+/** A class, or a constant that holds one. */
+const CLASS = String.raw`(?:(?:abstract\s+)?class|const(?=\s+[\w$]+${PAGE_VALUE}))\s+(?<name>[\w$]+)`;
+
 /** Finds the classes that a module exports by name, or declares when it is CommonJS. */
 const CLASSES = {
-    commonJs: /^class\s+(?<name>[\w$]+)/gmu,
-    module: /^export\s+(?:abstract\s+)?class\s+(?<name>[\w$]+)/gmu,
+    commonJs: new RegExp(`^${CLASS}`, 'gmu'),
+    module: new RegExp(String.raw`^export\s+${CLASS}`, 'gmu'),
 } as const;
 
 /** The parts of a project that this module uses. */

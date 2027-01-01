@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.10.0 - Unreleased
+
+### Fixed
+
+- `generate-ui` and `draft` now say when two files export the same page object as a constant, as in
+  `export const LoginPage = definePage({ … })`. Before, they said so only for classes, and `generate-ui` could
+  leave both pages out without a word
+
 ## 0.9.0 - 2026-12-31
 
 ### Added

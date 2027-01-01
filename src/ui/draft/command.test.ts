@@ -230,13 +230,17 @@ test('a page that cannot be seen does not stop the others, but the command fails
 test('names everything that is in the way before it opens a page', async () => {
     await usePattern();
     await mkdir(join(folder, 'tests/pages'));
-    await writeFile(join(folder, 'tests/pages/shop.page.ts'), 'export class HelpPage {}');
+    await writeFile(
+        join(folder, 'tests/pages/shop.page.ts'),
+        'export class HelpPage {}\nexport const LoginPage = definePage({});',
+    );
     await answer(LOOK);
 
-    const text = await draft(1, '/shop', '/help', '/item/1', '/item/2');
+    const text = await draft(1, '/shop', '/help', '/login', '/item/1', '/item/2');
 
     expect(text).toContain('tests/pages/shop.page.ts exists already');
     expect(text).toContain('tests/pages/shop.page.ts has a HelpPage already');
+    expect(text).toContain('tests/pages/shop.page.ts has a LoginPage already');
     expect(text).toContain('/item/1 and /item/2 would both be called ItemPage.');
     expect(existsSync(join(folder, 'given.txt'))).toBe(false);
 });

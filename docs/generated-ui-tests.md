@@ -54,7 +54,8 @@ npx pw-booty-strap generate-ui
 `pages` takes one of two things:
 - **A pattern**, such as `tests/pages/*.page.ts`. The command finds the files, and writes the `index.ts`
   beside them that exports every page object. Do not edit that file: it is written again on each run.
-  Use `tests/pages/**/*.page.ts` for files in folders as well. The `*` goes in the file name
+  Use `tests/pages/**/*.page.ts` for files in folders as well. The `*` goes in the file name. Give each
+  page object a name of its own: if two files export the same one, the command stops and names both
 - **A file**, such as `tests/pages/index.ts`, in which you export each page object yourself
 
 To change from a file to a pattern, delete your `index.ts` first. The command never replaces one that
