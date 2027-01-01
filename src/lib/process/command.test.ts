@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { LOGGER } from '../../log/index.ts';
-import { fileList, logWarnings, runCommand } from './command.ts';
+import { rejectionOf } from '../testing/rejection-of.ts';
+import { COMMON_OPTIONS, fileList, logWarnings, runCommand, startCommand } from './command.ts';
 
 const LEVEL = LOGGER.level;
 const LOGGED: string[] = [];
@@ -26,8 +27,7 @@ const run = async (...argv: readonly string[]): Promise<number> =>
     runCommand(argv, {
         options: {
             name: { type: 'string' },
-            verbose: { type: 'boolean' },
-            help: { type: 'boolean', short: 'h' },
+            ...COMMON_OPTIONS,
         },
         help: 'Usage: example',
         run: async ({ name }) => {
@@ -38,6 +38,31 @@ const run = async (...argv: readonly string[]): Promise<number> =>
             return name.length;
         },
     });
+
+describe('startCommand', () => {
+    test('leaves an error of the command to the caller', async () => {
+        const failing = startCommand([], {
+            options: COMMON_OPTIONS,
+            help: '',
+            run: async () => Promise.reject(new Error('No such folder')),
+        });
+        expect(await rejectionOf(failing)).toBe('No such folder');
+        expect(LOGGED).toEqual([]);
+    });
+
+    test('lets the command explain wrong arguments first', async () => {
+        const mistyped = startCommand(['--nane'], {
+            options: COMMON_OPTIONS,
+            help: '',
+            onUsageError: () => {
+                throw new Error('Did you mean generate?');
+            },
+            run: async () => Promise.resolve(0),
+        });
+        expect(await rejectionOf(mistyped)).toBe('Did you mean generate?');
+        expect(LOGGED).toEqual([]);
+    });
+});
 
 describe('runCommand', () => {
     test('passes the flags on and gives the exit code of the command', async () => {

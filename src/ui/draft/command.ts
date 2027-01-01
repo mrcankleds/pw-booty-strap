@@ -8,7 +8,7 @@ import {
     findConfigFile,
     loadUiSettings,
 } from '../../generate/index.ts';
-import { fileList, runCommand, shellQuote } from '../../lib/process/index.ts';
+import { COMMON_OPTIONS, fileList, runCommand, shellQuote } from '../../lib/process/index.ts';
 import type { TLeftOutReason } from '../../lib/page-draft.ts';
 import { DEFAULT_API_OUTPUT } from '../../lib/settings/index.ts';
 import { LOGGER } from '../../log/index.ts';
@@ -75,8 +75,7 @@ const OPTIONS = {
     identity: { type: 'string' },
     config: { type: 'string' },
     project: { type: 'string' },
-    verbose: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
+    ...COMMON_OPTIONS,
 } as const satisfies ParseArgsOptionsConfig;
 
 /** How the report puts each reason for leaving something out. */

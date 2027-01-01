@@ -2,7 +2,7 @@
 
 import type { ParseArgsOptionsConfig } from 'node:util';
 import { assertGenerationRuntime, findConfigFile } from '../generate/index.ts';
-import { changesReport, logWarnings, runCommand } from '../lib/process/index.ts';
+import { COMMON_OPTIONS, changesReport, logWarnings, runCommand } from '../lib/process/index.ts';
 import { LOGGER } from '../log/index.ts';
 import { generateUi } from './generate-ui.ts';
 
@@ -26,8 +26,7 @@ there is none.
 const OPTIONS = {
     config: { type: 'string' },
     project: { type: 'string' },
-    verbose: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
+    ...COMMON_OPTIONS,
 } as const satisfies ParseArgsOptionsConfig;
 
 /**

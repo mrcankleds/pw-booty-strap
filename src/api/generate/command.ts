@@ -1,7 +1,12 @@
 // The `generate-api` command: parses its flags, runs the generator and reports the result.
 
 import type { ParseArgsOptionsConfig } from 'node:util';
-import { logWarnings, runCommand, MINIMUM_NODE_VERSION } from '../../lib/process/index.ts';
+import {
+    COMMON_OPTIONS,
+    logWarnings,
+    runCommand,
+    MINIMUM_NODE_VERSION,
+} from '../../lib/process/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import {
     differentVersionsMessage,
@@ -45,8 +50,7 @@ snapshots in docs/api-schema/snapshots/ and, with \`generateTests\`, generated/a
 const OPTIONS = {
     offline: { type: 'boolean' },
     config: { type: 'string' },
-    verbose: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
+    ...COMMON_OPTIONS,
 } as const satisfies ParseArgsOptionsConfig;
 
 /**

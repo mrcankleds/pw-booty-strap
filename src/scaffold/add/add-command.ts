@@ -1,10 +1,16 @@
 // The `add` subcommand: parses its arguments, adds the layers and says what is left to do.
 
 import path from 'node:path';
-import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
-import { flagSuggestion, nearestMatch } from '../../lib/values/index.ts';
-import { commandText, shellQuote } from '../../lib/process/index.ts';
-import { enableVerbose, LOGGER } from '../../log/index.ts';
+import type { ParseArgsOptionsConfig } from 'node:util';
+import { nearestMatch } from '../../lib/values/index.ts';
+import {
+    COMMON_OPTIONS,
+    commandText,
+    shellQuote,
+    startCommand,
+    type TFlags,
+} from '../../lib/process/index.ts';
+import { LOGGER } from '../../log/index.ts';
 import { chooseAssistants, withAiValue } from '../ai/index.ts';
 import { planAddition, type IAdditionPlan, type IAdditionRequest } from './add.ts';
 import {
@@ -35,33 +41,8 @@ const ADD_OPTIONS = {
     ai: { type: 'string' },
     learning: { type: 'boolean' },
     'dry-run': { type: 'boolean', short: 'n' },
-    verbose: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
+    ...COMMON_OPTIONS,
 } as const satisfies ParseArgsOptionsConfig;
-
-/**
- * Parses the arguments that follow `add`.
- *
- * @param argv - The arguments after `add`.
- * @returns The flag values and positionals.
- * @throws {@link OptionsError} If an unknown flag is close to a known one.
- * @throws `TypeError` For any other usage mistake that `parseArgs` reports.
- */
-function parseAddArgs(argv: readonly string[]) {
-    try {
-        return parseArgs({
-            args: [...withAiValue(argv)],
-            allowPositionals: true,
-            options: ADD_OPTIONS,
-        });
-    } catch (error: unknown) {
-        const suggestion = flagSuggestion(argv, Object.keys(ADD_OPTIONS));
-        if (suggestion !== undefined) {
-            throw new OptionsError(`${suggestion}\nRun with --help for usage.`);
-        }
-        throw error;
-    }
-}
 
 /** The name that `add` knows ESLint by. It is no layer, because it only checks what the others add. */
 const LINT = 'lint';
@@ -481,7 +462,7 @@ async function finishAddition(
  * @throws {@link OptionsError} For wrong arguments.
  */
 async function readAddition(
-    values: Pick<ReturnType<typeof parseAddArgs>['values'], 'ai' | 'learning'>,
+    values: Pick<TFlags<typeof ADD_OPTIONS>, 'ai' | 'learning'>,
     words: readonly string[],
 ): Promise<Omit<IAddWords, 'ai'> & Pick<IAdditionRequest, 'ai'>> {
     const { ai: list, learning } = values;
@@ -498,25 +479,18 @@ async function readAddition(
 }
 
 /**
- * Runs `pw-booty-strap add`.
+ * Adds what the arguments ask for, or says what that would do.
  *
- * @param argv - The arguments after `add`.
- * @param help - The text printed for `--help`.
+ * @param values - The flags.
+ * @param positionals - What to add, and the directory if any.
  * @returns The process exit code, `0` on success and `1` when a step of `--install` failed.
  * @throws {@link OptionsError} For wrong arguments, or a directory that is not a project.
  * @throws {@link ConflictError} If a file of any layer already exists. Nothing is written.
- *
- * @internal
  */
-export async function runAdd(argv: readonly string[], help: string): Promise<number> {
-    const { values, positionals } = parseAddArgs(argv);
-    if (values.verbose === true) {
-        enableVerbose();
-    }
-    if (values.help === true) {
-        LOGGER.info(help);
-        return 0;
-    }
+async function addToProject(
+    values: TFlags<typeof ADD_OPTIONS>,
+    positionals: readonly string[],
+): Promise<number> {
     const { directory, ...addition } = await readAddition(values, positionals);
     const plan = await planAddition({
         ...addition,
@@ -544,4 +518,25 @@ export async function runAdd(argv: readonly string[], help: string): Promise<num
     }
     await writeFiles(plan);
     return finishAddition(plan, installation, { directory, isInstalling });
+}
+
+/**
+ * Runs `pw-booty-strap add`.
+ *
+ * @param argv - The arguments after `add`.
+ * @param help - The text printed for `--help`.
+ * @returns The process exit code: `0` on success, `1` when a step of `--install` failed and `2` for
+ * flags that cannot be read.
+ * @throws {@link OptionsError} For wrong arguments, or a directory that is not a project.
+ * @throws {@link ConflictError} If a file of any layer already exists. Nothing is written.
+ *
+ * @internal
+ */
+export async function runAdd(argv: readonly string[], help: string): Promise<number> {
+    return startCommand(withAiValue(argv), {
+        options: ADD_OPTIONS,
+        help,
+        allowPositionals: true,
+        run: addToProject,
+    });
 }

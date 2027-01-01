@@ -3,7 +3,7 @@
 
 import type { ParseArgsOptionsConfig } from 'node:util';
 import { assertGenerationRuntime, findConfigFile, loadUsedParts } from './generate/index.ts';
-import { runCommand } from './lib/process/index.ts';
+import { COMMON_OPTIONS, runCommand } from './lib/process/index.ts';
 import { LOGGER } from './log/index.ts';
 
 /** Text printed by `generate --help`. */
@@ -29,8 +29,7 @@ const OPTIONS = {
     config: { type: 'string' },
     offline: { type: 'boolean' },
     project: { type: 'string' },
-    verbose: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
+    ...COMMON_OPTIONS,
 } as const satisfies ParseArgsOptionsConfig;
 
 /** Runs the command of one part, and gives its exit code. */

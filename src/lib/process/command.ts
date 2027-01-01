@@ -1,12 +1,27 @@
-// What the commands that generate or clean up share: their flags, `--help`, `--verbose`, errors and
-// reports.
+// What the commands share: their flags, `--help`, `--verbose`, errors and reports.
 
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { enableVerbose, LOGGER } from '../../log/index.ts';
 import { flagSuggestion, messageOf } from '../values/index.ts';
 
-/** The values of the flags of a command, typed by its options. */
-type TFlags<TOptions extends ParseArgsOptionsConfig> = ReturnType<
+/**
+ * The flags that every command has. Those that open a project add `config` themselves.
+ *
+ * @internal
+ */
+export const COMMON_OPTIONS = {
+    verbose: { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
+} as const satisfies ParseArgsOptionsConfig;
+
+/**
+ * The values of the flags of a command, typed by its options.
+ *
+ * @typeParam TOptions - The options of the command.
+ *
+ * @internal
+ */
+export type TFlags<TOptions extends ParseArgsOptionsConfig> = ReturnType<
     typeof parseArgs<{ args: string[]; options: TOptions }>
 >['values'];
 
@@ -18,26 +33,28 @@ interface ICommand<TOptions extends ParseArgsOptionsConfig> {
     readonly help: string;
     /** Whether it takes anything besides flags. Defaults to `false`. */
     readonly allowPositionals?: boolean;
+    /** Called first when the arguments cannot be read. It can throw an error that explains more. */
+    readonly onUsageError?: () => void;
     /** Does the work, and gives the exit code. */
     readonly run: (flags: TFlags<TOptions>, positionals: readonly string[]) => Promise<number>;
 }
 
 /**
- * Parses the flags of a command and runs it.
+ * Parses the flags of a command and runs it. What the command throws is for the caller, which
+ * {@link runCommand} reports in the usual way.
  *
  * @typeParam TOptions - The options of the command.
  * @param argv - The arguments after the subcommand name.
  * @param command - What the command does.
- * @returns The exit code of the command, `0` after `--help`, `1` when it throws and `2` for usage
- * errors.
+ * @returns The exit code of the command, `0` after `--help` and `2` for usage errors.
  *
  * @internal
  */
-export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
+export async function startCommand<const TOptions extends ParseArgsOptionsConfig>(
     argv: readonly string[],
     command: ICommand<TOptions>,
 ): Promise<number> {
-    const { options, help, allowPositionals, run } = command;
+    const { options, help, allowPositionals, onUsageError, run } = command;
     let flags: TFlags<TOptions>;
     let positionals: readonly string[];
     try {
@@ -47,6 +64,7 @@ export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
             allowPositionals,
         }));
     } catch (error: unknown) {
+        onUsageError?.();
         const problem = flagSuggestion(argv, Object.keys(options)) ?? messageOf(error);
         LOGGER.error(`${problem}\nRun with --help for usage.`);
         return 2;
@@ -58,8 +76,25 @@ export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
         LOGGER.info(help);
         return 0;
     }
+    return run(flags, positionals);
+}
+
+/**
+ * Parses the flags of a command, runs it and reports what it throws.
+ *
+ * @typeParam TOptions - The options of the command.
+ * @param argv - The arguments after the subcommand name.
+ * @param command - What the command does.
+ * @returns The exit code of {@link startCommand}, or `1` when the command throws.
+ *
+ * @internal
+ */
+export async function runCommand<const TOptions extends ParseArgsOptionsConfig>(
+    argv: readonly string[],
+    command: ICommand<TOptions>,
+): Promise<number> {
     try {
-        return await run(flags, positionals);
+        return await startCommand(argv, command);
     } catch (error: unknown) {
         LOGGER.error(messageOf(error));
         // Never the cause: it can quote private data, such as a downloaded schema.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { installBrowser } from './browsers/names.ts';
-import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
+import type { ParseArgsOptionsConfig } from 'node:util';
 import {
     BROWSERS,
     DEFAULT_BROWSERS,
@@ -12,9 +12,15 @@ import {
     type IScaffoldOptions,
 } from './scaffold/options.ts';
 import { runGenerate, type IPartCommands } from './generate-command.ts';
-import { flagSuggestion, nearestMatch } from './lib/values/index.ts';
-import { commandText, shellQuote } from './lib/process/index.ts';
-import { enableVerbose, LOGGER } from './log/index.ts';
+import { nearestMatch } from './lib/values/index.ts';
+import {
+    COMMON_OPTIONS,
+    commandText,
+    shellQuote,
+    startCommand,
+    type TFlags,
+} from './lib/process/index.ts';
+import { LOGGER } from './log/index.ts';
 import {
     ConflictError,
     planProject,
@@ -96,8 +102,7 @@ const OPTIONS = {
     ai: { type: 'string' },
     learning: { type: 'boolean' },
     'dry-run': { type: 'boolean', short: 'n' },
-    verbose: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
+    ...COMMON_OPTIONS,
     version: { type: 'boolean' },
 } as const satisfies ParseArgsOptionsConfig;
 
@@ -145,36 +150,6 @@ function assertNotCommand(word: string): void {
     throw new OptionsError(
         `"${word}" is not taken as a folder name. ${hint}\nTo use it as a folder, write ./${word}`,
     );
-}
-
-/**
- * Parses the arguments of the main command.
- *
- * @param argv - Arguments without the runtime and script path.
- * @returns The flag values and positionals.
- * @throws {@link OptionsError} If the first argument is a mistyped command, or an unknown flag is
- * close to a known one.
- * @throws `TypeError` For any other usage mistake that `parseArgs` reports.
- */
-function parseMainArgs(argv: readonly string[]) {
-    try {
-        return parseArgs({
-            args: [...withAiValue(argv)],
-            allowPositionals: true,
-            options: OPTIONS,
-        });
-    } catch (error: unknown) {
-        // A mistyped command is usually followed by that command's own flags, so report it first.
-        const [first] = argv;
-        if (first !== undefined && !first.startsWith('-')) {
-            assertNotCommand(first);
-        }
-        const suggestion = flagSuggestion(argv, Object.keys(OPTIONS));
-        if (suggestion !== undefined) {
-            throw new OptionsError(`${suggestion}\nRun with --help for usage.`);
-        }
-        throw error;
-    }
 }
 
 /** Error codes for file system failures that the user can fix, so no stack trace is needed. */
@@ -295,7 +270,7 @@ const GENERATORS: IPartCommands = {
  * @param argv - The arguments after it.
  * @returns The process exit code.
  */
-async function runCommand(
+async function runSubcommand(
     command: (typeof COMMANDS)[number],
     argv: readonly string[],
 ): Promise<number> {
@@ -318,27 +293,19 @@ async function runCommand(
 }
 
 /**
- * Runs the command line interface.
+ * Creates a project, or says what that would do.
  *
- * @param argv - Arguments without the runtime and script path.
- * @returns The process exit code: `0` on success, `1` when a step of `--install` failed and `2` for
- * usage errors.
+ * @param values - The flags.
+ * @param positionals - The directory, if any.
+ * @returns The process exit code, `1` when a step of `--install` failed and `2` for more than one
+ * directory.
+ * @throws {@link OptionsError} For wrong values, or a directory that looks like a command.
+ * @throws {@link ConflictError} If a file already exists. Nothing is written.
  */
-async function main(argv: readonly string[]): Promise<number> {
-    const [first = '', ...rest] = argv;
-    if (isCommand(first)) {
-        return runCommand(first, rest);
-    }
-    const { values, positionals } = parseMainArgs(argv);
-
-    if (values.verbose === true) {
-        enableVerbose();
-    }
-
-    if (values.help === true) {
-        LOGGER.info(HELP);
-        return 0;
-    }
+async function createProject(
+    values: TFlags<typeof OPTIONS>,
+    positionals: readonly string[],
+): Promise<number> {
     if (values.version === true) {
         LOGGER.info((await ownManifest()).version);
         return 0;
@@ -372,17 +339,38 @@ async function main(argv: readonly string[]): Promise<number> {
     return finishProject(options, result, { directory, isInstalling });
 }
 
+/**
+ * Runs the command line interface.
+ *
+ * @param argv - Arguments without the runtime and script path.
+ * @returns The process exit code: `0` on success, `1` when a step of `--install` failed and `2` for
+ * usage errors.
+ */
+async function main(argv: readonly string[]): Promise<number> {
+    const [first = '', ...rest] = argv;
+    if (isCommand(first)) {
+        return runSubcommand(first, rest);
+    }
+    return startCommand(withAiValue(argv), {
+        options: OPTIONS,
+        help: HELP,
+        allowPositionals: true,
+        onUsageError: () => {
+            // A mistyped command is usually followed by that command's own flags, so report it first.
+            if (first !== '' && !first.startsWith('-')) {
+                assertNotCommand(first);
+            }
+        },
+        run: createProject,
+    });
+}
+
 try {
     // Set exitCode instead of calling process.exit() so that stdout and stderr flush fully.
     process.exitCode = await main(process.argv.slice(2));
 } catch (error: unknown) {
     if (error instanceof OptionsError || error instanceof ConflictError) {
         LOGGER.error(error.message);
-        process.exitCode = 2;
-    } else if (error instanceof TypeError && 'code' in error) {
-        // parseArgs reports usage mistakes, such as an unknown flag or a missing value, as
-        // TypeErrors carrying an ERR_PARSE_ARGS_* code.
-        LOGGER.error(`${error.message}\nRun with --help for usage.`);
         process.exitCode = 2;
     } else if (isExpectedFsError(error)) {
         // Permissions, a file in the way, a full or read-only disk: explain it without a stack.

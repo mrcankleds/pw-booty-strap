@@ -324,13 +324,21 @@ const COMMAND_FILES = {
     'clean-up': ['src/api/clean-up-command.ts', 'src/api/clean-up-command.ts'],
 } as const;
 
+/** The flags that a file declares, and those that it takes from `COMMON_OPTIONS`. */
+function flagsIn(file: string): string[] {
+    const declared = /OPTIONS = \{\n([\s\S]*?)\n\} as const/u.exec(read(file))?.[1] ?? '';
+    const own = [...declared.matchAll(/^ {4}'?([\w-]+)'?: \{ type:/gmu)].map(
+        (match) => `--${match[1] ?? ''}`,
+    );
+    return declared.includes('...COMMON_OPTIONS')
+        ? [...own, ...flagsIn('src/lib/process/command.ts')]
+        : own;
+}
+
 test.each(Object.entries(COMMAND_FILES))(
     'the help and the guide list every flag of %s',
     (command, [source, help]) => {
-        const declared = /OPTIONS = \{\n([\s\S]*?)\n\} as const/u.exec(read(source))?.[1] ?? '';
-        const flags = [...declared.matchAll(/^ {4}'?([\w-]+)'?: \{ type:/gmu)].map(
-            (match) => `--${match[1] ?? ''}`,
-        );
+        const flags = flagsIn(source);
         expect(flags).toContain('--help');
         const helpText = /HELP = `([\s\S]*?)\n`;/u.exec(read(help))?.[1] ?? '';
         // In the guide's table, the flags of a command follow the row with its name in bold.
