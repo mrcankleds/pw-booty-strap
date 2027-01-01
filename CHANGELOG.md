@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `--help` starts with examples, and groups the commands by what they are for. The README and
   [Get Started](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/getting-started.md#starting-points)
   begin with a table that says which command to start with
+- The `ui` setting of a new project with `--pom` is 5 lines instead of 27, and `add pom` prints the same. One
+  comment names every check that you can turn off, and `lighthouse: true` stands for the default scores. The checks
+  are the same as before. The long form is in
+  [Generated UI Tests](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/generated-ui-tests.md#every-check-in-one-config)
 
 ### Fixed
 

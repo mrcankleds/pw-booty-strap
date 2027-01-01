@@ -1,8 +1,8 @@
-// The one list of what `ui` can hold: it checks a config, and new projects start with what it says.
+// The one list of what `ui` can hold: it checks a config, and names the tests that one can turn off.
 // By hand and not with Zod, which projects with only page objects do not have.
 //
 // To add a kind of test, add it to `IUiOptions` and here. It is then on by default, checked, completed
-// by editors and part of new configs. `emit-page-tests.ts` writes the test itself.
+// by editors and named in new configs. `emit-page-tests.ts` writes the test itself.
 
 import type { PlaywrightTestConfig } from '@playwright/test';
 import type { IUiOptions, IUiWords } from '../define-config.ts';
@@ -43,45 +43,24 @@ export type TUiTestKind = {
     [TName in keyof IUiOptions]-?: true extends IUiOptions[TName] ? TName : never;
 }[keyof IUiOptions];
 
-/** What is known about a setting. */
-interface ISetting {
-    /** What it must be. */
-    readonly accepts: keyof typeof KINDS;
-}
+/** What each setting that turns a kind of test on or off must be. A new config names them in this order. */
+const TEST_SETTINGS = {
+    accessibility: 'accessibility',
+    lighthouse: 'lighthouse',
+    smallScreens: 'screen',
+    keyboard: 'switch',
+    links: 'links',
+    signIn: 'switch',
+    apiData: 'switch',
+} as const satisfies Readonly<Record<TUiTestKind, keyof typeof KINDS>>;
 
-/** What is known about a setting that turns a kind of test on or off. */
-interface ITestSetting extends ISetting {
-    /** What a new config says beside it. */
-    readonly note: string;
-}
-
-/**
- * Every setting. The tests are in the order in which a new config lists them.
- *
- * @internal
- */
-export const UI_SETTINGS = {
-    pages: { accepts: 'pages' },
-    fixtures: { accepts: 'path' },
-    accessibility: { accepts: 'accessibility', note: 'the problems that axe can find' },
-    lighthouse: { accepts: 'lighthouse', note: 'page scores on a computer and phone' },
-    smallScreens: {
-        accepts: 'screen',
-        note: 'no scrolling sideways at 320 pixels wide, or `{ width: 375 }` for another width',
-    },
-    keyboard: { accepts: 'switch', note: 'every part can be reached with the Tab key' },
-    links: {
-        accepts: 'links',
-        note: "links and images work, or `{ ignore: ['/old/*'] }` for paths to leave alone",
-    },
-    signIn: { accepts: 'switch', note: 'pages that need a sign-in stay closed without one' },
-    apiData: { accepts: 'switch', note: 'what a page shows of its API, also when that fails' },
-    words: { accepts: 'words' },
-} as const satisfies {
-    readonly [TName in keyof Required<IUiOptions>]: TName extends TUiTestKind
-        ? ITestSetting
-        : ISetting;
-};
+/** What every setting must be. */
+const UI_SETTINGS = {
+    pages: 'pages',
+    fixtures: 'path',
+    ...TEST_SETTINGS,
+    words: 'words',
+} as const satisfies Readonly<Record<keyof IUiOptions, keyof typeof KINDS>>;
 
 /**
  * Whether a value says which links to leave alone.
@@ -242,7 +221,7 @@ function isSetting(name: string): name is keyof typeof UI_SETTINGS {
  * @returns `true` for a kind of test.
  */
 function isTestKind(name: string): name is TUiTestKind {
-    return isSetting(name) && 'note' in UI_SETTINGS[name];
+    return Object.hasOwn(TEST_SETTINGS, name);
 }
 
 /**
@@ -250,7 +229,7 @@ function isTestKind(name: string): name is TUiTestKind {
  *
  * @internal
  */
-export const UI_TEST_KINDS: readonly TUiTestKind[] = Object.keys(UI_SETTINGS).filter(isTestKind);
+export const UI_TEST_KINDS: readonly TUiTestKind[] = Object.keys(TEST_SETTINGS).filter(isTestKind);
 
 /**
  * Finds what is wrong with one setting.
@@ -264,7 +243,7 @@ function problemOf(name: string, value: unknown): string | undefined {
         const meant = nearestMatch(name, Object.keys(UI_SETTINGS), 1);
         return `\`ui.${name}\` is not a setting.${meant === undefined ? '' : ` Did you mean \`${meant}\`?`}`;
     }
-    const { accepts } = UI_SETTINGS[name];
+    const accepts = UI_SETTINGS[name];
     if (accepts === 'lighthouse' && isRecord(value)) {
         return lighthouseProblem(value, 'ui.lighthouse');
     }

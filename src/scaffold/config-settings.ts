@@ -3,8 +3,7 @@
 
 import { quote } from '../generate/index.ts';
 import { installBrowser } from '../browsers/names.ts';
-import { SCORES } from '../pom/lighthouse/scores.ts';
-import { UI_SETTINGS, UI_TEST_KINDS } from '../ui/settings.ts';
+import { UI_TEST_KINDS } from '../ui/settings.ts';
 import { DEFAULT_TESTS_DIR, type IScaffoldOptions } from './options.ts';
 
 /** The imports of a generated config with its own environment file. */
@@ -134,8 +133,8 @@ export function usesLighthouse(options: TProjectOptions): boolean {
 }
 
 /**
- * Writes the `ui` setting that a config starts with, for new projects and for `add` to print: every
- * kind of test, so that nobody has to look up what can be turned off.
+ * Writes the `ui` setting that a config starts with, for new projects and for `add` to print. It names
+ * every kind of test, so that nobody has to look up what can be turned off.
  *
  * @param options - The browsers, layers and folder of the tests.
  * @returns The lines, or none without page objects.
@@ -150,37 +149,10 @@ export function uiConfigLines(options: TUiOptions): readonly string[] {
         '  // The page objects that `ui:generate` writes tests for, to generated/ui/ in your testDir.',
         '  ui: {',
         `    pages: ${quote(`${options.testsDir}/pages/*.page.ts`)},`,
-        `    // fixtures: ${quote(`${options.testsDir}/fixtures.ts`)}, // your own \`test\`, once you have one`,
-        '    // The kinds of tests to write. `false` leaves one out.',
-        ...UI_TEST_KINDS.map((kind) =>
-            kind === 'lighthouse'
-                ? lighthouseLines(options).join('\n')
-                : `    ${kind}: true, // ${UI_SETTINGS[kind].note}`,
-        ),
+        `    // On unless \`false\`: ${UI_TEST_KINDS.join(', ')}`,
+        usesLighthouse(options)
+            ? '    lighthouse: true,'
+            : '    lighthouse: false, // Lighthouse needs Chromium',
         '  },',
-    ];
-}
-
-/**
- * Shows the default scores for each Lighthouse device in a new config.
- *
- * @param options - The project's browsers and layers.
- * @returns The Lighthouse setting.
- */
-function lighthouseLines(options: TProjectOptions): readonly string[] {
-    if (!usesLighthouse(options)) {
-        return ['    lighthouse: false, // Lighthouse needs Chromium'];
-    }
-    return [
-        '    lighthouse: {',
-        ...['desktop', 'mobile'].flatMap((device) => [
-            `      ${device}: {`,
-            ...SCORES.map(
-                ([name, , minimum]) =>
-                    `        ${name}: ${typeof minimum === 'number' ? String(minimum) : quote(minimum)},`,
-            ),
-            '      },',
-        ]),
-        '    },',
     ];
 }

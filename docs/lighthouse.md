@@ -60,6 +60,8 @@ Each device accepts the same five scores:
 
 Use a whole number from 1 to 100 as the passing threshold, `'report'` to show the score without
 failing, or `false` to omit it. Leave a score out to keep its default.
+A later version may change the defaults. To keep them, copy the scores from
+[Every Check in One Config](generated-ui-tests.md#every-check-in-one-config).
 Set `fullReport: true` beside `desktop` and `mobile` to [attach the report](#reports).
 
 Changes apply on the next test run. There is no need to generate tests again. The titles of generated

@@ -144,33 +144,24 @@ describe('renderProject with pom', () => {
         expect(contentOf(files, 'playwright.config.ts')).toMatch(/^ {2}ui: \{$/mu);
     });
 
-    test('has Lighthouse tests, each check with a switch, only when it has Chromium', async () => {
-        const filesOf = async (browsers: string) =>
-            renderProject(resolveOptions({ targetDir: 'demo', pom: true, browsers }));
-        const withChromium = await filesOf('firefox,chromium');
-        const config = contentOf(withChromium, 'playwright.config.ts');
-        for (const kind of UI_TEST_KINDS.filter((entry) => entry !== 'lighthouse')) {
-            expect(config).toContain(`\n    ${kind}: true, // `);
-        }
-        expect(config).toMatch(/^ {4}lighthouse: \{$/mu);
-        for (const line of [
-            'performance: 50,',
-            "accessibility: 'report',",
-            'bestPractices: 80,',
-            'seo: 80,',
-            "agenticBrowsing: 'report',",
-        ]) {
-            expect(config.split(`\n        ${line}`)).toHaveLength(3);
-        }
-        expect(config).toContain('      desktop: {');
-        expect(config).toContain('      mobile: {');
-
-        const without = await filesOf('firefox');
-        const other = contentOf(without, 'playwright.config.ts');
-        expect(other).toContain('    lighthouse: false, // Lighthouse needs Chromium');
-        expect(other).not.toContain('lighthouseOptions');
-        expect(other).not.toContain('TAGS.check.performance');
-        expect(contentOf(without, 'package.json')).not.toContain('"lighthouse"');
+    test.each([
+        ['firefox,chromium', 'lighthouse: true,', true],
+        ['iPhone 15,Pixel 7', 'lighthouse: true,', true],
+        ['firefox', 'lighthouse: false, // Lighthouse needs Chromium', false],
+        ['webkit', 'lighthouse: false, // Lighthouse needs Chromium', false],
+    ])('with %s, has a short `ui` setting with `%s`', async (browsers, lighthouse, isInstalled) => {
+        const files = await renderProject(
+            resolveOptions({ targetDir: 'demo', pom: true, browsers }),
+        );
+        const config = contentOf(files, 'playwright.config.ts');
+        const start = config.indexOf('  ui: {');
+        expect(config.slice(start, config.indexOf('\n  },', start)).split('\n')).toEqual([
+            '  ui: {',
+            "    pages: 'tests/pages/*.page.ts',",
+            `    // On unless \`false\`: ${UI_TEST_KINDS.join(', ')}`,
+            `    ${lighthouse}`,
+        ]);
+        expect(contentOf(files, 'package.json').includes('"lighthouse"')).toBe(isInstalled);
     });
 
     test('has the index that `ui:generate` writes for its page objects', async () => {

@@ -4,7 +4,8 @@ import path from 'node:path';
 import ts from 'typescript6';
 import { SMALL_SCREEN_WIDTH } from '../lib/settings/index.ts';
 import type { TPageTestTitle } from '../pom/index.ts';
-import { neededScores } from '../pom/lighthouse/scores.ts';
+import { neededScores, SCORES } from '../pom/lighthouse/scores.ts';
+import { UI_TEST_KINDS } from '../ui/settings.ts';
 
 const ROOT = path.resolve(import.meta.dir, '../..');
 /** Root Markdown files that git tracks. Other root Markdown is ignored by `.gitignore`. */
@@ -244,6 +245,17 @@ test.each([
         (guide) => !list.includes(`](${folder}${guide})`),
     );
     expect(missing).toEqual([]);
+});
+
+test('the config with every check names each kind of test, and the default scores of each device', () => {
+    const config = parse('docs/generated-ui-tests.md').fences.find(({ code }) =>
+        code.includes('agenticBrowsing'),
+    );
+    const settings = [...(config?.code ?? '').matchAll(/^ {8}(\w+): (?:true|\{)/gmu)];
+    expect(settings.map(([, name]) => name)).toEqual([...UI_TEST_KINDS]);
+    const scores = [...(config?.code ?? '').matchAll(/^ {16}(\w+): '?(\w+)'?,$/gmu)];
+    const defaults = SCORES.map(([name, , minimum]) => [name, String(minimum)]);
+    expect(scores.map(([, name, score]) => [name, score])).toEqual([...defaults, ...defaults]);
 });
 
 test('the README and Get Started name the same starting points', () => {

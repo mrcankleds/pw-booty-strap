@@ -120,7 +120,7 @@ describe('add', () => {
         expect(stdout).toContain('"ui:generate": "pw-booty-strap generate-ui",');
         expect(stdout).toContain("    pages: 'tests/pages/*.page.ts',");
         expect(stdout).toContain('browsers: ENV.BROWSERS');
-        expect(stdout).toContain('lighthouse: {');
+        expect(stdout).toContain('    lighthouse: true,');
         expect(stdout).toContain('"@axe-core/playwright@^4.14.1"');
         expect(stdout).toContain('"lighthouse@^13.9.1"');
         expect(stdout).toContain('npm run ui:generate');

@@ -259,8 +259,8 @@ tests/example.spec.ts   self-contained example that passes offline
 `--pom` and `--api` also add `tests/tags.ts`, and Playwright projects that choose tests by
 [tag](tags.md). The `api` project (with `--api`) and the `accessibility` and `lighthouse` projects
 (with `--pom`) run their tests once. The browser projects run everything else. `--pom` also adds
-[`@axe-core/playwright`](accessibility.md) and [`lighthouse`](lighthouse.md) to `devDependencies`, and a
-switch for each check to `playwright.config.ts`.
+[`@axe-core/playwright`](accessibility.md) and [`lighthouse`](lighthouse.md) to `devDependencies`. The
+`ui` setting names every check that you can [turn off](generated-ui-tests.md#every-check-in-one-config).
 
 The generated files are plain Playwright and yours to edit.
 

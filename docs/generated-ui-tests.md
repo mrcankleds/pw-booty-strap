@@ -49,6 +49,47 @@ tests need [`lighthouse`](lighthouse.md#installation) and Chromium. Then run:
 npx pw-booty-strap generate-ui
 ```
 
+### Every Check in One Config
+
+A new project has the short form of this. Copy the lines that you want to change. The scores are the
+defaults, which a later version may change: write them out to keep them as they are.
+
+```ts
+// playwright.config.ts
+import { defineConfig } from 'pw-booty-strap';
+
+export default defineConfig({
+    testDir: './tests',
+    ui: {
+        pages: 'tests/pages/*.page.ts',
+        accessibility: true, // the problems that axe can find
+        lighthouse: {
+            desktop: {
+                performance: 50,
+                accessibility: 'report',
+                bestPractices: 80,
+                seo: 80,
+                agenticBrowsing: 'report',
+            },
+            mobile: {
+                performance: 50,
+                accessibility: 'report',
+                bestPractices: 80,
+                seo: 80,
+                agenticBrowsing: 'report',
+            },
+        },
+        smallScreens: true, // no scrolling sideways at 320 pixels wide
+        keyboard: true, // every part can be reached with the Tab key
+        links: true, // links and images work, which sends a request to each address
+        signIn: true, // pages that need a sign-in stay closed without one
+        apiData: true, // what a page shows of its API, also when that fails
+    },
+});
+```
+
+Set a line to `false` to leave out that kind of test, then run `generate-ui` again.
+
 ### Page Object Files
 
 `pages` takes one of two things:
