@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A new project now says how to go on from the example to **a test of your own site**, with the commands for your
   package manager, and for an address with a path such as `https://example.com/shop/`
+- `draft` now ends with the command that writes the tests of the new page. With `--identity`, it also says how to
+  have those tests open the page as the same person
 
 ### Fixed
 

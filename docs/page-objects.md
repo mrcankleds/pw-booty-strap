@@ -140,7 +140,10 @@ If you write `tests/pages/index.ts` yourself, also add the `export` line that th
 [pattern](generated-ui-tests.md#page-object-files) in your config, as in new projects, there is
 no such step.
 
-After that, `npx pw-booty-strap generate-ui` can [write tests for it](generated-ui-tests.md).
+Last, run the command that `draft` prints to have [its tests written](generated-ui-tests.md). In a project made
+with `--pom`, that is `npm run ui:generate`. It repeats your `--config` and `--project`. An `--identity` counts
+only for the draft, so if you gave one, first say in `page-data.ts`
+[who opens the page](generated-ui-tests.md#pages-behind-a-sign-in).
 
 **Several pages at once.** Give more than one address. If one of the pages cannot be opened, the others
 are still written:

@@ -1,10 +1,9 @@
 // Checks that the packages only `generate-api` needs are installed, and says how to install them.
 // They are optional peers, so that projects which never generate do not download them.
 
-import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isRecord } from '../../lib/values/index.ts';
+import { readManifest } from '../../lib/files/index.ts';
 import { commandText } from '../../lib/process/index.ts';
 import { addExactCommand, packageManagerOf } from '../../scaffold/install/index.ts';
 import {
@@ -123,21 +122,6 @@ function installedVersion(name: TGeneratorPackage): string | undefined {
         // Not resolvable: reported by `uninstalledGeneratorPackages`.
     }
     return undefined;
-}
-
-/**
- * Reads a `package.json`, if there is one.
- *
- * @param file - Its path.
- * @returns The parsed object, or `undefined` when it is missing or not a JSON object.
- */
-function readManifest(file: string): Record<string, unknown> | undefined {
-    try {
-        const manifest: unknown = JSON.parse(readFileSync(file, 'utf8'));
-        return isRecord(manifest) ? manifest : undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 /**

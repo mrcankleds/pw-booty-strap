@@ -7,10 +7,12 @@ import {
     FileWriter,
     findConfigFile,
     loadUiSettings,
+    quote,
 } from '../../generate/index.ts';
 import { COMMON_OPTIONS, fileList, runCommand, shellQuote } from '../../lib/process/index.ts';
 import type { TLeftOutReason } from '../../lib/page-draft.ts';
 import { DEFAULT_API_OUTPUT } from '../../lib/settings/index.ts';
+import { listOf } from '../../lib/values/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import { writePageIndex } from '../page-index.ts';
 import { findUiFiles, type IUiProject } from '../project-files.ts';
@@ -32,6 +34,7 @@ import {
     type ISiteFlags,
 } from './look/index.ts';
 import { planTests } from './emit/index.ts';
+import { generateCommand } from './generate-command.ts';
 import { classNameOf, isClassName } from './naming.ts';
 
 /** Text printed by `draft --help`. */
@@ -137,29 +140,24 @@ function leftOutReport(draft: IDraft): readonly string[] {
  * Says what was written and what is left to do.
  *
  * @param result - What was done.
- * @param testCommand - What runs the tests, when some were written.
+ * @param testSteps - How to go on to the tests.
  * @returns The text.
  */
-function report(result: IDraftResult, testCommand: string | undefined): string {
+function report(result: IDraftResult, testSteps: readonly string[]): string {
     const { written, drafts, pages, hasPages } = result;
     const lines = drafts.flatMap(({ exportLine }) => exportLine ?? []);
     const these = lines.length === 1 ? 'this line' : 'these lines';
     const edited = drafts.length === 1 ? (drafts[0]?.file ?? '') : 'each draft';
-    const steps = [
-        ...(lines.length === 0
-            ? []
-            : [
-                  [
-                      hasPages ? `Add ${these} to ${pages}:` : `Create ${pages} with ${these}:`,
-                      ...lines.map((line) => `       ${line}`),
-                  ].join('\n'),
-              ]),
+    const steps = listOf(
+        lines.length > 0 &&
+            [
+                hasPages ? `Add ${these} to ${pages}:` : `Create ${pages} with ${these}:`,
+                ...lines.map((line) => `       ${line}`),
+            ].join('\n'),
         `Edit ${edited}: rename parts, delete what no test needs, and check that nothing in it is private.`,
         'Add what appears later, such as dialogs and messages. A draft cannot see them.',
-        ...(testCommand === undefined
-            ? []
-            : [`Install pytest-playwright, and run the tests:\n       ${testCommand}`]),
-    ];
+        testSteps,
+    );
     return [
         fileList('Wrote', written),
         ...drafts.flatMap(leftOutReport),
@@ -173,12 +171,12 @@ function report(result: IDraftResult, testCommand: string | undefined): string {
  * Shows what was done, and why some pages have no draft.
  *
  * @param result - What was done.
- * @param testCommand - What runs the tests, when some were written.
+ * @param testSteps - How to go on to the tests.
  * @returns The exit code: `1` when a page has no draft.
  */
-function showResult(result: IDraftResult, testCommand: string | undefined): number {
+function showResult(result: IDraftResult, testSteps: readonly string[]): number {
     if (result.drafts.length > 0) {
-        LOGGER.info(report(result, testCommand));
+        LOGGER.info(report(result, testSteps));
     }
     for (const problem of result.problems) {
         LOGGER.error(problem);
@@ -272,6 +270,8 @@ interface IDraftRequest {
     readonly storageState: string | undefined;
     /** The flags to repeat in a command for the user, each after a space. */
     readonly flags: string;
+    /** The same flags, as given. */
+    readonly values: TFlagValues;
 }
 
 /** The flags that decide where a draft goes and how its page is opened, so another command needs them too. */
@@ -323,22 +323,40 @@ async function chooseLinked(
 }
 
 /**
- * Writes the command that runs the new tests in Python.
+ * Says how to run the new tests in Python.
  *
  * @param result - What was done.
  * @param request - What was drafted.
- * @returns The command, or `undefined` when there are no tests.
+ * @returns The step, or none when there are no tests.
  */
-function testCommandOf(result: IDraftResult, request: IDraftRequest): string | undefined {
+function pythonSteps(result: IDraftResult, request: IDraftRequest): readonly string[] {
     const testFiles = result.drafts.flatMap(({ testFile }) => testFile ?? []);
     if (testFiles.length === 0) {
-        return undefined;
+        return [];
     }
     const { given, baseURL } = request;
     const site = baseURL === undefined ? '<address of your site>' : shellQuote(baseURL);
     const isWhole = baseURL === undefined && given.every(({ address }) => URL.canParse(address));
     const options = isWhole ? [] : ['--base-url', site];
-    return ['pytest', ...testFiles.map((file) => shellQuote(file)), ...options].join(' ');
+    const command = ['pytest', ...testFiles.map((file) => shellQuote(file)), ...options].join(' ');
+    return [`Install pytest-playwright, and run the tests:\n       ${command}`];
+}
+
+/**
+ * Says how to have the tests written in TypeScript or JavaScript.
+ *
+ * @param cwd - The project root.
+ * @param values - The flags.
+ * @returns The steps.
+ */
+function generateSteps(cwd: string, values: TFlagValues): readonly string[] {
+    const { identity } = values;
+    return listOf(
+        // `--identity` counts for the draft only.
+        identity !== undefined &&
+            `Say in page-data.ts, for each new page, who opens it in the tests: identity: { ui: ${quote(identity)} }`,
+        `Have the tests written:\n       ${generateCommand(cwd, values)}`,
+    );
 }
 
 /**
@@ -367,7 +385,11 @@ async function draftRequested(
         return 0;
     }
     const result = await draftPages(files, options, wanted, { language, tests });
-    return showResult(result, testCommandOf(result, request));
+    const testSteps =
+        language === 'python'
+            ? pythonSteps(result, request)
+            : generateSteps(files.cwd, request.values);
+    return showResult(result, testSteps);
 }
 
 /**
@@ -417,6 +439,7 @@ function requestOf(values: TFlagValues, given: IArguments): IDraftRequest | stri
               baseURL: values['base-url'],
               storageState: values['storage-state'],
               flags: `${flags.join('')}${values.tests === true ? ' --tests' : ''}`,
+              values,
           };
 }
 

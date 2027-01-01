@@ -291,6 +291,7 @@ test('writes a page object in Python, which no file exports', async () => {
 
     const text = await draft(0, '/login', '--language', 'python');
 
+    expect(text).not.toContain('Have the tests written');
     expect(text).toContain('Wrote 1 file:');
     expect(text).toContain('1. Edit tests/pages/login_page.py:');
     expect(await readdir(join(folder, 'tests/pages'))).toEqual(['login_page.py']);
@@ -355,4 +356,53 @@ test('writes tests in Python beside the page objects, and says how to run them',
     expect(await draft(2, '/login', ...flags, '--folder', 'my pages')).toContain(
         'Python cannot import',
     );
+});
+
+/** Gives the project a script and the lockfile of a package manager. */
+async function useScript(command: string, lockfile: string): Promise<void> {
+    const manifest = { type: 'module', scripts: { 'ui:generate': command } };
+    await writeFile(join(folder, 'package.json'), JSON.stringify(manifest));
+    await writeFile(join(folder, lockfile), '');
+}
+
+test('ends with the script of the project that writes the tests', async () => {
+    await useScript('pw-booty-strap generate-ui', 'pnpm-lock.yaml');
+    await usePattern();
+    await answer(LOOK);
+
+    expect(await draft(0, '/login')).toEndWith(
+        '  3. Have the tests written:\n       pnpm run ui:generate\n',
+    );
+});
+
+test.each([
+    ['has no such script', undefined, [], ''],
+    ['uses that name for something else', 'other-tool', [], ''],
+    [
+        'was given flags',
+        'pw-booty-strap generate-ui',
+        ['--config', 'playwright.config.mjs', '--project', 'my shop'],
+        ' --config playwright.config.mjs --project "my shop"',
+    ],
+])('ends with the command itself when the project %s', async (_, script, flags, shown) => {
+    if (script === undefined) {
+        await writeFile(join(folder, 'pnpm-lock.yaml'), '');
+    } else {
+        await useScript(script, 'pnpm-lock.yaml');
+    }
+    await answer(LOOK);
+
+    expect(await draft(0, '/login', ...flags)).toEndWith(
+        `Have the tests written:\n       pnpm exec pw-booty-strap generate-ui${shown}\n`,
+    );
+});
+
+test('says that the tests need the identity too, because the flag is for the draft only', async () => {
+    await answer(LOOK);
+
+    const text = await draft(0, '/login', '--identity', 'courier');
+
+    const who = text.indexOf("who opens it in the tests: identity: { ui: 'courier' }");
+    expect(who).toBeGreaterThan(-1);
+    expect(text.indexOf('Have the tests written:')).toBeGreaterThan(who);
 });
