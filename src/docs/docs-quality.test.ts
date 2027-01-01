@@ -246,6 +246,15 @@ test.each([
     expect(missing).toEqual([]);
 });
 
+test('the README and Get Started name the same starting points', () => {
+    const commandsIn = (file: string): readonly string[] => {
+        const section = read(file).split('\n## Starting Points\n')[1]?.split('\n## ')[0] ?? '';
+        return [...section.matchAll(/`(npx [^`]+)`/gu)].map(([, command = '']) => command);
+    };
+    expect(commandsIn('README.md')).toHaveLength(5);
+    expect(commandsIn('docs/getting-started.md')).toEqual(commandsIn('README.md'));
+});
+
 const { scripts: SCRIPTS } = JSON.parse(read('package.json')) as {
     scripts: Record<string, string>;
 };

@@ -41,28 +41,36 @@ import { siteSteps } from './scaffold/site-steps.ts';
 import { generateScripts, ownManifest } from './scaffold/templates.ts';
 
 /** Text printed by `--help`. Option names and choices come from the shared constants. */
-const HELP = `Create a Playwright Test (@playwright/test) starter project.
+const HELP = `Create a Playwright Test (@playwright/test) project, or add to one that you have.
 
 Usage: pw-booty-strap [directory] [options]
-       pw-booty-strap add <layers> [directory] [-p <pm>] [--url <address>] [--install] [--dry-run]
-                      [--ai [list]] [--learning]
-       pw-booty-strap generate [--offline] [--project <name>] [--verbose] [--config <path>]
-       pw-booty-strap generate-api [--offline] [--verbose] [--config <path>]
-       pw-booty-strap generate-ui [--project <name>] [--verbose] [--config <path>]
-       pw-booty-strap draft <address...> [--links] [--name <name>] [--identity <name>]
-                      [--language <name>] [--folder <path>] [--tests] [--base-url <url>]
-                      [--browser <name>] [--storage-state <path>] [--config <path>]
-       pw-booty-strap clean-up [--dry-run] [--config <path>]
+       pw-booty-strap <command> [options]
 
-add puts one or more layers (pom, api, auth), ESLint (lint), a GitHub Actions workflow (ci) or a skill
-for AI assistants (ai) into an existing project (with a package.json there or above), as in "add pom api".
-It writes only new files, with a Playwright config if there is none, and says what to install and what
-to change.
-generate writes everything that your Playwright config lists: first the API part, then the UI part.
-generate-api is the first alone: a typed client for each API, and tests for its endpoints when the
-config sets generateTests. generate-ui is the second: tests for your page objects.
-draft writes first page objects from running pages, for you to edit, as in "draft /login /basket".
-clean-up deletes what stopped test runs left behind.
+Examples:
+  pw-booty-strap my-tests --install     A project with a test that passes offline
+  pw-booty-strap my-tests --pom --url http://localhost:3000 --install
+                                        A project for your own site, with page objects
+  pw-booty-strap add pom --dry-run      What page objects would add to your project
+
+Create:
+  [directory]            A new project, with the options below
+Extend:
+  add <layers> [directory] [-p <pm>] [--url <address>] [--install] [--dry-run] [--ai [list]] [--learning]
+                         Put layers (pom, api, auth), ESLint (lint), a GitHub Actions workflow (ci) or a
+                         skill for AI assistants (ai) into a project with a package.json there or above,
+                         as in "add pom api". Writes only new files, with a Playwright config if there
+                         is none, and says what to install and what to change
+  draft <address...>     Write first page objects from running pages, for you to edit, as in
+                         "draft /login /basket"
+Generate:
+  generate               Everything that your Playwright config lists: the API part, then the UI part
+  generate-api           Only the first: a typed client for each API, and tests for its endpoints when
+                         the config sets generateTests
+  generate-ui            Only the second: tests for your page objects
+Maintain:
+  clean-up               Delete what stopped test runs left behind
+
+For the options of draft, generate, generate-api, generate-ui and clean-up, add --help to the command.
 
 Arguments:
   directory                 Where to create the project (default: current directory)

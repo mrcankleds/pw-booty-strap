@@ -3,7 +3,8 @@
 Create a working Playwright Test project with one command, then write a test of your own site.
 [Back to the index](README.md).
 
-**On this page:** [Choosing a Setup](#choosing-a-setup) · [Requirements](#requirements) ·
+**On this page:** [Starting Points](#starting-points) · [Choosing a Setup](#choosing-a-setup) ·
+[Requirements](#requirements) ·
 [Create a Project](#create-a-project) ·
 [Write a Test of Your Own Site](#write-a-test-of-your-own-site) ·
 [Get Tests Written for You](#get-tests-written-for-you) · [Next Steps](#next-steps) ·
@@ -12,6 +13,18 @@ Create a working Playwright Test project with one command, then write a test of 
 [Add to an Existing Project](#add-to-an-existing-project) · [Options](#options) ·
 [Generate Everything](#generate-everything) ·
 [Generate the API Client](#generate-the-api-client) · [Generate the UI Tests](#generate-the-ui-tests)
+
+## Starting Points
+
+| I want to…                                | Start here                                                                | Then                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Try Playwright, offline after the install | `npx pw-booty-strap my-tests --install`                                   | `cd my-tests`, then `npm test`                                         |
+| Test my site with Playwright's locators   | `npx pw-booty-strap my-tests --url http://localhost:3000 --install`       | [Write a test](#write-a-test-of-your-own-site) that opens a page       |
+| Get page objects and tests from my site   | `npx pw-booty-strap my-tests --pom --url http://localhost:3000 --install` | [Draft a page](#get-tests-written-for-you), then generate its tests    |
+| Add to the Playwright tests I have        | `npx pw-booty-strap add pom --dry-run`                                    | Read the plan, then [run it](existing-projects.md) without `--dry-run` |
+| Try a typed API client                    | `npx pw-booty-strap my-tests --api --install`                             | [Call the example API](api-testing.md#quick-start)                     |
+
+Put your site's address in place of `http://localhost:3000`. You can add the other layers later.
 
 ## Choosing a Setup
 

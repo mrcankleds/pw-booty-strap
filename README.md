@@ -25,6 +25,19 @@ Add typed page objects, API tests and sign-in when you want them.
 npx pw-booty-strap my-tests --install
 ```
 
+## Starting Points
+
+| I want to…                                | Start here                                                                | Then                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Try Playwright, offline after the install | `npx pw-booty-strap my-tests --install`                                   | `cd my-tests`, then `npm test`                                                             |
+| Test my site with Playwright's locators   | `npx pw-booty-strap my-tests --url http://localhost:3000 --install`       | [Write a test](docs/getting-started.md#write-a-test-of-your-own-site) that opens a page    |
+| Get page objects and tests from my site   | `npx pw-booty-strap my-tests --pom --url http://localhost:3000 --install` | [Draft a page](docs/getting-started.md#get-tests-written-for-you), then generate its tests |
+| Add to the Playwright tests I have        | `npx pw-booty-strap add pom --dry-run`                                    | Read the plan, then [run it](docs/existing-projects.md) without `--dry-run`                |
+| Try a typed API client                    | `npx pw-booty-strap my-tests --api --install`                             | [Call the example API](docs/api-testing.md#quick-start)                                    |
+
+Put your site's address in place of `http://localhost:3000`, and start the site first if it runs on your
+machine.
+
 ## Point It at a Page, Get Its Tests
 
 `draft` opens a page of your site and writes a page object for it. `ui:generate` writes the tests.
