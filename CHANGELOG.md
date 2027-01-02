@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## 0.10.0 - Unreleased
 
+There is nothing to generate again after the update: your clients and tests stay the same, and so do the versions
+of the `@hey-api` packages. If `generate-ui` now stops because two files export the same page object, rename one.
+
 ### Added
 
 - A new project with `--api` has **a test that calls the example API**, `tests/example-api.spec.ts`. It passes
@@ -37,6 +40,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `.env.example` says who each setting is for and how to install another browser, and
   [Get Started](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/getting-started.md#environment-and-browsers)
   has a table of where each setting belongs
+- [Troubleshooting](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/troubleshooting.md) is now sorted by
+  what you were doing when the error came, and
+  [Authentication](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/authentication.md#several-apis-or-sites)
+  says how to test with several APIs, sites or users
 
 ### Fixed
 
