@@ -3,11 +3,47 @@
 Add page objects, typed API calls or sign-in to a Playwright Test project you already have.
 [Back to the index](README.md).
 
-**On this page:** [Add Layers](#add-layers) · [Created Files](#created-files) ·
-[Manual Changes](#manual-changes) · [Test Folder](#test-folder) ·
+**On this page:** [Two Ways to Start](#two-ways-to-start) · [Add Layers](#add-layers) · [Created Files](#created-files) ·
+[Manual Changes](#manual-changes) · [The `test` to Import](#the-test-to-import) · [Test Folder](#test-folder) ·
 [Conflicts](#conflicts) · [File Safety](#file-safety) · [Monorepos](#monorepos) ·
 [JavaScript Projects](#javascript-projects) · [CommonJS Projects](#commonjs-projects) ·
 [Adopting Page Objects](#adopting-page-objects)
+
+## Two Ways to Start
+
+**Write one page by hand.** Your config, fixtures and specs stay as they are. Install the package beside
+Playwright Test, then import from it:
+
+```sh
+npm install --save-dev pw-booty-strap
+```
+
+```ts
+// tests/login.spec.ts
+import { expect, test } from '@playwright/test';
+import { BasePage } from 'pw-booty-strap/pom';
+
+class LoginPage extends BasePage {
+    readonly path = '/login';
+    readonly heading = this.page.getByRole('heading', { name: 'Sign in' });
+}
+
+test('shows the sign-in page', async ({ page }) => {
+    const login = new LoginPage(page);
+    await login.goto();
+    await expect(login.heading).toBeVisible();
+});
+```
+
+**Have tests written for you.** See what `add` would create and what is left to you, then run it again
+without `--dry-run`:
+
+```sh
+npx pw-booty-strap add pom --dry-run
+```
+
+The page classes that you have can stay. One with a `page` and a `goto()` that takes no arguments gets
+tests as it is: see [Supported Classes](generated-ui-tests.md#supported-classes).
 
 ## Add Layers
 
@@ -167,6 +203,21 @@ include the new files. The new files import each other with `.js` extensions.
 
 **Browsers.** If none are installed yet, or `@playwright/test` was updated, run
 `npx playwright install chromium`.
+
+## The `test` to Import
+
+Your specs can each import another one. The paths are for a spec in `tests/`:
+
+| What a test needs                | Import `test` from                           | What to do first                                                                  |
+| -------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------- |
+| Only Playwright's `page`         | `@playwright/test`, or the fixtures you have | Nothing. Make a page object with `new LoginPage(page)`                            |
+| `web`, to open page objects      | `pw-booty-strap/pom`                         | Nothing. Use `await web.open(LoginPage)`                                          |
+| `api` for typed calls, and `web` | `./api/index.js`                             | Run `generate-api`, which writes that file                                        |
+| Fixtures of your own too         | Your file, such as `./fixtures.js`           | [Extend one of the above](#adopting-page-objects), and export `test` and `expect` |
+
+`generate-ui` chooses in the same way: the file that `ui.fixtures` in your config names, otherwise the
+`test` of your APIs, otherwise that of this package. `page-data.ts` has to use the same one. `add` never edits a file that you
+have, so if you add `api` after `pom`, change the import of `test` there to `'../api/index.js'` yourself.
 
 ## Test Folder
 

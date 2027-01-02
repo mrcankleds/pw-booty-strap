@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { mkdir, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
     OPTIONAL_LAYERS,
@@ -359,6 +359,16 @@ describe('add', () => {
         expect(stdout).toContain(
             '  npm run generate\n  npx playwright test example-auth.spec.ts example-pom.spec.ts\n',
         );
+    });
+
+    test('links to a part of the guide that exists', async () => {
+        const { stdout } = await run('add', 'pom');
+        const [, file = '', anchor = ''] = /blob\/main\/(\S+?)#(\S+)/u.exec(stdout) ?? [];
+        const guide = await readFile(path.join(REPO, file), 'utf8');
+        const anchors = [...guide.matchAll(/^#+ (.+)$/gmu)].map(([, heading = '']) =>
+            heading.toLowerCase().replaceAll('`', '').replaceAll(' ', '-'),
+        );
+        expect(anchors).toContain(anchor);
     });
 
     test('checks the types if the project has a script for that', async () => {

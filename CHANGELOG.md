@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   have those tests open the page as the same person
 - `add` now prints **one numbered list** of what is left to do, in the order to do it: install, edit, then run.
   `--dry-run` prints the same list, and the last step runs the new specs
+- [Existing Projects](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/existing-projects.md) starts with
+  two ways to begin, and says which `test` to import in your specs. `add` links to that table
 - `--help` starts with examples, and groups the commands by what they are for. The README and
   [Get Started](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/getting-started.md#starting-points)
   begin with a table that says which command to start with

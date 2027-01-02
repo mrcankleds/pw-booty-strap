@@ -15,6 +15,10 @@ import { PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from '../options.ts';
 import type { IAdditionPlan } from './add.ts';
 import { slashed } from './project/index.ts';
 
+/** The part of the guide that says which `test` a spec imports. */
+const TEST_GUIDE =
+    'https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/existing-projects.md#the-test-to-import';
+
 /** One thing to do. */
 interface IStep {
     /** What to do. */
@@ -290,6 +294,7 @@ function remarks(plan: IAdditionPlan, installNote: string): readonly string[] {
             ),
         keptEnv.includes('.env') &&
             'Your .env is only read once your Playwright config imports an environment module that loads it.',
+        usesOurConfig && `Which \`test\` to import in your own specs: ${TEST_GUIDE}`,
         notes.map((lines) => linesOf(lines)),
         installNote !== '' && installNote.trim(),
     );
