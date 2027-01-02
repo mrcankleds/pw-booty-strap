@@ -15,12 +15,13 @@ Run these in the folder that holds your project's `package.json`. Commit your wo
 the changes are easy to review.
 
 ```sh
-npx pw-booty-strap add pom api auth --dry-run   # list the files, write nothing
+npx pw-booty-strap add pom api auth --dry-run   # list the files and the steps, write nothing
 npx pw-booty-strap add pom api auth
 ```
 
-The layers are `pom`, `api` and `auth`. Name the ones you want, in any order. You get one list of
-changes and one install command for all of them. You can add another layer later.
+The layers are `pom`, `api` and `auth`. Name the ones you want, in any order. You get one
+numbered list of what is left to do, with one install command for all of them. You can add another layer
+later.
 
 `add` takes three more names, alone or with layers:
 - `lint` adds ESLint. If you have a linter, it writes nothing and says how that one can check your
@@ -77,6 +78,10 @@ of your own, it does not create `tests/tags.ts`: see [Tags](tags.md) to add your
 
 ## Manual Changes
 
+`add` prints these as numbered steps, in the order to do them, and leaves out what your project has
+already. The last step generates, checks the types if you have a `typecheck` script, and runs the new
+specs.
+
 **Packages.** Run the install command that `add` prints, or let `--install` run it. Every layer needs
 `pw-booty-strap`, `@playwright/test` and `@types/node`. `pom` also needs
 `@axe-core/playwright`, for [accessibility checks](accessibility.md), and `lighthouse`, for
@@ -100,7 +105,8 @@ After `add pom`, add this one, and run it once you have a page object of your ow
 ```
 
 With both layers, `add` also prints a script that runs the two in order. If you have a `generate` script
-of another tool, it leaves that one alone and prints only the other two:
+of another tool, it leaves that one alone and prints only the other two. If one of those names is taken
+too, it shows the command to run instead:
 
 ```json
 "generate": "pw-booty-strap generate"
@@ -110,7 +116,7 @@ of another tool, it leaves that one alone and prints only the other two:
 `add auth`, `playwright/.auth/` holds tokens and saved logins.
 
 **Environment.** A layer creates `env.ts` and `.env.example` when those paths are free. It preserves
-existing files, including environment modules with another extension, and prints the settings to add.
+existing files, including environment modules with another extension, and names the settings to add.
 If the app already uses `.env`, a newly added Playwright config starts with literal defaults.
 Choose an explicit test file such as `.env.test` before importing the environment module into the config. See
 [Environment and Browsers](getting-started.md#environment-and-browsers).

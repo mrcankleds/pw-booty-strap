@@ -79,7 +79,7 @@ function extendEslint(place: IAdditionPlace, linter: ILinter): TPartialAddition 
                   project.manifest,
               )
             : {}),
-        notes: [
+        edits: [
             [
                 `You have an ESLint config, ${name}, so no other is added. Add the Playwright rules to it:`,
                 ...lines,
@@ -118,7 +118,7 @@ function newTypescript(listed: string | undefined): string | undefined {
  */
 function lintPackages(
     manifest: unknown,
-): Pick<TPartialAddition, 'dependencies' | 'outdated' | 'notes'> {
+): Pick<TPartialAddition, 'dependencies' | 'outdated' | 'edits' | 'notes'> {
     const { dependencies, outdated } = comparePackages(
         Object.entries(LINT_PACKAGES),
         manifest,
@@ -131,6 +131,7 @@ function lintPackages(
         return {
             dependencies: [...dependencies, ...(listed === undefined ? missing : [])],
             outdated,
+            edits: [],
             notes: [],
         };
     }
@@ -144,6 +145,10 @@ function lintPackages(
         notes: [
             [
                 `The ESLint rules do not work with TypeScript 7 yet. You keep it, as ${NEW_TYPESCRIPT}, with version 6 beside it for ESLint.`,
+            ],
+        ],
+        edits: [
+            [
                 'In each script that runs tsc, name the version 7 one, as in:',
                 `  "typecheck": "${typecheckCommand(true)}",`,
             ],
@@ -189,12 +194,8 @@ export async function planLint(place: IAdditionPlace): Promise<TPartialAddition>
         const name = slashed(path.relative(targetDir, linter.file));
         return {
             ...NOTHING,
-            notes: [
-                [
-                    `You have a linter, set up in ${name}, so no other is added.`,
-                    ...ADVICE[linter.kind],
-                ],
-            ],
+            notes: [[`You have a linter, set up in ${name}, so no other is added.`]],
+            edits: [ADVICE[linter.kind]],
         };
     }
     const isTyped = await hasTypes(place);
@@ -203,12 +204,13 @@ export async function planLint(place: IAdditionPlace): Promise<TPartialAddition>
         files: path.posix.join(folder, isTyped ? '**/*.ts' : '**/*.{js,mjs,cjs,ts}'),
         hasTypes: isTyped,
     };
-    const { dependencies, outdated, notes } = lintPackages(project.manifest);
+    const { dependencies, outdated, edits, notes } = lintPackages(project.manifest);
     return {
         files: await renderLayers({ ...options, lint: settings }, ['lint']),
         dependencies,
         outdated,
         ...lintScript(options, project, folder),
+        edits,
         notes: [
             [
                 `ESLint checks ${settings.files}. If you keep page objects elsewhere, add their folder to eslint.config.mjs and to the script.`,

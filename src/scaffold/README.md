@@ -47,8 +47,9 @@ Work through these in order, using `--api` as the fullest existing example.
    `extraDevDependencies`, using the root peer ranges, and scripts in `generateScripts`. A layer that
    sends credentials must join `sendsCredentials`, so that the project gets the list reporter.
 6. A listed layer also works with `add <flag>`, alone or with others. In `planAddition` in
-   [`add/add.ts`](add/add.ts), check what it reports: only the scripts of `generateScripts` are passed on, and
+   [`add/add.ts`](add/add.ts), check what it plans: only the scripts of `generateScripts` are passed on, and
    every layer except `pom` asks for the auth folder to be ignored.
+   [`add/checklist.ts`](add/checklist.ts) turns the plan into the steps that the user reads.
 7. Extend the tests: defaults in `options.test.ts`, files, dependencies and reporter in
    `templates.test.ts`, `add` in `add/add.test.ts`, and the flag list in `src/cli.test.ts`. In
    `tests/generated-project.ts`, add a project with the flag alone and add the flag to the combined

@@ -2,34 +2,21 @@
 
 import path from 'node:path';
 import type { ParseArgsOptionsConfig } from 'node:util';
-import { nearestMatch } from '../../lib/values/index.ts';
-import {
-    COMMON_OPTIONS,
-    commandText,
-    shellQuote,
-    startCommand,
-    type TFlags,
-} from '../../lib/process/index.ts';
+import { listOf, nearestMatch } from '../../lib/values/index.ts';
+import { COMMON_OPTIONS, startCommand, type TFlags } from '../../lib/process/index.ts';
 import { LOGGER } from '../../log/index.ts';
 import { chooseAssistants, withAiValue } from '../ai/index.ts';
 import { planAddition, type IAdditionPlan, type IAdditionRequest } from './add.ts';
-import {
-    apiConfigLines,
-    CONFIG_IMPORTS,
-    identitiesLines,
-    siteAddressLines,
-    uiConfigLines,
-} from '../config-settings.ts';
+import { checklist } from './checklist.ts';
 import {
     previewCommands,
     reportProblem,
     runCommands,
-    type IInstallRequest,
     type TCommand,
     localInstall,
     addExactCommand,
 } from '../install/index.ts';
-import { OptionsError, PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from '../options.ts';
+import { OptionsError } from '../options.ts';
 import { exists, writeFiles } from '../scaffold.ts';
 import { OPTIONAL_LAYERS, OWN_PACKAGE_NAME, type TOptionalLayer } from '../templates.ts';
 
@@ -146,212 +133,12 @@ async function assertNotMistypedLayer(directory: string): Promise<void> {
     }
 }
 
-/** What to know about a config that `add` created. */
-const NEW_CONFIG_NOTE = [
-    'Your project had no Playwright config, so playwright.config.ts is new.',
-    'It runs the tests in tests/. If yours are elsewhere, change its testDir.',
-] as const;
-
-/**
- * Says whether Playwright finds the new specs.
- *
- * @param plan - What was added.
- * @returns One section, or none for a layer without specs.
- */
-function folderNote(plan: IAdditionPlan): readonly (readonly string[])[] {
-    const { files, folderProblem, options } = plan;
-    if (folderProblem !== undefined) {
-        return [
-            [
-                folderProblem,
-                `Playwright only runs the new specs if your testDir includes ${options.testsDir}/.`,
-            ],
-        ];
-    }
-    return files.some((file) => file.path.endsWith('.spec.ts'))
-        ? [
-              [
-                  `The new specs are in ${options.testsDir}/, where your Playwright config looks for tests.`,
-                  'If it has a testMatch, rename them to fit it.',
-              ],
-          ]
-        : [];
-}
-
-/** The setting under `use` that keeps tokens out of traces. */
-const TRACE_OFF = "trace: 'off'";
-
-/**
- * Lists everything that belongs under `use`, for layers with Lighthouse checks or a site's address.
- *
- * @param options - The options the files were rendered with.
- * @returns One section, or none without either of them.
- */
-function useEdits(options: IScaffoldOptions): readonly (readonly string[])[] {
-    const { api, auth, pom, url } = options;
-    if (url === undefined) {
-        return [];
-    }
-    // These layers have a section before this one, which names the config.
-    const place = api || pom ? 'And to its `use`' : 'In your Playwright config, add to its `use`';
-    // In the same block, because a second `use` in the config would replace the first.
-    const trace = api || auth ? [`    ${TRACE_OFF}, // a trace can store tokens`] : [];
-    return [[`${place}, in place of any baseURL there:`, ...siteAddressLines(url), ...trace]];
-}
-
-/**
- * Lists the settings that keep tokens out of reports and traces. Both store request headers.
- *
- * @param options - The options the files were rendered with.
- * @returns One section, or none for a project that sends no tokens.
- */
-function tokenEdits(options: IScaffoldOptions): readonly (readonly string[])[] {
-    if (!options.api && !options.auth) {
-        return [];
-    }
-    return useEdits(options).length > 0
-        ? [['Reports can store tokens too. In your Playwright config, set:', "  reporter: 'list',"]]
-        : [
-              [
-                  'Reports and traces can store tokens. In your Playwright config, set:',
-                  "  reporter: 'list',",
-                  `  use: { ${TRACE_OFF} },`,
-              ],
-          ];
-}
-
-/**
- * Lists the edits to make to a Playwright config that the project already has.
- *
- * @param plan - What was added.
- * @returns The lines of each section.
- */
-function configEdits(plan: IAdditionPlan): readonly (readonly string[])[] {
-    const { options, hasIdentities } = plan;
-    // With the `api` layer, its own settings name the identities.
-    const identities = options.auth && !options.api ? identitiesLines(options.testsDir) : [];
-    return [
-        ...(options.api || options.pom
-            ? [
-                  [
-                      "In your Playwright config, use these imports. Remove defineConfig from your own import of '@playwright/test':",
-                      ...CONFIG_IMPORTS.map((line) => `  ${line}`),
-                      'Then add to its settings:',
-                      ...(options.api ? apiConfigLines(options.testsDir, hasIdentities) : []),
-                      ...uiConfigLines(options),
-                  ],
-              ]
-            : []),
-        ...useEdits(options),
-        ...(options.api || options.pom
-            ? [
-                  [
-                      'You can opt into browser selection by setting browsers: ENV.BROWSERS and importing ENV from your environment module.',
-                      'This adds browser projects. Remove any old entries with the same names and move any custom settings you need before switching.',
-                  ],
-              ]
-            : []),
-        ...tokenEdits(options),
-        ...(identities.length === 0
-            ? []
-            : [['If your Playwright config lists APIs, add to its `apiOptions`:', ...identities]]),
-        ...folderNote(plan),
-    ];
-}
-
-/**
- * Tells whether an addition asks for changes beside the `package.json`. A workflow needs none.
- *
- * @param plan - What was added.
- * @returns `true` if packages, scripts or ignored files are missing there.
- */
-const changesManifest = (plan: IAdditionPlan): boolean =>
-    [plan.dependencies, plan.scripts, plan.ignored].some((missing) => missing.length > 0);
-
-/**
- * Lists what the user has to know or type into existing files.
- *
- * @param plan - What was added.
- * @returns The text, one section per subject.
- */
-function manualEdits(plan: IAdditionPlan): string {
-    const { options } = plan;
-    const sections = [
-        ...(plan.manifestDir === plan.targetDir || !changesManifest(plan)
-            ? []
-            : [
-                  [
-                      'This project has no package.json of its own, so it uses the one above it.',
-                      'Make the changes to package.json and .gitignore below in this folder:',
-                      `  ${plan.manifestDir}`,
-                  ],
-              ]),
-        ...(plan.outdated.length === 0
-            ? []
-            : [
-                  [
-                      'Your package.json lists older or different versions than you need here:',
-                      ...plan.outdated.map(
-                          ({ name, listed, needed }) => `  ${name} ${listed} (needs ${needed})`,
-                      ),
-                      'The install command below changes them. Commit your work first.',
-                  ],
-              ]),
-        ...(plan.scripts.length === 0
-            ? []
-            : [
-                  [
-                      'Add to "scripts" in package.json:',
-                      ...plan.scripts.map(
-                          ([name, command]) => `  "${name}": ${JSON.stringify(command)},`,
-                      ),
-                  ],
-              ]),
-        ...plan.notes,
-        ...(plan.createsConfig ? [NEW_CONFIG_NOTE] : configEdits(plan)),
-        ...environmentNotes(plan).map((note) => [note]),
-        ...(plan.ignored.length === 0
-            ? []
-            : [['Add to .gitignore:', ...plan.ignored.map((line) => `  ${line}`)]]),
-        ...(options.pom || options.api || options.auth
-            ? [
-                  [
-                      `Browsers are not installed for you. If any is missing, run: ${PACKAGE_MANAGER_COMMANDS[options.packageManager].exec} playwright install`,
-                  ],
-              ]
-            : []),
-    ];
-    return sections.map((lines) => lines.join('\n')).join('\n\n');
-}
-
-/**
- * Shows the environment settings to add without reading or printing existing values.
- *
- * @param plan - The files being added.
- * @returns The messages for preserved files and Git ignore rules.
- */
-function environmentNotes(plan: IAdditionPlan): readonly string[] {
-    const names = [
-        'BASE_URL',
-        'BROWSERS',
-        'CI',
-        ...(plan.options.auth ? ['EXAMPLE_CLIENT_SECRET'] : []),
-    ];
-    return [
-        ...plan.keptEnv.map((file) => {
-            if (file === '.env') {
-                return 'Keeping .env. To opt into loading a test environment file, select it in your environment module and import that module from the Playwright config.';
-            }
-            return file === '.env.example'
-                ? `Keeping ${file}. Add these example entries if missing:\n${names.map((name) => `  ${name}=`).join('\n')}`
-                : `Keeping ${file}. To use the suggested settings, define BASE_URL and BROWSERS in your environment module.`;
-        }),
-        ...(plan.ignored.some((entry) => entry.endsWith('.env'))
-            ? [
-                  'Git does not ignore .env. Add the .env rule to .gitignore before putting credentials in it.',
-              ]
-            : []),
-    ];
+/** What the flags say to do with an addition. */
+interface IAddRequest {
+    /** Whether to install the packages. */
+    readonly isInstalling: boolean;
+    /** Whether to only say what would happen. */
+    readonly isPreview: boolean;
 }
 
 /** The commands that install what the layers need. */
@@ -406,48 +193,46 @@ function assertKeepsVersions(plan: IAdditionPlan): void {
 }
 
 /**
- * Says what was written, installs the packages if asked to, and prints the edits to make and the
- * commands that are left.
+ * Says which files are new, and which of the project's own stay as they are.
  *
- * @param plan - What was added.
- * @param installation - The commands that install the packages.
- * @param request - What the user typed.
- * @returns The process exit code, `1` when a command failed.
+ * @param plan - What is added.
+ * @param isPreview - Whether nothing is written.
+ * @returns The text.
  */
-async function finishAddition(
+function filesText(plan: IAdditionPlan, isPreview: boolean): string {
+    const { files, keptEnv, targetDir } = plan;
+    const count = `${String(files.length)} ${files.length === 1 ? 'file' : 'files'}`;
+    return listOf(
+        files.length === 0
+            ? `No files ${isPreview ? 'would be' : 'were'} added.`
+            : `${isPreview ? 'Would add' : 'Added'} ${count} to ${targetDir}`,
+        files.map((file) => `  ${file.path}`),
+        keptEnv.length > 0 && `Left as you have them: ${keptEnv.join(', ')}`,
+    ).join('\n');
+}
+
+/**
+ * Installs the packages if asked to, or only shows how.
+ *
+ * @param plan - What is added.
+ * @param commands - The commands that install the packages.
+ * @param request - What the flags say.
+ * @returns The commands that are left to the user, and what went wrong, if anything.
+ */
+async function install(
     plan: IAdditionPlan,
-    installation: IInstallation,
-    request: IInstallRequest,
-): Promise<number> {
-    const { commands, note } = installation;
-    LOGGER.info(
-        plan.files.length === 0
-            ? 'No files were added.'
-            : `Added ${plan.files.length} ${plan.files.length === 1 ? 'file' : 'files'} to ${plan.targetDir}\n${plan.files.map((file) => `  ${file.path}`).join('\n')}`,
-    );
-    const { left, problem } = request.isInstalling
-        ? await runCommands(commands, plan.manifestDir)
-        : { left: commands };
-    // Packages and scripts belong to the `package.json`, wherever it is.
-    const folder =
-        plan.manifestDir === plan.targetDir
-            ? request.directory
-            : path.relative(process.cwd(), plan.manifestDir);
-    const steps = [...left.map((step) => commandText(step)), ...plan.commandsToRun];
-    if (steps.length > 0 && folder !== undefined && folder !== '') {
-        steps.unshift(`cd ${shellQuote(folder)}`);
+    commands: readonly TCommand[],
+    request: IAddRequest,
+): ReturnType<typeof runCommands> {
+    const { isInstalling, isPreview } = request;
+    if (!isInstalling) {
+        return { left: commands };
     }
-    LOGGER.info(
-        [
-            '',
-            manualEdits(plan),
-            ...(steps.length === 0
-                ? []
-                : [`\nThen run:\n${steps.map((step) => `  ${step}`).join('\n')}`]),
-            ...(note === '' ? [] : [note]),
-        ].join('\n'),
-    );
-    return reportProblem(problem);
+    if (isPreview) {
+        previewCommands(commands);
+        return { left: [] };
+    }
+    return runCommands(commands, plan.manifestDir);
 }
 
 /**
@@ -496,25 +281,18 @@ async function addToProject(
         url: values.url,
     });
     const isInstalling = values.install === true;
+    const isPreview = values['dry-run'] === true;
     if (isInstalling) {
         assertKeepsVersions(plan);
     }
-    const installation = await installationFor(plan);
-    if (values['dry-run'] === true) {
-        LOGGER.info(
-            [
-                ...plan.files.map((file) => file.path),
-                ...plan.notes.flat(),
-                ...environmentNotes(plan),
-            ].join('\n'),
-        );
-        if (isInstalling) {
-            previewCommands(installation.commands);
-        }
-        return 0;
+    const { commands, note } = await installationFor(plan);
+    if (!isPreview) {
+        await writeFiles(plan);
     }
-    await writeFiles(plan);
-    return finishAddition(plan, installation, { directory, isInstalling });
+    LOGGER.info(filesText(plan, isPreview));
+    const { left, problem } = await install(plan, commands, { isInstalling, isPreview });
+    LOGGER.info(`\n${checklist(plan, left, note)}`);
+    return reportProblem(problem);
 }
 
 /**

@@ -47,7 +47,7 @@ describe('add with several layers', () => {
         const { stdout } = await run('add', 'pom', 'api', 'auth', '-p', 'npm');
         for (const once of [
             'npm install --save-dev',
-            'In your Playwright config, use these imports',
+            'In your Playwright config, keep your own settings',
             'browsers: ENV.BROWSERS',
             'Add to .gitignore',
             'Add to "scripts"',

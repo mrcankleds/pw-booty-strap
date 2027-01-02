@@ -208,9 +208,10 @@ describe('add with --install', () => {
         );
         expect(code).toBe(1);
         expect(stdout).toContain('Add to "scripts" in package.json');
-        const [first, ...others] = stepsUnder('Then run:', stdout);
-        expect(first).toStartWith('npm install --save-dev');
-        expect(others).toEqual(['npm run ui:generate']);
+        expect(stepsUnder('1. Install the packages:', stdout)).toEqual([
+            expect.stringMatching(/^npm install --save-dev/u),
+        ]);
+        expect(stepsUnder('Then run:', stdout)[0]).toBe('npm run ui:generate');
         expect(stderr).toContain('Failed with exit code 7: npm install --save-dev');
     });
 
@@ -227,6 +228,8 @@ describe('add with --install', () => {
         await project({});
         const { stdout } = await run(['add', 'auth', 'shop', '--install', '--dry-run']);
         expect(stepsUnder('Would run:', stdout).at(-1)).toContain('@playwright/test@');
+        // What it would do itself is no step for the user.
+        expect(stdout).not.toContain('Install the packages:');
         expect(await starts()).toEqual([]);
         expect(await readdir(path.join(dir, 'shop'))).toEqual(['package.json']);
     });

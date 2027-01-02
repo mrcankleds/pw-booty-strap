@@ -28,6 +28,10 @@ beforeEach(() => {
 const layerFiles = async (layer: TOptionalLayer) =>
     renderLayers(resolveOptions({ targetDir: dir, [layer]: true }), [layer]);
 
+/** The checklist of an addition. The checkout's own package gets another file name each time. */
+const stepsOf = (stdout: string): string =>
+    stdout.slice(stdout.indexOf('\n1. ')).replace(/pw-booty-strap-\d{5,}/gu, 'pw-booty-strap');
+
 const envFiles = async (layer: TOptionalLayer) =>
     (
         await renderProject(
@@ -73,12 +77,15 @@ describe.each([...OPTIONAL_LAYERS])('add %s', (layer) => {
     });
 
     test('--dry-run lists the files and writes nothing', async () => {
-        const { stdout, code } = await run('add', layer, '--dry-run');
+        const { stdout, code } = await run('add', layer, '--dry-run', '-p', 'npm');
         expect(code).toBe(0);
-        expect(stdout.trim().split('\n').slice(0, -1)).toEqual([
-            ...[...(await envFiles(layer)), ...(await layerFiles(layer))].map((f) => f.path),
-        ]);
+        const files = [...(await envFiles(layer)), ...(await layerFiles(layer))];
+        const [heading, ...listed] = stdout.split('\n').slice(0, files.length + 1);
+        expect(heading).toStartWith(`Would add ${String(files.length)} files to `);
+        expect(listed).toEqual(files.map((file) => `  ${file.path}`));
         expect(await snapshot()).toEqual({ ...EXISTING });
+        const added = await run('add', layer, '-p', 'npm');
+        expect(stepsOf(stdout)).toEqual(stepsOf(added.stdout));
     });
 });
 
@@ -95,8 +102,10 @@ describe('add', () => {
         const before = await snapshot();
         const preview = await run('add', 'auth', '--dry-run');
         expect(preview.code).toBe(0);
-        expect(preview.stdout).toContain('Keeping env.mts');
-        expect(preview.stdout).toContain('EXAMPLE_CLIENT_SECRET=');
+        expect(preview.stdout).toContain('Left as you have them: env.mts, .env.example, .env\n');
+        expect(preview.stdout).toContain('Define BASE_URL and BROWSERS in env.mts');
+        expect(preview.stdout).toMatch(/Add to \.env\.example, if missing:\n(?: {2}\w+=\n)+/u);
+        expect(preview.stdout).toContain('  EXAMPLE_CLIENT_SECRET=');
         expect(preview.stdout).not.toContain('private-marker');
         expect(await snapshot()).toEqual(before);
         const added = await run('add', 'auth');
@@ -139,7 +148,7 @@ describe('add', () => {
             const from = lines.findIndex((line) => line.startsWith(start));
             return lines.slice(from, lines.indexOf(end, from) + 1);
         };
-        const settings = between('Then add to its settings:', '').slice(1);
+        const settings = between('  // In its settings', '').slice(1);
         const config = path.join(dir, 'printed.config.ts');
         await symlink(path.join(REPO, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
         await writeFile(
@@ -181,7 +190,8 @@ describe('add', () => {
             await writeFile(path.join(dir, '.env'), 'BROWSERS=app-private-setting\n');
             const added = await run('add', 'pom');
             expect(added.code).toBe(0);
-            expect(added.stdout).toContain('Keeping .env.');
+            expect(added.stdout).toContain('Left as you have them: .env\n');
+            expect(added.stdout).toContain('Your .env is only read once');
             const files = await snapshot();
             expect(files['.env']).toBe('BROWSERS=app-private-setting\n');
             expect(files['playwright.config.ts']).not.toContain('./env.js');
@@ -257,7 +267,7 @@ describe('add', () => {
             await writeFile(path.join(dir, file), content);
         };
         const addedTo = async (layer: TOptionalLayer): Promise<readonly string[]> =>
-            (await run('add', layer, '--dry-run')).stdout.trim().split('\n');
+            (await run('add', layer, '--dry-run')).stdout.split('\n').map((line) => line.trim());
 
         test('pom goes to the testDir, and the settings name it', async () => {
             await useConfig("export default { testDir: './e2e' };");
@@ -268,8 +278,8 @@ describe('add', () => {
             expect(files[path.normalize('e2e/example-pom.spec.ts')]).toContain('from e2e/pages.');
             expect(await readdir(dir)).not.toContain('tests');
             expect(stdout).toContain("    pages: 'e2e/pages/*.page.ts',");
-            expect(stdout).toContain('The new specs are in e2e/');
-            expect(stdout).not.toContain('tests/');
+            expect(stdout).toContain('playwright test example-pom.spec.ts');
+            expect(stdout).not.toContain('  tests/');
         });
 
         test('api names the folder of the clients', async () => {
@@ -320,6 +330,8 @@ describe('add', () => {
             expect(await readdir(dir)).toContain('tests');
             expect(stdout).toContain(reason);
             expect(stdout).toContain('only runs the new specs if your testDir includes tests/');
+            // It would find none.
+            expect(stdout).not.toContain('playwright test example');
         });
 
         test('a config that a script names decides, and the new script uses it', async () => {
@@ -331,7 +343,31 @@ describe('add', () => {
             const { stdout } = await run('add', 'pom');
             expect(stdout).toContain('  e2e/specs/pages/index.ts');
             expect(stdout).toContain('generate-ui --config e2e/ci.config.ts",');
+            expect(stdout).toContain('test example-pom.spec.ts --config e2e/ci.config.ts');
         });
+    });
+
+    test('numbers the steps in the order to do them', async () => {
+        const { stdout } = await run('add', 'pom', 'api', 'auth', '-p', 'npm');
+        expect([...stdout.matchAll(/^(\d)\. (.+?)[,:]/gmu)].map(([, ...step]) => step)).toEqual([
+            ['1', 'Install the packages'],
+            ['2', 'Add to "scripts" in package.json'],
+            ['3', 'Add to .gitignore'],
+            ['4', 'In your Playwright config'],
+            ['5', 'Then run'],
+        ]);
+        expect(stdout).toContain(
+            '  npm run generate\n  npx playwright test example-auth.spec.ts example-pom.spec.ts\n',
+        );
+    });
+
+    test('checks the types if the project has a script for that', async () => {
+        await writeFile(
+            path.join(dir, 'package.json'),
+            JSON.stringify({ scripts: { typecheck: 'tsc --noEmit' } }),
+        );
+        const { stdout } = await run('add', 'pom', '-p', 'npm');
+        expect(stdout).toContain('  npm run ui:generate\n  npm run typecheck\n  npx playwright');
     });
 
     test('leaves out what the project already has', async () => {
@@ -426,9 +462,10 @@ describe('add', () => {
             expect(stdout).toContain(`"ui:generate": "cd ${app} && pw-booty-strap generate-ui",`);
             expect(stdout).toContain("    pages: 'e2e/pages/*.page.ts',");
             expect(stdout).not.toContain('@playwright/test@');
-            // The commands are for the root, where this ran.
-            expect(stdout).not.toContain(`  cd ${app}\n`);
-            expect(stdout).toContain('  npm run ui:generate');
+            // The scripts are for the root, where this ran, and the tests start in the project.
+            expect(stdout).toContain(
+                `  npm run ui:generate\n  cd ${app}\n  npx playwright test example-pom.spec.ts\n`,
+            );
         });
 
         test('a config is created when it has none, whatever other projects use', async () => {

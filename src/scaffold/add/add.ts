@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { readIfPresent } from '../../lib/files/index.ts';
+import { listOf } from '../../lib/values/index.ts';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../lib/settings/index.ts';
 import type { IAiSettings } from '../ai/index.ts';
 import { planAi, planCi, planLint } from './extras/index.ts';
@@ -13,6 +14,7 @@ import {
     entriesOf,
     findExistingProject,
     findTestsFolder,
+    ownConfig,
     packagesFor,
     scriptsFor,
     slashed,
@@ -63,6 +65,8 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly manifestDir: string;
     /** Flags for installing in {@link manifestDir}. */
     readonly installFlags: readonly string[];
+    /** The config that commands have to name, because Playwright does not find it by itself. */
+    readonly ownConfig: string | undefined;
     /** Whether {@link files} holds a Playwright config, because the project has none. */
     readonly createsConfig: boolean;
     /** Why the files are not in the `testDir` of the project's config, if they are not. */
@@ -81,7 +85,9 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly keptEnv: readonly string[];
     /** Lines that `.gitignore` lacks. */
     readonly ignored: readonly string[];
-    /** What else to know or do, one section per subject. */
+    /** Other changes for the user to make: what to do, then the lines to copy. */
+    readonly edits: readonly (readonly string[])[];
+    /** What else to know, one section per subject. */
     readonly notes: readonly (readonly string[])[];
 }
 
@@ -92,7 +98,7 @@ export interface IAdditionPlan extends IScaffoldPlan {
  */
 export type TPartialAddition = Pick<
     IAdditionPlan,
-    'files' | 'dependencies' | 'outdated' | 'scripts' | 'commandsToRun' | 'notes'
+    'files' | 'dependencies' | 'outdated' | 'scripts' | 'commandsToRun' | 'edits' | 'notes'
 >;
 
 /**
@@ -257,6 +263,7 @@ async function planLayers(
     const base = await renderLayers(options, ['base']);
     const env = await planEnvFiles(targetDir, base);
     const starterText = base.find((file) => file.path === 'package.json')?.content;
+    const { scripts, commandsToRun } = scriptsFor(options, project, config);
     const starter: unknown = JSON.parse(starterText ?? '{}');
     return {
         ...emptyPlan(place),
@@ -271,7 +278,15 @@ async function planLayers(
             options.auth ||
             (await exists(path.join(targetDir, options.testsDir, 'auth/identities.ts'))),
         ...packagesFor(starter, manifest),
-        ...scriptsFor(options, project, config),
+        scripts,
+        // A script above the project can check other projects too.
+        commandsToRun: listOf(
+            commandsToRun,
+            manifestDir === targetDir &&
+                entriesOf(manifest, 'scripts').some(([name]) => name === 'typecheck') &&
+                `${options.packageManager} run typecheck`,
+        ),
+        ownConfig: ownConfig(config),
         keptEnv: env.kept,
         ignored: [
             ...(await envIgnoreLines(targetDir)).map((line) =>
@@ -305,8 +320,10 @@ function emptyPlan(place: IAdditionPlace): IAdditionPlan {
         outdated: [],
         scripts: [],
         commandsToRun: [],
+        ownConfig: undefined,
         keptEnv: [],
         ignored: [],
+        edits: [],
         notes: [],
     };
 }
@@ -325,6 +342,7 @@ const combine = (plan: IAdditionPlan, addition: TPartialAddition): IAdditionPlan
     outdated: [...plan.outdated, ...addition.outdated],
     scripts: [...plan.scripts, ...addition.scripts],
     commandsToRun: [...plan.commandsToRun, ...addition.commandsToRun],
+    edits: [...plan.edits, ...addition.edits],
     notes: [...plan.notes, ...addition.notes],
 });
 

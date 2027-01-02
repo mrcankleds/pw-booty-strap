@@ -90,28 +90,28 @@ describe('add --url', () => {
         expect(stdout).not.toContain('baseURL');
     });
 
-    test.each([
-        [['pom'], 'And to its `use`, in place of any baseURL there:'],
-        [['api'], 'And to its `use`, in place of any baseURL there:'],
-        [['auth'], 'In your Playwright config, add to its `use`, in place of any baseURL there:'],
-        [['pom', 'api', 'auth'], 'And to its `use`, in place of any baseURL there:'],
-    ])('prints one `use` for a config that exists: %p', async (layers, heading) => {
-        const { stdout, code } = await run('add', ...layers, '--url', SITE);
-        expect(code).toBe(0);
-        expect((await snapshot())['playwright.config.js']).toBe(
-            EXISTING['playwright.config.js'] ?? '',
-        );
-        expect(stdout).toContain(`${heading}\n    baseURL: '${SITE}',`);
-        expect(stdout.split('baseURL: ')).toHaveLength(2);
-        expect(stdout.split("trace: 'off'")).toHaveLength(layers.join() === 'pom' ? 1 : 2);
-        // A second `use` in a config would replace the first.
-        expect(stdout).not.toMatch(/^ {2}use:/mu);
-    });
+    test.each([[['pom']], [['api']], [['auth']], [['pom', 'api', 'auth']]])(
+        'prints one `use` for a config that exists: %p',
+        async (layers) => {
+            const { stdout, code } = await run('add', ...layers, '--url', SITE);
+            expect(code).toBe(0);
+            expect((await snapshot())['playwright.config.js']).toBe(
+                EXISTING['playwright.config.js'] ?? '',
+            );
+            expect(stdout).toContain(
+                `  // In its \`use\`, in place of any baseURL there.\n    baseURL: '${SITE}',`,
+            );
+            expect(stdout.split('baseURL: ')).toHaveLength(2);
+            expect(stdout.split("trace: 'off'")).toHaveLength(layers.join() === 'pom' ? 1 : 2);
+            // A second `use` in a config would replace the first.
+            expect(stdout).not.toMatch(/^ {2}use:/mu);
+        },
+    );
 
     test('prints lines that load as they are', async () => {
         const { stdout } = await run('add', 'pom', 'api', '--url', `${SITE}/shop`);
         const lines = stdout.split('\n');
-        const start = lines.findIndex((line) => line.startsWith('And to its `use`')) + 1;
+        const start = lines.findIndex((line) => line.startsWith('  // In its `use`')) + 1;
         const file = path.join(PROJECT.dir, 'printed.config.ts');
         await symlink(
             path.join(REPO, 'node_modules'),

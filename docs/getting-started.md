@@ -323,7 +323,7 @@ current one, and every command takes `--help`.
 | `--install`                                        | Also install the packages, but no browsers.                                                                                                      |
 | `--ai [list]`                                      | As above. The same as `add ai`, but it can name the assistants.                                                                                  |
 | `--learning`                                       | As above.                                                                                                                                        |
-| `--dry-run`, `-n`                                  | Check for conflicts and list the files. Writes nothing.                                                                                          |
+| `--dry-run`, `-n`                                  | Check for conflicts, and list the files and the steps that are left. Writes nothing.                                                             |
 | `--verbose`                                        | Diagnostic output.                                                                                                                               |
 | `--help`, `-h`                                     | Show usage.                                                                                                                                      |
 | **`pw-booty-strap generate`**                      | Run `generate-api`, then `generate-ui`, for what your config lists. See [Generate Everything](#generate-everything).                             |

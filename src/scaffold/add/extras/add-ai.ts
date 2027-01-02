@@ -67,19 +67,20 @@ export async function planAi(
         ...comparePackages(packages, place.project.manifest),
         scripts: [],
         commandsToRun: [],
-        notes: [
-            [
-                'Start your AI assistant again, in this folder, so that it finds the skill.',
-                'Commit the skill, and everyone on your team has it.',
-            ],
-            ...(instructions.length === 0
+        edits:
+            instructions.length === 0
                 ? []
                 : [
                       [
                           `Your ${instructions.join(' and ')} ${instructions.length === 1 ? 'stays as it is' : 'stay as they are'}. To make sure that the skill is used, add this line there:`,
                           `  ${INSTRUCTION}`,
                       ],
-                  ]),
+                  ],
+        notes: [
+            [
+                'Start your AI assistant again, in this folder, so that it finds the skill.',
+                'Commit the skill, and everyone on your team has it.',
+            ],
         ],
     };
 }
