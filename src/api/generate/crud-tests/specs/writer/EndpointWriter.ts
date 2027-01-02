@@ -255,11 +255,11 @@ export class EndpointWriter {
      * @returns The fields to compare.
      */
     public comparison(method: TBodyMethod, response: unknown): IComparison {
-        const { document } = this.input;
+        const { schemas } = this.input;
         const schema = bodyOperation(this.model, method)?.shape.body?.schema;
-        const comparison = comparableFields(document, schema, response);
-        const item = comparison.sentIn === undefined ? schema : itemIn(document, schema).item;
-        const own = identifierField(document, this.model, item);
+        const comparison = comparableFields(schemas, schema, response);
+        const item = comparison.sentIn === undefined ? schema : itemIn(schemas, schema).item;
+        const own = identifierField(schemas, this.model, item);
         // Servers often choose the identifier themselves, whatever a POST says.
         return method === 'post' && own !== undefined && comparison.fields.includes(own)
             ? {
@@ -302,11 +302,11 @@ export class EndpointWriter {
      * @returns The value, such as `id`, `ids.orderId` or `String(id)`.
      */
     public idValue(operation: ITestedOperation, schema: unknown): string {
-        const { document } = this.input;
+        const { schemas } = this.input;
         const value =
             this.idName(operation) === 'id' ? 'id' : `ids${member(lastParameter(operation.path))}`;
-        const given = identifierKind(document, identifierSchema(operation));
-        const needed = identifierKind(document, schema);
+        const given = identifierKind(schemas, identifierSchema(operation));
+        const needed = identifierKind(schemas, schema);
         if (given === undefined || needed === undefined || given === needed) {
             return value;
         }

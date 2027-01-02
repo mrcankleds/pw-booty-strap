@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { limitFields } from './limit-values.ts';
+import { SchemaReader } from '../SchemaReader.ts';
 
 /** Lists the values at the limits of one field, by what they are. */
 function limitsOf(schema: unknown, field = 'field', document = {}): Record<string, string> {
     const node = { type: 'object', properties: { [field]: schema } };
     return Object.fromEntries(
-        limitFields({ document, variant: 0 }, node).map(({ limit, code }) => [limit, code]),
+        limitFields({ schemas: new SchemaReader(document), variant: 0 }, node).map(
+            ({ limit, code }) => [limit, code],
+        ),
     );
 }
 

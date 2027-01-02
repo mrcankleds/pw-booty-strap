@@ -1,7 +1,7 @@
 // Names the property that tells the alternatives of a choice apart, and its value.
 
 import { isRecord, type TJsonObject } from '../../../spec/json.ts';
-import { allowedValues, componentNameOf, mergedSchema, targetOf } from '../../schemas.ts';
+import { allowedValues, type SchemaReader } from '../../SchemaReader.ts';
 import { quote } from '../../../../../generate/index.ts';
 import type { ISampleFields } from '../object-fields.ts';
 
@@ -51,7 +51,7 @@ export function labelled(
  * Names a schema that takes its discriminator from one that it extends. The base itself has no name
  * of its own to send, so its discriminator is missing.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema of the object.
  * @param sample - Its fields.
  * @returns The fields.
@@ -59,33 +59,33 @@ export function labelled(
  * @internal
  */
 export function inherited(
-    document: TJsonObject,
+    schemas: SchemaReader,
     node: unknown,
     sample: ISampleFields,
 ): ISampleFields {
-    const merged = mergedSchema(document, node);
+    const merged = schemas.merged(node);
     const discriminator = merged?.keywords['discriminator'];
     const property = discriminatorName(discriminator);
     if (property === undefined) {
         return sample;
     }
     // A schema that allows only one value has said which it is.
-    const narrowed = mergedSchema(document, merged?.properties.get(property))?.keywords ?? {};
+    const narrowed = schemas.merged(merged?.properties.get(property))?.keywords ?? {};
     return allowedValues(narrowed)?.length === 1
         ? sample
-        : labelled(sample, discriminator, ownReference(document, node));
+        : labelled(sample, discriminator, ownReference(schemas, node));
 }
 
 /**
  * Refers to a schema by its own name, unless it is the one that declares the discriminator.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema.
  * @returns The reference, without a target when the schema has no name to send.
  */
-function ownReference(document: TJsonObject, node: unknown): TJsonObject {
-    const target = targetOf(document, node);
-    const name = componentNameOf(document, target);
+function ownReference(schemas: SchemaReader, node: unknown): TJsonObject {
+    const target = schemas.target(node);
+    const name = schemas.nameOf(target);
     return target?.['discriminator'] !== undefined || name === undefined
         ? {}
         : { $ref: `#/components/schemas/${name}` };

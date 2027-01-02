@@ -13,9 +13,9 @@ import {
     type ISampleFields,
     givenExample,
 } from '../analyse/values/index.ts';
-import { mergedSchema, type IMergedSchema } from '../analyse/schemas.ts';
+import type { IMergedSchema, SchemaReader } from '../analyse/SchemaReader.ts';
 import { apiConstantOf } from '../output/emit-text.ts';
-import { isRecord, type TJsonObject } from '../spec/json.ts';
+import { isRecord } from '../spec/json.ts';
 import {
     comparableFields,
     identifierKind,
@@ -52,8 +52,8 @@ interface ITestImports {
 export interface ITestInput {
     /** The API's slug. */
     readonly slug: string;
-    /** The normalised document. */
-    readonly document: TJsonObject;
+    /** Reads the schemas of the normalised document. */
+    readonly schemas: SchemaReader;
     /** The endpoints, each after the one that it belongs to. */
     readonly models: readonly IEndpointModel[];
     /**
@@ -233,7 +233,7 @@ const ALWAYS_NEW = /unique(?:Text|Number)\(|crypto\.randomUUID\(\)/u;
 /**
  * Finds the item in a request body.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param operation - The operation that sends it.
  * @param sentIn - The property that holds it, or `undefined` when the body is the item.
  * @returns The schema of the item, and its example. The `POST` of an endpoint may wrap its item in
@@ -242,16 +242,16 @@ const ALWAYS_NEW = /unique(?:Text|Number)\(|crypto\.randomUUID\(\)/u;
  * @internal
  */
 export function itemSent(
-    document: TJsonObject,
+    schemas: SchemaReader,
     operation: ITestedOperation,
     sentIn: string | undefined,
 ): { readonly schema: unknown; readonly example: unknown } {
     const { schema, example } = operation.shape.body ?? {};
-    const { item, wrapper } = itemIn(document, schema);
+    const { item, wrapper } = itemIn(schemas, schema);
     if (sentIn === undefined || wrapper === undefined) {
         return { schema, example };
     }
-    const given = example ?? givenExample(document, schema);
+    const given = example ?? givenExample(schemas, schema);
     return { schema: item, example: isRecord(given) ? given[wrapper] : undefined };
 }
 
@@ -259,7 +259,7 @@ export function itemSent(
  * Lists the fields of a `PUT` or `PATCH` whose values differ from those that the `POST` creates the
  * record with.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param model - The endpoint.
  * @param method - The method that changes it.
  * @param compared - The fields to look at, and what holds them in the body.
@@ -269,7 +269,7 @@ export function itemSent(
  * @internal
  */
 export function changedFields(
-    document: TJsonObject,
+    schemas: SchemaReader,
     model: IEndpointModel,
     method: 'patch' | 'put',
     compared: Pick<IComparison, 'fields' | 'sentIn'>,
@@ -281,11 +281,11 @@ export function changedFields(
         return fields;
     }
     const [created, changed] = [post, change].map((operation, variant) => {
-        const { schema, example } = itemSent(document, operation, sentIn);
-        const own = identifierField(document, model, schema);
-        return sampleFields({ document, variant, own }, schema, example).fields;
+        const { schema, example } = itemSent(schemas, operation, sentIn);
+        const own = identifierField(schemas, model, schema);
+        return sampleFields({ schemas, variant, own }, schema, example).fields;
     });
-    const own = identifierField(document, model, itemSent(document, change, sentIn).schema);
+    const own = identifierField(schemas, model, itemSent(schemas, change, sentIn).schema);
     return fields.filter((name) => {
         const after = changed?.get(name);
         const isNew = after !== created?.get(name) || ALWAYS_NEW.test(after ?? '');
@@ -479,7 +479,7 @@ export class TestDataEmitter {
         method: TBodyMethod,
         operation: ITestedOperation,
     ): { readonly sample: string | undefined; readonly missing: readonly string[] } {
-        const { document } = this.#input;
+        const { schemas } = this.#input;
         const { body } = operation.shape;
         // A JSON Patch is a list of changes, which says nothing about the fields.
         if (body === undefined || isPatchList(body)) {
@@ -487,12 +487,12 @@ export class TestDataEmitter {
         }
         const { schema, example } = body;
         const context: ISampleContext = {
-            document,
+            schemas,
             variant: method === 'post' ? 0 : 1,
-            own: identifierField(document, model, schema),
+            own: identifierField(schemas, model, schema),
             files: filesOf(body),
         };
-        const merged = mergedSchema(document, schema);
+        const merged = schemas.merged(schema);
         if (merged?.types[0] !== 'object' || merged.properties.size === 0) {
             const code = sampleOf(context, schema, WHOLE_BODY, example);
             return { sample: code === undefined ? undefined : `() => (${code})`, missing: [] };
@@ -524,7 +524,7 @@ export class TestDataEmitter {
         all: ISampleFields,
     ): ISampleFields {
         const fields = new Map(all.fields);
-        const own = identifierField(this.#input.document, model, schema);
+        const own = identifierField(this.#input.schemas, model, schema);
         const code = own === undefined ? undefined : fields.get(own);
         if (own !== undefined && code !== undefined) {
             if (!merged.required.has(own)) {
@@ -549,12 +549,12 @@ export class TestDataEmitter {
      */
     #oneField(model: IEndpointModel, schema: unknown, all: ISampleFields): ISampleFields {
         const read = (model.item.get ?? model.own.get)?.shape.response;
-        const { document } = this.#input;
-        const compared = comparableFields(document, schema, read);
+        const { schemas } = this.#input;
+        const compared = comparableFields(schemas, schema, read);
         const comparable = new Set(compared.fields);
         const fields = [...all.fields];
         const visible = fields.filter(([name]) => comparable.has(name));
-        const differing = new Set(changedFields(document, model, 'patch', compared));
+        const differing = new Set(changedFields(schemas, model, 'patch', compared));
         const chosen =
             visible.find(([, code]) => code.startsWith('uniqueText(')) ??
             visible.find(([name]) => differing.has(name)) ??
@@ -578,9 +578,9 @@ export class TestDataEmitter {
         const values = { query: new Map<string, string>(), header: new Map<string, string>() };
         const missing: string[] = [];
         for (const parameter of requiredParameters(operation)) {
-            const { document } = this.#input;
+            const { schemas } = this.#input;
             const { example, name: key, place, schema } = parameter;
-            const code = sampleOf({ document, variant: 0 }, schema, key, example);
+            const code = sampleOf({ schemas, variant: 0 }, schema, key, example);
             if (code === undefined) {
                 missing.push(key);
             } else {
@@ -659,15 +659,15 @@ export class TestDataEmitter {
         post: ITestedOperation,
         item: ITestedOperation | undefined,
     ): readonly string[] {
-        const { document } = this.#input;
+        const { schemas } = this.#input;
         const needed =
-            item === undefined ? undefined : identifierKind(document, identifierSchema(item));
-        const created = itemIn(document, post.shape.response).item;
-        const key = ownKeyIn(document, created, itemPath);
+            item === undefined ? undefined : identifierKind(schemas, identifierSchema(item));
+        const created = itemIn(schemas, post.shape.response).item;
+        const key = ownKeyIn(schemas, created, itemPath);
         const given =
             key === undefined
                 ? 'text'
-                : identifierKind(document, mergedSchema(document, created)?.properties.get(key));
+                : identifierKind(schemas, schemas.merged(created)?.properties.get(key));
         return needed === undefined || given === undefined || needed === given
             ? []
             : [`isNumbered: ${String(needed === 'number')}`];

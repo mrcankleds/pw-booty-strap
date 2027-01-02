@@ -3,7 +3,6 @@
 
 import { listOf } from '../../../../../lib/values/index.ts';
 import { parameterNames } from '../../../../path-pattern.ts';
-import { arrayItems, mergedSchema } from '../../../analyse/schemas.ts';
 import { optionsName, type TBodyMethod } from '../../emit-data.ts';
 import { ownKeyIn, type IComparison } from '../../comparable-fields.ts';
 import type { ITestedOperation } from '../../endpoint-models.ts';
@@ -306,16 +305,11 @@ function stillThere(
  */
 function listsIdentifiers(writer: EndpointWriter, operation: ITestedOperation): boolean {
     const { itemPath, listKey } = writer.model;
-    const { document } = writer.input;
+    const { schemas } = writer.input;
     const { response } = operation.shape;
     const list =
-        listKey === undefined
-            ? response
-            : mergedSchema(document, response)?.properties.get(listKey);
-    return (
-        itemPath !== undefined &&
-        ownKeyIn(document, arrayItems(document, list), itemPath) !== undefined
-    );
+        listKey === undefined ? response : schemas.merged(response)?.properties.get(listKey);
+    return itemPath !== undefined && ownKeyIn(schemas, schemas.items(list), itemPath) !== undefined;
 }
 
 /**

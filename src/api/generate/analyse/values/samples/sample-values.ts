@@ -2,13 +2,7 @@
 
 import { isRecord, type TJsonObject } from '../../../spec/json.ts';
 import { splitWords } from '../../normalise/index.ts';
-import {
-    allowedValues,
-    annotationOf,
-    mergedSchema,
-    targetOf,
-    type IMergedSchema,
-} from '../../schemas.ts';
+import { allowedValues, type IMergedSchema, type SchemaReader } from '../../SchemaReader.ts';
 import { literal } from '../../../../../generate/index.ts';
 import { objectCode, type ISampleFields } from '../object-fields.ts';
 import { discriminatorName, inherited, labelled } from './sample-discriminator.ts';
@@ -22,8 +16,8 @@ import { textOf, uniqueCode } from './sample-texts.ts';
  * @internal
  */
 export interface ISampleContext {
-    /** The whole document. */
-    readonly document: TJsonObject;
+    /** Reads the schemas of the document. */
+    readonly schemas: SchemaReader;
     /** Which of several valid values to take: `0` for a new item, `1` for what it changes to. */
     readonly variant: number;
     /** The schemas around this one. A value that needs itself cannot be made. */
@@ -79,8 +73,8 @@ export function sampleOf(
     example?: unknown,
 ): string | undefined {
     const around = context.around ?? [];
-    const merged = mergedSchema(context.document, node);
-    const target = targetOf(context.document, node);
+    const merged = context.schemas.merged(node);
+    const target = context.schemas.target(node);
     if (merged === undefined || around.includes(target)) {
         return undefined;
     }
@@ -95,7 +89,7 @@ export function sampleOf(
     if (merged.types[0] === 'object') {
         return wholeObject(sampleFields({ ...context, needsAll: true }, node, example));
     }
-    const given = example ?? givenExample(context.document, node);
+    const given = example ?? givenExample(context.schemas, node);
     return given === undefined || given === null
         ? madeUp({ ...context, around: [...around, target] }, merged, name)
         : exampleCode(context, merged, name, given);
@@ -169,10 +163,10 @@ export function sampleFields(
     node: unknown,
     example?: unknown,
 ): ISampleFields {
-    const { document } = context;
-    const merged = mergedSchema(document, node);
+    const { schemas } = context;
+    const merged = schemas.merged(node);
     // Only its own choice: one that comes through `allOf` belongs to the schema that it extends.
-    const target = targetOf(document, node);
+    const target = schemas.target(node);
     const choice: unknown = target?.['oneOf'] ?? target?.['anyOf'];
     return merged?.types[0] === 'object' && Array.isArray(choice)
         ? chosenFields(context, node, choice, example)
@@ -194,17 +188,17 @@ function chosenFields(
     choice: readonly unknown[],
     example: unknown,
 ): ISampleFields {
-    const { document, around = [] } = context;
-    const merged = mergedSchema(document, node);
+    const { schemas, around = [] } = context;
+    const merged = schemas.merged(node);
     const shared = {
         type: 'object',
         properties: Object.fromEntries(merged?.properties ?? []),
         required: [...(merged?.required ?? [])],
     };
-    const inner = { ...context, around: [...around, targetOf(document, node)] };
-    const given = example ?? givenExample(document, node);
+    const inner = { ...context, around: [...around, schemas.target(node)] };
+    const given = example ?? givenExample(schemas, node);
     const samples = choice
-        .filter((alternative: unknown) => targetOf(document, alternative)?.['type'] !== 'null')
+        .filter((alternative: unknown) => schemas.target(alternative)?.['type'] !== 'null')
         .map((alternative: unknown) =>
             labelled(
                 plainFields(inner, { allOf: [shared, alternative] }, given),
@@ -227,19 +221,19 @@ function chosenFields(
  * @returns The fields.
  */
 function plainFields(context: ISampleContext, node: unknown, example: unknown): ISampleFields {
-    const { document, variant, around = [], depth, own } = context;
-    const examples = fieldExamples(document, node, example);
+    const { schemas, variant, around = [], depth, own } = context;
+    const examples = fieldExamples(schemas, node, example);
     const fields = new Map<string, string>();
     const missing: string[] = [];
     const inner = {
-        document,
+        schemas,
         variant,
         depth,
-        around: [...around, targetOf(document, node)],
+        around: [...around, schemas.target(node)],
         // An object inside a form is sent as JSON.
         files: around.length === 0 ? context.files : undefined,
     };
-    const sent = sentProperties(document, node, isBelowFullDepth(inner));
+    const sent = sentProperties(schemas, node, isBelowFullDepth(inner));
     for (const [name, property, isRequired] of sent) {
         // An example holds only its own fields: `constructor` must not come from `Object`.
         const sample = Object.hasOwn(examples, name) ? examples[name] : undefined;
@@ -254,19 +248,19 @@ function plainFields(context: ISampleContext, node: unknown, example: unknown): 
             }
         }
     }
-    return inherited(document, node, { fields, missing });
+    return inherited(schemas, node, { fields, missing });
 }
 
 /**
  * Reads the examples of an object's fields from an example of the whole object.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema of the object.
  * @param example - An example from around the schema.
  * @returns The examples by field, which can be none.
  */
-function fieldExamples(document: TJsonObject, node: unknown, example: unknown): TJsonObject {
-    const given = example ?? givenExample(document, node);
+function fieldExamples(schemas: SchemaReader, node: unknown, example: unknown): TJsonObject {
+    const given = example ?? givenExample(schemas, node);
     return isRecord(given) ? given : {};
 }
 
@@ -279,7 +273,7 @@ function fieldExamples(document: TJsonObject, node: unknown, example: unknown): 
  * @returns `true` for an object or a list, in an object that is of no use without it.
  */
 function endsSearch(context: ISampleContext, node: unknown): boolean {
-    const type = mergedSchema(context.document, node)?.types[0];
+    const type = context.schemas.merged(node)?.types[0];
     return context.needsAll === true && (type === 'object' || type === 'array');
 }
 
@@ -310,7 +304,7 @@ function referenceCode(
 ): string | undefined {
     // The next number after a given one may be no record.
     const code = sampleOf({ ...context, variant: 0 }, node, name, example);
-    return code === '[]' || isGiven(context.document, node, example) ? code : undefined;
+    return code === '[]' || isGiven(context.schemas, node, example) ? code : undefined;
 }
 
 /**
@@ -338,54 +332,54 @@ function identifiesAnother(field: string): boolean {
 /**
  * Whether the document says which value a field has.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema of the field.
  * @param example - An example from around the schema.
  * @returns `true` with an example, a default, a constant or allowed values.
  */
-function isGiven(document: TJsonObject, node: unknown, example: unknown): boolean {
-    const { keywords = {} } = mergedSchema(document, node) ?? {};
-    return (example ?? givenExample(document, node) ?? allowedValues(keywords)) !== undefined;
+function isGiven(schemas: SchemaReader, node: unknown, example: unknown): boolean {
+    const { keywords = {} } = schemas.merged(node) ?? {};
+    return (example ?? givenExample(schemas, node) ?? allowedValues(keywords)) !== undefined;
 }
 
 /**
  * Lists the properties that a valid object is sent with.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema of the object.
  * @param isDeep - Whether the object is so deep that only what it requires is sent.
  * @returns The name and schema of each, and whether it is required.
  */
 function sentProperties(
-    document: TJsonObject,
+    schemas: SchemaReader,
     node: unknown,
     isDeep: boolean,
 ): readonly (readonly [name: string, property: unknown, isRequired: boolean])[] {
-    const merged = mergedSchema(document, node);
+    const merged = schemas.merged(node);
     if (merged === undefined) {
         return [];
     }
     const { properties, required } = merged;
     return [...(required.size === 0 && !isDeep ? properties.keys() : required)]
         .map((name) => [name, properties.get(name) ?? {}, required.has(name)] as const)
-        .filter(([, property]) => annotationOf(document, property, 'readOnly') !== true);
+        .filter(([, property]) => schemas.annotation(property, 'readOnly') !== true);
 }
 
 /**
  * Reads the example or the default of a schema.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema.
  * @returns The value, or `undefined`.
  *
  * @internal
  */
-export function givenExample(document: TJsonObject, node: unknown): unknown {
-    const examples = annotationOf(document, node, 'examples');
+export function givenExample(schemas: SchemaReader, node: unknown): unknown {
+    const examples = schemas.annotation(node, 'examples');
     return (
-        annotationOf(document, node, 'example') ??
+        schemas.annotation(node, 'example') ??
         (Array.isArray(examples) ? examples[0] : undefined) ??
-        annotationOf(document, node, 'default')
+        schemas.annotation(node, 'default')
     );
 }
 
@@ -465,7 +459,7 @@ export function listOf(
     keywords: TJsonObject,
     name: string,
 ): readonly string[] | undefined {
-    const item = mergedSchema(context.document, keywords['items']);
+    const item = context.schemas.merged(keywords['items']);
     const hasFiles = isFile(item?.keywords ?? {}, context.files);
     const count = Math.max(limitOf(keywords, 'minItems') ?? 0, hasFiles ? 1 : 0);
     if (count > 100) {

@@ -4,6 +4,7 @@ import type { IApiTestKinds, IRefusalStatuses } from '../../../../define-config.
 import { groupEndpoints } from '../../analyse/endpoints.ts';
 import { normaliseSpec } from '../../analyse/normalise/index.ts';
 import { operationShapes, listOperations } from '../../analyse/operations/index.ts';
+import { SchemaReader } from '../../analyse/SchemaReader.ts';
 import { TestDataEmitter, type ITestInput } from '../emit-data.ts';
 import { endpointModels } from '../endpoint-models.ts';
 import { emitSpecs } from '../specs/index.ts';
@@ -35,7 +36,7 @@ export function inputOf(
     const operations = listOperations(document, '3.1');
     return {
         slug: 'shop',
-        document,
+        schemas: new SchemaReader(document),
         models: endpointModels({
             endpoints: groupEndpoints(document, '3.1', operations).endpoints,
             shapes: operationShapes(document, '3.1'),

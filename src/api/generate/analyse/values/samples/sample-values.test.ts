@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { sampleFields, sampleOf } from './sample-values.ts';
+import { SchemaReader } from '../../SchemaReader.ts';
 
 const DOCUMENT = {
     components: {
@@ -22,7 +23,9 @@ const refTo = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 
 /** The value for a new item, and the one that it changes to. */
 function samplesOf(schema: unknown, name = 'note'): readonly (string | undefined)[] {
-    return [0, 1].map((variant) => sampleOf({ document: DOCUMENT, variant }, schema, name));
+    return [0, 1].map((variant) =>
+        sampleOf({ schemas: new SchemaReader(DOCUMENT), variant }, schema, name),
+    );
 }
 
 describe('sampleOf', () => {
@@ -108,7 +111,7 @@ describe('sampleOf', () => {
 });
 
 describe('sampleFields', () => {
-    const context = { document: DOCUMENT, variant: 0 };
+    const context = { schemas: new SchemaReader(DOCUMENT), variant: 0 };
     const properties = {
         id: { type: 'integer', readOnly: true },
         colour: { type: 'string' },
@@ -167,7 +170,7 @@ describe('values that would be guesses', () => {
             },
         },
     };
-    const context = { document, variant: 1 };
+    const context = { schemas: new SchemaReader(document), variant: 1 };
     const needs = (properties: Record<string, unknown>) => ({
         type: 'object',
         required: Object.keys(properties),
@@ -211,7 +214,9 @@ describe('values that would be guesses', () => {
             ]),
         );
         const linked = { components: { schemas } };
-        const code = sampleOf({ document: linked, variant: 0 }, refTo('Node0'), 'node') ?? '';
+        const code =
+            sampleOf({ schemas: new SchemaReader(linked), variant: 0 }, refTo('Node0'), 'node') ??
+            '';
         expect(code).toContain('label');
         expect(code.length).toBeLessThan(20_000);
     });
@@ -223,7 +228,7 @@ describe('values that would be guesses', () => {
             items: { type: 'object', properties: { amount: { type: 'integer' } } },
         };
         const order = { type: 'object', properties: { lines } };
-        expect(sampleOf({ document: {}, variant: 0 }, order, 'order')).toBe(
+        expect(sampleOf({ schemas: new SchemaReader({}), variant: 0 }, order, 'order')).toBe(
             '{ lines: [{ amount: 1 }] }',
         );
     });
@@ -242,7 +247,10 @@ describe('values that would be guesses', () => {
             ] as const;
         });
         const circle = { components: { schemas: Object.fromEntries(tables) } };
-        const { missing } = sampleFields({ document: circle, variant: 0 }, refTo('Table-a'));
+        const { missing } = sampleFields(
+            { schemas: new SchemaReader(circle), variant: 0 },
+            refTo('Table-a'),
+        );
         expect(missing).toEqual(names.slice(1));
     }, 1000);
 
@@ -262,7 +270,7 @@ describe('values that would be guesses', () => {
         const owned = { allOf: [refTo('Pet'), needs({ customerId: { type: 'integer' } })] };
         const schemas = { ...document.components.schemas, Owned: owned };
         const { fields, missing } = sampleFields(
-            { document: { components: { schemas } }, variant: 1 },
+            { schemas: new SchemaReader({ components: { schemas } }), variant: 1 },
             refTo('Owned'),
         );
         expect(fields.get('petType')).toBe("'Owned'");

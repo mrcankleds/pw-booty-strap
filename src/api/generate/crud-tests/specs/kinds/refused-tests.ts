@@ -1,7 +1,7 @@
 // The tests of requests that an endpoint has to refuse.
 
 import { lastParameter, parameterNames } from '../../../../path-pattern.ts';
-import { allowedValues, mergedSchema } from '../../../analyse/schemas.ts';
+import { allowedValues } from '../../../analyse/SchemaReader.ts';
 import { brokenFields, limitOf, rangeOf } from '../../../analyse/values/index.ts';
 import type { TJsonObject } from '../../../spec/json.ts';
 import { itemIn } from '../../comparable-fields.ts';
@@ -149,12 +149,12 @@ function brokenRules(
     operation: ITestedOperation,
     method: TBodyMethod,
 ): readonly ITestTable[] {
-    const { document } = writer.input;
+    const { schemas } = writer.input;
     const schema = fieldsSchema(operation);
-    const { item, wrapper } = itemIn(document, schema);
-    const key = identifierField(document, writer.model, item) ?? '';
+    const { item, wrapper } = itemIn(schemas, schema);
+    const key = identifierField(schemas, writer.model, item) ?? '';
     const own = wrapper === undefined ? key : `${wrapper}.${key}`;
-    const rules = brokenFields({ document, variant: 0 }, schema).filter(({ problem }) => {
+    const rules = brokenFields({ schemas, variant: 0 }, schema).filter(({ problem }) => {
         const [, path = ''] = problem.split(' ');
         return path !== own && !path.startsWith(`${own}.`);
     });
@@ -224,7 +224,7 @@ export function unknownTest(
  * @returns The identifier as source text, or `undefined` when the schema limits it too much.
  */
 function unknownId(writer: EndpointWriter, operation: ITestedOperation): string | undefined {
-    const merged = mergedSchema(writer.input.document, identifierSchema(operation));
+    const merged = writer.input.schemas.merged(identifierSchema(operation));
     if (merged === undefined) {
         return undefined;
     }

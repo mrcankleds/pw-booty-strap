@@ -8,6 +8,7 @@ import type { IApiTestKinds } from '../../../define-config.ts';
 import type { IResolvedApiConfig } from '../../config.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
 import { operationShapes } from '../analyse/operations/index.ts';
+import { SchemaReader } from '../analyse/SchemaReader.ts';
 import { operationTypeNames } from '../output/emit-text.ts';
 import type { TSpecVersion } from '../spec/detect-version.ts';
 import type { TJsonObject } from '../spec/json.ts';
@@ -148,7 +149,7 @@ export async function writeTests(
     const endpointFolder = join(folder, 'endpoint');
     const input: ITestInput = {
         slug,
-        document,
+        schemas: new SchemaReader(document),
         models: endpointModels({
             endpoints,
             shapes: operationShapes(document, version),

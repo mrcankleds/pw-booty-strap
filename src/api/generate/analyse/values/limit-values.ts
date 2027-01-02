@@ -1,7 +1,7 @@
 // Makes the smallest and largest values that a request body may hold, so that generated tests can
 // check that the API accepts them.
 
-import { allowedValues, mergedSchema } from '../schemas.ts';
+import { allowedValues, type SchemaReader } from '../SchemaReader.ts';
 import type { TJsonObject } from '../../spec/json.ts';
 import { literal, quote } from '../../../../generate/index.ts';
 import { changedObjects, DEEPEST, sendableFields, type ISchemaValue } from './object-fields.ts';
@@ -78,7 +78,7 @@ function fieldsOf(
     prefix: string,
     depth: number,
 ): readonly ILimitField[] {
-    return sendableFields(context.document, node, prefix, depth)
+    return sendableFields(context.schemas, node, prefix, depth)
         .filter(({ field }) => !identifies(field))
         .flatMap((sent) =>
             valuesOf(context, sent, depth).map((value) => ({ ...value, field: sent.field })),
@@ -222,7 +222,7 @@ function listsOf(
     keywords: TJsonObject,
     path: string,
 ): readonly TLimitValue[] {
-    if (pointsElsewhere(context.document, keywords['items'], 0)) {
+    if (pointsElsewhere(context.schemas, keywords['items'], 0)) {
         return [];
     }
     const listAt = (count: number | undefined): string | undefined => {
@@ -245,13 +245,13 @@ function listsOf(
 /**
  * Whether a value holds something that identifies another record.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema of the value.
  * @param depth - How many objects are around it.
  * @returns `true` when it does, or when it is nested too deeply to tell.
  */
-function pointsElsewhere(document: TJsonObject, node: unknown, depth: number): boolean {
-    const merged = mergedSchema(document, node);
+function pointsElsewhere(schemas: SchemaReader, node: unknown, depth: number): boolean {
+    const merged = schemas.merged(node);
     if (merged === undefined || depth >= DEEPEST) {
         return depth >= DEEPEST;
     }
@@ -259,10 +259,10 @@ function pointsElsewhere(document: TJsonObject, node: unknown, depth: number): b
     return (
         inside.some(
             ([field, property]) =>
-                identifies(field) || pointsElsewhere(document, property, depth + 1),
+                identifies(field) || pointsElsewhere(schemas, property, depth + 1),
         ) ||
         (merged.types[0] === 'array' &&
-            pointsElsewhere(document, merged.keywords['items'], depth + 1))
+            pointsElsewhere(schemas, merged.keywords['items'], depth + 1))
     );
 }
 
@@ -281,7 +281,7 @@ function objectsOf(
     path: string,
     depth: number,
 ): readonly TLimitValue[] {
-    return pointsElsewhere(context.document, node, depth)
+    return pointsElsewhere(context.schemas, node, depth)
         ? []
         : changedObjects(
               sampleFields(context, node),

@@ -24,10 +24,10 @@ export function limitTest(
     method: TBodyMethod,
 ): readonly IGeneratedTest[] {
     const { operation, needs, maker } = request;
-    const { document } = writer.input;
+    const { schemas } = writer.input;
     const schema = fieldsSchema(operation);
-    const own = identifierField(document, writer.model, schema);
-    const limits = limitFields({ document, variant: 0 }, schema).filter(
+    const own = identifierField(schemas, writer.model, schema);
+    const limits = limitFields({ schemas, variant: 0 }, schema).filter(
         ({ field }) => field !== own,
     );
     if (maker === undefined || limits.length === 0) {

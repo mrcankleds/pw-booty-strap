@@ -2,7 +2,7 @@
 
 import { listOf } from '../../../../../lib/values/index.ts';
 import { parameterNames } from '../../../../path-pattern.ts';
-import { accepts, allowedValues, mergedSchema } from '../../../analyse/schemas.ts';
+import { allowedValues } from '../../../analyse/SchemaReader.ts';
 import type { IParameterShape } from '../../../analyse/operations/index.ts';
 import { isUnsteady, itemIn } from '../../comparable-fields.ts';
 import { optionsName } from '../../emit-data.ts';
@@ -64,15 +64,15 @@ function isTestable(
     read: ITestedOperation,
     parameter: IParameterShape,
 ): boolean {
-    const { document } = writer.input;
+    const { schemas } = writer.input;
     const { name, required, schema } = parameter;
-    const { item } = itemIn(document, read.shape.response);
-    const field = mergedSchema(document, item)?.properties.get(name);
+    const { item } = itemIn(schemas, read.shape.response);
+    const field = schemas.merged(item)?.properties.get(name);
     return (
         !required &&
         !PAGING.test(name) &&
-        accepts(document, field, schema) &&
-        !isUnsteady(mergedSchema(document, field)?.keywords ?? {})
+        schemas.accepts(field, schema) &&
+        !isUnsteady(schemas.merged(field)?.keywords ?? {})
     );
 }
 
@@ -84,7 +84,7 @@ function isTestable(
  * @returns `true` for text that is free to choose.
  */
 function isSearched(writer: EndpointWriter, parameter: IParameterShape): boolean {
-    const { types, keywords = {} } = mergedSchema(writer.input.document, parameter.schema) ?? {};
+    const { types, keywords = {} } = writer.input.schemas.merged(parameter.schema) ?? {};
     return (
         types?.[0] === 'string' &&
         allowedValues(keywords) === undefined &&
@@ -127,7 +127,7 @@ function filterTest(
     const { path, own, names } = writer.model;
     const { name } = parameter;
     const parent = parentOf(path);
-    const { wrapper } = itemIn(writer.input.document, read.shape.response);
+    const { wrapper } = itemIn(writer.input.schemas, read.shape.response);
     const reading = `await ${writer.call(read, '', { id: writer.idName(read) })}`;
     const record = wrapper === undefined ? reading : `(${reading})${member(wrapper)}`;
     const needed = optionsName(list);

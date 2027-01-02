@@ -1,7 +1,6 @@
 // The fields of an object that a request sends, and how an object with them is written.
 
-import { annotationOf, mergedSchema, type IMergedSchema } from '../schemas.ts';
-import type { TJsonObject } from '../../spec/json.ts';
+import type { IMergedSchema, SchemaReader } from '../SchemaReader.ts';
 import { keyOf } from '../../../../generate/index.ts';
 
 /**
@@ -52,7 +51,7 @@ export const DEEPEST = 3;
 /**
  * Lists the fields of an object that can be sent: all but those that only the server sets.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param node - The schema of the object.
  * @param prefix - The path to the object, such as `address.`.
  * @param depth - How many objects are around it.
@@ -61,19 +60,19 @@ export const DEEPEST = 3;
  * @internal
  */
 export function sendableFields(
-    document: TJsonObject,
+    schemas: SchemaReader,
     node: unknown,
     prefix: string,
     depth: number,
 ): readonly ISendableField[] {
-    const object = depth < DEEPEST ? mergedSchema(document, node) : undefined;
+    const object = depth < DEEPEST ? schemas.merged(node) : undefined;
     return [...(object?.properties ?? [])]
-        .filter(([, property]) => annotationOf(document, property, 'readOnly') !== true)
+        .filter(([, property]) => schemas.annotation(property, 'readOnly') !== true)
         .map(([field, property]) => ({
             field,
             path: `${prefix}${field}`,
             property,
-            merged: mergedSchema(document, property),
+            merged: schemas.merged(property),
             isRequired: object?.required.has(field) === true,
         }));
 }

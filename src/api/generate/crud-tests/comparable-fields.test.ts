@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { SchemaReader } from '../analyse/SchemaReader.ts';
 import { comparableFields } from './comparable-fields.ts';
+
+/** Reads schemas that refer to nothing. */
+const SCHEMAS = new SchemaReader({});
 
 describe('the fields that a test compares', () => {
     const text = { type: 'string' };
@@ -18,14 +22,14 @@ describe('the fields that a test compares', () => {
         ['nothing', text, undefined, false],
     ])('%s', (_name, sent, received, isCompared) => {
         const to = received === undefined ? {} : { field: received };
-        const { fields, isWhole } = comparableFields({}, nested({ field: sent }), nested(to));
+        const { fields, isWhole } = comparableFields(SCHEMAS, nested({ field: sent }), nested(to));
         expect(fields).toEqual(isCompared ? ['field'] : []);
         expect(isWhole).toBe(isCompared);
     });
 
     test('leaves out what cannot be sent, and looks inside a wrapper', () => {
         const sent = nested({ id: { type: 'integer', readOnly: true }, name: text });
-        expect(comparableFields({}, sent, nested({ data: nested({ name: text }) }))).toEqual({
+        expect(comparableFields(SCHEMAS, sent, nested({ data: nested({ name: text }) }))).toEqual({
             fields: ['name'],
             isWhole: true,
             wrapper: 'data',
@@ -37,10 +41,10 @@ describe('the fields that a test compares', () => {
         const item = nested({ name: text, at: { ...text, format: 'date-time' } });
         const inside = { fields: ['name'], isWhole: false, sentIn: 'data' };
         const sent = nested({ data: item });
-        expect(comparableFields({}, sent, sent)).toEqual({ ...inside, wrapper: 'data' });
-        expect(comparableFields({}, sent, item)).toEqual({ ...inside, wrapper: undefined });
+        expect(comparableFields(SCHEMAS, sent, sent)).toEqual({ ...inside, wrapper: 'data' });
+        expect(comparableFields(SCHEMAS, sent, item)).toEqual({ ...inside, wrapper: undefined });
         const line = nested({ quantity: text, item: nested({ name: text }) });
-        expect(comparableFields({}, nested({ item: nested({ name: text }) }), line)).toEqual({
+        expect(comparableFields(SCHEMAS, nested({ item: nested({ name: text }) }), line)).toEqual({
             fields: ['item'],
             isWhole: true,
             wrapper: undefined,
@@ -51,7 +55,7 @@ describe('the fields that a test compares', () => {
     test('compares inside a wrapper that may be left out only when it is sent', () => {
         const item = nested({ name: text });
         const compared = (required: readonly string[]) =>
-            comparableFields({}, { ...nested({ meta: text, data: item }), required }, item);
+            comparableFields(SCHEMAS, { ...nested({ meta: text, data: item }), required }, item);
         expect(compared(['data'])).toMatchObject({ sentIn: 'data', isWhole: true });
         // Its type allows `undefined`, so a test cannot use it as it is.
         expect(compared([])).toMatchObject({ sentIn: 'data', isWhole: false, fields: ['name'] });

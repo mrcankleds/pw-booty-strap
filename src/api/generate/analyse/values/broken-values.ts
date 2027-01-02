@@ -1,7 +1,7 @@
 // Breaks the rules of a request body one at a time, so that generated tests can check that the API
 // refuses each of them.
 
-import { allowedValues, mergedSchema } from '../schemas.ts';
+import { allowedValues } from '../SchemaReader.ts';
 import type { TJsonObject } from '../../spec/json.ts';
 import { literal, quote } from '../../../../generate/index.ts';
 import { changedObjects, sendableFields, type ISchemaValue } from './object-fields.ts';
@@ -92,7 +92,7 @@ function fieldsOf(
     prefix: string,
     depth: number,
 ): readonly IBrokenField[] {
-    return sendableFields(context.document, node, prefix, depth).flatMap((sent) => {
+    return sendableFields(context.schemas, node, prefix, depth).flatMap((sent) => {
         const { field, path, isRequired } = sent;
         const absent = isRequired ? [{ problem: `without ${path}`, field, code: 'undefined' }] : [];
         const wrong = valuesOf(context, sent, depth).map((value) => ({ ...value, field }));
@@ -301,7 +301,7 @@ function brokenLists(
     }
     if (fewest <= 1 && most >= 1) {
         const property = keywords['items'];
-        const merged = mergedSchema(context.document, property);
+        const merged = context.schemas.merged(property);
         const items = valuesOf(context, { path: `${path}[0]`, property, merged }, depth + 1);
         values.push(...items.map(({ problem, code }) => ({ problem, code: `[${code}]` })));
     }

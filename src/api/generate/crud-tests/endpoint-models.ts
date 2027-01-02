@@ -6,8 +6,7 @@ import { lastParameter, parameterNames } from '../../path-pattern.ts';
 import { endpointOf, type IEndpointInfo } from '../analyse/endpoints.ts';
 import { splitWords } from '../analyse/normalise/index.ts';
 import type { IOperationShape, IOperationInfo } from '../analyse/operations/index.ts';
-import { mergedSchema } from '../analyse/schemas.ts';
-import type { TJsonObject } from '../spec/json.ts';
+import type { SchemaReader } from '../analyse/SchemaReader.ts';
 import { PLUMBING_SEGMENT, resourceNameOf } from '../analyse/resources.ts';
 import { quote } from '../../../generate/index.ts';
 
@@ -437,7 +436,7 @@ export function routeOf(operation: IOperationInfo): string {
 /**
  * Finds the field of a body that holds the identifier of the item itself.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param model - The endpoint.
  * @param schema - The schema of the body.
  * @returns The name of the field, or `undefined` when there is none.
@@ -445,11 +444,11 @@ export function routeOf(operation: IOperationInfo): string {
  * @internal
  */
 export function identifierField(
-    document: TJsonObject,
+    schemas: SchemaReader,
     model: IEndpointModel,
     schema: unknown,
 ): string | undefined {
-    const names = [...(mergedSchema(document, schema)?.properties.keys() ?? [])];
+    const names = [...(schemas.merged(schema)?.properties.keys() ?? [])];
     return model.itemPath === undefined
         ? undefined
         : identifierKeys(names, lastParameter(model.itemPath))[0];

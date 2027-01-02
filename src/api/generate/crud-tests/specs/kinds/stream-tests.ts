@@ -1,7 +1,6 @@
 // The tests of operations that answer with a stream.
 
 import { listOf } from '../../../../../lib/values/index.ts';
-import { mergedSchema } from '../../../analyse/schemas.ts';
 import type { IStreamedOperation } from '../../endpoint-models.ts';
 import type { EndpointWriter, IGeneratedTest } from '../writer/index.ts';
 import { anonymousTest, identifierOf } from './refused-tests.ts';
@@ -77,9 +76,9 @@ function openTest(
  * @returns The body as source text.
  */
 function bodyCode(writer: EndpointWriter, operation: IStreamedOperation['operation']): string {
-    const { document } = writer.input;
-    const field = mergedSchema(document, operation.shape.body?.schema)?.properties.get('stream');
-    const isSwitch = mergedSchema(document, field)?.types[0] === 'boolean';
+    const { schemas } = writer.input;
+    const field = schemas.merged(operation.shape.body?.schema)?.properties.get('stream');
+    const isSwitch = schemas.merged(field)?.types[0] === 'boolean';
     const made = `await ${writer.model.names.post}({ api })`;
     return isSwitch ? `{ ...(${made}), stream: true }` : made;
 }

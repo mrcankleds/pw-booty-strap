@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { brokenFields } from './broken-values.ts';
 import { sampleOf } from './samples/index.ts';
+import { SchemaReader } from '../SchemaReader.ts';
 
 /** Every way to break one field, as `problem: code`. */
 function problemsOf(property: object, required: readonly string[] = []): readonly string[] {
     const schema = { type: 'object', required, properties: { size: property } };
-    return brokenFields({ document: {}, variant: 0 }, schema).map(
+    return brokenFields({ schemas: new SchemaReader({}), variant: 0 }, schema).map(
         ({ problem, field, code }) => `${problem}: ${field} = ${code}`,
     );
 }
@@ -115,7 +116,10 @@ describe('brokenFields', () => {
         const document = {
             components: { schemas: { Node: { type: 'object', properties: { next: node } } } },
         };
-        const problems = brokenFields({ document, variant: 0 }, node).map(({ problem }) => problem);
+        const problems = brokenFields(
+            { schemas: new SchemaReader(document), variant: 0 },
+            node,
+        ).map(({ problem }) => problem);
         expect(problems).toContain('with next as text');
         expect(problems.length).toBeLessThan(5);
     });
@@ -131,7 +135,7 @@ describe('brokenFields', () => {
             return [name, { type: 'object', properties }] as const;
         });
         const context = {
-            document: { components: { schemas: Object.fromEntries(tables) } },
+            schemas: new SchemaReader({ components: { schemas: Object.fromEntries(tables) } }),
             variant: 0,
         };
         /** How many objects are inside one another. */

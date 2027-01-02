@@ -1,7 +1,6 @@
 // The tests that show that each method of an endpoint works.
 
 import { listOf } from '../../../../../lib/values/index.ts';
-import { mergedSchema } from '../../../analyse/schemas.ts';
 import { itemIn, ownKeyIn } from '../../comparable-fields.ts';
 import { changedFields, itemSent, type TBodyMethod } from '../../emit-data.ts';
 import { identifierField, type ITestedOperation } from '../../endpoint-models.ts';
@@ -103,7 +102,7 @@ export function readTest(writer: EndpointWriter): readonly IGeneratedTest[] {
     if (get === undefined) {
         return [];
     }
-    const { wrapper } = itemIn(writer.input.document, get.shape.response);
+    const { wrapper } = itemIn(writer.input.schemas, get.shape.response);
     const identifier = expectedIdentifier(writer, get);
     const { fields, sentIn } = writer.comparison('post', get.shape.response);
     const created = `${shared.item}.body(${sentIn === undefined ? '' : quote(sentIn)})`;
@@ -137,17 +136,17 @@ export function readTest(writer: EndpointWriter): readonly IGeneratedTest[] {
  * @returns The property as source text, or `undefined` when the response does not hold it.
  */
 function expectedIdentifier(writer: EndpointWriter, get: ITestedOperation): string | undefined {
-    const { document } = writer.input;
+    const { schemas } = writer.input;
     const { post } = writer.model.own;
     const keyIn = (response: unknown): string | undefined =>
-        ownKeyIn(document, itemIn(document, response).item, get.path);
+        ownKeyIn(schemas, itemIn(schemas, response).item, get.path);
     // An identifier from a `Location` header is text, whatever the item says.
     const isTyped = post === undefined || keyIn(post.shape.response) !== undefined;
     const key = isTyped ? keyIn(get.shape.response) : undefined;
     if (key === undefined) {
         return undefined;
     }
-    return idProperty(writer, get, itemIn(document, get.shape.response).item, key);
+    return idProperty(writer, get, itemIn(schemas, get.shape.response).item, key);
 }
 
 /**
@@ -165,7 +164,7 @@ function idProperty(
     item: unknown,
     key: string,
 ): string {
-    const schema = mergedSchema(writer.input.document, item)?.properties.get(key);
+    const schema = writer.input.schemas.merged(item)?.properties.get(key);
     const value = writer.idValue(operation, schema);
     return key === value ? key : `${keyOf(key)}: ${value}`;
 }
@@ -186,14 +185,14 @@ function provesNothing(
     get: ITestedOperation | undefined,
 ): boolean {
     const compared = writer.comparison(method, (get ?? operation).shape.response);
-    const { document } = writer.input;
+    const { schemas } = writer.input;
     const { sentIn } = compared;
     // A field that cannot be compared, such as a time, is still a change that the API has to accept.
-    const { schema } = itemSent(document, operation, sentIn);
-    const fields = [...(mergedSchema(document, schema)?.properties.keys() ?? [])];
+    const { schema } = itemSent(schemas, operation, sentIn);
+    const fields = [...(schemas.merged(schema)?.properties.keys() ?? [])];
     return (
         compared.fields.length > 0 &&
-        changedFields(document, writer.model, method, { fields, sentIn }).length === 0
+        changedFields(schemas, writer.model, method, { fields, sentIn }).length === 0
     );
 }
 
@@ -253,10 +252,10 @@ function repeatedId(
     operation: ITestedOperation,
     method: TBodyMethod,
 ): string | undefined {
-    const { document } = writer.input;
-    const { item, wrapper } = itemIn(document, operation.shape.body?.schema);
-    const key = identifierField(document, writer.model, item);
-    const required = mergedSchema(document, item)?.required ?? new Set<string>();
+    const { schemas } = writer.input;
+    const { item, wrapper } = itemIn(schemas, operation.shape.body?.schema);
+    const key = identifierField(schemas, writer.model, item);
+    const required = schemas.merged(item)?.required ?? new Set<string>();
     // Of an item in a wrapper that requires nothing, every field is sent.
     const isSent =
         key !== undefined && (required.has(key) || (wrapper !== undefined && required.size === 0));
@@ -284,7 +283,7 @@ export function requestBody(
     change?: string,
 ): string {
     const made = `await ${writer.model.names[method]}({ api })`;
-    const { wrapper } = itemIn(writer.input.document, operation.shape.body?.schema);
+    const { wrapper } = itemIn(writer.input.schemas, operation.shape.body?.schema);
     const own = repeatedId(writer, operation, method);
     const parts = listOf(
         `...(${made})`,
