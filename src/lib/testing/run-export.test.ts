@@ -22,9 +22,11 @@ test('makes a number the exit code, as for a command', async () => {
 
 test('writes any other result as JSON, from Node and in the given folder', async () => {
     const value = `it's %PATH% "q"`;
-    const { code, stdout } = await runExport(SAMPLE, 'result', [value], tmpdir());
+    // The full name, because Windows can give a short one and macOS a link.
+    const cwd = await realpath(tmpdir());
+    const { code, stdout } = await runExport(SAMPLE, 'result', [value], cwd);
     expect(code).toBe(0);
-    expect(JSON.parse(stdout)).toEqual({ value, cwd: await realpath(tmpdir()), bun: false });
+    expect(JSON.parse(stdout)).toEqual({ value, cwd, bun: false });
     expect(await runExport(SAMPLE, 'nothing', [])).toEqual({ code: 0, stdout: '', stderr: '' });
 });
 

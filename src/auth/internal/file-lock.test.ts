@@ -38,7 +38,7 @@ describe('acquireLock', () => {
         await writeFile(path, '');
         const old = new Date(Date.now() - 10_000);
         await utimes(path, old, old);
-        const release = await acquireLock(path, options({ staleAfter: 1000 }));
+        const release = await acquireLock(path, options({ staleAfter: 1000, timeout: 5000 }));
         expect(WARNINGS.some((line) => line.includes('stale thing lock'))).toBe(true);
         await release();
     });
