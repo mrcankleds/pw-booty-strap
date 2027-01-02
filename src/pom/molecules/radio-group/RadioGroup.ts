@@ -1,14 +1,9 @@
 import type { Locator } from '@playwright/test';
 import { Radio } from '../../atoms/form/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
-import {
-    BaseComponent,
-    expectSelection,
-    ItemMapBuilder,
-    itemNamed,
-    namesWhere,
-} from '../../base/index.ts';
+import { BaseComponent, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -54,8 +49,8 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
     public readonly radios: TRoleElements<TConfigItems<TConfig, 'radios'>, Radio>;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
-    /** The configured radio names, in declaration order. */
-    private readonly names: readonly TConfigItemName<TConfig, 'radios'>[];
+    /** The radios, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'radios'>, Radio>;
 
     /**
      * Creates a radio group from its container and a configuration.
@@ -73,7 +68,7 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
         super(root, maps.locators);
         this.radios = maps.items;
         this.elements = maps.elements;
-        this.names = maps.names;
+        this.#group = maps.group;
     }
 
     /**
@@ -83,8 +78,8 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
      * @throws An assertion error if the radio does not become checked.
      */
     public async select(name: TConfigItemName<TConfig, 'radios'>): Promise<void> {
-        await itemNamed('RadioGroup', this.radios, name).select();
-        await itemNamed('RadioGroup', this.radios, name).expectChecked();
+        await this.#group.named(name).select();
+        await this.#group.named(name).expectChecked();
     }
 
     /**
@@ -93,7 +88,7 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
      * @returns The name of the first checked radio, or `undefined` when none is.
      */
     public async selectedName(): Promise<TConfigItemName<TConfig, 'radios'> | undefined> {
-        return (await namesWhere(this.names, async (name) => this.radios[name].isChecked()))[0];
+        return (await this.#group.where(async (item) => item.isChecked()))[0];
     }
 
     /**
@@ -113,18 +108,7 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
         names: TConfigItemName<TConfig, 'radios'> | readonly TConfigItemName<TConfig, 'radios'>[],
         options?: TAssertionOptions,
     ): Promise<void> {
-        await expectSelection(
-            {
-                component: 'RadioGroup',
-                root: this.root,
-                noun: 'radios',
-                state: 'checked',
-                names: this.names,
-                locate: (name) => this.radios[name].locator,
-            },
-            names,
-            options,
-        );
+        await this.#group.expectOnly({ state: 'checked' }, names, options);
     }
 
     /**

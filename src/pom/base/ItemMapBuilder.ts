@@ -14,6 +14,7 @@ import type {
     TConfigItems,
     TItemLocators,
 } from './types.ts';
+import { ItemGroup } from './ItemGroup.ts';
 import { createExtraElements } from './util.ts';
 import { assertUniqueLocatorNames, namedSources } from './locator-names.ts';
 import type { TLocatorNameSource } from './locator-names.ts';
@@ -82,8 +83,8 @@ export interface IItemMaps<
         TSuffix,
         TConfigElements<TConfig>
     >;
-    /** The item names, in configuration order. */
-    readonly names: readonly TConfigItemName<TConfig, TKey>[];
+    /** The items as one group, which looks them up and checks them by name. */
+    readonly group: ItemGroup<TConfigItemName<TConfig, TKey>, TItem>;
 }
 
 /**
@@ -138,7 +139,7 @@ export class ItemMapBuilder<
      * @param root - The component root that elements are resolved within.
      * @param config - The runtime configuration `TConfig` was inferred from.
      * @param options - Where items are resolved and which other locator names the component exposes.
-     * @returns The items, elements, their locators and the item names.
+     * @returns The items, elements, their locators and the items as a group.
      * @throws If an item name is reserved or two locator names collide.
      */
     public build<TConfig extends TBase>(
@@ -164,7 +165,7 @@ export class ItemMapBuilder<
             items: itemMap.elements,
             elements: extra.elements,
             locators: { ...itemMap.locators, ...extra.locators },
-            names: Object.keys(definitions ?? {}) as TConfigItemName<TConfig, TKey>[],
+            group: new ItemGroup(owner, key, root, itemMap.elements),
         };
     }
 }

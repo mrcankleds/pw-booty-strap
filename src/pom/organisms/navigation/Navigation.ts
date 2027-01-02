@@ -11,6 +11,7 @@ import {
     namedSources,
 } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TActionOptions,
     TAssertionOptions,
     TConfigElements,
@@ -61,8 +62,8 @@ export class Navigation<TConfig extends INavigationConfig> extends BaseComponent
     public readonly sections: TRoleElements<TConfigItems<TConfig, 'sections'>, DisclosureButton>;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
-    /** The link names, in configuration order. */
-    private readonly linkNames: readonly TConfigItemName<TConfig, 'links'>[];
+    /** The links, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'links'>, Link>;
 
     /**
      * Creates a navigation from its landmark and its link names.
@@ -93,7 +94,7 @@ export class Navigation<TConfig extends INavigationConfig> extends BaseComponent
         this.links = maps.items;
         this.sections = sectionMap.elements;
         this.elements = maps.elements;
-        this.linkNames = maps.names;
+        this.#group = maps.group;
     }
 
     /**
@@ -110,7 +111,7 @@ export class Navigation<TConfig extends INavigationConfig> extends BaseComponent
         link: TConfigItemName<TConfig, 'links'>,
         options?: TActionOptions<'click'>,
     ): Promise<void> {
-        await itemNamed('Navigation', this.links, link).click(options);
+        await this.#group.named(link).click(options);
     }
 
     /**
@@ -126,9 +127,11 @@ export class Navigation<TConfig extends INavigationConfig> extends BaseComponent
     public async currentLink(): Promise<TConfigItemName<TConfig, 'links'> | undefined> {
         const current = this.root.locator(ANY_CURRENT_SELECTOR);
         const matches = await Promise.all(
-            this.linkNames.map(async (name) => await this.links[name].locator.and(current).count()),
+            this.#group.names.map(
+                async (name) => await this.links[name].locator.and(current).count(),
+            ),
         );
-        return this.linkNames.find((_name, index) => (matches[index] ?? 0) > 0);
+        return this.#group.names.find((_name, index) => (matches[index] ?? 0) > 0);
     }
 
     /**
@@ -144,9 +147,9 @@ export class Navigation<TConfig extends INavigationConfig> extends BaseComponent
         options?: TAssertionOptions,
     ): Promise<void> {
         await expect(this.root, 'Navigation is not on the page').toBeAttached(options);
-        const current = itemNamed('Navigation', this.links, link).locator.and(
-            this.root.page().locator(ANY_CURRENT_SELECTOR),
-        );
+        const current = this.#group
+            .named(link)
+            .locator.and(this.root.page().locator(ANY_CURRENT_SELECTOR));
         await expect(current, `Navigation link "${link}" is not current`).toHaveCount(1, options);
     }
 

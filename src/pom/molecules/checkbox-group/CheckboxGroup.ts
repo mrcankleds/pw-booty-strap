@@ -1,15 +1,9 @@
 import type { Locator } from '@playwright/test';
 import { Checkbox } from '../../atoms/form/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
-import {
-    assertConfigured,
-    BaseComponent,
-    expectSelection,
-    ItemMapBuilder,
-    itemNamed,
-    namesWhere,
-} from '../../base/index.ts';
+import { BaseComponent, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -54,8 +48,8 @@ export class CheckboxGroup<TConfig extends ICheckboxGroupConfig> extends BaseCom
     public readonly checkboxes: TRoleElements<TConfigItems<TConfig, 'checkboxes'>, Checkbox>;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
-    /** The configured checkbox names, in declaration order. */
-    private readonly names: readonly TConfigItemName<TConfig, 'checkboxes'>[];
+    /** The checkboxes, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'checkboxes'>, Checkbox>;
 
     /**
      * Creates a checkbox group from its container and a configuration.
@@ -73,7 +67,7 @@ export class CheckboxGroup<TConfig extends ICheckboxGroupConfig> extends BaseCom
         super(root, maps.locators);
         this.checkboxes = maps.items;
         this.elements = maps.elements;
-        this.names = maps.names;
+        this.#group = maps.group;
     }
 
     /**
@@ -83,7 +77,7 @@ export class CheckboxGroup<TConfig extends ICheckboxGroupConfig> extends BaseCom
      */
     public async check(...names: readonly TConfigItemName<TConfig, 'checkboxes'>[]): Promise<void> {
         for (const name of names) {
-            await itemNamed('CheckboxGroup', this.checkboxes, name).setChecked(true);
+            await this.#group.named(name).setChecked(true);
         }
     }
 
@@ -96,7 +90,7 @@ export class CheckboxGroup<TConfig extends ICheckboxGroupConfig> extends BaseCom
         ...names: readonly TConfigItemName<TConfig, 'checkboxes'>[]
     ): Promise<void> {
         for (const name of names) {
-            await itemNamed('CheckboxGroup', this.checkboxes, name).setChecked(false);
+            await this.#group.named(name).setChecked(false);
         }
     }
 
@@ -109,8 +103,8 @@ export class CheckboxGroup<TConfig extends ICheckboxGroupConfig> extends BaseCom
     public async setChecked(
         names: readonly TConfigItemName<TConfig, 'checkboxes'>[],
     ): Promise<void> {
-        assertConfigured('CheckboxGroup', this.checkboxes, names);
-        for (const name of this.names) {
+        this.#group.assertConfigured(names);
+        for (const name of this.#group.names) {
             await this.checkboxes[name].setChecked(names.includes(name));
         }
     }
@@ -121,7 +115,7 @@ export class CheckboxGroup<TConfig extends ICheckboxGroupConfig> extends BaseCom
      * @returns The checked names, in declaration order.
      */
     public async checkedNames(): Promise<TConfigItemName<TConfig, 'checkboxes'>[]> {
-        return await namesWhere(this.names, async (name) => this.checkboxes[name].isChecked());
+        return await this.#group.where(async (item) => item.isChecked());
     }
 
     /**
@@ -144,17 +138,6 @@ export class CheckboxGroup<TConfig extends ICheckboxGroupConfig> extends BaseCom
             | readonly TConfigItemName<TConfig, 'checkboxes'>[],
         options?: TAssertionOptions,
     ): Promise<void> {
-        await expectSelection(
-            {
-                component: 'CheckboxGroup',
-                root: this.root,
-                noun: 'checkboxes',
-                state: 'checked',
-                names: this.names,
-                locate: (name) => this.checkboxes[name].locator,
-            },
-            names,
-            options,
-        );
+        await this.#group.expectOnly({ state: 'checked' }, names, options);
     }
 }

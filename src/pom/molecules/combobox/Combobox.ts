@@ -6,11 +6,11 @@ import type { TAccessibleName, TElementInstances, TRoleElements } from '../../at
 import {
     ExpandableComponent,
     ItemMapBuilder,
-    itemNamed,
     resolveComboboxControl,
     resolvePopup,
 } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -63,6 +63,8 @@ export class Combobox<
     public readonly options: TRoleElements<TConfigItems<TConfig, 'options'>, Option>;
     /** Additional named content or controls scoped to `root`, from the `elements` map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
+    /** The options, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'options'>, Option>;
 
     /**
      * Creates a combobox with no configuration: the input and listbox are found by role and there
@@ -99,6 +101,7 @@ export class Combobox<
         this.listbox = new Element(listbox);
         this.options = maps.items;
         this.elements = maps.elements;
+        this.#group = maps.group;
     }
 
     /**
@@ -162,7 +165,7 @@ export class Combobox<
      */
     public async select(name: TConfigItemName<TConfig, 'options'>): Promise<void> {
         await this.open();
-        await itemNamed('Combobox', this.options, name).select();
+        await this.#group.named(name).select();
         await this.expectClosed();
     }
 
@@ -224,7 +227,7 @@ export class Combobox<
     ): Promise<void> {
         await this.expectOptionCount(names.length, options);
         for (const name of names) {
-            await expect(itemNamed('Combobox', this.options, name).locator).toBeVisible(options);
+            await expect(this.#group.named(name).locator).toBeVisible(options);
         }
     }
 }

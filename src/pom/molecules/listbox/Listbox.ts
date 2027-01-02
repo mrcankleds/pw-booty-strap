@@ -1,14 +1,9 @@
 import { expect, type Locator } from '@playwright/test';
 import { Option } from '../../atoms/item/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
-import {
-    BaseComponent,
-    expectSelection,
-    ItemMapBuilder,
-    itemNamed,
-    namesWhere,
-} from '../../base/index.ts';
+import { BaseComponent, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -54,8 +49,8 @@ export class Listbox<TConfig extends IListboxConfig> extends BaseComponent<
     public readonly options: TRoleElements<TConfigItems<TConfig, 'options'>, Option>;
     /** Semantic extra elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
-    /** The configured option names, in declaration order. */
-    private readonly names: readonly TConfigItemName<TConfig, 'options'>[];
+    /** The options, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'options'>, Option>;
 
     /**
      * Creates a listbox from its root and a configuration.
@@ -69,7 +64,7 @@ export class Listbox<TConfig extends IListboxConfig> extends BaseComponent<
         super(root, { listbox: root, ...maps.locators });
         this.options = maps.items;
         this.elements = maps.elements;
-        this.names = maps.names;
+        this.#group = maps.group;
     }
 
     /**
@@ -82,10 +77,10 @@ export class Listbox<TConfig extends IListboxConfig> extends BaseComponent<
      * @throws A Playwright `TimeoutError` if the option is not actionable in time.
      */
     public async select(name: TConfigItemName<TConfig, 'options'>): Promise<void> {
-        if (!(await itemNamed('Listbox', this.options, name).isSelected())) {
-            await itemNamed('Listbox', this.options, name).select();
+        if (!(await this.#group.named(name).isSelected())) {
+            await this.#group.named(name).select();
         }
-        await itemNamed('Listbox', this.options, name).expectSelected();
+        await this.#group.named(name).expectSelected();
     }
 
     /**
@@ -107,7 +102,7 @@ export class Listbox<TConfig extends IListboxConfig> extends BaseComponent<
      * @returns The selected names, in declaration order.
      */
     public async selectedNames(): Promise<TConfigItemName<TConfig, 'options'>[]> {
-        return await namesWhere(this.names, async (name) => this.options[name].isSelected());
+        return await this.#group.where(async (item) => item.isSelected());
     }
 
     /**
@@ -132,18 +127,7 @@ export class Listbox<TConfig extends IListboxConfig> extends BaseComponent<
         names: TConfigItemName<TConfig, 'options'> | readonly TConfigItemName<TConfig, 'options'>[],
         options?: TAssertionOptions,
     ): Promise<void> {
-        await expectSelection(
-            {
-                component: 'Listbox',
-                root: this.root,
-                noun: 'options',
-                state: 'selected',
-                names: this.names,
-                locate: (name) => this.options[name].locator,
-            },
-            names,
-            options,
-        );
+        await this.#group.expectOnly({ state: 'selected' }, names, options);
     }
 
     /**
@@ -157,7 +141,7 @@ export class Listbox<TConfig extends IListboxConfig> extends BaseComponent<
         name: TConfigItemName<TConfig, 'options'>,
         options?: TAssertionOptions,
     ): Promise<void> {
-        await expect(itemNamed('Listbox', this.options, name).locator).not.toHaveAttribute(
+        await expect(this.#group.named(name).locator).not.toHaveAttribute(
             'aria-selected',
             'true',
             options,

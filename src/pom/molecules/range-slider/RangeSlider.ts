@@ -1,8 +1,9 @@
 import { expect, type Locator } from '@playwright/test';
 import { Slider } from '../../atoms/form/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
-import { assertConfigured, BaseComponent, ItemMapBuilder, itemNamed } from '../../base/index.ts';
+import { BaseComponent, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -50,8 +51,8 @@ export class RangeSlider<TConfig extends IRangeSliderConfig> extends BaseCompone
     public readonly thumbs: TRoleElements<TConfigItems<TConfig, 'thumbs'>, Slider>;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
-    /** The configured thumb names, in declaration order. */
-    private readonly names: readonly TConfigItemName<TConfig, 'thumbs'>[];
+    /** The thumbs, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'thumbs'>, Slider>;
 
     /**
      * Creates a range slider from its container and a configuration.
@@ -69,7 +70,7 @@ export class RangeSlider<TConfig extends IRangeSliderConfig> extends BaseCompone
         super(root, maps.locators);
         this.thumbs = maps.items;
         this.elements = maps.elements;
-        this.names = maps.names;
+        this.#group = maps.group;
     }
 
     /**
@@ -80,7 +81,7 @@ export class RangeSlider<TConfig extends IRangeSliderConfig> extends BaseCompone
      * @throws If the value is outside the thumb's current range or cannot be reached.
      */
     public async setValue(name: TConfigItemName<TConfig, 'thumbs'>, value: number): Promise<void> {
-        await itemNamed('RangeSlider', this.thumbs, name).setValue(value);
+        await this.#group.named(name).setValue(value);
     }
 
     /**
@@ -95,9 +96,9 @@ export class RangeSlider<TConfig extends IRangeSliderConfig> extends BaseCompone
      * @throws If a target is invalid for the thumb's bounds once earlier moves have been applied.
      */
     public async setRange(values: Partial<TRangeSliderValues<TConfig>>): Promise<void> {
-        assertConfigured('RangeSlider', this.thumbs, Object.keys(values));
+        this.#group.assertConfigured(Object.keys(values));
         const current = await this.values();
-        const moves = this.names.flatMap((name) => {
+        const moves = this.#group.names.flatMap((name) => {
             const target = values[name];
             return target === undefined || target === current[name]
                 ? []
@@ -120,7 +121,7 @@ export class RangeSlider<TConfig extends IRangeSliderConfig> extends BaseCompone
      */
     public async values(): Promise<TRangeSliderValues<TConfig>> {
         const read = await Promise.all(
-            this.names.map(async (name) => [name, await this.thumbs[name].value()] as const),
+            this.#group.names.map(async (name) => [name, await this.thumbs[name].value()] as const),
         );
         // `Object.fromEntries` loses the key type; one entry was read for every configured name.
         return Object.fromEntries(read) as TRangeSliderValues<TConfig>;
@@ -138,9 +139,9 @@ export class RangeSlider<TConfig extends IRangeSliderConfig> extends BaseCompone
         expected: Partial<TRangeSliderValues<TConfig>>,
         options?: TAssertionOptions,
     ): Promise<void> {
-        assertConfigured('RangeSlider', this.thumbs, Object.keys(expected));
+        this.#group.assertConfigured(Object.keys(expected));
         await expect(this.root, 'RangeSlider is not on the page').toBeAttached(options);
-        for (const name of this.names) {
+        for (const name of this.#group.names) {
             const value = expected[name];
             if (value !== undefined) {
                 await this.thumbs[name].expectValueNow(value, options);

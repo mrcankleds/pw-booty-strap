@@ -3,14 +3,9 @@ import { DisclosureButton } from '../../atoms/button/index.ts';
 import { Element } from '../../atoms/Element.ts';
 import type { TElementDefinitions, TElementInstances, TRoleElements } from '../../atoms/types.ts';
 import { createElementMap } from '../../atoms/util.ts';
-import {
-    assertConfigured,
-    byId,
-    ExpandableItemsComponent,
-    ItemMapBuilder,
-    itemNamed,
-} from '../../base/index.ts';
+import { byId, ExpandableItemsComponent, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -70,6 +65,8 @@ export class Accordion<TConfig extends IAccordionConfig> extends ExpandableItems
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
     /** The item names, in configuration order. */
     protected readonly names: readonly TConfigItemName<TConfig>[];
+    /** The items, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig>, DisclosureButton>;
     /** Panels that are configured rather than found through `aria-controls`. */
     private readonly panelOverrides: Readonly<Record<string, Element>>;
 
@@ -94,7 +91,8 @@ export class Accordion<TConfig extends IAccordionConfig> extends ExpandableItems
         super(root, maps.locators);
         this.items = maps.items;
         this.elements = maps.elements;
-        this.names = maps.names;
+        this.#group = maps.group;
+        this.names = maps.group.names;
         this.panelOverrides = createElementMap<TElementDefinitions>(
             root,
             config.panels,
@@ -141,7 +139,7 @@ export class Accordion<TConfig extends IAccordionConfig> extends ExpandableItems
     ): Promise<void> {
         const wanted = typeof names === 'string' ? [names] : names;
         // Types catch this for a typed configuration, but not in JavaScript or for a widened name.
-        assertConfigured('Accordion', this.items, wanted);
+        this.#group.assertConfigured(wanted);
         await expect(this.root, 'Accordion is not on the page').toBeAttached(options);
         for (const name of this.names) {
             if (wanted.includes(name)) {
@@ -223,6 +221,6 @@ export class Accordion<TConfig extends IAccordionConfig> extends ExpandableItems
      * @returns The header button.
      */
     protected item(name: TConfigItemName<TConfig>): DisclosureButton {
-        return itemNamed('Accordion', this.items, name);
+        return this.#group.named(name);
     }
 }

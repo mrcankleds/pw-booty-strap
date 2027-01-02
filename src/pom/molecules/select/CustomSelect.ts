@@ -6,13 +6,12 @@ import type { TElementInstances, TRoleDefinition, TRoleElements } from '../../at
 import { isAccessibleName, EXPANDED_ATTRIBUTE } from '../../atoms/util.ts';
 import {
     ExpandableComponent,
-    expectSelection,
     ItemMapBuilder,
-    itemNamed,
     resolveComboboxControl,
     resolvePopup,
 } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -61,8 +60,8 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
     public readonly options: TRoleElements<TConfigItems<TConfig, 'options'>, Option>;
     /** Additional named content or controls scoped to `root`, from the `elements` map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
-    /** The configured option names, in declaration order. */
-    private readonly names: readonly TConfigItemName<TConfig, 'options'>[];
+    /** The options, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'options'>, Option>;
 
     /** The configured option definitions, by name. */
     private readonly definitions: ReadonlyMap<string, TRoleDefinition>;
@@ -95,7 +94,7 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
         this.trigger = new DisclosureButton(trigger);
         this.listbox = new Element(listbox);
         this.options = maps.items;
-        this.names = maps.names;
+        this.#group = maps.group;
         this.definitions = new Map(Object.entries(config.options));
     }
 
@@ -126,7 +125,7 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
      */
     public async select(name: TConfigItemName<TConfig, 'options'>): Promise<void> {
         await this.open();
-        await itemNamed('CustomSelect', this.options, name).select();
+        await this.#group.named(name).select();
         await this.expectClosed();
     }
 
@@ -167,7 +166,7 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
     ): Promise<void> {
         const wanted = typeof names === 'string' ? [names] : names;
         // An unknown name skips the checks below, so that `expectSelection` reports it at once.
-        if (wanted.every((name) => this.names.includes(name))) {
+        if (wanted.every((name) => this.#group.names.includes(name))) {
             await expect(this.control, 'CustomSelect is not on the page').toBeAttached(options);
             const [first, ...others] = wanted;
             const definition = first === undefined ? undefined : this.definitions.get(first);
@@ -180,17 +179,6 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
                 'CustomSelect is closed, so its options cannot be read. Call open() first.',
             ).toHaveAttribute(EXPANDED_ATTRIBUTE, 'true', options);
         }
-        await expectSelection(
-            {
-                component: 'CustomSelect',
-                root: this.root,
-                noun: 'options',
-                state: 'selected',
-                names: this.names,
-                locate: (name) => this.options[name].locator,
-            },
-            names,
-            options,
-        );
+        await this.#group.expectOnly({ state: 'selected' }, names, options);
     }
 }

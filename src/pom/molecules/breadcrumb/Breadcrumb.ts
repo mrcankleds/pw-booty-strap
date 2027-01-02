@@ -1,8 +1,9 @@
 import { expect, type Locator } from '@playwright/test';
 import { Link } from '../../atoms/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
-import { BaseComponent, expectExactText, ItemMapBuilder, itemNamed } from '../../base/index.ts';
+import { BaseComponent, expectExactText, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TActionOptions,
     TAssertionOptions,
     TConfigElements,
@@ -55,6 +56,8 @@ export class Breadcrumb<
     public readonly links: TRoleElements<TConfigItems<TConfig, 'links'>, Link>;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
+    /** The links, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'links'>, Link>;
 
     /**
      * Creates a breadcrumb from its landmark alone, with no named links.
@@ -78,6 +81,7 @@ export class Breadcrumb<
         super(root, maps.locators);
         this.links = maps.items;
         this.elements = maps.elements;
+        this.#group = maps.group;
     }
 
     /**
@@ -117,7 +121,7 @@ export class Breadcrumb<
         name: TConfigItemName<TConfig, 'links'>,
         options?: TActionOptions<'click'>,
     ): Promise<void> {
-        await itemNamed('Breadcrumb', this.links, name).click(options);
+        await this.#group.named(name).click(options);
     }
 
     /**

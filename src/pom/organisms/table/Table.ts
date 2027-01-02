@@ -4,8 +4,9 @@ import type { TSortDirection } from '../../atoms/table/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
 import { resolveDefinition } from '../../atoms/util.ts';
 import { spacedText } from '../../../lib/values/index.ts';
-import { BaseComponent, ItemMapBuilder, itemNamed } from '../../base/index.ts';
+import { BaseComponent, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -73,6 +74,8 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
     public readonly columns: TRoleElements<TConfigItems<TConfig, 'columns'>, ColumnHeader>;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
+    /** The columns, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'columns'>, ColumnHeader>;
     /** The data rows, as configured or by default. */
     private readonly rows: Locator;
     /** The `table`, `grid` or `treegrid` element: the root itself, or one inside it. */
@@ -106,6 +109,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
             .first();
         this.columns = maps.items;
         this.elements = maps.elements;
+        this.#group = maps.group;
     }
 
     /**
@@ -262,7 +266,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
         column: TConfigItemName<TConfig, 'columns'>,
         direction: Exclude<TSortDirection, 'other' | 'none'>,
     ): Promise<void> {
-        await itemNamed('Table', this.columns, column).sortBy(direction);
+        await this.#group.named(column).sortBy(direction);
     }
 
     /**
@@ -278,7 +282,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
         direction: TSortDirection,
         options?: TAssertionOptions,
     ): Promise<void> {
-        await itemNamed('Table', this.columns, column).expectSorted(direction, options);
+        await this.#group.named(column).expectSorted(direction, options);
     }
 
     /**
@@ -293,7 +297,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      * @returns The column reference.
      */
     private async columnRef(column: TConfigItemName<TConfig, 'columns'>): Promise<TColumnRef> {
-        const header = new Cell(itemNamed('Table', this.columns, column).locator);
+        const header = new Cell(this.#group.named(column).locator);
         const logical = await header.declaredColumnIndex();
         if (logical !== undefined) {
             return { kind: 'logical', index: logical };

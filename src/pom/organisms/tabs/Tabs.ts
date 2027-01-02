@@ -3,15 +3,9 @@ import { Element } from '../../atoms/Element.ts';
 import { Tab } from '../../atoms/item/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
 import { resolveDefinition } from '../../atoms/util.ts';
-import {
-    BaseComponent,
-    byId,
-    expectSelection,
-    ItemMapBuilder,
-    itemNamed,
-    namesWhere,
-} from '../../base/index.ts';
+import { BaseComponent, byId, ItemMapBuilder } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -62,8 +56,8 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
     public readonly tabs: TRoleElements<TConfigItems<TConfig, 'tabs'>, Tab>;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
-    /** The configured tab names, in declaration order. */
-    private readonly names: readonly TConfigItemName<TConfig, 'tabs'>[];
+    /** The tabs, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig, 'tabs'>, Tab>;
 
     /**
      * Creates a tab component from its container and a tab configuration.
@@ -88,7 +82,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
         this.activePanel = new Element(activePanel);
         this.tabs = maps.items;
         this.elements = maps.elements;
-        this.names = maps.names;
+        this.#group = maps.group;
     }
 
     /**
@@ -100,7 +94,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
      * @param name - The configured tab name.
      */
     public async select(name: TConfigItemName<TConfig, 'tabs'>): Promise<void> {
-        await itemNamed('Tabs', this.tabs, name).select();
+        await this.#group.named(name).select();
     }
 
     /**
@@ -110,7 +104,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
      * @returns `true` when the tab's `aria-selected` is `"true"`.
      */
     public async isSelected(name: TConfigItemName<TConfig, 'tabs'>): Promise<boolean> {
-        return await itemNamed('Tabs', this.tabs, name).isSelected();
+        return await this.#group.named(name).isSelected();
     }
 
     /**
@@ -119,7 +113,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
      * @returns The configured name of the first selected tab, or `undefined` when none is.
      */
     public async selectedName(): Promise<TConfigItemName<TConfig, 'tabs'> | undefined> {
-        return (await namesWhere(this.names, async (name) => await this.isSelected(name)))[0];
+        return (await this.#group.where(async (item) => item.isSelected()))[0];
     }
 
     /**
@@ -139,18 +133,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
         names: TConfigItemName<TConfig, 'tabs'> | readonly TConfigItemName<TConfig, 'tabs'>[],
         options?: TAssertionOptions,
     ): Promise<void> {
-        await expectSelection(
-            {
-                component: 'Tabs',
-                root: this.root,
-                noun: 'tabs',
-                state: 'selected',
-                names: this.names,
-                locate: (name) => this.tabs[name].locator,
-            },
-            names,
-            options,
-        );
+        await this.#group.expectOnly({ state: 'selected' }, names, options);
     }
 
     /**
@@ -164,7 +147,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
         name: TConfigItemName<TConfig, 'tabs'>,
         options?: TAssertionOptions,
     ): Promise<void> {
-        await itemNamed('Tabs', this.tabs, name).expectDisabled(options);
+        await this.#group.named(name).expectDisabled(options);
     }
 
     /**
@@ -209,7 +192,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
      * @throws If the tab has no `aria-controls` attribute.
      */
     public async panel(name: TConfigItemName<TConfig, 'tabs'>): Promise<Element> {
-        const tab = itemNamed('Tabs', this.tabs, name);
+        const tab = this.#group.named(name);
         const id = await tab.locator.getAttribute('aria-controls');
         if (id === null || id === '') {
             throw new Error(`Tab "${name}" has no aria-controls attribute.`);

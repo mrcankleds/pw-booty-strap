@@ -1,14 +1,9 @@
 import type { Locator } from '@playwright/test';
 import { TreeItem } from '../../atoms/item/index.ts';
 import type { TElementInstances, TRoleElements } from '../../atoms/types.ts';
-import {
-    ExpandableItemsComponent,
-    expectSelection,
-    ItemMapBuilder,
-    itemNamed,
-    namesWhere,
-} from '../../base/index.ts';
+import { ExpandableItemsComponent, ItemMapBuilder, namesWhere } from '../../base/index.ts';
 import type {
+    ItemGroup,
     TAssertionOptions,
     TConfigElements,
     TConfigItemName,
@@ -80,6 +75,8 @@ export class TreeView<TConfig extends ITreeViewConfig> extends ExpandableItemsCo
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
     /** The item names, in configuration order. */
     protected readonly names: readonly TConfigItemName<TConfig>[];
+    /** The items, looked up and checked by name. */
+    readonly #group: ItemGroup<TConfigItemName<TConfig>, TreeItem>;
 
     /**
      * Creates a tree view from its container and its item names.
@@ -94,7 +91,8 @@ export class TreeView<TConfig extends ITreeViewConfig> extends ExpandableItemsCo
         super(root, maps.locators);
         this.items = maps.items;
         this.elements = maps.elements;
-        this.names = maps.names;
+        this.#group = maps.group;
+        this.names = maps.group.names;
     }
 
     /**
@@ -168,19 +166,7 @@ export class TreeView<TConfig extends ITreeViewConfig> extends ExpandableItemsCo
         names: TConfigItemName<TConfig> | readonly TConfigItemName<TConfig>[],
         options?: TAssertionOptions,
     ): Promise<void> {
-        await expectSelection(
-            {
-                component: 'TreeView',
-                root: this.root,
-                noun: 'items',
-                state: 'selected',
-                names: this.names,
-                locate: (name) => this.items[name].locator,
-                allowMissing: true,
-            },
-            names,
-            options,
-        );
+        await this.#group.expectOnly({ state: 'selected', allowMissing: true }, names, options);
     }
 
     /**
@@ -190,6 +176,6 @@ export class TreeView<TConfig extends ITreeViewConfig> extends ExpandableItemsCo
      * @returns The tree item element.
      */
     protected item(name: TConfigItemName<TConfig>): TreeItem {
-        return itemNamed('TreeView', this.items, name);
+        return this.#group.named(name);
     }
 }

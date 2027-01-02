@@ -3,6 +3,7 @@ export type { TBaseComponentArgs } from './BaseComponent.ts';
 export { ExpandableComponent } from './ExpandableComponent.ts';
 export { ExpandableItemsComponent } from './ExpandableItemsComponent.ts';
 export type { IExpandableItem } from './ExpandableItemsComponent.ts';
+export type { ItemGroup } from './ItemGroup.ts';
 export { ItemMapBuilder } from './ItemMapBuilder.ts';
 export { OpenableComponent } from './OpenableComponent.ts';
 export { defineComponent } from './define-component.ts';
@@ -31,7 +32,6 @@ export {
     byId,
     quoteCssValue,
     namesWhere,
-    assertConfigured,
     itemNamed,
     positionWhere,
 } from './util.ts';
