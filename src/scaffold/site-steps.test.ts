@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 import { resolveOptions, type IRawOptions } from './options.ts';
-import { siteSteps } from './site-steps.ts';
+import { ownSteps } from './site-steps.ts';
 
 /** The advice for a new project with these flags. */
 const stepsFor = (flags: Omit<IRawOptions, 'targetDir'>): string =>
-    siteSteps(resolveOptions({ targetDir: 'demo', packageManager: 'npm', ...flags }));
+    ownSteps(resolveOptions({ targetDir: 'demo', packageManager: 'npm', ...flags }));
 
-test('goes from a page of the site to its tests, also with other layers', () => {
+test('goes from a page of the site to its tests', () => {
     const url = 'http://localhost:3000';
     const steps = stepsFor({ pom: true, url });
 
@@ -17,7 +17,20 @@ test('goes from a page of the site to its tests, also with other layers', () => 
   - Check that no name in the new file is private, then write its tests and run them:
       npm run ui:generate
       npm run test`);
-    expect(stepsFor({ pom: true, api: true, auth: true, url })).toBe(steps);
+    expect(stepsFor({ pom: true, auth: true, url })).toBe(steps);
+});
+
+test('goes from the example API to your own, after the site if the project tests one', () => {
+    const url = 'http://localhost:3000';
+    const api = stepsFor({ api: true });
+
+    expect(api).toBe(`Then test your own API:
+  - In playwright.config.ts, replace the example with the schema and the baseUrl of your API
+  - Delete tests/example-api.spec.ts and tests/api/example/
+  - Write the client, then call it in a new test:
+      npm run api:generate`);
+    expect(stepsFor({ api: true, url })).toBe(`${stepsFor({ url })}\n\n${api}`);
+    expect(stepsFor({ api: true, pom: true })).toBe(`${stepsFor({ pom: true })}\n\n${api}`);
 });
 
 test.each([

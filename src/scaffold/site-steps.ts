@@ -1,9 +1,28 @@
-// What a new project says about testing the user's own site, once its example works.
+// What a new project says about testing the user's own site and API, once its examples work.
 
 import { commandText } from '../lib/process/index.ts';
 import { listOf } from '../lib/values/index.ts';
-import { PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from './options.ts';
-import { UI_GENERATE } from './templates.ts';
+import {
+    PACKAGE_MANAGER_COMMANDS,
+    type IScaffoldOptions,
+    type TPackageManager,
+} from './options.ts';
+import { API_GENERATE, UI_GENERATE } from './templates.ts';
+
+/**
+ * Says how to go on from the example to the user's own API.
+ *
+ * @param packageManager - The package manager of the project.
+ * @returns The text.
+ */
+const apiSteps = (packageManager: TPackageManager): string =>
+    [
+        'Then test your own API:',
+        '  - In playwright.config.ts, replace the example with the schema and the baseUrl of your API',
+        '  - Delete tests/example-api.spec.ts and tests/api/example/',
+        '  - Write the client, then call it in a new test:',
+        `      ${commandText([packageManager, 'run', API_GENERATE.script])}`,
+    ].join('\n');
 
 /**
  * Says how to go on from the example to a page of the user's own site.
@@ -11,10 +30,8 @@ import { UI_GENERATE } from './templates.ts';
  * @param options - The options the project was created with.
  * @returns The text: the commands that draft and test a page with `--pom`, and otherwise the line that
  * opens one.
- *
- * @internal
  */
-export function siteSteps(options: IScaffoldOptions): string {
+function siteSteps(options: IScaffoldOptions): string {
     const { packageManager, pom, url } = options;
     // Only an address with a path ends with a slash, and there `/login` would leave that path.
     const hasPath = url?.endsWith('/') === true;
@@ -36,4 +53,21 @@ export function siteSteps(options: IScaffoldOptions): string {
             : `  - Open a page in a new test with: await page.goto('${start}');`,
         hasPath && '  - Keep the ./ of each page, because your address has a path',
     ).join('\n');
+}
+
+/**
+ * Says how to go on from the examples of a new project to what the user wants to test.
+ *
+ * @param options - The options the project was created with.
+ * @returns The text: about the site, the API, or both. With only an API it leaves out the site, unless the
+ * user gave its address.
+ *
+ * @internal
+ */
+export function ownSteps(options: IScaffoldOptions): string {
+    const { api, packageManager, pom, url } = options;
+    return listOf(
+        (!api || pom || url !== undefined) && siteSteps(options),
+        api && apiSteps(packageManager),
+    ).join('\n\n');
 }

@@ -338,6 +338,12 @@ function valueAt(value: unknown, keys: readonly string[]): unknown {
     return current;
 }
 
+/** The script that writes the API clients, and the command that it runs. */
+export const API_GENERATE = {
+    script: 'api:generate',
+    command: 'pw-booty-strap generate-api',
+} as const;
+
 /** The script that writes the tests of the page objects, and the command that it runs. */
 export const UI_GENERATE = {
     script: 'ui:generate',
@@ -359,7 +365,7 @@ export function generateScripts(
     options: IScaffoldOptions,
 ): readonly (readonly [name: string, command: string])[] {
     const parts = [
-        ...(options.api ? [['api:generate', 'pw-booty-strap generate-api'] as const] : []),
+        ...(options.api ? [[API_GENERATE.script, API_GENERATE.command] as const] : []),
         ...(options.pom ? [[UI_GENERATE.script, UI_GENERATE.command] as const] : []),
     ];
     return parts.length > 1 ? [[GENERATE_ALL_SCRIPT, 'pw-booty-strap generate'], ...parts] : parts;
