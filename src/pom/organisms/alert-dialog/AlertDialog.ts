@@ -58,11 +58,11 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
     TAlertDialogLocators<TConfig>
 > {
     /** The confirming control. */
-    private readonly confirmControl: Button;
+    readonly #confirmControl: Button;
     /** The cancelling control, when configured. */
-    private readonly cancelControl: Button | undefined;
+    readonly #cancelControl: Button | undefined;
     /** The configured message locator, when overridden. */
-    private readonly messageOverride: Locator | undefined;
+    readonly #messageOverride: Locator | undefined;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
 
@@ -89,9 +89,9 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
         });
 
         super(root, joinLocators('AlertDialog', own, extra, parts));
-        this.confirmControl = confirmControl;
-        this.cancelControl = cancelControl;
-        this.messageOverride = parts.locators.message;
+        this.#confirmControl = confirmControl;
+        this.#cancelControl = cancelControl;
+        this.#messageOverride = parts.locators.message;
         this.elements = extra.elements;
     }
 
@@ -103,7 +103,7 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
      */
     public async confirm(): Promise<void> {
         await this.requireOpen('Alert dialog');
-        await this.closeWith(this.confirmControl);
+        await this.closeWith(this.#confirmControl);
     }
 
     /**
@@ -113,13 +113,13 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
      * or is still visible after the click at the timeout.
      */
     public async cancel(): Promise<void> {
-        if (this.cancelControl === undefined) {
+        if (this.#cancelControl === undefined) {
             throw new Error(
                 'AlertDialog has no cancel button configured. Pass `cancelButton` to use cancel().',
             );
         }
         await this.requireOpen('Alert dialog');
-        await this.closeWith(this.cancelControl);
+        await this.closeWith(this.#cancelControl);
     }
 
     /**
@@ -130,7 +130,7 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
      * @throws If no `message` is configured and the dialog has no `aria-describedby`.
      */
     public async message(): Promise<string> {
-        const parts = await this.messageParts();
+        const parts = await this.#messageParts();
         const texts = await Promise.all(parts.map(async (part) => part.innerText()));
         return texts.join(' ');
     }
@@ -144,7 +144,7 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
      * assertion error if the dialog is missing or the text is still missing at the timeout.
      */
     public async expectMessage(text: string | RegExp, options?: TAssertionOptions): Promise<void> {
-        const [part, ...others] = await this.requireMessage(options);
+        const [part, ...others] = await this.#requireMessage(options);
         if (others.length === 0) {
             await expectPartialText(part, text, options);
             return;
@@ -168,7 +168,7 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
         text: string | RegExp,
         options?: TAssertionOptions,
     ): Promise<void> {
-        const [part, ...others] = await this.requireMessage(options);
+        const [part, ...others] = await this.#requireMessage(options);
         if (others.length === 0) {
             await expectExactText(part, text, options);
             return;
@@ -185,13 +185,13 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
      * @returns The locators of the message's elements.
      * @throws If the dialog is missing or has no message.
      */
-    private async requireMessage(options?: TAssertionOptions): Promise<TMessageParts> {
+    async #requireMessage(options?: TAssertionOptions): Promise<TMessageParts> {
         await expect(this.root, 'Alert dialog is not on the page').toBeAttached(options);
-        if (this.messageOverride === undefined) {
+        if (this.#messageOverride === undefined) {
             // Some libraries only add it once the message has been rendered.
             await expect(this.root, NO_MESSAGE).toHaveAttribute('aria-describedby', /\S/u, options);
         }
-        return await this.messageParts();
+        return await this.#messageParts();
     }
 
     /**
@@ -200,9 +200,9 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
      * @returns The locators of the message's elements, in the order of the ids.
      * @throws If neither is available.
      */
-    private async messageParts(): Promise<TMessageParts> {
-        if (this.messageOverride !== undefined) {
-            return [this.messageOverride];
+    async #messageParts(): Promise<TMessageParts> {
+        if (this.#messageOverride !== undefined) {
+            return [this.#messageOverride];
         }
         const ids = (await this.root.getAttribute('aria-describedby'))?.split(/\s+/u) ?? [];
         const [first, ...rest] = ids.filter((id) => id !== '');

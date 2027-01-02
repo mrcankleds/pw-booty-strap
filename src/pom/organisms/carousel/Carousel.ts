@@ -73,15 +73,15 @@ export class Carousel<
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
     /** Every slide, in document order. */
-    private readonly allSlides: Locator;
+    readonly #allSlides: Locator;
     /** What the current slide matches, when visibility does not say which slide is current. */
-    private readonly active: Locator | undefined;
+    readonly #active: Locator | undefined;
     /** The slide picker tab list. */
-    private readonly picker: Locator;
+    readonly #picker: Locator;
     /** The configured named slides. */
-    private readonly slideElements: TRoleElements<TConfigItems<TConfig, 'slides'>, Element>;
+    readonly #slideElements: TRoleElements<TConfigItems<TConfig, 'slides'>, Element>;
     /** What the rotation button is labelled while rotating. */
-    private readonly rotatingLabel: string | RegExp;
+    readonly #rotatingLabel: string | RegExp;
 
     /**
      * Creates a carousel from its container alone, with the default controls and no named slides.
@@ -140,12 +140,12 @@ export class Carousel<
         this.nextButton = next;
         this.rotationButton = rotation;
         this.elements = extra.elements;
-        this.allSlides = allSlides;
+        this.#allSlides = allSlides;
         // The marker may be on the slide or on an element around it.
-        this.active = active?.or(active.locator('*'));
-        this.picker = picker;
-        this.slideElements = slideMap.elements;
-        this.rotatingLabel =
+        this.#active = active?.or(active.locator('*'));
+        this.#picker = picker;
+        this.#slideElements = slideMap.elements;
+        this.#rotatingLabel =
             config.rotatingLabel ?? uiWord('rotatingLabel', DEFAULT_ROTATING_LABEL);
     }
 
@@ -156,7 +156,7 @@ export class Carousel<
      * @returns The slide element.
      */
     public slide(name: TConfigItemName<TConfig, 'slides'>): Element {
-        return itemNamed('Carousel', this.slideElements, name);
+        return itemNamed('Carousel', this.#slideElements, name);
     }
 
     /**
@@ -169,7 +169,7 @@ export class Carousel<
      * @returns The 0-based index, or `undefined` when no slide is current.
      */
     public async currentIndex(): Promise<number | undefined> {
-        return await positionWhere(this.allSlides, async (slide) => await this.isCurrent(slide));
+        return await positionWhere(this.#allSlides, async (slide) => await this.#isCurrent(slide));
     }
 
     /**
@@ -178,10 +178,10 @@ export class Carousel<
      * @returns The configured name of the first current named slide, or `undefined` when none is.
      */
     public async currentSlide(): Promise<TConfigItemName<TConfig, 'slides'> | undefined> {
-        const names = this.slideNames();
+        const names = this.#slideNames();
         const current = await namesWhere(
             names,
-            async (name) => await this.isCurrent(this.slideElements[name].locator),
+            async (name) => await this.#isCurrent(this.#slideElements[name].locator),
         );
         return current[0];
     }
@@ -198,7 +198,7 @@ export class Carousel<
      * @throws An assertion error if the current slide has not changed at the timeout.
      */
     public async next(): Promise<void> {
-        await this.step(this.nextButton);
+        await this.#step(this.nextButton);
     }
 
     /**
@@ -208,7 +208,7 @@ export class Carousel<
      * @throws An assertion error if the current slide has not changed at the timeout.
      */
     public async previous(): Promise<void> {
-        await this.step(this.previousButton);
+        await this.#step(this.previousButton);
     }
 
     /**
@@ -227,30 +227,30 @@ export class Carousel<
      * the carousel comes to rest with no current slide, or if the slide is not current at the end.
      */
     public async goTo(name: TConfigItemName<TConfig, 'slides'>): Promise<void> {
-        const target = itemNamed('Carousel', this.slideElements, name).locator;
-        if (await this.isCurrent(target)) {
+        const target = itemNamed('Carousel', this.#slideElements, name).locator;
+        if (await this.#isCurrent(target)) {
             return;
         }
-        await this.settleTransitions();
-        const position = await this.indexOf(target);
+        await this.#settleTransitions();
+        const position = await this.#indexOf(target);
         const tab =
-            (await this.picker.count()) > 0
-                ? await tabFor(this.picker, target, position)
+            (await this.#picker.count()) > 0
+                ? await tabFor(this.#picker, target, position)
                 : undefined;
         if (tab === undefined) {
             // No picker: step forwards until the slide shows. Counting positions would be wrong
             // when clones sit among the slides, so a bounded number of steps is tried instead.
-            for (let steps = await this.allSlides.count(); steps > 0; steps -= 1) {
-                if (await this.isCurrent(target)) {
+            for (let steps = await this.#allSlides.count(); steps > 0; steps -= 1) {
+                if (await this.#isCurrent(target)) {
                     break;
                 }
                 await this.next();
-                await this.expectSettled();
+                await this.#expectSettled();
             }
         } else {
             await tab.click();
         }
-        await this.expectShowing(
+        await this.#expectShowing(
             target,
             `Carousel could not reach slide "${name}"; check that its picker tab or next button works.`,
         );
@@ -271,15 +271,15 @@ export class Carousel<
         name: TConfigItemName<TConfig, 'slides'>,
         options?: TAssertionOptions,
     ): Promise<void> {
-        await this.expectShowing(
-            itemNamed('Carousel', this.slideElements, name).locator,
+        await this.#expectShowing(
+            itemNamed('Carousel', this.#slideElements, name).locator,
             undefined,
             options,
         );
         await expect(
-            this.active === undefined
-                ? this.allSlides.filter({ visible: true })
-                : this.allSlides.and(this.active),
+            this.#active === undefined
+                ? this.#allSlides.filter({ visible: true })
+                : this.#allSlides.and(this.#active),
         ).toHaveCount(1, options);
     }
 
@@ -293,7 +293,7 @@ export class Carousel<
      */
     public async expectSlideCount(count: number, options?: TAssertionOptions): Promise<void> {
         await expect(this.root, 'Carousel is not on the page').toBeAttached(options);
-        await expect(this.allSlides).toHaveCount(count, options);
+        await expect(this.#allSlides).toHaveCount(count, options);
     }
 
     /**
@@ -316,9 +316,9 @@ export class Carousel<
             (await this.rotationButton.locator.getAttribute('aria-label')) ??
             (await this.rotationButton.text());
         // `search` always starts at the beginning, while `test` remembers its place in a global pattern.
-        return typeof this.rotatingLabel === 'string'
-            ? label.includes(this.rotatingLabel)
-            : label.search(this.rotatingLabel) !== -1;
+        return typeof this.#rotatingLabel === 'string'
+            ? label.includes(this.#rotatingLabel)
+            : label.search(this.#rotatingLabel) !== -1;
     }
 
     /**
@@ -327,7 +327,7 @@ export class Carousel<
      * @throws If the carousel has no rotation button, or an assertion error if it keeps rotating.
      */
     public async pause(): Promise<void> {
-        await this.setRotating(false);
+        await this.#setRotating(false);
     }
 
     /**
@@ -336,7 +336,7 @@ export class Carousel<
      * @throws If the carousel has no rotation button, or an assertion error if it stays stopped.
      */
     public async play(): Promise<void> {
-        await this.setRotating(true);
+        await this.#setRotating(true);
     }
 
     /**
@@ -344,9 +344,9 @@ export class Carousel<
      *
      * @returns The names, in declaration order.
      */
-    private slideNames(): TConfigItemName<TConfig, 'slides'>[] {
+    #slideNames(): TConfigItemName<TConfig, 'slides'>[] {
         // `Object.keys` loses the key type; the keys are exactly the configured slide names.
-        return Object.keys(this.slideElements) as TConfigItemName<TConfig, 'slides'>[];
+        return Object.keys(this.#slideElements) as TConfigItemName<TConfig, 'slides'>[];
     }
 
     /**
@@ -354,14 +354,14 @@ export class Carousel<
      *
      * @param button - The previous or next button.
      */
-    private async step(button: Button): Promise<void> {
-        await this.settleTransitions();
+    async #step(button: Button): Promise<void> {
+        await this.#settleTransitions();
         const before = await this.currentIndex();
         // A loop may move the slides, so with a marker also compare the marked element itself.
         const marked =
-            this.active === undefined || before === undefined
+            this.#active === undefined || before === undefined
                 ? undefined
-                : await this.allSlides.nth(before).elementHandle();
+                : await this.#allSlides.nth(before).elementHandle();
         try {
             await button.click();
             await expect
@@ -374,7 +374,7 @@ export class Carousel<
                         if (marked === undefined || index === undefined) {
                             return false;
                         }
-                        const markedAt = await this.allSlides.evaluateAll(
+                        const markedAt = await this.#allSlides.evaluateAll(
                             (elements, old) => elements.findIndex((element) => element === old),
                             marked,
                         );
@@ -394,8 +394,8 @@ export class Carousel<
      * @remarks
      * Without it a slide only becomes current by becoming visible, so there is nothing to wait for.
      */
-    private async settleTransitions(): Promise<void> {
-        if (this.active !== undefined) {
+    async #settleTransitions(): Promise<void> {
+        if (this.#active !== undefined) {
             await waitForTransitions(this.root);
         }
     }
@@ -406,10 +406,10 @@ export class Carousel<
      * @param slide - The slide locator.
      * @returns `true` when it is current.
      */
-    private async isCurrent(slide: Locator): Promise<boolean> {
-        return this.active === undefined
+    async #isCurrent(slide: Locator): Promise<boolean> {
+        return this.#active === undefined
             ? await slide.isVisible()
-            : (await slide.and(this.active).count()) > 0;
+            : (await slide.and(this.#active).count()) > 0;
     }
 
     /**
@@ -419,19 +419,19 @@ export class Carousel<
      * @param message - What to say on failure.
      * @param options - How long to retry each check.
      */
-    private async expectShowing(
+    async #expectShowing(
         slide: Locator,
         message?: string,
         options?: TAssertionOptions,
     ): Promise<void> {
-        if (this.active !== undefined) {
-            await expect(slide.and(this.active), message).toHaveCount(1, options);
+        if (this.#active !== undefined) {
+            await expect(slide.and(this.#active), message).toHaveCount(1, options);
         }
         await expect(slide, message).toBeVisible(options);
     }
 
     /** Waits until a slide is current, which is not so in the middle of some transitions. */
-    private async expectSettled(): Promise<void> {
+    async #expectSettled(): Promise<void> {
         await expect
             .poll(async () => (await this.currentIndex()) !== undefined, {
                 message:
@@ -447,11 +447,11 @@ export class Carousel<
      * @returns The 0-based position.
      * @throws If the slide is not one of the carousel's slides.
      */
-    private async indexOf(slide: Locator): Promise<number> {
+    async #indexOf(slide: Locator): Promise<number> {
         await slide.waitFor({ state: 'attached' });
         const around = slide.locator('xpath=ancestor-or-self::*');
         const position = await positionWhere(
-            this.allSlides,
+            this.#allSlides,
             async (item) => (await item.and(around).count()) > 0,
         );
         if (position === undefined) {
@@ -465,7 +465,7 @@ export class Carousel<
      *
      * @param rotating - The wanted state.
      */
-    private async setRotating(rotating: boolean): Promise<void> {
+    async #setRotating(rotating: boolean): Promise<void> {
         // A button that never appears is left for `isRotating` to report.
         await expect(this.rotationButton.locator.first())
             .toBeAttached()

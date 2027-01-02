@@ -144,19 +144,19 @@ export class DatePicker<
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
     /** The previous month button. */
-    private readonly previousMonthControl: Button;
+    readonly #previousMonthControl: Button;
     /** The next month button. */
-    private readonly nextMonthControl: Button;
+    readonly #nextMonthControl: Button;
     /** The previous year button, when configured. */
-    private readonly previousYearControl: Button | undefined;
+    readonly #previousYearControl: Button | undefined;
     /** The next year button, when configured. */
-    private readonly nextYearControl: Button | undefined;
+    readonly #nextYearControl: Button | undefined;
     /** Formats the heading for a month, when the page's own language does not say how. */
-    private readonly monthLabel: IDatePickerConfig['monthLabel'];
+    readonly #monthLabel: IDatePickerConfig['monthLabel'];
     /** Names a day cell, when that is not the number of the day. */
-    private readonly dayName: IDatePickerConfig['dayName'];
+    readonly #dayName: IDatePickerConfig['dayName'];
     /** Whether selecting a day closes the dialog. */
-    private readonly closesOnSelect: boolean;
+    readonly #closesOnSelect: boolean;
 
     /**
      * Creates a date picker with the default parts, which follow the WAI-ARIA example.
@@ -232,13 +232,13 @@ export class DatePicker<
         this.dialog = new Element(dialogLocator);
         this.heading = new Element(heading);
         this.grid = new Element(grid);
-        this.previousMonthControl = previousMonth;
-        this.nextMonthControl = nextMonth;
-        this.previousYearControl = previousYear;
-        this.nextYearControl = nextYear;
-        this.monthLabel = config.monthLabel;
-        this.dayName = config.dayName;
-        this.closesOnSelect = config.closesOnSelect ?? true;
+        this.#previousMonthControl = previousMonth;
+        this.#nextMonthControl = nextMonth;
+        this.#previousYearControl = previousYear;
+        this.#nextYearControl = nextYear;
+        this.#monthLabel = config.monthLabel;
+        this.#dayName = config.dayName;
+        this.#closesOnSelect = config.closesOnSelect ?? true;
         this.elements = extra.elements;
     }
 
@@ -340,7 +340,7 @@ export class DatePicker<
      * @throws An assertion error if the heading does not change at the timeout.
      */
     public async nextMonthView(): Promise<void> {
-        await this.stepMonth(this.nextMonthControl);
+        await this.#stepMonth(this.#nextMonthControl);
     }
 
     /**
@@ -349,7 +349,7 @@ export class DatePicker<
      * @throws An assertion error if the heading does not change at the timeout.
      */
     public async previousMonthView(): Promise<void> {
-        await this.stepMonth(this.previousMonthControl);
+        await this.#stepMonth(this.#previousMonthControl);
     }
 
     /**
@@ -359,7 +359,7 @@ export class DatePicker<
      * change at the timeout.
      */
     public async nextYearView(): Promise<void> {
-        await this.stepYear(this.nextYearControl, 'nextYear');
+        await this.#stepYear(this.#nextYearControl, 'nextYear');
     }
 
     /**
@@ -369,7 +369,7 @@ export class DatePicker<
      * does not change at the timeout.
      */
     public async previousYearView(): Promise<void> {
-        await this.stepYear(this.previousYearControl, 'previousYear');
+        await this.#stepYear(this.#previousYearControl, 'previousYear');
     }
 
     /**
@@ -395,17 +395,17 @@ export class DatePicker<
         await this.open();
         const current = await this.displayedMonth();
         const languages = languagesFrom(await declaredLanguage(this.heading.locator));
-        const offset = this.monthOffset(current, date, languages);
+        const offset = this.#monthOffset(current, date, languages);
         if (offset === undefined) {
             throw new Error(
-                `DatePicker heading "${current}" is not within ${String(MAX_MONTH_DISTANCE)} months of ${this.monthLabels(date, languages)[0] ?? ''}. Check the \`monthLabel\` option, and the \`lang\` of the page.`,
+                `DatePicker heading "${current}" is not within ${String(MAX_MONTH_DISTANCE)} months of ${this.#monthLabels(date, languages)[0] ?? ''}. Check the \`monthLabel\` option, and the \`lang\` of the page.`,
             );
         }
-        await this.travel(offset);
-        await this.expectHeading(date, languages);
+        await this.#travel(offset);
+        await this.#expectHeading(date, languages);
 
-        const cell = await this.dayCell(date, languages);
-        if (this.closesOnSelect) {
+        const cell = await this.#dayCell(date, languages);
+        if (this.#closesOnSelect) {
             await cell.click();
             await this.expectClosed();
         } else {
@@ -426,8 +426,8 @@ export class DatePicker<
      * @param languages - The languages of the page.
      * @returns The cell.
      */
-    private async dayCell(date: Date, languages: readonly string[]): Promise<GridCell> {
-        const own = this.dayName?.(date);
+    async #dayCell(date: Date, languages: readonly string[]): Promise<GridCell> {
+        const own = this.#dayName?.(date);
         const names = own === undefined ? dayNumbers(date, languages) : [own];
         const grid = this.grid.locator;
         // Older calendars, such as that of jQuery UI, are plain tables without the `grid` role.
@@ -450,16 +450,16 @@ export class DatePicker<
      *
      * @param offset - The signed number of months to move.
      */
-    private async travel(offset: number): Promise<void> {
+    async #travel(offset: number): Promise<void> {
         const forward = offset > 0;
-        const year = forward ? this.nextYearControl : this.previousYearControl;
-        const month = forward ? this.nextMonthControl : this.previousMonthControl;
+        const year = forward ? this.#nextYearControl : this.#previousYearControl;
+        const month = forward ? this.#nextMonthControl : this.#previousMonthControl;
         const years = year === undefined ? 0 : Math.floor(Math.abs(offset) / 12);
         for (let step = 0; step < years; step++) {
-            await this.stepYear(year, forward ? 'nextYear' : 'previousYear');
+            await this.#stepYear(year, forward ? 'nextYear' : 'previousYear');
         }
         for (let step = years * 12; step < Math.abs(offset); step++) {
-            await this.stepMonth(month);
+            await this.#stepMonth(month);
         }
     }
 
@@ -472,13 +472,9 @@ export class DatePicker<
      * @param languages - The languages of the page.
      * @returns The signed offset, or `undefined` when no month within range matches the heading.
      */
-    private monthOffset(
-        heading: string,
-        target: Date,
-        languages: readonly string[],
-    ): number | undefined {
+    #monthOffset(heading: string, target: Date, languages: readonly string[]): number | undefined {
         const isShown = (months: number): boolean =>
-            this.isMonth(heading, shiftMonths(target, months), languages);
+            this.#isMonth(heading, shiftMonths(target, months), languages);
         for (let distance = 0; distance <= MAX_MONTH_DISTANCE; distance++) {
             if (isShown(-distance)) {
                 return distance;
@@ -497,8 +493,8 @@ export class DatePicker<
      * @param languages - The languages of the page.
      * @returns The texts, the most likely first.
      */
-    private monthLabels(date: Date, languages: readonly string[]): readonly string[] {
-        const own = this.monthLabel?.(date);
+    #monthLabels(date: Date, languages: readonly string[]): readonly string[] {
+        const own = this.#monthLabel?.(date);
         return own === undefined ? monthNames(date, languages) : [own];
     }
 
@@ -510,9 +506,9 @@ export class DatePicker<
      * @param languages - The languages of the page.
      * @returns `true` when it is.
      */
-    private isMonth(heading: string, date: Date, languages: readonly string[]): boolean {
+    #isMonth(heading: string, date: Date, languages: readonly string[]): boolean {
         const shown = comparable(heading);
-        return this.monthLabels(date, languages).some((label) => comparable(label) === shown);
+        return this.#monthLabels(date, languages).some((label) => comparable(label) === shown);
     }
 
     /**
@@ -520,7 +516,7 @@ export class DatePicker<
      *
      * @param control - The next or previous month button.
      */
-    private async stepMonth(control: Button): Promise<void> {
+    async #stepMonth(control: Button): Promise<void> {
         await this.open();
         const before = await this.displayedMonth();
         await control.click();
@@ -533,7 +529,7 @@ export class DatePicker<
      * @param control - The configured year button, if any.
      * @param key - The configuration key, for the error message.
      */
-    private async stepYear(control: Button | undefined, key: string): Promise<void> {
+    async #stepYear(control: Button | undefined, key: string): Promise<void> {
         if (control === undefined) {
             throw new Error(`DatePicker has no ${key} button. Pass \`${key}\` to use it.`);
         }
@@ -549,12 +545,12 @@ export class DatePicker<
      * @param date - A date in the expected month.
      * @param languages - The languages of the page.
      */
-    private async expectHeading(date: Date, languages: readonly string[]): Promise<void> {
-        const [expected = ''] = this.monthLabels(date, languages);
+    async #expectHeading(date: Date, languages: readonly string[]): Promise<void> {
+        const [expected = ''] = this.#monthLabels(date, languages);
         await expect
             .poll(async () => {
                 const heading = await this.displayedMonth();
-                return this.isMonth(heading, date, languages) ? expected : heading;
+                return this.#isMonth(heading, date, languages) ? expected : heading;
             })
             .toBe(expected);
     }

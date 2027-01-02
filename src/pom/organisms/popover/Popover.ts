@@ -42,7 +42,7 @@ export class Popover<TConfig extends IPopoverConfig> extends OpenableComponent<
     /** The trigger button that opens the popover. */
     public readonly trigger: DisclosureButton;
     /** The close control inside the popover, when configured. */
-    private readonly closeControl: Button | undefined;
+    readonly #closeControl: Button | undefined;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
 
@@ -66,7 +66,7 @@ export class Popover<TConfig extends IPopoverConfig> extends OpenableComponent<
 
         super(root, joinLocators('Popover', own, extra));
         this.trigger = trigger;
-        this.closeControl = closeControl;
+        this.#closeControl = closeControl;
         this.elements = extra.elements;
     }
 
@@ -93,7 +93,7 @@ export class Popover<TConfig extends IPopoverConfig> extends OpenableComponent<
      */
     public async close(): Promise<void> {
         if (await this.isOpen()) {
-            await this.closeWith(this.closeControl);
+            await this.closeWith(this.#closeControl);
         }
     }
 

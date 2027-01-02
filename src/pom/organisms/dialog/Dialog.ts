@@ -60,7 +60,7 @@ export class Dialog<TConfig extends IDialogConfig> extends OpenableComponent<
     TDialogLocators<TConfig>
 > {
     /** The required semantic close control used by {@link Dialog.close}. */
-    private readonly closeButton: Button;
+    readonly #closeButton: Button;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
 
@@ -81,7 +81,7 @@ export class Dialog<TConfig extends IDialogConfig> extends OpenableComponent<
             container,
             joinLocators('Dialog', ownLocators({ closeButton: closeButton.locator }), extra, parts),
         );
-        this.closeButton = closeButton;
+        this.#closeButton = closeButton;
         this.elements = extra.elements;
     }
 
@@ -98,7 +98,7 @@ export class Dialog<TConfig extends IDialogConfig> extends OpenableComponent<
      */
     public async close(): Promise<void> {
         await this.requireOpen('Dialog');
-        await this.closeWith(this.closeButton);
+        await this.closeWith(this.#closeButton);
     }
 
     /**

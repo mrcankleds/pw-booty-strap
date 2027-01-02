@@ -77,9 +77,9 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
     /** The columns, looked up and checked by name. */
     readonly #group: ItemGroup<TConfigItemName<TConfig, 'columns'>, ColumnHeader>;
     /** The data rows, as configured or by default. */
-    private readonly rows: Locator;
+    readonly #rows: Locator;
     /** The `table`, `grid` or `treegrid` element: the root itself, or one inside it. */
-    private readonly table: Locator;
+    readonly #table: Locator;
 
     /**
      * Creates a table from its container and a column configuration.
@@ -99,9 +99,9 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
         const rows = resolveDefinition(root, config.rows, everyRow);
 
         super(root, { rows, ...maps.locators });
-        this.rows = rows;
+        this.#rows = rows;
         const page = root.page();
-        this.table = root
+        this.#table = root
             .and(page.getByRole('table').or(page.getByRole('grid')).or(page.getByRole('treegrid')))
             .or(root.getByRole('table'))
             .or(root.getByRole('grid'))
@@ -118,7 +118,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      * @returns The number of data rows.
      */
     public async rowCount(): Promise<number> {
-        return await this.rows.count();
+        return await this.#rows.count();
     }
 
     /**
@@ -133,9 +133,9 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      */
     public async expectRowCount(count: number, options?: TAssertionOptions): Promise<void> {
         if (count === 0) {
-            await expect(this.table, 'Table is not on the page').toBeAttached(options);
+            await expect(this.#table, 'Table is not on the page').toBeAttached(options);
         }
-        await expect(this.rows).toHaveCount(count, options);
+        await expect(this.#rows).toHaveCount(count, options);
     }
 
     /**
@@ -155,7 +155,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      * @returns A {@link Row} for that position.
      */
     public row(index: number): Row {
-        return new Row(this.rows.nth(index));
+        return new Row(this.#rows.nth(index));
     }
 
     /**
@@ -184,7 +184,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
         column: TConfigItemName<TConfig, 'columns'>,
         text: string | RegExp,
     ): Promise<Row> {
-        const ref = await this.columnRef(column);
+        const ref = await this.#columnRef(column);
         const page = this.root.page();
         const cells = cellsOfRow(page);
         const cell =
@@ -192,7 +192,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
                 ? cells.and(page.locator(`[aria-colindex="${String(ref.index)}"]`)).first()
                 : cells.nth(ref.index);
         const hasText = typeof text === 'string' ? wholeText(text) : text;
-        return new Row(this.rows.filter({ has: cell.filter({ hasText }) }));
+        return new Row(this.#rows.filter({ has: cell.filter({ hasText }) }));
     }
 
     /**
@@ -207,7 +207,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
         rowIndex: number,
         column: TConfigItemName<TConfig, 'columns'>,
     ): Promise<Cell> {
-        return this.cellAt(this.row(rowIndex), await this.columnRef(column));
+        return this.#cellAt(this.row(rowIndex), await this.#columnRef(column));
     }
 
     /**
@@ -222,12 +222,12 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      * time.
      */
     public async columnTexts(column: TConfigItemName<TConfig, 'columns'>): Promise<string[]> {
-        const ref = await this.columnRef(column);
-        const texts = await this.readTexts(ref);
+        const ref = await this.#columnRef(column);
+        const texts = await this.#readTexts(ref);
         return await Promise.all(
             texts.map(
                 async (text, index) =>
-                    text ?? (await this.cellAt(this.row(index), ref).text()).trim(),
+                    text ?? (await this.#cellAt(this.row(index), ref).text()).trim(),
             ),
         );
     }
@@ -251,7 +251,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
     ): Promise<void> {
         // Waiting here for a missing cell would use up the time to retry.
         await expect
-            .poll(async () => await this.readTexts(await this.columnRef(column)), options)
+            .poll(async () => await this.#readTexts(await this.#columnRef(column)), options)
             .toEqual(texts);
     }
 
@@ -296,7 +296,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      * @param column - The configured column name.
      * @returns The column reference.
      */
-    private async columnRef(column: TConfigItemName<TConfig, 'columns'>): Promise<TColumnRef> {
+    async #columnRef(column: TConfigItemName<TConfig, 'columns'>): Promise<TColumnRef> {
         const header = new Cell(this.#group.named(column).locator);
         const logical = await header.declaredColumnIndex();
         if (logical !== undefined) {
@@ -311,8 +311,8 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      * @param ref - The column reference from {@link Table.columnRef}.
      * @returns The trimmed texts, with `null` for a row that has no such cell.
      */
-    private async readTexts(ref: TColumnRef): Promise<(string | null)[]> {
-        return await readColumnTexts(this.rows, cellsWithin(this.root), ref);
+    async #readTexts(ref: TColumnRef): Promise<(string | null)[]> {
+        return await readColumnTexts(this.#rows, cellsWithin(this.root), ref);
     }
 
     /**
@@ -322,7 +322,7 @@ export class Table<TConfig extends ITableConfig> extends BaseComponent<TTableLoc
      * @param ref - The column reference from {@link Table.columnRef}.
      * @returns The {@link Cell}.
      */
-    private cellAt(row: Row, ref: TColumnRef): Cell {
+    #cellAt(row: Row, ref: TColumnRef): Cell {
         return ref.kind === 'logical' ? row.cellByColumnIndex(ref.index) : row.cell(ref.index);
     }
 }

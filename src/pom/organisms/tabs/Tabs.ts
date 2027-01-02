@@ -211,7 +211,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
      * @throws If no configured tab is selected, or an assertion error if selection does not move.
      */
     public async selectNext(): Promise<void> {
-        await this.moveSelection('Right');
+        await this.#moveSelection('Right');
     }
 
     /**
@@ -223,7 +223,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
      * @throws If no configured tab is selected, or an assertion error if selection does not move.
      */
     public async selectPrevious(): Promise<void> {
-        await this.moveSelection('Left');
+        await this.#moveSelection('Left');
     }
 
     /**
@@ -232,7 +232,7 @@ export class Tabs<TConfig extends ITabsConfig> extends BaseComponent<TTabsLocato
      *
      * @param direction - `'Right'` for next, `'Left'` for previous.
      */
-    private async moveSelection(direction: 'Left' | 'Right'): Promise<void> {
+    async #moveSelection(direction: 'Left' | 'Right'): Promise<void> {
         const current = await this.selectedName();
         if (current === undefined) {
             throw new Error('Tabs has no selected configured tab to move from.');

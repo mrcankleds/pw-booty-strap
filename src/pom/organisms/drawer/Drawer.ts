@@ -79,11 +79,11 @@ export class Drawer<
     /** The trigger that opens the drawer, when configured. */
     public readonly trigger: DisclosureButton | undefined;
     /** The close control inside the drawer, when configured. */
-    private readonly closeControl: Button | undefined;
+    readonly #closeControl: Button | undefined;
     /** The backdrop, when configured. */
-    private readonly backdrop: Element | undefined;
+    readonly #backdrop: Element | undefined;
     /** The configured default side, if any. */
-    private readonly side: TDrawerSide | undefined;
+    readonly #side: TDrawerSide | undefined;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
 
@@ -125,9 +125,9 @@ export class Drawer<
 
         super(root, joinLocators('Drawer', own, extra, parts));
         this.trigger = trigger;
-        this.closeControl = closeControl;
-        this.backdrop = backdrop;
-        this.side = config.side;
+        this.#closeControl = closeControl;
+        this.#backdrop = backdrop;
+        this.#side = config.side;
         this.elements = extra.elements;
     }
 
@@ -190,7 +190,7 @@ export class Drawer<
      * @throws If no `trigger` is configured, or if the panel is not visible in time.
      */
     public async open(): Promise<void> {
-        await this.openWith(this.requireTrigger('open'));
+        await this.openWith(this.#requireTrigger('open'));
     }
 
     /**
@@ -205,8 +205,8 @@ export class Drawer<
      * not open in time, or if the panel is still visible at the timeout.
      */
     public async close(): Promise<void> {
-        if (!(await this.isAlreadyClosed())) {
-            await this.closeWith(this.closeControl);
+        if (!(await this.#isAlreadyClosed())) {
+            await this.closeWith(this.#closeControl);
         }
     }
 
@@ -221,7 +221,7 @@ export class Drawer<
      * not open in time, or if the panel is still visible at the timeout.
      */
     public async closeWithEscape(): Promise<void> {
-        if (await this.isAlreadyClosed()) {
+        if (await this.#isAlreadyClosed()) {
             return;
         }
         await this.pressEscape();
@@ -241,16 +241,16 @@ export class Drawer<
      * a drawer without a `trigger` does not open in time.
      */
     public async closeByOverlay(): Promise<void> {
-        if (this.backdrop === undefined) {
+        if (this.#backdrop === undefined) {
             throw new Error(
                 'Drawer has no overlay configured. Pass `overlay` to use closeByOverlay().',
             );
         }
-        if (await this.isAlreadyClosed()) {
+        if (await this.#isAlreadyClosed()) {
             return;
         }
         const [overlayBox, panelBox] = await Promise.all([
-            this.backdrop.locator.boundingBox(),
+            this.#backdrop.locator.boundingBox(),
             this.root.boundingBox(),
         ]);
         if (overlayBox === null || panelBox === null) {
@@ -275,7 +275,7 @@ export class Drawer<
             widest.axis === 'x'
                 ? { x: middle - overlayBox.x, y: overlayBox.height / 2 }
                 : { x: overlayBox.width / 2, y: middle - overlayBox.y };
-        await this.backdrop.locator.click({ position });
+        await this.#backdrop.locator.click({ position });
         await this.expectClosed();
     }
 
@@ -287,7 +287,7 @@ export class Drawer<
      * @throws If no `trigger` is configured, or an assertion error if the state does not change.
      */
     public async toggle(options?: TActionOptions<'click'>): Promise<void> {
-        const trigger = this.requireTrigger('toggle');
+        const trigger = this.#requireTrigger('toggle');
         const wasOpen = await this.isOpen();
         await trigger.click(options);
         if (options?.trial !== true) {
@@ -302,7 +302,7 @@ export class Drawer<
      * @throws If no `trigger` is configured, or an assertion error if it is not focused in time.
      */
     public async expectFocusReturned(options?: TAssertionOptions): Promise<void> {
-        await expect(this.requireTrigger('expectFocusReturned').locator).toBeFocused(options);
+        await expect(this.#requireTrigger('expectFocusReturned').locator).toBeFocused(options);
     }
 
     /**
@@ -317,7 +317,7 @@ export class Drawer<
      * panel does not touch that edge at the timeout.
      */
     public async expectSide(
-        side: TDrawerSide | undefined = this.side,
+        side: TDrawerSide | undefined = this.#side,
         options?: TAssertionOptions,
     ): Promise<void> {
         if (side === undefined) {
@@ -326,7 +326,7 @@ export class Drawer<
             );
         }
         await expect
-            .poll(async () => await this.touchesEdge(side), {
+            .poll(async () => await this.#touchesEdge(side), {
                 ...options,
                 message: `Expected the drawer to be attached to the ${side} edge of the viewport`,
             })
@@ -359,7 +359,7 @@ export class Drawer<
      * @returns `true` when there is nothing to close.
      * @throws An assertion error if a drawer without a trigger does not open in time.
      */
-    private async isAlreadyClosed(): Promise<boolean> {
+    async #isAlreadyClosed(): Promise<boolean> {
         if (this.trigger !== undefined) {
             return await this.isClosed();
         }
@@ -373,7 +373,7 @@ export class Drawer<
      * @param method - The calling method, for the message.
      * @returns The trigger button.
      */
-    private requireTrigger(method: string): DisclosureButton {
+    #requireTrigger(method: string): DisclosureButton {
         if (this.trigger === undefined) {
             throw new Error(
                 `Drawer has no trigger configured. Pass \`trigger\` to use ${method}().`,
@@ -388,7 +388,7 @@ export class Drawer<
      * @param side - The edge to test.
      * @returns `true` when the panel box is within tolerance of that edge.
      */
-    private async touchesEdge(side: TDrawerSide): Promise<boolean> {
+    async #touchesEdge(side: TDrawerSide): Promise<boolean> {
         const box = await this.root.boundingBox();
         if (box === null) {
             return false;

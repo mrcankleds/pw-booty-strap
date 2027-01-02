@@ -68,7 +68,7 @@ export class Accordion<TConfig extends IAccordionConfig> extends ExpandableItems
     /** The items, looked up and checked by name. */
     readonly #group: ItemGroup<TConfigItemName<TConfig>, DisclosureButton>;
     /** Panels that are configured rather than found through `aria-controls`. */
-    private readonly panelOverrides: Readonly<Record<string, Element>>;
+    readonly #panelOverrides: Readonly<Record<string, Element>>;
 
     /**
      * Creates an accordion from its container and its header names.
@@ -93,7 +93,7 @@ export class Accordion<TConfig extends IAccordionConfig> extends ExpandableItems
         this.elements = maps.elements;
         this.#group = maps.group;
         this.names = maps.group.names;
-        this.panelOverrides = createElementMap<TElementDefinitions>(
+        this.#panelOverrides = createElementMap<TElementDefinitions>(
             root,
             config.panels,
             (locator) => new Element(locator),
@@ -163,7 +163,7 @@ export class Accordion<TConfig extends IAccordionConfig> extends ExpandableItems
      * @throws If there is no `panels` entry and the header has no `aria-controls`.
      */
     public async panel(name: TConfigItemName<TConfig>): Promise<Element> {
-        const override = this.panelOverrides[name];
+        const override = this.#panelOverrides[name];
         if (override !== undefined) {
             return override;
         }

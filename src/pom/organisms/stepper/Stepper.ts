@@ -83,11 +83,11 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
     /** Every step, in document order. */
-    private readonly allSteps: Locator;
+    readonly #allSteps: Locator;
     /** The configured named steps. */
-    private readonly stepElements: TRoleElements<TConfigItems<TConfig, 'steps'>, Element>;
+    readonly #stepElements: TRoleElements<TConfigItems<TConfig, 'steps'>, Element>;
     /** Decides whether a step is completed. */
-    private readonly completed: TStepCompleted;
+    readonly #completed: TStepCompleted;
 
     /**
      * Creates a stepper from its container and a configuration.
@@ -136,9 +136,9 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
         this.nextButton = next;
         this.finishButton = finish;
         this.elements = extra.elements;
-        this.allSteps = allSteps;
-        this.stepElements = stepMap.elements;
-        this.completed = config.completed ?? (async (step) => this.precedesCurrent(step));
+        this.#allSteps = allSteps;
+        this.#stepElements = stepMap.elements;
+        this.#completed = config.completed ?? (async (step) => this.#precedesCurrent(step));
     }
 
     /**
@@ -148,7 +148,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * @returns The step element.
      */
     public step(name: TConfigItemName<TConfig, 'steps'>): Element {
-        return itemNamed('Stepper', this.stepElements, name);
+        return itemNamed('Stepper', this.#stepElements, name);
     }
 
     /**
@@ -159,8 +159,8 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      */
     public async currentStep(): Promise<TConfigItemName<TConfig, 'steps'> | undefined> {
         const current = await namesWhere(
-            this.stepNames(),
-            async (name) => (await this.marker(this.stepElements[name].locator).count()) > 0,
+            this.#stepNames(),
+            async (name) => (await this.#marker(this.#stepElements[name].locator).count()) > 0,
         );
         return current[0];
     }
@@ -177,7 +177,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
         options?: TAssertionOptions,
     ): Promise<void> {
         await expect(
-            this.marker(itemNamed('Stepper', this.stepElements, name).locator),
+            this.#marker(itemNamed('Stepper', this.#stepElements, name).locator),
         ).toHaveCount(1, options);
     }
 
@@ -190,7 +190,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * what the test wants, click `nextButton` itself.
      */
     public async next(options?: TActionOptions<'click'>): Promise<void> {
-        await this.move(this.nextButton, options);
+        await this.#move(this.nextButton, options);
     }
 
     /**
@@ -201,7 +201,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * error if the current step does not change.
      */
     public async previous(options?: TActionOptions<'click'>): Promise<void> {
-        await this.move(this.previousButton, options);
+        await this.#move(this.previousButton, options);
     }
 
     /**
@@ -230,7 +230,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * @throws A Playwright `TimeoutError` if the step cannot be clicked.
      */
     public async goTo(name: TConfigItemName<TConfig, 'steps'>): Promise<void> {
-        const step = itemNamed('Stepper', this.stepElements, name).locator;
+        const step = itemNamed('Stepper', this.#stepElements, name).locator;
         const inner = step.getByRole('link').or(step.getByRole('button')).first();
         await step.waitFor({ state: 'attached' });
         await ((await appearsWithin(inner, INNER_CONTROL_GRACE_MS)) ? inner : step).click();
@@ -245,8 +245,8 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * the timeout.
      */
     public async expectStepCount(count: number, options?: TAssertionOptions): Promise<void> {
-        await this.expectOnPage(options);
-        await expect(this.allSteps).toHaveCount(count, options);
+        await this.#expectOnPage(options);
+        await expect(this.#allSteps).toHaveCount(count, options);
     }
 
     /**
@@ -261,7 +261,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * @throws If the step does not exist, or whatever the `completed` option throws.
      */
     public async isCompleted(name: TConfigItemName<TConfig, 'steps'>): Promise<boolean> {
-        return await this.completed(itemNamed('Stepper', this.stepElements, name).locator);
+        return await this.#completed(itemNamed('Stepper', this.#stepElements, name).locator);
     }
 
     /**
@@ -277,7 +277,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
         options?: TAssertionOptions,
     ): Promise<void> {
         // A `completed` option that checks for the absence of something would pass without this.
-        await this.expectOnPage(options);
+        await this.#expectOnPage(options);
         await expect
             .poll(async () => await this.isCompleted(name), {
                 ...options,
@@ -292,13 +292,13 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * @param button - The previous or next button.
      * @param options - Playwright's click options.
      */
-    private async move(button: Button, options?: TActionOptions<'click'>): Promise<void> {
-        const before = await this.currentPosition();
+    async #move(button: Button, options?: TActionOptions<'click'>): Promise<void> {
+        const before = await this.#currentPosition();
         await button.click(options);
         if (before !== -1 && options?.trial !== true) {
             const name = button === this.nextButton ? 'nextButton' : 'previousButton';
             await expect
-                .poll(async () => await this.settledPosition(), {
+                .poll(async () => await this.#settledPosition(), {
                     message: `The current step did not change. If the test expects that, click \`${name}\` itself: \`${name}.click()\`.`,
                 })
                 .not.toBe(before);
@@ -310,10 +310,10 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      *
      * @returns Its 0-based position, or -1 when no step is marked current.
      */
-    private async currentPosition(): Promise<number> {
+    async #currentPosition(): Promise<number> {
         const position = await positionWhere(
-            this.allSteps,
-            async (step) => (await this.marker(step).count()) > 0,
+            this.#allSteps,
+            async (step) => (await this.#marker(step).count()) > 0,
         );
         return position ?? -1;
     }
@@ -325,14 +325,14 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      *
      * @returns Its 0-based position, or -1 when no step is marked current.
      */
-    private async settledPosition(): Promise<number> {
-        const position = await this.currentPosition();
+    async #settledPosition(): Promise<number> {
+        const position = await this.#currentPosition();
         if (position !== -1) {
             return position;
         }
-        const mark = this.marker(this.allSteps).first();
+        const mark = this.#marker(this.#allSteps).first();
         return (await appearsWithin(mark, INNER_CONTROL_GRACE_MS))
-            ? await this.currentPosition()
+            ? await this.#currentPosition()
             : -1;
     }
 
@@ -341,7 +341,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      *
      * @param options - How long to retry.
      */
-    private async expectOnPage(options?: TAssertionOptions): Promise<void> {
+    async #expectOnPage(options?: TAssertionOptions): Promise<void> {
         await expect(this.root, 'Stepper is not on the page').toBeAttached(options);
     }
 
@@ -350,9 +350,9 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      *
      * @returns The names, in declaration order.
      */
-    private stepNames(): TConfigItemName<TConfig, 'steps'>[] {
+    #stepNames(): TConfigItemName<TConfig, 'steps'>[] {
         // `Object.keys` loses the key type; the keys are exactly the configured step names.
-        return Object.keys(this.stepElements) as TConfigItemName<TConfig, 'steps'>[];
+        return Object.keys(this.#stepElements) as TConfigItemName<TConfig, 'steps'>[];
     }
 
     /**
@@ -361,7 +361,7 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * @param step - The step locator.
      * @returns The locator that matches when the step is current.
      */
-    private marker(step: Locator): Locator {
+    #marker(step: Locator): Locator {
         return step.locator(CURRENT_MARKER);
     }
 
@@ -371,14 +371,14 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
      * @param step - The step locator.
      * @returns `true` when a current step exists and this step precedes it.
      */
-    private async precedesCurrent(step: Locator): Promise<boolean> {
-        const current = await this.currentPosition();
+    async #precedesCurrent(step: Locator): Promise<boolean> {
+        const current = await this.#currentPosition();
         if (current === -1) {
             return false;
         }
         const handle = await step.elementHandle();
         try {
-            const own = await this.allSteps.evaluateAll(
+            const own = await this.#allSteps.evaluateAll(
                 (elements, target) => elements.findIndex((candidate) => candidate === target),
                 handle,
             );

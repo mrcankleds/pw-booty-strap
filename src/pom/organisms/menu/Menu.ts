@@ -86,7 +86,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
     /** Names of plain `menuitem` entries, which close the menu when activated. */
-    private readonly actionNames: ReadonlySet<string>;
+    readonly #actionNames: ReadonlySet<string>;
 
     /**
      * Creates a menu from the region containing its button and a concise configuration.
@@ -136,7 +136,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
         this.trigger = trigger;
         this.items = { ...actions.elements, ...checks.elements, ...radios.elements };
         this.elements = extra.elements;
-        this.actionNames = new Set(Object.keys(config.items ?? {}));
+        this.#actionNames = new Set(Object.keys(config.items ?? {}));
     }
 
     /**
@@ -201,7 +201,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
     public async select(name: TMenuItemName<TConfig>): Promise<void> {
         await this.open();
         await this.item(name).select();
-        if (this.actionNames.has(name)) {
+        if (this.#actionNames.has(name)) {
             await this.expectClosed();
         }
     }
@@ -236,7 +236,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
         name: TMenuCheckableName<TConfig>,
         options?: TAssertionOptions,
     ): Promise<void> {
-        await this.expectItemsShown(options);
+        await this.#expectItemsShown(options);
         await expect(this.item(name).locator).toHaveAttribute('aria-checked', 'true', options);
     }
 
@@ -255,7 +255,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
         name: TMenuCheckableName<TConfig>,
         options?: TAssertionOptions,
     ): Promise<void> {
-        await this.expectItemsShown(options);
+        await this.#expectItemsShown(options);
         await expect(this.item(name).locator).toHaveAttribute('aria-checked', 'false', options);
     }
 
@@ -275,7 +275,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
         name: TMenuItemName<TConfig>,
         options?: TAssertionOptions,
     ): Promise<void> {
-        await this.expectItemsShown(options);
+        await this.#expectItemsShown(options);
         await this.item(name).expectDisabled(options);
     }
 
@@ -295,7 +295,7 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
      * @param options - How long to retry each check.
      * @throws An assertion error that says to open the menu first.
      */
-    private async expectItemsShown(options?: TAssertionOptions): Promise<void> {
+    async #expectItemsShown(options?: TAssertionOptions): Promise<void> {
         const message = 'Menu is not open: call open() first';
         await expect(this.control, message).toHaveAttribute(EXPANDED_ATTRIBUTE, 'true', options);
         await expect(this.popup, message).toBeVisible(options);
