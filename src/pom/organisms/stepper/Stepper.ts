@@ -26,7 +26,8 @@ import type {
     TInferableConfig,
 } from '../../base/index.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     createExtraElements,
     namedSources,
     namesWhere,
@@ -115,25 +116,22 @@ export class Stepper<TConfig extends IStepperConfig> extends BaseComponent<
             { role: 'listitem', suffix: 'Step', create: (locator) => new Element(locator) },
         );
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('Stepper', [
-            ['list', 'list'],
-            ['steps', 'steps'],
-            ['previousButton', 'previous'],
-            ['nextButton', 'next'],
-            ['finishButton', 'finish'],
-            ...namedSources('steps', config.steps, 'Step'),
-            ...extra.sources,
-        ]);
+        const own = ownLocators(
+            {
+                list,
+                steps: allSteps,
+                previousButton: previous.locator,
+                nextButton: next.locator,
+                finishButton: finish.locator,
+            },
+            { previousButton: 'previous', nextButton: 'next', finishButton: 'finish' },
+        );
+        const steps = {
+            locators: stepMap.locators,
+            sources: namedSources('steps', config.steps, 'Step'),
+        };
 
-        super(root, {
-            list,
-            steps: allSteps,
-            previousButton: previous.locator,
-            nextButton: next.locator,
-            finishButton: finish.locator,
-            ...stepMap.locators,
-            ...extra.locators,
-        });
+        super(root, joinLocators('Stepper', own, steps, extra));
         this.previousButton = previous;
         this.nextButton = next;
         this.finishButton = finish;

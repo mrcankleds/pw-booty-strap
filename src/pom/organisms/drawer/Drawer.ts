@@ -14,17 +14,13 @@ import type {
 } from '../../base/index.ts';
 
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     createExtraElements,
     createPartMap,
-    definedOnly,
-    partSources,
     resolvePageWideButton,
 } from '../../base/index.ts';
 import type { IDrawerConfig, TDrawerLocators, TDrawerSide } from './types.ts';
-
-/** Optional controls a drawer exposes in `locators`; `trigger` is exposed as `triggerButton`. */
-const DRAWER_CONTROLS = ['trigger', 'closeButton', 'overlay'] as const;
 
 /** Optional structural locators a drawer exposes under the same name as their configuration key. */
 const DRAWER_PARTS = ['header', 'body', 'footer'] as const;
@@ -108,12 +104,6 @@ export class Drawer<
     public constructor(root: Locator, config: TInferableConfig<IDrawerConfig, IDrawerConfig> = {}) {
         const extra = createExtraElements<TConfig>(root, config);
         const parts = createPartMap(root, config, DRAWER_PARTS);
-        assertUniqueLocatorNames('Drawer', [
-            ...partSources(config, DRAWER_CONTROLS, { trigger: 'triggerButton' }),
-            ...extra.sources,
-            ...parts.sources,
-        ]);
-
         const trigger =
             config.trigger === undefined
                 ? undefined
@@ -124,17 +114,16 @@ export class Drawer<
             config.overlay === undefined
                 ? undefined
                 : new Element(resolvePageWideButton(root, config.overlay));
-        const locators: TDrawerLocators<TConfig> = {
-            ...definedOnly({
+        const own = ownLocators(
+            {
                 triggerButton: trigger?.locator,
                 closeButton: closeControl?.locator,
                 overlay: backdrop?.locator,
-            }),
-            ...extra.locators,
-            ...parts.locators,
-        };
+            },
+            { triggerButton: 'trigger' },
+        );
 
-        super(root, locators);
+        super(root, joinLocators('Drawer', own, extra, parts));
         this.trigger = trigger;
         this.closeControl = closeControl;
         this.backdrop = backdrop;

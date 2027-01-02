@@ -13,13 +13,14 @@ import type {
 } from '../../base/index.ts';
 import {
     ANY_CURRENT_SELECTOR,
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     createExtraElements,
 } from '../../base/index.ts';
 import type { IPaginationConfig, TPaginationLocators } from './types.ts';
 
-/** The fixed control names, which configured element names may not reuse. */
-const PAGINATION_CONTROLS = ['previous', 'next', 'first', 'last'] as const;
+/** The controls that every pagination has. */
+type TPaginationControl = 'previous' | 'next' | 'first' | 'last';
 /** Matches an element whose text is a bare page number. */
 const PAGE_NUMBER_PATTERN = /^\d+$/;
 /** Matches the first number in a text. */
@@ -87,26 +88,16 @@ export class Pagination<
         config: TInferableConfig<IPaginationConfig, IPaginationConfig> = {},
     ) {
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('Pagination', [
-            ...PAGINATION_CONTROLS.map((name): [string, string] => [name, name]),
-            ...extra.sources,
-        ]);
-
-        super(root, {
-            previous: resolveDefinition(
-                root,
-                config.previous,
-                linkOrButton(root, uiWord('previous', /previous/i)),
-            ),
-            next: resolveDefinition(root, config.next, linkOrButton(root, uiWord('next', /next/i))),
-            first: resolveDefinition(
-                root,
-                config.first,
-                linkOrButton(root, uiWord('first', /first/i)),
-            ),
-            last: resolveDefinition(root, config.last, linkOrButton(root, uiWord('last', /last/i))),
-            ...extra.locators,
+        const control = (name: TPaginationControl, pattern: RegExp): Locator =>
+            resolveDefinition(root, config[name], linkOrButton(root, uiWord(name, pattern)));
+        const own = ownLocators({
+            previous: control('previous', /previous/i),
+            next: control('next', /next/i),
+            first: control('first', /first/i),
+            last: control('last', /last/i),
         });
+
+        super(root, joinLocators('Pagination', own, extra));
         this.elements = extra.elements;
     }
 
@@ -314,7 +305,7 @@ export class Pagination<
      * @param name - Which control.
      * @returns The reason, or `''` when it is disabled or absent.
      */
-    private async controlProblem(name: (typeof PAGINATION_CONTROLS)[number]): Promise<string> {
+    private async controlProblem(name: TPaginationControl): Promise<string> {
         const [control] = await this.locators[name].elementHandles();
         if (control === undefined) {
             return '';

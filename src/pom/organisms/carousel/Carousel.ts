@@ -15,7 +15,8 @@ import type {
     TRootOnly,
 } from '../../base/index.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     createExtraElements,
     namedSources,
     namesWhere,
@@ -119,25 +120,22 @@ export class Carousel<
             { role: 'group', suffix: 'Slide', create: (locator) => new Element(locator) },
         );
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('Carousel', [
-            ['slides', 'slides'],
-            ['previousButton', 'previous'],
-            ['nextButton', 'next'],
-            ['rotationButton', 'rotation'],
-            ['picker', 'picker'],
-            ...namedSources('slides', config.slides, 'Slide'),
-            ...extra.sources,
-        ]);
+        const own = ownLocators(
+            {
+                slides: allSlides,
+                previousButton: previous.locator,
+                nextButton: next.locator,
+                rotationButton: rotation.locator,
+                picker,
+            },
+            { previousButton: 'previous', nextButton: 'next', rotationButton: 'rotation' },
+        );
+        const slides = {
+            locators: slideMap.locators,
+            sources: namedSources('slides', config.slides, 'Slide'),
+        };
 
-        super(root, {
-            slides: allSlides,
-            previousButton: previous.locator,
-            nextButton: next.locator,
-            rotationButton: rotation.locator,
-            picker,
-            ...slideMap.locators,
-            ...extra.locators,
-        });
+        super(root, joinLocators('Carousel', own, slides, extra));
         this.previousButton = previous;
         this.nextButton = next;
         this.rotationButton = rotation;

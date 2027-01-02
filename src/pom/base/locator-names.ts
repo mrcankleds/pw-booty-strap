@@ -1,3 +1,6 @@
+import type { Locator } from '@playwright/test';
+import { definedOnly } from '../../lib/values/index.ts';
+
 /**
  * One name that a component will expose in its `locators`, and the configuration entry it came
  * from (for example `['closeButton', 'elements.closeButton']`).
@@ -68,32 +71,99 @@ export function namedSources(
 }
 
 /**
- * Lists the locator names of the structural parts that a configuration actually defines.
+ * Some of a component's locators, with the configuration entry that each name came from.
  *
- * @remarks
- * Structural parts (such as a dialog's `header`) expose a locator under the same name as the
- * configuration key, unless `rename` maps the key to a different locator name (a drawer's
- * `trigger` is exposed as `triggerButton`).
+ * @typeParam TLocators - The locators, by name.
+ * @internal
+ */
+export interface ILocatorMap<TLocators extends object> {
+    /** The locators, by the name they are exposed under. */
+    readonly locators: TLocators;
+    /** Each name paired with its configuration entry, for the message about a name used twice. */
+    readonly sources: readonly TLocatorNameSource[];
+}
+
+/**
+ * The locators that are there: one that may be `undefined` becomes optional.
+ *
+ * @typeParam TLocators - The locators, by name.
+ * @internal
+ */
+export type TPresentLocators<TLocators> = {
+    readonly [TName in keyof TLocators as undefined extends TLocators[TName]
+        ? never
+        : TName]: TLocators[TName];
+} & {
+    readonly [TName in keyof TLocators as undefined extends TLocators[TName]
+        ? TName
+        : never]?: Exclude<TLocators[TName], undefined>;
+};
+
+/**
+ * Lists the locators that a component has of its own, such as its close button.
  *
  * @example
  * ```ts
- * partSources({ header: locator }, ['header', 'body']); // [['header', 'header']]
- * partSources({ trigger: 'Open' }, ['trigger'], { trigger: 'triggerButton' }); // [['triggerButton', 'trigger']]
+ * ownLocators({ triggerButton: trigger.locator, closeButton: close?.locator }, { triggerButton: 'trigger' });
  * ```
  *
- * @typeParam TKey - The configuration keys to inspect.
- * @param config - The component configuration.
- * @param keys - The structural keys to look for, in the order they are reported.
- * @param rename - Optional locator names for keys that are exposed under a different name.
- * @returns One `[locatorName, key]` pair per key that is defined in `config`.
+ * @typeParam TLocators - The locators, by name.
+ * @param locators - The locators. One that is `undefined` is left out.
+ * @param keys - The configuration key of each locator that has another name than its key.
+ * @returns The locators that are there, and where their names came from.
  * @internal
  */
-export function partSources<TKey extends string>(
-    config: Readonly<Partial<Record<TKey, unknown>>>,
-    keys: readonly TKey[],
-    rename?: Readonly<Partial<Record<TKey, string>>>,
-): TLocatorNameSource[] {
-    return keys
-        .filter((key) => config[key] !== undefined)
-        .map((key): TLocatorNameSource => [rename?.[key] ?? key, key]);
+export function ownLocators<TLocators extends Readonly<Record<string, Locator | undefined>>>(
+    locators: TLocators,
+    keys?: Readonly<Partial<Record<keyof TLocators, string>>>,
+): ILocatorMap<TPresentLocators<TLocators>> {
+    const present = definedOnly(locators);
+    return {
+        // `definedOnly` makes every key optional; only those that may be `undefined` can be missing.
+        locators: present as TPresentLocators<TLocators>,
+        sources: Object.keys(present).map((name) => [name, keys?.[name] ?? name]),
+    };
+}
+
+/**
+ * Joins everything that a component exposes in its `locators`, and checks that no name is used
+ * twice.
+ *
+ * @example
+ * ```ts
+ * const extra = createExtraElements<TConfig>(root, config);
+ * super(root, joinLocators('Dialog', ownLocators({ closeButton: closeButton.locator }), extra));
+ * this.elements = extra.elements;
+ * ```
+ *
+ * @typeParam TFirst - The first locators.
+ * @typeParam TSecond - The second locators.
+ * @typeParam TThird - The third locators, if any.
+ * @param component - The component's class name, for the message.
+ * @param first - The first locators. The order decides the order of names in the message.
+ * @param second - The second locators.
+ * @param third - The third locators, if any.
+ * @returns All the locators, for the constructor of the base class.
+ * @throws If a name is used twice.
+ * @internal
+ */
+export function joinLocators<
+    TFirst extends object,
+    TSecond extends object,
+    TThird extends object = object,
+>(
+    component: string,
+    first: ILocatorMap<TFirst>,
+    second: ILocatorMap<TSecond>,
+    third?: ILocatorMap<TThird>,
+): TFirst & TSecond & TThird {
+    assertUniqueLocatorNames(component, [
+        ...first.sources,
+        ...second.sources,
+        ...(third?.sources ?? []),
+    ]);
+    // Without a third map, `TThird` is `object`, which asks for no names.
+    return { ...first.locators, ...second.locators, ...third?.locators } as TFirst &
+        TSecond &
+        TThird;
 }

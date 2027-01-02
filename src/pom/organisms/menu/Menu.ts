@@ -9,7 +9,8 @@ import {
     EXPANDED_ATTRIBUTE,
 } from '../../atoms/util.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     createExtraElements,
     ExpandableComponent,
     itemNamed,
@@ -118,24 +119,20 @@ export class Menu<TConfig extends IMenuConfig> extends ExpandableComponent<TMenu
             { ...options, role: 'menuitemradio' },
         );
         const extra = createExtraElements<TConfig>(menu, config);
-        assertUniqueLocatorNames('Menu', [
-            ['triggerButton', 'trigger'],
-            ['menu', 'menu'],
-            ...namedSources('items', config.items, 'Item'),
-            ...namedSources('checkItems', config.checkItems, 'Item'),
-            ...namedSources('radioItems', config.radioItems, 'Item'),
-            ...extra.sources,
-        ]);
-        const locators: TMenuLocators<TConfig> = {
-            triggerButton: trigger.locator,
-            menu,
-            ...actions.locators,
-            ...checks.locators,
-            ...radios.locators,
-            ...extra.locators,
+        const own = ownLocators(
+            { triggerButton: trigger.locator, menu },
+            { triggerButton: 'trigger' },
+        );
+        const items = {
+            locators: { ...actions.locators, ...checks.locators, ...radios.locators },
+            sources: [
+                ...namedSources('items', config.items, 'Item'),
+                ...namedSources('checkItems', config.checkItems, 'Item'),
+                ...namedSources('radioItems', config.radioItems, 'Item'),
+            ],
         };
 
-        super(root, locators);
+        super(root, joinLocators('Menu', own, items, extra));
         this.trigger = trigger;
         this.items = { ...actions.elements, ...checks.elements, ...radios.elements };
         this.elements = extra.elements;

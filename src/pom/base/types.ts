@@ -293,7 +293,7 @@ export type TItemLocators<
  */
 export interface IExtraElements<TElements extends TElementDefinitions>
     extends IElementMap<TElements> {
-    /** Each exposed locator name paired with its configuration entry, for `assertUniqueLocatorNames`. */
+    /** Each exposed locator name paired with its configuration entry, for `joinLocators`. */
     readonly sources: readonly TLocatorNameSource[];
 }
 
@@ -327,16 +327,3 @@ export interface IContentPartsConfig {
  * @public
  */
 export type TPartLocators<TKey extends string> = Readonly<Partial<Record<TKey, Locator>>>;
-
-/**
- * The locators and locator-name sources of a component's configured parts.
- *
- * @typeParam TKey - The parts.
- * @internal
- */
-export interface IPartMap<TKey extends string> {
-    /** The locator of each configured part, by its configuration key. */
-    readonly locators: TPartLocators<TKey>;
-    /** Each exposed locator name paired with its configuration entry, for `assertUniqueLocatorNames`. */
-    readonly sources: readonly TLocatorNameSource[];
-}

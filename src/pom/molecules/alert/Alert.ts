@@ -3,14 +3,13 @@ import { createButton } from '../../atoms/button/index.ts';
 import type { Button } from '../../atoms/button/index.ts';
 import type { TElementInstances } from '../../atoms/types.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     BaseComponent,
     createExtraElements,
     createPartMap,
-    definedOnly,
     expectExactText,
     expectPartialText,
-    partSources,
 } from '../../base/index.ts';
 import type {
     TAssertionOptions,
@@ -80,22 +79,13 @@ export class Alert<
     public constructor(root: Locator, config: TInferableConfig<IAlertConfig, IAlertConfig> = {}) {
         const extra = createExtraElements<TConfig>(root, config);
         const parts = createPartMap(root, config, ALERT_PARTS);
-        assertUniqueLocatorNames('Alert', [
-            ...partSources(config, ['dismissButton']),
-            ...parts.sources,
-            ...extra.sources,
-        ]);
         const dismissControl =
             config.dismissButton === undefined
                 ? undefined
                 : createButton(root, config.dismissButton);
-        const locators: TAlertLocators<TConfig> = {
-            ...definedOnly({ dismissButton: dismissControl?.locator }),
-            ...parts.locators,
-            ...extra.locators,
-        };
+        const own = ownLocators({ dismissButton: dismissControl?.locator });
 
-        super(root, locators);
+        super(root, joinLocators('Alert', own, parts, extra));
         this.dismissControl = dismissControl;
         this.severityAttribute = config.severityAttribute;
         this.elements = extra.elements;

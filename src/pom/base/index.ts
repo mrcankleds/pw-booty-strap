@@ -27,7 +27,6 @@ export {
     resolvePopup,
     resolveComboboxControl,
     resolvePageWideButton,
-    definedOnly,
     ANY_CURRENT_SELECTOR,
     byId,
     quoteCssValue,
@@ -36,7 +35,7 @@ export {
     itemNamed,
     positionWhere,
 } from './util.ts';
-export { assertUniqueLocatorNames, namedSources, partSources } from './locator-names.ts';
+export { joinLocators, namedSources, ownLocators } from './locator-names.ts';
 export type {
     TConfigDefinitions,
     TDefinitionMaps,

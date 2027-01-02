@@ -4,7 +4,7 @@ import type { Button } from '../../atoms/button/index.ts';
 import type { TElementInstances } from '../../atoms/types.ts';
 import { OpenableComponent } from '../../base/index.ts';
 import type { TConfigElements, TInferableConfig } from '../../base/index.ts';
-import { assertUniqueLocatorNames, createExtraElements, createPartMap } from '../../base/index.ts';
+import { createExtraElements, createPartMap, joinLocators, ownLocators } from '../../base/index.ts';
 import type { IDialogConfig, TDialogLocators } from './types.ts';
 
 /** Optional structural locators a dialog exposes under the same name as their configuration key. */
@@ -76,18 +76,11 @@ export class Dialog<TConfig extends IDialogConfig> extends OpenableComponent<
         const extra = createExtraElements<TConfig>(container, config);
         const closeButton = createButton(container, config.closeButton);
         const parts = createPartMap(container, config, DIALOG_PARTS);
-        assertUniqueLocatorNames('Dialog', [
-            ['closeButton', 'closeButton'],
-            ...extra.sources,
-            ...parts.sources,
-        ]);
-        const locators: TDialogLocators<TConfig> = {
-            closeButton: closeButton.locator,
-            ...extra.locators,
-            ...parts.locators,
-        };
 
-        super(container, locators);
+        super(
+            container,
+            joinLocators('Dialog', ownLocators({ closeButton: closeButton.locator }), extra, parts),
+        );
         this.closeButton = closeButton;
         this.elements = extra.elements;
     }

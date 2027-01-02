@@ -4,11 +4,11 @@ import { createButton } from '../../atoms/button/index.ts';
 import type { Button } from '../../atoms/button/index.ts';
 import type { TElementInstances } from '../../atoms/types.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     byId,
     createExtraElements,
     createPartMap,
-    definedOnly,
     expectExactText,
     expectPartialText,
     OpenableComponent,
@@ -80,25 +80,15 @@ export class AlertDialog<TConfig extends IAlertDialogConfig> extends OpenableCom
     ) {
         const extra = createExtraElements<TConfig>(root, config);
         const parts = createPartMap(root, config, ALERT_DIALOG_PARTS);
-        assertUniqueLocatorNames('AlertDialog', [
-            ['confirmButton', 'confirmButton'],
-            ...(config.cancelButton === undefined
-                ? []
-                : [['cancelButton', 'cancelButton'] as const]),
-            ...extra.sources,
-            ...parts.sources,
-        ]);
         const confirmControl = createButton(root, config.confirmButton);
         const cancelControl =
             config.cancelButton === undefined ? undefined : createButton(root, config.cancelButton);
-        const locators: TAlertDialogLocators<TConfig> = {
+        const own = ownLocators({
             confirmButton: confirmControl.locator,
-            ...definedOnly({ cancelButton: cancelControl?.locator }),
-            ...parts.locators,
-            ...extra.locators,
-        };
+            cancelButton: cancelControl?.locator,
+        });
 
-        super(root, locators);
+        super(root, joinLocators('AlertDialog', own, extra, parts));
         this.confirmControl = confirmControl;
         this.cancelControl = cancelControl;
         this.messageOverride = parts.locators.message;

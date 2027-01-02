@@ -15,23 +15,17 @@ import type {
     TUnnamedConfig,
     TRootOnly,
 } from '../../base/index.ts';
-import {
-    assertUniqueLocatorNames,
-    createExtraElements,
-    definedOnly,
-    partSources,
-    resolvePopup,
-} from '../../base/index.ts';
+import { joinLocators, ownLocators, createExtraElements, resolvePopup } from '../../base/index.ts';
 import { comparable, dayNumbers, languagesFrom, monthNames } from './page-language.ts';
 import type { IDatePickerConfig, TDatePickerLocators } from './types.ts';
 
-/** The locator names the parts above are exposed under when they differ from the key. */
-const DATE_PICKER_RENAMES = {
-    trigger: 'triggerButton',
-    previousMonth: 'previousMonthButton',
-    nextMonth: 'nextMonthButton',
-    previousYear: 'previousYearButton',
-    nextYear: 'nextYearButton',
+/** The configuration key of each locator that has another name than its key. */
+const DATE_PICKER_KEYS = {
+    triggerButton: 'trigger',
+    previousMonthButton: 'previousMonth',
+    nextMonthButton: 'nextMonth',
+    previousYearButton: 'previousYear',
+    nextYearButton: 'nextYear',
 } as const;
 
 /** The furthest distance, in months, that {@link DatePicker.pick} searches either way (20 years). */
@@ -183,18 +177,6 @@ export class DatePicker<
         config: TInferableConfig<IDatePickerConfig, IDatePickerConfig> = {},
     ) {
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('DatePicker', [
-            ['input', 'input'],
-            ['triggerButton', 'trigger'],
-            ['dialog', 'dialog'],
-            ['heading', 'heading'],
-            ['previousMonthButton', 'previousMonth'],
-            ['nextMonthButton', 'nextMonth'],
-            ['grid', 'grid'],
-            ...partSources(config, ['previousYear', 'nextYear'], DATE_PICKER_RENAMES),
-            ...extra.sources,
-        ]);
-
         const dialogLocator = resolvePopup(root, 'dialog', config.dialog);
         const input = createRoleElement(
             root,
@@ -229,20 +211,22 @@ export class DatePicker<
         const previousYear = createOptionalButton(dialogLocator, config.previousYear);
         const nextYear = createOptionalButton(dialogLocator, config.nextYear);
 
-        super(root, {
-            input: input.locator,
-            triggerButton: trigger.locator,
-            dialog: dialogLocator,
-            heading,
-            previousMonthButton: previousMonth.locator,
-            nextMonthButton: nextMonth.locator,
-            grid,
-            ...definedOnly({
+        const own = ownLocators(
+            {
+                input: input.locator,
+                triggerButton: trigger.locator,
+                dialog: dialogLocator,
+                heading,
+                previousMonthButton: previousMonth.locator,
+                nextMonthButton: nextMonth.locator,
+                grid,
                 previousYearButton: previousYear?.locator,
                 nextYearButton: nextYear?.locator,
-            }),
-            ...extra.locators,
-        });
+            },
+            DATE_PICKER_KEYS,
+        );
+
+        super(root, joinLocators('DatePicker', own, extra));
         this.input = input;
         this.trigger = trigger;
         this.dialog = new Element(dialogLocator);

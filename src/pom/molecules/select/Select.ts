@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import type { TElementInstances, TRoleLocators } from '../../atoms/types.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
     BaseComponent,
     expectSelection,
     itemNamed,
@@ -117,16 +117,13 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
             optionLocators[`${name}Option`] = optionByLabel(root, label);
         }
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('Select', [
-            ...namedSources('options', config.options, 'Option'),
-            ...extra.sources,
-        ]);
+        const options = {
+            // The loop above writes exactly one entry per configured name, with the `Option` suffix.
+            locators: optionLocators as TRoleLocators<TConfigItems<TConfig, 'options'>, 'Option'>,
+            sources: namedSources('options', labels, 'Option'),
+        };
 
-        // The loop above writes exactly one entry per configured name, with the `Option` suffix.
-        super(root, {
-            ...(optionLocators as TRoleLocators<TConfigItems<TConfig, 'options'>, 'Option'>),
-            ...extra.locators,
-        });
+        super(root, joinLocators('Select', options, extra));
         this.elements = extra.elements;
         this.labels = new Map(Object.entries(labels));
     }

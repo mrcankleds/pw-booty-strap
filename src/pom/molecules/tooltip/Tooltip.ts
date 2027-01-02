@@ -3,7 +3,8 @@ import { Element } from '../../atoms/Element.ts';
 import type { TElementInstances } from '../../atoms/types.ts';
 import { INNER_CONTROL_GRACE_MS } from '../../atoms/util.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     byId,
     expectExactText,
     expectPartialText,
@@ -57,9 +58,8 @@ export class Tooltip<
     public constructor(root: Locator, config: TInferableConfig<ITooltipConfig, ITooltipConfig>) {
         const trigger = new Element(resolvePageWideButton(root, config.trigger));
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('Tooltip', [['trigger', 'trigger'], ...extra.sources]);
 
-        super(root, { trigger: trigger.locator, ...extra.locators });
+        super(root, joinLocators('Tooltip', ownLocators({ trigger: trigger.locator }), extra));
         this.trigger = trigger;
         this.elements = extra.elements;
     }

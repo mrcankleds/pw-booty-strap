@@ -4,7 +4,8 @@ import { resolveDefinition } from '../../atoms/util.ts';
 import { BaseComponent } from '../../base/index.ts';
 import type { TElementInstances } from '../../atoms/types.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     createPartMap,
     expectExactText,
     expectPartialText,
@@ -87,19 +88,14 @@ export class TextField<
         );
         const extra = createExtraElements<TConfig>(root, config);
         const parts = createPartMap(root, config, TEXT_FIELD_PARTS);
-        assertUniqueLocatorNames('TextField', [
-            ['input', 'input'],
-            ...parts.sources,
-            ...extra.sources,
-        ]);
-
-        super(root, {
-            input,
+        const configured = {
             // The runtime parts are exactly the configured keys, which `TTextFieldPartLocators`
             // derives from `TConfig`; the compiler cannot relate the two for a generic `TConfig`.
-            ...(parts.locators as TTextFieldPartLocators<TConfig>),
-            ...extra.locators,
-        });
+            locators: parts.locators as TTextFieldPartLocators<TConfig>,
+            sources: parts.sources,
+        };
+
+        super(root, joinLocators('TextField', ownLocators({ input }), configured, extra));
         this.errorLocator = parts.locators.error;
         this.input = new TextInput(input);
         this.elements = extra.elements;

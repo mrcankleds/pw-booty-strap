@@ -2,22 +2,21 @@ import type { Locator } from '@playwright/test';
 import { Element } from '../atoms/Element.ts';
 import type { TPartDefinition, TRoleDefinition } from '../atoms/types.ts';
 import { createElementMap, resolveDefinition, resolveRoleDefinition } from '../atoms/util.ts';
-import type { IElementsConfig, IExtraElements, IPartMap, TConfigElements } from './types.ts';
-import { namedSources, partSources } from './locator-names.ts';
+import type { IElementsConfig, IExtraElements, TConfigElements, TPartLocators } from './types.ts';
+import { namedSources } from './locator-names.ts';
+import type { ILocatorMap, TLocatorNameSource } from './locator-names.ts';
 
 /**
  * Builds the `elements` map of a component configuration, which every configurable component
  * accepts.
  *
  * @remarks
- * Spread `sources` into `assertUniqueLocatorNames` with the component's own parts, and `locators`
- * into the locators passed to the base class.
+ * Pass the result to `joinLocators` with the component's own locators.
  *
  * @example
  * ```ts
  * const extra = createExtraElements<TConfig>(root, config);
- * assertUniqueLocatorNames('Dialog', [['closeButton', 'closeButton'], ...extra.sources]);
- * super(root, { closeButton, ...extra.locators });
+ * super(root, joinLocators('Dialog', ownLocators({ closeButton }), extra));
  * this.elements = extra.elements;
  * ```
  *
@@ -45,14 +44,13 @@ export function createExtraElements<TConfig>(
  *
  * @remarks
  * Each configured part is exposed in `locators` under its configuration key; a part that is not
- * configured is absent. Spread `sources` into `assertUniqueLocatorNames`. A part with a default
- * locator is resolved with `resolveDefinition(root, config.title, fallback)` instead.
+ * configured is absent. Pass the result to `joinLocators`. A part with a default locator is resolved
+ * with `resolveDefinition(root, config.title, fallback)` instead.
  *
  * @example
  * ```ts
  * const parts = createPartMap(root, config, ['title', 'message']);
- * assertUniqueLocatorNames('Alert', [...parts.sources, ...extra.sources]);
- * super(root, { ...parts.locators, ...extra.locators });
+ * super(root, joinLocators('Alert', parts, extra));
  * ```
  *
  * @typeParam TKey - The configuration keys of the parts.
@@ -66,15 +64,17 @@ export function createPartMap<TKey extends string>(
     root: Locator,
     config: Readonly<Partial<Record<TKey, TPartDefinition>>>,
     keys: readonly TKey[],
-): IPartMap<TKey> {
+): ILocatorMap<TPartLocators<TKey>> {
     const locators: Partial<Record<TKey, Locator>> = {};
+    const sources: TLocatorNameSource[] = [];
     for (const key of keys) {
         const definition: TPartDefinition | undefined = config[key];
         if (definition !== undefined) {
             locators[key] = resolveDefinition(root, definition);
+            sources.push([key, key]);
         }
     }
-    return { locators, sources: partSources(config, keys) };
+    return { locators, sources };
 }
 
 /**
@@ -129,36 +129,6 @@ export function resolveComboboxControl(
  */
 export function resolvePageWideButton(root: Locator, definition: TRoleDefinition): Locator {
     return resolveRoleDefinition(root, 'button', definition, root.page());
-}
-
-/**
- * Copies an object without the properties whose value is `undefined`.
- *
- * @remarks
- * Under `exactOptionalPropertyTypes` an optional property may be absent but not `undefined`, so
- * optional parts are spread through this helper rather than assigned directly.
- *
- * @example
- * ```ts
- * const locators = { closeButton, ...definedOnly({ header: config.header, body: config.body }) };
- * ```
- *
- * @typeParam TEntries - The object of possibly `undefined` values; its keys are preserved.
- * @param entries - Property names mapped to values that may be `undefined`.
- * @returns A new object holding only the defined entries, typed with the same keys as optional.
- * @public
- */
-export function definedOnly<TEntries extends object>(
-    entries: TEntries,
-): { [TKey in keyof TEntries]?: NonNullable<TEntries[TKey]> } {
-    const result: { [TKey in keyof TEntries]?: NonNullable<TEntries[TKey]> } = {};
-    for (const key in entries) {
-        const value = entries[key];
-        if (value !== undefined && value !== null) {
-            result[key] = value;
-        }
-    }
-    return result;
 }
 
 /**

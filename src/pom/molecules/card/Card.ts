@@ -4,7 +4,8 @@ import { Link } from '../../atoms/index.ts';
 import type { TElementInstances } from '../../atoms/types.ts';
 import { appearsWithin, createRoleElement, resolveDefinition } from '../../atoms/util.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     BaseComponent,
     createExtraElements,
     expectExactText,
@@ -77,9 +78,8 @@ export class Card<TConfig extends ICardConfig = TUnnamedConfig<ICardConfig>> ext
                 ? new Link(root.getByRole('link').first())
                 : createRoleElement(root, 'link', config.link, (locator) => new Link(locator));
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('Card', [['title', 'title'], ['link', 'link'], ...extra.sources]);
 
-        super(root, { title, link: link.locator, ...extra.locators });
+        super(root, joinLocators('Card', ownLocators({ title, link: link.locator }), extra));
         this.heading = new Element(title);
         this.link = link;
         this.elements = extra.elements;

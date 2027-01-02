@@ -5,16 +5,12 @@ import type { TElementInstances } from '../../atoms/types.ts';
 import { OpenableComponent } from '../../base/index.ts';
 import type { TAssertionOptions, TConfigElements, TInferableConfig } from '../../base/index.ts';
 import {
-    assertUniqueLocatorNames,
+    joinLocators,
+    ownLocators,
     createExtraElements,
-    definedOnly,
-    partSources,
     resolvePageWideButton,
 } from '../../base/index.ts';
 import type { IPopoverConfig, TPopoverLocators } from './types.ts';
-
-/** Controls a popover exposes in `locators`; `trigger` is exposed as `triggerButton`. */
-const POPOVER_CONTROLS = ['trigger', 'closeButton'] as const;
 
 /**
  * A non-modal panel that a trigger button opens and closes.
@@ -60,21 +56,15 @@ export class Popover<TConfig extends IPopoverConfig> extends OpenableComponent<
     public constructor(root: Locator, config: TInferableConfig<TConfig, IPopoverConfig>);
     public constructor(root: Locator, config: TInferableConfig<IPopoverConfig, IPopoverConfig>) {
         const extra = createExtraElements<TConfig>(root, config);
-        assertUniqueLocatorNames('Popover', [
-            ...partSources(config, POPOVER_CONTROLS, { trigger: 'triggerButton' }),
-            ...extra.sources,
-        ]);
-
         const trigger = new DisclosureButton(resolvePageWideButton(root, config.trigger));
         const closeControl =
             config.closeButton === undefined ? undefined : createButton(root, config.closeButton);
-        const locators: TPopoverLocators<TConfig> = {
-            triggerButton: trigger.locator,
-            ...definedOnly({ closeButton: closeControl?.locator }),
-            ...extra.locators,
-        };
+        const own = ownLocators(
+            { triggerButton: trigger.locator, closeButton: closeControl?.locator },
+            { triggerButton: 'trigger' },
+        );
 
-        super(root, locators);
+        super(root, joinLocators('Popover', own, extra));
         this.trigger = trigger;
         this.closeControl = closeControl;
         this.elements = extra.elements;
