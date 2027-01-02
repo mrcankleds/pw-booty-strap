@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.10.0 - Unreleased
+## 0.10.0 - 2027-01-02
 
 There is nothing to generate again after the update: your clients and tests stay the same, and so do the versions
 of the `@hey-api` packages. If `generate-ui` now stops because two files export the same page object, rename one.
