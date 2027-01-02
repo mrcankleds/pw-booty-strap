@@ -6,7 +6,6 @@ import type { THttpMethod } from '../../../types/index.ts';
 import type { TSpecVersion } from '../../spec/detect-version.ts';
 import {
     childRecord,
-    followRef,
     isRecord,
     resolvePointer,
     setOwn,
@@ -22,7 +21,7 @@ import {
     patchQueryStyles,
     patchSchemas,
 } from './patches/index.ts';
-import { forEachOperation, inlinePathItemRefs, parametersOf } from '../operations/index.ts';
+import { inlinePathItemRefs } from '../operations/index.ts';
 import { SpecDocument } from '../SpecDocument.ts';
 
 /**
@@ -116,31 +115,30 @@ export function normaliseSpec(
     options: INormaliseOptions,
 ): INormalisedSpec {
     const spec = new SpecDocument(structuredClone(input), version);
-    const { document } = spec;
     const warnings: string[] = [];
-    restoreSecuritySchemes(document, version);
-    inlinePathItemRefs(document);
-    inlineMediaTypeRefs(document);
-    dropTraceOperations(document, warnings);
-    dropOtherMethods(document, warnings);
-    dropQueryStrings(document, warnings);
-    declarePathParameters(document, version, warnings);
-    canonicaliseOperationIds(document, warnings);
-    patchQueryStyles(document, version, warnings);
-    patchSchemas(document, warnings);
+    restoreSecuritySchemes(spec);
+    inlinePathItemRefs(spec);
+    inlineMediaTypeRefs(spec);
+    dropTraceOperations(spec, warnings);
+    dropOtherMethods(spec, warnings);
+    dropQueryStrings(spec, warnings);
+    declarePathParameters(spec, warnings);
+    canonicaliseOperationIds(spec, warnings);
+    patchQueryStyles(spec, warnings);
+    patchSchemas(spec.document, warnings);
     if (options.requireBodies) {
-        requireBodies(document, version);
+        requireBodies(spec);
     }
     if (options.requireResponseFields) {
-        requireResponseFields(document, warnings);
+        requireResponseFields(spec, warnings);
     }
-    if (version === '2.0') {
-        describeForms(document);
+    if (spec.isSwagger) {
+        describeForms(spec);
     } else {
-        describeFiles(document);
+        describeFiles(spec);
     }
     // Last, because the schema of a stream then no longer counts as that of a response.
-    moveStreams(document, version);
+    moveStreams(spec);
     return { spec, warnings };
 }
 
@@ -160,19 +158,11 @@ function hoistedSchemaName(scheme: unknown): string | undefined {
  * Puts security schemes back where they belong. The bundler hoists externally referenced ones
  * into the schema map and leaves a `$ref` behind.
  *
- * @param document - The document, changed in place.
- * @param version - The specification family.
+ * @param spec - The document, changed in place.
  */
-function restoreSecuritySchemes(document: TJsonObject, version: TSpecVersion): void {
-    const components = childRecord(document, 'components');
-    const schemes =
-        version === '2.0'
-            ? childRecord(document, 'securityDefinitions')
-            : components && childRecord(components, 'securitySchemes');
-    const schemas =
-        version === '2.0'
-            ? childRecord(document, 'definitions')
-            : components && childRecord(components, 'schemas');
+function restoreSecuritySchemes(spec: SpecDocument): void {
+    const schemes = spec.securityDefinitions();
+    const schemas = spec.namedSchemas();
     if (!schemes || !schemas) {
         return;
     }
@@ -190,11 +180,11 @@ function restoreSecuritySchemes(document: TJsonObject, version: TSpecVersion): v
  * Removes `TRACE` operations, which `fetch` refuses to send, so that one of them does not stop the
  * rest of the API from being generated.
  *
- * @param document - The document, changed in place.
+ * @param spec - The document, changed in place.
  * @param warnings - Receives a warning for each one.
  */
-function dropTraceOperations(document: TJsonObject, warnings: string[]): void {
-    for (const [path, pathItem] of Object.entries(childRecord(document, 'paths') ?? {})) {
+function dropTraceOperations(spec: SpecDocument, warnings: string[]): void {
+    for (const [path, pathItem] of Object.entries(childRecord(spec.document, 'paths') ?? {})) {
         if (isRecord(pathItem) && pathItem['trace'] !== undefined) {
             delete pathItem['trace'];
             warnings.push(`TRACE ${path} is left out: fetch cannot send TRACE requests.`);
@@ -209,19 +199,15 @@ const PATH_PARAMETER = /\{[.;]?(?<name>[^{}?+*=/.;][^{}?+*=/;]*)\*?\}/gu;
  * Declares the parameters that a path has but its operations do not describe. Without that, the
  * client has no way to fill them in, and the generated tests do not compile.
  *
- * @param document - The document, changed in place.
- * @param version - The specification family. Swagger 2.0 has the type on the parameter itself.
+ * @param spec - The document, changed in place.
  * @param warnings - Receives a warning for each operation that lacks one.
  */
-function declarePathParameters(
-    document: TJsonObject,
-    version: TSpecVersion,
-    warnings: string[],
-): void {
-    const type = version === '2.0' ? { type: 'string' } : { schema: { type: 'string' } };
-    forEachOperation(document, (path, method, pathItem, operation) => {
+function declarePathParameters(spec: SpecDocument, warnings: string[]): void {
+    const type = spec.isSwagger ? { type: 'string' } : { schema: { type: 'string' } };
+    spec.forEachOperation((path, method, pathItem, operation) => {
         const declared = new Set(
-            parametersOf(document, pathItem, operation)
+            spec
+                .parametersOf(pathItem, operation)
                 .filter((parameter) => parameter['in'] === 'path')
                 .map((parameter) => parameter['name']),
         );
@@ -269,12 +255,12 @@ function idFromRoute(method: THttpMethod, path: string): string {
  * Gives every operation a unique camelCase `operationId`, keeping the original in
  * `x-original-operation-id`, so that hey-api's generated names are predictable.
  *
- * @param document - The document, changed in place.
+ * @param spec - The document, changed in place.
  * @param warnings - Receives a warning for each id that had to be made unique.
  */
-function canonicaliseOperationIds(document: TJsonObject, warnings: string[]): void {
+function canonicaliseOperationIds(spec: SpecDocument, warnings: string[]): void {
     const used = new Set(RESERVED_IDS);
-    forEachOperation(document, (path, method, _pathItem, operation) => {
+    spec.forEachOperation((path, method, _pathItem, operation) => {
         const original = operation['operationId'];
         const wanted =
             typeof original === 'string' && splitWords(original).length > 0
@@ -298,20 +284,18 @@ function canonicaliseOperationIds(document: TJsonObject, warnings: string[]): vo
 /**
  * Marks bodies of POST, PUT and PATCH as required where the spec does not say.
  *
- * @param document - The document, changed in place.
- * @param version - The specification family.
+ * @param spec - The document, changed in place.
  */
-function requireBodies(document: TJsonObject, version: TSpecVersion): void {
-    forEachOperation(document, (_path, method, pathItem, operation) => {
+function requireBodies(spec: SpecDocument): void {
+    spec.forEachOperation((_path, method, pathItem, operation) => {
         if (!BODY_METHODS.includes(method)) {
             return;
         }
-        const bodies =
-            version === '2.0'
-                ? parametersOf(document, pathItem, operation).filter(
-                      (parameter) => parameter['in'] === 'body',
-                  )
-                : [followRef(document, operation['requestBody'])];
+        const bodies = spec.isSwagger
+            ? spec
+                  .parametersOf(pathItem, operation)
+                  .filter((parameter) => parameter['in'] === 'body')
+            : [spec.follow(operation['requestBody'])];
         for (const body of bodies) {
             if (isRecord(body) && body['required'] === undefined) {
                 body['required'] = true;
@@ -323,23 +307,23 @@ function requireBodies(document: TJsonObject, version: TSpecVersion): void {
 /**
  * Collects the pointer of every `$ref` in a node, following references transitively.
  *
- * @param document - The whole document.
+ * @param spec - The whole document.
  * @param node - The node to start from.
  * @param seen - The pointers already visited, extended in place.
  */
-function collectPointers(document: TJsonObject, node: unknown, seen: Set<string>): void {
+function collectPointers(spec: SpecDocument, node: unknown, seen: Set<string>): void {
     if (Array.isArray(node)) {
         node.forEach((item: unknown) => {
-            collectPointers(document, item, seen);
+            collectPointers(spec, item, seen);
         });
     } else if (isRecord(node)) {
         const reference = node['$ref'];
         if (typeof reference === 'string' && !seen.has(reference)) {
             seen.add(reference);
-            collectPointers(document, resolvePointer(document, reference), seen);
+            collectPointers(spec, resolvePointer(spec.document, reference), seen);
         }
         Object.values(node).forEach((child) => {
-            collectPointers(document, child, seen);
+            collectPointers(spec, child, seen);
         });
     }
 }
@@ -374,19 +358,19 @@ function requireAllProperties(schema: unknown): void {
  * requests use too are left alone, because a required response field would also become a
  * required request field.
  *
- * @param document - The document, changed in place.
+ * @param spec - The document, changed in place.
  * @param warnings - Receives one warning naming the schemas that were left alone.
  */
-function requireResponseFields(document: TJsonObject, warnings: string[]): void {
+function requireResponseFields(spec: SpecDocument, warnings: string[]): void {
     const requestPointers = new Set<string>();
     const responsePointers = new Set<string>();
     const inlineSchemas: unknown[] = [];
-    forEachOperation(document, (_path, _method, pathItem, operation) => {
+    spec.forEachOperation((_path, _method, pathItem, operation) => {
         const { responses, ...request } = operation;
-        collectPointers(document, [request, pathItem['parameters']], requestPointers);
-        collectPointers(document, responses, responsePointers);
+        collectPointers(spec, [request, pathItem['parameters']], requestPointers);
+        collectPointers(spec, responses, responsePointers);
         for (const response of Object.values(childRecord(operation, 'responses') ?? {})) {
-            const resolved = followRef(document, response);
+            const resolved = spec.follow(response);
             if (!isRecord(resolved)) {
                 continue;
             }
@@ -406,7 +390,7 @@ function requireResponseFields(document: TJsonObject, warnings: string[]): void 
         if (requestPointers.has(pointer)) {
             shared.push(name);
         } else {
-            requireAllProperties(resolvePointer(document, pointer));
+            requireAllProperties(resolvePointer(spec.document, pointer));
         }
     }
     if (shared.length > 0) {

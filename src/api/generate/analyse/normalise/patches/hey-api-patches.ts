@@ -1,9 +1,7 @@
 // Patches for the parts of a valid schema that hey-api would turn into wrong or broken code.
 
-import type { TSpecVersion } from '../../../spec/detect-version.ts';
 import { isRecord, type TJsonObject } from '../../../spec/json.ts';
-import { forEachOperation, parametersOf } from '../../operations/index.ts';
-import { SchemaReader } from '../../SchemaReader.ts';
+import type { SpecDocument } from '../../SpecDocument.ts';
 
 /**
  * The keys whose text hey-api copies into comments.
@@ -169,23 +167,18 @@ export function patchSchemas(node: unknown, warnings: string[], seen = new Set<u
  * OpenAPI does not define `deepObject` for an array, so its items are sent as a repeated
  * parameter: `ids=1&ids=2`.
  *
- * @param document - The document, changed in place.
- * @param version - The specification family. Swagger 2.0 has no styles.
+ * @param spec - The document, changed in place.
  * @param warnings - Receives a warning for each parameter.
  *
  * @internal
  */
-export function patchQueryStyles(
-    document: TJsonObject,
-    version: TSpecVersion,
-    warnings: string[],
-): void {
-    if (version === '2.0') {
+export function patchQueryStyles(spec: SpecDocument, warnings: string[]): void {
+    if (spec.isSwagger) {
         return;
     }
-    const schemas = new SchemaReader(document);
-    forEachOperation(document, (path, method, pathItem, operation) => {
-        for (const parameter of parametersOf(document, pathItem, operation)) {
+    const { schemas } = spec;
+    spec.forEachOperation((path, method, pathItem, operation) => {
+        for (const parameter of spec.parametersOf(pathItem, operation)) {
             const { style, schema } = parameter;
             if (parameter['in'] !== 'query' || style === undefined) {
                 continue;

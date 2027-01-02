@@ -7,10 +7,8 @@ export {
 export {
     type IOperationInfo,
     baseUrlCredentialWarning,
-    forEachOperation,
     inlinePathItemRefs,
     listOperations,
-    parametersOf,
 } from './operations.ts';
 export { securitySchemesOf } from './security.ts';
 export { setStream } from './stream-info.ts';

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { resolvePointer, type TJsonObject } from '../../../spec/json.ts';
 import { describeFiles, describeForms } from './files-and-forms.ts';
+import { SpecDocument } from '../../SpecDocument.ts';
 
 const FILE = { type: 'string', format: 'binary' };
 const TEXT = { name: 'title', in: 'formData', type: 'string' };
@@ -27,7 +28,7 @@ describe('describeFiles', () => {
             },
             { components: { requestBodies: { Photo: { content: content() } } } },
         );
-        describeFiles(document);
+        describeFiles(new SpecDocument(document, '3.1'));
         const described = { ...content(), 'image/png': { schema: FILE } };
         expect(resolvePointer(document, '#/components/requestBodies/Photo/content')).toEqual(
             described,
@@ -54,13 +55,13 @@ describe('describeForms', () => {
     ])('says how a form is sent when %s', (_when, parameters, own, all, expected) => {
         const post: TJsonObject = { parameters, ...(own === undefined ? {} : { consumes: own }) };
         const document = withPost(post, all === undefined ? {} : { consumes: all });
-        describeForms(document);
+        describeForms(new SpecDocument(document, '2.0'));
         expect(post['consumes']).toEqual([expected]);
     });
 
     test('leaves an operation without a form alone, and describes an answer that is a file', () => {
         const post: TJsonObject = { responses: { 200: { schema: { type: 'file' } }, 204: {} } };
-        describeForms(withPost(post));
+        describeForms(new SpecDocument(withPost(post), '2.0'));
         expect(post).toEqual({ responses: { 200: { schema: FILE }, 204: {} } });
     });
 });

@@ -1,11 +1,24 @@
 // One OpenAPI or Swagger document, and what the versions of the specification write differently.
 
-import { withoutTrailingSlashes } from '../../../lib/values/index.ts';
-import type { THttpMethod } from '../../types/index.ts';
+import { uniqueName, withoutTrailingSlashes } from '../../../lib/values/index.ts';
+import { HTTP_METHODS, type THttpMethod } from '../../types/index.ts';
 import type { TSpecVersion } from '../spec/detect-version.ts';
-import { childRecord, followRef, isRecord, ownValue, type TJsonObject } from '../spec/json.ts';
-import { forEachOperation, parametersOf } from './operations/index.ts';
+import {
+    childRecord,
+    followRef,
+    isRecord,
+    ownValue,
+    resolvePointer,
+    setOwn,
+    type TJsonObject,
+} from '../spec/json.ts';
 import { SchemaReader } from './SchemaReader.ts';
+
+/** The HTTP methods that can appear as keys of a path item. */
+const PATH_ITEM_METHODS = HTTP_METHODS.map((method) => ({
+    method,
+    key: method.toLowerCase(),
+}));
 
 /**
  * Called for an operation with its path, its method, the resolved path item and the operation.
@@ -18,6 +31,19 @@ type TOperationVisitor = (
     pathItem: TJsonObject,
     operation: TJsonObject,
 ) => void;
+
+/**
+ * Reads a child object, and adds an empty one when there is none.
+ *
+ * @param parent - The object to read from.
+ * @param key - The child key.
+ * @returns The child object.
+ */
+function childOf(parent: TJsonObject, key: string): TJsonObject {
+    const child = childRecord(parent, key) ?? {};
+    parent[key] = child;
+    return child;
+}
 
 /**
  * A document with the version that it is written in, so that nothing else has to know where each
@@ -65,6 +91,22 @@ export class SpecDocument {
     }
 
     /**
+     * Adds a schema for others to refer to.
+     *
+     * @param wanted - The name for it, which gets a number when another schema has it.
+     * @param schema - The schema.
+     * @returns The name that it got.
+     */
+    public addSchema(wanted: string, schema: unknown): string {
+        const schemas = this.isSwagger
+            ? childOf(this.document, 'definitions')
+            : childOf(childOf(this.document, 'components'), 'schemas');
+        const name = uniqueName(wanted, (taken) => Object.hasOwn(schemas, taken));
+        setOwn(schemas, name, schema);
+        return name;
+    }
+
+    /**
      * Finds the definitions of the security schemes.
      *
      * @returns The definitions by name, or `undefined` when there are none.
@@ -80,7 +122,18 @@ export class SpecDocument {
      * @param visit - Called with the path, method, resolved path item and operation.
      */
     public forEachOperation(visit: TOperationVisitor): void {
-        forEachOperation(this.document, visit);
+        for (const [path, rawItem] of Object.entries(childRecord(this.document, 'paths') ?? {})) {
+            const pathItem = isRecord(rawItem) ? this.resolvePathItem(rawItem) : undefined;
+            if (!pathItem) {
+                continue;
+            }
+            for (const { method, key } of PATH_ITEM_METHODS) {
+                const operation = pathItem[key];
+                if (isRecord(operation)) {
+                    visit(path, method, pathItem, operation);
+                }
+            }
+        }
     }
 
     /**
@@ -91,7 +144,41 @@ export class SpecDocument {
      * @returns The parameter objects.
      */
     public parametersOf(pathItem: TJsonObject, operation: TJsonObject): TJsonObject[] {
-        return parametersOf(this.document, pathItem, operation);
+        return [pathItem['parameters'], operation['parameters']].flatMap((list: unknown) =>
+            Array.isArray(list)
+                ? list.map((entry: unknown) => this.follow(entry)).filter(isRecord)
+                : [],
+        );
+    }
+
+    /**
+     * Resolves a path item that is a `$ref` (allowed since OpenAPI 3.1), following chains of
+     * references. Sibling keys of the `$ref` override the target's, as the specification says.
+     *
+     * @param pathItem - The path item, which may be `{ $ref: "#/..." }`.
+     * @returns The item itself when it has no `$ref`; otherwise a shallow merge of the target (which
+     *   shares its operation objects) and the siblings. `undefined` when the reference does not
+     *   resolve to an object or the chain loops.
+     */
+    public resolvePathItem(pathItem: TJsonObject): TJsonObject | undefined {
+        const seen = new Set<string>();
+        let current = pathItem;
+        let overrides: TJsonObject = {};
+        while (typeof current['$ref'] === 'string') {
+            const reference = current['$ref'];
+            if (seen.has(reference)) {
+                return undefined;
+            }
+            seen.add(reference);
+            const siblings = Object.entries(current).filter(([key]) => key !== '$ref');
+            overrides = { ...Object.fromEntries(siblings), ...overrides };
+            const target = resolvePointer(this.document, reference);
+            if (!isRecord(target)) {
+                return undefined;
+            }
+            current = target;
+        }
+        return seen.size === 0 ? pathItem : { ...current, ...overrides };
     }
 
     /**

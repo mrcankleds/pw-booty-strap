@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { childRecord, resolvePointer, type TJsonObject } from '../../../spec/json.ts';
+import { resolvePointer, type TJsonObject } from '../../../spec/json.ts';
 import { streamOf } from '../../operations/stream-info.ts';
 import { moveStreams } from './streams.ts';
+import { SpecDocument } from '../../SpecDocument.ts';
 
 const PRICE = { type: 'object', properties: { price: { type: 'number' } } };
 const EVENTS = 'text/event-stream';
@@ -10,10 +11,10 @@ const EVENTS = 'text/event-stream';
 function moved(get: TJsonObject, rest: TJsonObject = {}, version: '2.0' | '3.1' = '3.1') {
     const operation: TJsonObject = { operationId: 'watchPrices', ...get };
     const document: TJsonObject = { ...rest, paths: { '/prices': { get: operation } } };
-    moveStreams(document, version);
+    const spec = new SpecDocument(document, version);
+    moveStreams(spec);
     const stream = streamOf(operation);
-    const holder = version === '2.0' ? document : (childRecord(document, 'components') ?? {});
-    const schemas = childRecord(holder, version === '2.0' ? 'definitions' : 'schemas') ?? {};
+    const schemas = spec.namedSchemas() ?? {};
     return { operation, document, stream, item: schemas[stream?.schemaName ?? ''], schemas };
 }
 

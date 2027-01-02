@@ -6,6 +6,7 @@ import {
     patchSchemas,
     WHOLE_NUMBER_FORMAT,
 } from './hey-api-patches.ts';
+import { SpecDocument } from '../../SpecDocument.ts';
 
 /** Patches a copy of a schema and returns it. */
 function patched(schema: unknown): unknown {
@@ -22,11 +23,13 @@ function patchParameter(
     const copy = { in: 'query', name: 'ids', ...parameter };
     const warnings: string[] = [];
     patchQueryStyles(
-        {
-            paths: { '/pets': { get: { parameters: [copy], responses: {} } } },
-            components: { schemas },
-        },
-        '3.1',
+        new SpecDocument(
+            {
+                paths: { '/pets': { get: { parameters: [copy], responses: {} } } },
+                components: { schemas },
+            },
+            '3.1',
+        ),
         warnings,
     );
     return { parameter: copy, warnings };
