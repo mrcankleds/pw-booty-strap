@@ -3,7 +3,19 @@
 
 import { capitalised } from '../../../lib/values/index.ts';
 import { splitWords } from '../analyse/normalise/index.ts';
-import { quote } from '../../../generate/index.ts';
+import { quote, testFileHeader } from '../../../generate/index.ts';
+
+/**
+ * Renders the lines that every generated test file of an API starts with.
+ *
+ * @param testDataPath - Where users find the file with their values, relative to the project.
+ * @returns The lines.
+ *
+ * @internal
+ */
+export function apiTestHeader(testDataPath: string): readonly string[] {
+    return testFileHeader('generate-api', `Change values in ${testDataPath}.`);
+}
 
 /**
  * Makes a function that names one kind of generated type or schema after an operation.

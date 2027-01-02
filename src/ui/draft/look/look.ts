@@ -1,7 +1,7 @@
 // Has the project's own Playwright open pages, for `draft`.
 
 import { join } from 'node:path';
-import { importPath, quote } from '../../../generate/index.ts';
+import { quote } from '../../../generate/index.ts';
 import { ownPlaywrightVersion } from '../../../lib/process/index.ts';
 import {
     PAGE_LINKS_FILE,
@@ -10,7 +10,7 @@ import {
     type IPageLook,
     type IPageLookProblem,
 } from '../../../lib/page-draft.ts';
-import { PACKAGE_FIXTURES, type IUiProject } from '../../project-files.ts';
+import { PACKAGE_FIXTURES, testImports, type IUiProject } from '../../project-files.ts';
 import { firstLine, readResult, runTemporaryTest } from '../../read/index.ts';
 
 /**
@@ -64,12 +64,10 @@ function renderLook(
     const { fixtures, testDir } = files;
     const { identity, isTemporary } = options;
     const own = isTemporary ? import.meta.resolve(PACKAGE_FIXTURES) : PACKAGE_FIXTURES;
-    const test = fixtures === undefined ? own : importPath(testDir, fixtures);
     return [
         '// Exists only while `pw-booty-strap draft` runs. Delete it if that was stopped.',
         '',
-        `import { PageReader } from ${quote(own)};`,
-        `import { test } from ${quote(test)};`,
+        ...testImports('PageReader', testDir, fixtures, own),
         '',
         ...(identity === undefined
             ? []

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { importPath, keyOf, literal } from './source-text.ts';
+import { importPath, indented, keyOf, literal } from './source-text.ts';
 
 describe('literal', () => {
     test('writes strings, numbers, booleans and null', () => {
@@ -26,6 +26,15 @@ describe('keyOf', () => {
         expect(keyOf('_id$2')).toBe('_id$2');
         expect(keyOf('2fa')).toBe("'2fa'");
     });
+});
+
+test('indented moves lines into a block, and leaves no spaces on an empty one', () => {
+    expect(indented(['if (ready) {', '    start();', '', '}'])).toEqual([
+        '    if (ready) {',
+        '        start();',
+        '',
+        '    }',
+    ]);
 });
 
 describe('importPath', () => {

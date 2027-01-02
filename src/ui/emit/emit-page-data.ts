@@ -1,7 +1,7 @@
 // Renders `page-data.ts`, which is written once and then belongs to the user.
 
 import { dirname } from 'node:path';
-import { importPath, quote } from '../../generate/index.ts';
+import { importPath, indented, quote } from '../../generate/index.ts';
 import { pageSettings } from './emit-page-tests.ts';
 import { PACKAGE_FIXTURES, type IUiProject } from '../project-files.ts';
 import type { IReadPage } from '../read/index.ts';
@@ -57,7 +57,7 @@ export function renderPageData(project: IUiProject, pages: readonly IReadPage[])
         ' * https://mrcankleds.github.io/pw-booty-strap/docs/generated-ui-tests#your-settings',
         ' */',
         'export const PAGE_DATA: TPageData<typeof pages, typeof test> = {',
-        ...lines.map((line) => `    ${line}`),
+        ...indented(lines),
         '};',
         '',
     ].join('\n');

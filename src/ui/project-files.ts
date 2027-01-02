@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { IUiOptions } from '../define-config.ts';
-import type { ILoadedUiSettings } from '../generate/index.ts';
+import { importPath, quote, type ILoadedUiSettings } from '../generate/index.ts';
 import {
     GENERATED_TESTS,
     DEFAULT_PAGES,
@@ -38,6 +38,31 @@ export interface IUiProject {
     readonly hasApi: boolean;
     /** The kinds of tests to write. */
     readonly kinds: ReadonlySet<TUiTestKind>;
+}
+
+/**
+ * Renders the imports of the class that a file calls and of `test`.
+ *
+ * @param className - The class.
+ * @param folder - The folder of the file.
+ * @param fixtures - The file with the project's `test`, or `undefined` for that of this package.
+ * @param entry - Where this package is imported from.
+ * @returns The lines.
+ *
+ * @internal
+ */
+export function testImports(
+    className: 'LinkTests' | 'PageReader' | 'PageTests',
+    folder: string,
+    fixtures: string | undefined,
+    entry: string = PACKAGE_FIXTURES,
+): readonly string[] {
+    return fixtures === undefined
+        ? [`import { ${className}, test } from ${quote(entry)};`]
+        : [
+              `import { ${className} } from ${quote(entry)};`,
+              `import { test } from ${quote(importPath(folder, fixtures))};`,
+          ];
 }
 
 /**

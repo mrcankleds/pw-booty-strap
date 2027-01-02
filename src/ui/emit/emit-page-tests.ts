@@ -1,12 +1,19 @@
 // Renders the generated tests of one page object.
 
 import { listOf } from '../../lib/values/index.ts';
-import { GENERATED_MARKER, importPath, keyOf, literal, quote } from '../../generate/index.ts';
+import {
+    importPath,
+    indented,
+    keyOf,
+    literal,
+    quote,
+    testFileHeader,
+} from '../../generate/index.ts';
 import type { IPageApi, IPageVisit, ISignedOutVisit } from '../../lib/settings/index.ts';
 import type { TLighthouseDevice } from '../../pom/lighthouse/index.ts';
 import type { TPageTestTitle } from '../../pom/page-tests/index.ts';
 import type { TTagPath } from '../../tags.ts';
-import { PACKAGE_FIXTURES, shownPath, type IUiProject } from '../project-files.ts';
+import { shownPath, testImports, type IUiProject } from '../project-files.ts';
 import type { TUiTestKind } from '../settings.ts';
 
 /** What creates the record of a test, from the generated values of the API. */
@@ -53,19 +60,6 @@ interface IPageTest {
     readonly on?: readonly TLighthouseDevice[];
     /** Its lines. */
     readonly steps: readonly string[];
-}
-
-/** Where one level of a block starts. */
-const INDENT = '    ';
-
-/**
- * Moves lines into a block.
- *
- * @param lines - The lines.
- * @returns The lines, indented by one level.
- */
-function indented(lines: readonly string[]): readonly string[] {
-    return lines.map((line) => (line === '' ? '' : `${INDENT}${line}`));
 }
 
 /**
@@ -261,9 +255,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
     const usesValues = tests.some((line) => line.includes(RECORD_MAKER));
 
     return listOf(
-        GENERATED_MARKER,
-        `// Regenerate with \`pw-booty-strap generate-ui\`. Change what it expects in ${shownPath(cwd, pageData)}.`,
-        '',
+        ...testFileHeader('generate-ui', `Change what it expects in ${shownPath(cwd, pageData)}.`),
         "import { TAGS } from 'pw-booty-strap';",
         ...testImports('PageTests', output, fixtures),
         `import { ${name} } from ${quote(importPath(output, pages))};`,
@@ -277,7 +269,7 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         'test.use(PAGE.use());',
         '',
         'test.beforeEach(() => {',
-        `${INDENT}PAGE.skipListed();`,
+        '    PAGE.skipListed();',
         '});',
         '',
         `test.describe(${quote(name)}, { tag: PAGE.tags() }, () => {`,
@@ -286,29 +278,6 @@ export function renderPageTests(project: IUiProject, input: IPageTestInput): str
         '});',
         '',
     ).join('\n');
-}
-
-/**
- * Renders the imports of the class that a file calls and of `test`.
- *
- * @param className - The class.
- * @param output - The folder of the generated tests.
- * @param fixtures - The file with the project's `test`, or `undefined` for that of this package.
- * @returns The lines.
- *
- * @internal
- */
-export function testImports(
-    className: 'LinkTests' | 'PageTests',
-    output: string,
-    fixtures: string | undefined,
-): readonly string[] {
-    return fixtures === undefined
-        ? [`import { ${className}, test } from ${quote(PACKAGE_FIXTURES)};`]
-        : [
-              `import { ${className} } from ${quote(PACKAGE_FIXTURES)};`,
-              `import { test } from ${quote(importPath(output, fixtures))};`,
-          ];
 }
 
 /**

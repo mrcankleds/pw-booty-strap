@@ -8,8 +8,8 @@ import {
     type GraphQLSchema,
 } from 'graphql';
 import type { IApiTestKinds } from '../../../../define-config.ts';
-import { GENERATED_MARKER, keyOf, literal, quote } from '../../../../generate/index.ts';
-import { apiConstantOf } from '../../output/emit-text.ts';
+import { CREATED_ONCE_NOTE, indented, keyOf, literal, quote } from '../../../../generate/index.ts';
+import { apiConstantOf, apiTestHeader } from '../../output/emit-text.ts';
 import { fieldsIn, isComposite } from '../emit-schema.ts';
 import { sampleArguments, wrongArguments, type TEffect } from './sample-arguments.ts';
 import { NAME_ONLY, sampleSelection } from './sample-selection.ts';
@@ -53,20 +53,6 @@ type TKind = 'mutation' | 'query';
 
 /** A query or a mutation. */
 type TField = GraphQLField<unknown, unknown>;
-
-/**
- * Renders the lines that every generated file starts with.
- *
- * @param input - The API.
- * @returns The lines.
- */
-function header(input: IGraphqlTestInput): readonly string[] {
-    return [
-        GENERATED_MARKER,
-        `// Regenerate with \`pw-booty-strap generate-api\`. Change values in ${input.testDataPath}.`,
-        '',
-    ];
-}
 
 /**
  * Names the function in `data.ts` that makes the arguments of a query or a mutation.
@@ -153,7 +139,7 @@ function renderData(input: IGraphqlTestInput): string {
         makers.some((line) => line.includes('uniqueText(')) && 'uniqueText',
     );
     return listOf(
-        ...header(input),
+        ...apiTestHeader(input.testDataPath),
         `import { ${names.join(', ')} } from 'pw-booty-strap/api';`,
         `import { ${constant} } from ${quote(imports.client)};`,
         `import { TEST_DATA } from ${quote(imports.testData)};`,
@@ -303,7 +289,7 @@ class FieldTests {
         const given = [quote(this.#kind), quote(this.#field.name), crudTag, ...tags].join(', ');
         return [
             `test(${title}, { tag: DATA.tags(${given}) }, async (${fixtures}) => {`,
-            ...steps.map((step) => (step === '' ? '' : `    ${step}`)),
+            ...indented(steps),
             '});',
             '',
         ];
@@ -385,14 +371,14 @@ class FieldTests {
         ];
         return loops.flatMap(({ who, guard, tags, check }) => [
             `for (const person of DATA.${who}(${quote(this.#kind)}, ${quote(this.#field.name)})) {`,
-            ...this.#test(
-                `\`${this.#label} as \${person.title} is ${who}\``,
-                tags,
-                this.#arrange.length + taken.length === 0 ? '{ apiAs }' : '{ api, apiAs }',
-                [...guard, ...this.#arrange, `const answer = ${call};`, ...taken, '', check],
-            )
-                .slice(0, -1)
-                .map((line) => (line === '' ? '' : `    ${line}`)),
+            ...indented(
+                this.#test(
+                    `\`${this.#label} as \${person.title} is ${who}\``,
+                    tags,
+                    this.#arrange.length + taken.length === 0 ? '{ apiAs }' : '{ api, apiAs }',
+                    [...guard, ...this.#arrange, `const answer = ${call};`, ...taken, '', check],
+                ),
+            ).slice(0, -1),
             '}',
             '',
         ]);
@@ -414,20 +400,20 @@ class FieldTests {
         ]);
         return [
             `if (DATA.needsSignIn(${quote(this.#kind)}, ${quote(this.#field.name)})) {`,
-            ...this.#test(
-                quote(`${this.#label} without a sign-in is refused`),
-                ['TAGS.check.negative', 'TAGS.security.auth'],
-                '{ api }',
-                [
-                    ...this.#arrange,
-                    `const answer = ${call};`,
-                    ...this.#takeBack(`answer.data?.[${quote(this.#field.name)}]`),
-                    '',
-                    'expect(DATA.keptOut(answer)).toBe(true);',
-                ],
-            )
-                .slice(0, -1)
-                .map((line) => (line === '' ? '' : `    ${line}`)),
+            ...indented(
+                this.#test(
+                    quote(`${this.#label} without a sign-in is refused`),
+                    ['TAGS.check.negative', 'TAGS.security.auth'],
+                    '{ api }',
+                    [
+                        ...this.#arrange,
+                        `const answer = ${call};`,
+                        ...this.#takeBack(`answer.data?.[${quote(this.#field.name)}]`),
+                        '',
+                        'expect(DATA.keptOut(answer)).toBe(true);',
+                    ],
+                ),
+            ).slice(0, -1),
             '}',
             '',
         ];
@@ -449,7 +435,7 @@ function renderSpec(input: IGraphqlTestInput, kind: TKind, fields: readonly TFie
         .map((field) => argsName(kind, field))
         .filter((name) => body.some((line) => line.includes(`${name}(`)));
     return [
-        ...header(input),
+        ...apiTestHeader(input.testDataPath),
         "import { TAGS } from 'pw-booty-strap';",
         `import { expect, test } from ${quote(input.imports.registry)};`,
         `import { ${['DATA', ...used].join(', ')} } from './data.js';`,
@@ -462,7 +448,7 @@ function renderSpec(input: IGraphqlTestInput, kind: TKind, fields: readonly TFie
         '        await DATA.tidyUp();',
         '    });',
         '',
-        ...body.slice(0, -1).map((line) => (line === '' ? '' : `    ${line}`)),
+        ...indented(body.slice(0, -1)),
         '});',
         '',
     ].join('\n');
@@ -500,7 +486,7 @@ export function renderGraphqlTests(input: IGraphqlTestInput): ReadonlyMap<string
  */
 export function renderGraphqlTestData(slug: string): string {
     return [
-        '// Created once by pw-booty-strap. It is yours to edit and is never overwritten.',
+        CREATED_ONCE_NOTE,
         `// The generated tests of the ${slug} API use these values instead of those from its schema.`,
         "import type { IGraphqlTestData } from 'pw-booty-strap/api';",
         "import type { test } from '../index.js';",

@@ -16,7 +16,13 @@ import {
     streamMetaOf,
     streamTypeOf,
 } from './emit-wrapper-parts.ts';
-import { GENERATED_MARKER, keyOf, literal, quote } from '../../../generate/index.ts';
+import {
+    CREATED_ONCE_NOTE,
+    GENERATED_MARKER,
+    keyOf,
+    literal,
+    quote,
+} from '../../../generate/index.ts';
 
 /**
  * What the wrapper of one API is rendered from.
@@ -244,7 +250,7 @@ export function renderAuth(
     });
     const usesTokens = entries.some((entry) => entry.includes('tokenFor('));
     return [
-        '// Created once by pw-booty-strap. It is yours to edit and is never overwritten.',
+        CREATED_ONCE_NOTE,
         "// Each value returns a credential: an API key, a bearer token, or 'user:password' for basic auth.",
         usesTokens
             ? "import { tokenFor, type TApiAuth } from 'pw-booty-strap/api';"

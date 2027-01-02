@@ -14,7 +14,7 @@ import {
     givenExample,
 } from '../analyse/values/index.ts';
 import type { IMergedSchema, SchemaReader } from '../analyse/SchemaReader.ts';
-import { apiConstantOf } from '../output/emit-text.ts';
+import { apiConstantOf, apiTestHeader } from '../output/emit-text.ts';
 import { isRecord } from '../spec/json.ts';
 import {
     comparableFields,
@@ -32,7 +32,7 @@ import {
     type IEndpointModel,
     type ITestedOperation,
 } from './endpoint-models.ts';
-import { GENERATED_MARKER, keyOf, literal, quote } from '../../../generate/index.ts';
+import { CREATED_ONCE_NOTE, keyOf, literal, quote } from '../../../generate/index.ts';
 
 /** Where the files of one API are, as import paths from its generated tests. */
 interface ITestImports {
@@ -73,22 +73,6 @@ export interface ITestInput {
 
 /** The methods that send a body. */
 export type TBodyMethod = 'patch' | 'post' | 'put';
-
-/**
- * Renders the lines that every generated test file starts with.
- *
- * @param input - The API.
- * @returns The lines.
- *
- * @internal
- */
-export function testFileHeader(input: ITestInput): readonly string[] {
-    return [
-        GENERATED_MARKER,
-        `// Regenerate with \`pw-booty-strap generate-api\`. Change values in ${input.testDataPath}.`,
-        '',
-    ];
-}
 
 /**
  * Writes a comment that text from a document cannot end.
@@ -305,7 +289,7 @@ export function renderApiData(input: ITestInput): string {
     const { slug, imports } = input;
     const constant = apiConstantOf(slug);
     return listOf(
-        ...testFileHeader(input),
+        ...apiTestHeader(input.testDataPath),
         "import { TestData } from 'pw-booty-strap/api';",
         `import { ${constant} } from ${quote(imports.client)};`,
         `import { TEST_DATA } from ${quote(imports.testData)};`,
@@ -329,7 +313,7 @@ export function renderApiData(input: ITestInput): string {
  */
 export function renderDataIndex(input: ITestInput, folders: readonly string[]): string {
     return [
-        ...testFileHeader(input),
+        ...apiTestHeader(input.testDataPath),
         '// What the generated tests share. Tests of your own can use it too.',
         "export { DATA } from './data.js';",
         ...folders.map((folder) => `export * from ${quote(`./${folder}/data.js`)};`),
@@ -378,7 +362,7 @@ export class TestDataEmitter {
         );
         const createParent = parent?.names.create ?? '';
         return listOf(
-            ...testFileHeader(this.#input),
+            ...apiTestHeader(this.#input.testDataPath),
             helpers.length > 0 && `import { ${helpers.join(', ')} } from 'pw-booty-strap/api';`,
             this.#types.size > 0 &&
                 `import type { ${[...this.#types].sort().join(', ')} } from ${quote(imports.types)};`,
@@ -686,7 +670,7 @@ export class TestDataEmitter {
 export function renderTestData(slug: string, models: readonly IEndpointModel[]): string {
     const example = models.find((model) => bodyOperation(model, 'post') !== undefined);
     return listOf(
-        '// Created once by pw-booty-strap. It is yours to edit and is never overwritten.',
+        CREATED_ONCE_NOTE,
         `// The generated tests of the ${slug} API use these values instead of those from its schema.`,
         "import type { TApiTestData } from 'pw-booty-strap/api';",
         "import type { test } from '../index.js';",

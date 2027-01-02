@@ -1,8 +1,7 @@
 // Renders the generated test of links and images, one file for all page objects.
 
-import { GENERATED_MARKER, importPath, quote } from '../../generate/index.ts';
-import { testImports } from './emit-page-tests.ts';
-import { shownPath, type IUiProject } from '../project-files.ts';
+import { importPath, indented, quote, testFileHeader } from '../../generate/index.ts';
+import { shownPath, testImports, type IUiProject } from '../project-files.ts';
 
 /**
  * The name of the file. No page object can have the same one, because of the hyphens.
@@ -20,7 +19,7 @@ export const LINK_TESTS_FILE = 'links-and-images.spec.ts';
  * @returns The lines.
  */
 function listLines(before: string, entries: readonly string[], after: string): readonly string[] {
-    return [before, ...entries.map((entry) => `    ${entry},`), after];
+    return [before, ...indented(entries.map((entry) => `${entry},`)), after];
 }
 
 /**
@@ -36,9 +35,7 @@ export function renderLinkTests(project: IUiProject, names: readonly string[]): 
     const { cwd, output, pages, pageData, fixtures } = project;
     const values = project.hasApi ? '{ web, api }' : '{ web }';
     return [
-        GENERATED_MARKER,
-        `// Regenerate with \`pw-booty-strap generate-ui\`. Leave out a page in ${shownPath(cwd, pageData)}.`,
-        '',
+        ...testFileHeader('generate-ui', `Leave out a page in ${shownPath(cwd, pageData)}.`),
         ...testImports('LinkTests', output, fixtures),
         ...listLines('import {', names, `} from ${quote(importPath(output, pages))};`),
         `import { PAGE_DATA } from ${quote(importPath(output, pageData))};`,

@@ -26,6 +26,42 @@ export function isGenerated(text: string): boolean {
 }
 
 /**
+ * The first line of a file that is created once for the user to fill in.
+ *
+ * @internal
+ */
+export const CREATED_ONCE_NOTE =
+    '// Created once by pw-booty-strap. It is yours to edit and is never overwritten.';
+
+/**
+ * Renders the lines that a file of generated tests starts with.
+ *
+ * @param command - The command that writes it.
+ * @param advice - What to change instead of the file itself.
+ * @returns The lines, with an empty one at the end.
+ *
+ * @internal
+ */
+export function testFileHeader(
+    command: 'generate-api' | 'generate-ui',
+    advice: string,
+): readonly string[] {
+    return [GENERATED_MARKER, `// Regenerate with \`pw-booty-strap ${command}\`. ${advice}`, ''];
+}
+
+/**
+ * Moves lines into a block.
+ *
+ * @param lines - The lines.
+ * @returns The lines, indented by one level. Empty ones stay empty.
+ *
+ * @internal
+ */
+export function indented(lines: readonly string[]): readonly string[] {
+    return lines.map((line) => (line === '' ? '' : `    ${line}`));
+}
+
+/**
  * Writes the import path of a file.
  *
  * @param folder - The absolute folder of the file that imports it.

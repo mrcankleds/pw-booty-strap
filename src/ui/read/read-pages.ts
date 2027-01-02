@@ -9,7 +9,7 @@ import {
     type IPageVisit,
     type ISignedOutVisit,
 } from '../../lib/settings/index.ts';
-import { PACKAGE_FIXTURES, type IUiProject } from '../project-files.ts';
+import { testImports, type IUiProject } from '../project-files.ts';
 import { readResult, runTemporaryTest } from './temporary-test.ts';
 
 /** A page object, and what a visitor saw when it was opened. */
@@ -35,7 +35,6 @@ export interface IReadPage {
  */
 export function renderReader(project: IUiProject, results: string): string {
     const { output, pages, pageData, fixtures, hasApi, kinds } = project;
-    const test = fixtures === undefined ? PACKAGE_FIXTURES : importPath(output, fixtures);
     const hasData = existsSync(pageData);
     const names = hasApi ? '{ web, api }' : '{ web }';
     return [
@@ -43,8 +42,7 @@ export function renderReader(project: IUiProject, results: string): string {
         '// Exists only while `pw-booty-strap generate-ui` runs. Delete it if that was stopped.',
         '',
         "import { test as plain } from '@playwright/test';",
-        `import { PageReader } from ${quote(PACKAGE_FIXTURES)};`,
-        `import { test } from ${quote(test)};`,
+        ...testImports('PageReader', output, fixtures),
         `import * as pages from ${quote(importPath(output, pages))};`,
         ...(hasData
             ? [`import { PAGE_DATA } from ${quote(importPath(output, pageData))};`]

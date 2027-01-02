@@ -7,16 +7,14 @@ import {
     type ITestPeople,
     type ITestRows,
 } from './generated-test.ts';
-import { testFileHeader, valueNames } from '../../emit-data.ts';
+import { valueNames } from '../../emit-data.ts';
 import { routeOf } from '../../endpoint-models.ts';
-import { quote } from '../../../../../generate/index.ts';
+import { apiTestHeader } from '../../../output/emit-text.ts';
+import { indented, quote } from '../../../../../generate/index.ts';
 import type { TTagPath } from '../../../../../tags.ts';
 import { changesNothing, changesWhatExists, guard, putBack } from './changes.ts';
 import { EITHER, type EndpointWriter } from './EndpointWriter.ts';
 import { FileTables } from './FileTables.ts';
-
-/** Where one level of a block starts. */
-const INDENT = '    ';
 
 /** How a test runs once for each of something. */
 interface ILoop {
@@ -26,16 +24,6 @@ interface ILoop {
     readonly name: string;
     /** The fixtures that the test needs besides `api`. */
     readonly fixtures: readonly string[];
-}
-
-/**
- * Moves lines into a block.
- *
- * @param lines - The lines.
- * @returns The lines, indented by one level.
- */
-function indented(lines: readonly string[]): readonly string[] {
-    return lines.map((line) => (line === '' ? '' : `${INDENT}${line}`));
 }
 
 /**
@@ -95,7 +83,7 @@ export class SpecFile {
             `test.describe(${name}, { tag: DATA.tags(${tags.join(', ')}) }, () => {`,
             ...indented([
                 'test.beforeEach(() => {',
-                `${INDENT}DATA.skipListed();`,
+                '    DATA.skipListed();',
                 '});',
                 '',
                 ...this.#sharedLines(),
@@ -104,9 +92,12 @@ export class SpecFile {
             '});',
             '',
         ];
-        return [...testFileHeader(input), ...this.#imports(code.join('\n')), '', ...code].join(
-            '\n',
-        );
+        return [
+            ...apiTestHeader(input.testDataPath),
+            ...this.#imports(code.join('\n')),
+            '',
+            ...code,
+        ].join('\n');
     }
 
     /**
@@ -157,7 +148,7 @@ export class SpecFile {
             ...needed.map((need) => `const ${shared[need]} = DATA.shared(${makers[need]});`),
             needed.length > 0 && [
                 'test.beforeAll(async ({ api }) => {',
-                ...needed.map((need) => `${INDENT}await ${shared[need]}.create({ api });`),
+                ...needed.map((need) => `    await ${shared[need]}.create({ api });`),
                 '});',
                 '',
             ],
@@ -203,7 +194,7 @@ export class SpecFile {
                 `${EITHER.maker}: ${maker}`,
                 ...differing.map((row) => `${row.variable}: ${row[method]}`),
             ];
-            return `${INDENT}{ ${values.join(', ')} },`;
+            return `    { ${values.join(', ')} },`;
         };
         return [
             `for (const { ${variables.join(', ')} } of [`,
@@ -252,7 +243,7 @@ export class SpecFile {
                 ? this.#testBlock(name, details, test, [])
                 : [
                       `test(${name}, ${details}() => {`,
-                      `${INDENT}test.skip(true, ${quote(skip)});`,
+                      `    test.skip(true, ${quote(skip)});`,
                       '});',
                       '',
                   ];
