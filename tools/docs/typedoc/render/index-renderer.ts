@@ -7,11 +7,11 @@ import { heading, joinBlocks } from './markdown.mts';
 /** Renders the pages that list other pages. */
 export class IndexRenderer {
     /** Every concept page. */
-    private readonly pages: readonly IReferencePage[];
+    readonly #pages: readonly IReferencePage[];
     /** Resolves links for the index page. */
-    private readonly context: MarkdownThemeContext;
+    readonly #context: MarkdownThemeContext;
     /** Turns comments into Markdown. */
-    private readonly comments: CommentWriter;
+    readonly #comments: CommentWriter;
 
     /**
      * Prepares one index page.
@@ -20,9 +20,9 @@ export class IndexRenderer {
      * @param context - The index page's theme context.
      */
     public constructor(pages: readonly IReferencePage[], context: MarkdownThemeContext) {
-        this.pages = pages;
-        this.context = context;
-        this.comments = new CommentWriter(context);
+        this.#pages = pages;
+        this.#context = context;
+        this.#comments = new CommentWriter(context);
     }
 
     /**
@@ -39,7 +39,7 @@ export class IndexRenderer {
             sections
                 .map(
                     ({ title, introduction, importPath, model }) =>
-                        `- [${title}](${this.context.urlTo(model)}): ${introduction} Imported from \`${importPath}\`.`,
+                        `- [${title}](${this.#context.urlTo(model)}): ${introduction} Imported from \`${importPath}\`.`,
                 )
                 .join('\n'),
         ]);
@@ -53,9 +53,9 @@ export class IndexRenderer {
      */
     public section({ module, title, importPath, introduction }: ISection): string {
         const groups = new Map<string, string[]>();
-        for (const page of this.pages.filter(({ definition }) => definition.module === module)) {
+        for (const page of this.#pages.filter(({ definition }) => definition.module === module)) {
             const group = page.definition.section.slice(1).join(': ');
-            const entry = `- [${page.definition.label}](${this.context.urlTo(page.model)}): ${this.summary(page)}`;
+            const entry = `- [${page.definition.label}](${this.#context.urlTo(page.model)}): ${this.#summary(page)}`;
             groups.set(group, [...(groups.get(group) ?? []), entry]);
         }
         return joinBlocks([
@@ -71,9 +71,9 @@ export class IndexRenderer {
     }
 
     /** The first paragraph of what a page says about itself, on one line. */
-    private summary({ definition, lead }: IReferencePage): string {
+    #summary({ definition, lead }: IReferencePage): string {
         const comment = lead?.comment ?? lead?.signatures?.[0]?.comment;
-        const text = definition.introduction ?? this.comments.summary(comment);
+        const text = definition.introduction ?? this.#comments.summary(comment);
         return text.split('\n\n')[0]?.replace(/\s*\n\s*/g, ' ') ?? '';
     }
 }

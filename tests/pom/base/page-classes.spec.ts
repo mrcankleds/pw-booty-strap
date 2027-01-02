@@ -42,6 +42,7 @@ class HomePage extends BasePage {
     public readonly path = `${SITE}/home`;
     public readonly search = new SearchBox(this.page.getByRole('search'));
     public readonly buttons = { save: new BaseLocator(this.page.getByRole('button')), retries: 3 };
+    // eslint-disable-next-line no-restricted-syntax -- As in the guides: `generate-ui` cannot list a #name.
     private readonly heading = this.page.getByRole('heading');
     protected readonly error = new BaseLocator(this.page.getByRole('alert'));
 

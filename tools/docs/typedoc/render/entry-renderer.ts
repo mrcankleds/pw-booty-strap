@@ -42,9 +42,9 @@ export class EntryRenderer {
     /** Collects the page's code. */
     public readonly code: CodeBlocks;
     /** Resolves links and anchors for the current page. */
-    private readonly context: MarkdownThemeContext;
+    readonly #context: MarkdownThemeContext;
     /** Exports that pass on a declaration from elsewhere. */
-    private readonly aliases: readonly ReferenceReflection[];
+    readonly #aliases: readonly ReferenceReflection[];
 
     /**
      * Renders entries for one page.
@@ -58,8 +58,8 @@ export class EntryRenderer {
         code: CodeBlocks,
         aliases: readonly ReferenceReflection[],
     ) {
-        this.aliases = aliases;
-        this.context = context;
+        this.#aliases = aliases;
+        this.#context = context;
         this.code = code;
         this.comments = new CommentWriter(context);
     }
@@ -80,7 +80,7 @@ export class EntryRenderer {
         const writer = new TypeWriter();
         const more = (): readonly IFact[] => [
             this.types(writer),
-            ...(options.hideInheritance === true ? [] : [this.inheritedFrom(member)]),
+            ...(options.hideInheritance === true ? [] : [this.#inheritedFrom(member)]),
         ];
         return joinBlocks([
             heading(level, memberTitle(member), this.anchor(member)),
@@ -94,7 +94,7 @@ export class EntryRenderer {
                   )
                 : joinBlocks([
                       this.code.add('member', writer.member(member)),
-                      this.documentation(member.comment ?? member.getSignature?.comment, more()),
+                      this.#documentation(member.comment ?? member.getSignature?.comment, more()),
                   ]),
         ]);
     }
@@ -110,7 +110,7 @@ export class EntryRenderer {
         const links = new Map<string, string[]>();
         for (const member of members) {
             const owner = originOf(member)?.reflection?.parent?.name ?? '';
-            const link = `[${memberTitle(member)}](${this.context.urlTo(member)})`;
+            const link = `[${memberTitle(member)}](${this.#context.urlTo(member)})`;
             links.set(owner, [...(links.get(owner) ?? []), link]);
         }
         return factList(
@@ -128,14 +128,14 @@ export class EntryRenderer {
     public item(item: DeclarationReflection, level: number): string {
         const title = joinBlocks([
             heading(level, nameOf(item), this.anchor(item)),
-            this.otherNames(item),
+            this.#otherNames(item),
         ]);
         if (item.kindOf(ReflectionKind.Interface)) {
             return joinBlocks([
                 title,
                 this.generics(item.typeParameters),
-                this.documentation(item.comment, [this.typeParameters(item.typeParameters)]),
-                this.callForms(item),
+                this.#documentation(item.comment, [this.typeParameters(item.typeParameters)]),
+                this.#callForms(item),
                 this.extends(item),
                 ...(item.children ?? [])
                     .filter((child) => !child.kindOf(ReflectionKind.Constructor))
@@ -150,7 +150,7 @@ export class EntryRenderer {
         return joinBlocks([
             title,
             this.code.add('statement', declarationOf(item, writer)),
-            this.documentation(item.comment, [
+            this.#documentation(item.comment, [
                 this.typeParameters(item.typeParameters),
                 this.types(writer, item),
             ]),
@@ -214,7 +214,7 @@ export class EntryRenderer {
      */
     public signatureFacts(signature: SignatureReflection): readonly IFact[] {
         return [
-            this.parameters(signature.parameters),
+            this.#parameters(signature.parameters),
             // A class's constructor repeats the type parameters of its class.
             ...(signature.parent.kindOf(ReflectionKind.Constructor)
                 ? []
@@ -261,7 +261,7 @@ export class EntryRenderer {
      * @returns The line, or nothing.
      */
     public extends(item: DeclarationReflection): string {
-        const names = (item.extendedTypes ?? []).map((type) => this.linkToType(type));
+        const names = (item.extendedTypes ?? []).map((type) => this.#linkToType(type));
         return names.length > 0 ? `Extends ${names.join(' · ')}` : '';
     }
 
@@ -280,10 +280,10 @@ export class EntryRenderer {
             .filter(
                 (reference) =>
                     reference !== except &&
-                    reference !== this.context.page.model &&
-                    this.context.router.hasUrl(reference),
+                    reference !== this.#context.page.model &&
+                    this.#context.router.hasUrl(reference),
             )
-            .map((reference) => `[${reference.name}](${this.context.urlTo(reference)})`);
+            .map((reference) => `[${reference.name}](${this.#context.urlTo(reference)})`);
         return { title: 'Types', content: [...new Set(links)].join(' · ') };
     }
 
@@ -305,13 +305,13 @@ export class EntryRenderer {
      * @returns The id the router gave it.
      */
     public anchor(reflection: Reflection): string {
-        return this.context.router.getAnchor(reflection) ?? '';
+        return this.#context.router.getAnchor(reflection) ?? '';
     }
 
     /** Names the other exports of the same declaration, such as `export type { A as B }`. */
-    private otherNames(item: DeclarationReflection): string {
+    #otherNames(item: DeclarationReflection): string {
         const names = new Set(
-            this.aliases
+            this.#aliases
                 .filter((alias) => alias.getTargetReflectionDeep() === item)
                 .map((alias) => alias.name)
                 .filter((name) => name !== item.name),
@@ -335,10 +335,7 @@ export class EntryRenderer {
     }
 
     /** Renders the facts and examples of something without signatures. */
-    private documentation(
-        comment: DeclarationReflection['comment'],
-        more: readonly IFact[],
-    ): string {
+    #documentation(comment: DeclarationReflection['comment'], more: readonly IFact[]): string {
         return joinBlocks([
             factList([
                 ...this.comments.descriptionFacts(comment),
@@ -350,7 +347,7 @@ export class EntryRenderer {
     }
 
     /** Says what each parameter is for. Its type is in the code above. */
-    private parameters(parameters: readonly ParameterReflection[] = []): IFact {
+    #parameters(parameters: readonly ParameterReflection[] = []): IFact {
         return {
             title: 'Parameters',
             content: nameList(
@@ -368,7 +365,7 @@ export class EntryRenderer {
     }
 
     /** Renders the ways to call or construct an interface that is also a function. */
-    private callForms(item: DeclarationReflection): string {
+    #callForms(item: DeclarationReflection): string {
         const writer = new TypeWriter();
         const constructor = item.children?.find((child) =>
             child.kindOf(ReflectionKind.Constructor),
@@ -389,7 +386,7 @@ export class EntryRenderer {
     }
 
     /** Says where an inherited member is declared. The fact is empty for a member of its own. */
-    private inheritedFrom(member: DeclarationReflection): IFact {
+    #inheritedFrom(member: DeclarationReflection): IFact {
         const title = 'Inherited From';
         const source = originOf(member);
         const target = source?.reflection;
@@ -398,17 +395,17 @@ export class EntryRenderer {
         if (owner === undefined) {
             return { title, content: '' };
         }
-        return target && this.context.router.hasUrl(target)
-            ? { title, content: `[${owner}](${this.context.urlTo(target)})` }
+        return target && this.#context.router.hasUrl(target)
+            ? { title, content: `[${owner}](${this.#context.urlTo(target)})` }
             : { title, content: `\`${owner}\`` };
     }
 
     /** Links to a type by name alone, or names it as code when it is not documented here. */
-    private linkToType(type: SomeType): string {
+    #linkToType(type: SomeType): string {
         return type.type === 'reference' &&
             type.reflection &&
-            this.context.router.hasUrl(type.reflection)
-            ? `[${type.name}](${this.context.urlTo(type.reflection)})`
+            this.#context.router.hasUrl(type.reflection)
+            ? `[${type.name}](${this.#context.urlTo(type.reflection)})`
             : `\`${new TypeWriter().type(type).replace(/"/g, "'")}\``;
     }
 }

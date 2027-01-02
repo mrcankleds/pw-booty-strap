@@ -168,6 +168,8 @@ rules in [`tests/ci-rules.ts`](tests/ci-rules.ts).
 - Naming: `UPPER_SNAKE_CASE` constants, `camelCase` functions, `PascalCase` classes, an `I` prefix
   for interfaces and a `T` prefix for type aliases. Class files are named after the class
   (`TokenStore.ts`); other files are `kebab-case`
+- Write a private member as `#name`. Only a constructor is `private`. Page objects in the guides keep
+  `private`, because `generate-ui` finds the parts of a page by listing its fields
 - Every declaration in `src/` has a concise British-English TSDoc comment
 - No `any`, unsafe casts, non-null assertions (`!`), `@ts-ignore` or blanket lint disables
 - Use the logger in `src/log`, never `console` or `process.stdout`/`process.stderr` directly.

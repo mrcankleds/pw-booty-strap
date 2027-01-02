@@ -39,17 +39,17 @@ export function libraryPage(name: string): string {
  * never reaches the file system: traversal, dot-files and unlisted files simply 404.
  */
 export class TargetServer {
-    private readonly files = new Map<string, string>();
-    private server: Server | undefined;
+    readonly #files = new Map<string, string>();
+    #server: Server | undefined;
 
     public constructor(targets: readonly ITarget[] = ALL_TARGETS, cacheRoot: string = CACHE_ROOT) {
         for (const target of targets) {
             for (const file of Object.keys(target.files)) {
-                this.files.set(servedPath(target, file), cachedFilePath(target, file, cacheRoot));
+                this.#files.set(servedPath(target, file), cachedFilePath(target, file, cacheRoot));
             }
         }
         for (const page of readdirSync(PAGES_DIR)) {
-            this.files.set(`/pages/${page}`, path.join(PAGES_DIR, page));
+            this.#files.set(`/pages/${page}`, path.join(PAGES_DIR, page));
         }
     }
 
@@ -69,7 +69,7 @@ export class TargetServer {
                 response.writeHead(400).end();
                 return;
             }
-            const file = this.files.get(pathname);
+            const file = this.#files.get(pathname);
             if (file === undefined) {
                 response.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
                 return;
@@ -87,7 +87,7 @@ export class TargetServer {
                 .on('error', () => response.destroy())
                 .pipe(response);
         });
-        this.server = server;
+        this.#server = server;
         await new Promise<void>((resolve, reject) => {
             server.once('error', reject);
             server.listen(0, '127.0.0.1', resolve);
@@ -101,8 +101,8 @@ export class TargetServer {
 
     /** Stops the server and drops open connections. */
     public async stop(): Promise<void> {
-        const server = this.server;
-        this.server = undefined;
+        const server = this.#server;
+        this.#server = undefined;
         if (server === undefined) {
             return;
         }

@@ -4,6 +4,7 @@ import { BaseLocator, BasePage } from '../../../src/pom/index.ts';
 class DemoPage extends BasePage {
     public readonly path = 'https://pom.test/demo';
     public readyCalls = 0;
+    // eslint-disable-next-line no-restricted-syntax -- As in the guides: `generate-ui` cannot list a #name.
     private readonly heading = new BaseLocator(this.page.getByRole('heading', { level: 1 }));
 
     public override async waitUntilReady(): Promise<void> {

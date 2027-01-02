@@ -74,9 +74,9 @@ const FRAGMENTS: Readonly<Record<TFragmentKind, IFragment>> = {
  */
 export class CodeBlocks {
     /** The unformatted code of each block, by placeholder number. */
-    private readonly blocks: { readonly kind: TFragmentKind; readonly code: string }[] = [];
+    readonly #blocks: { readonly kind: TFragmentKind; readonly code: string }[] = [];
     /** Where a fragment that Biome cannot parse is reported. */
-    private readonly logger: Logger;
+    readonly #logger: Logger;
 
     /**
      * Starts with no blocks.
@@ -84,7 +84,7 @@ export class CodeBlocks {
      * @param logger - Reports code that cannot be formatted.
      */
     public constructor(logger: Logger) {
-        this.logger = logger;
+        this.#logger = logger;
     }
 
     /**
@@ -95,8 +95,8 @@ export class CodeBlocks {
      * @returns The text to put on the page for now.
      */
     public add(kind: TFragmentKind, code: string): string {
-        this.blocks.push({ kind, code });
-        return `@@code-block-${String(this.blocks.length - 1)}@@`;
+        this.#blocks.push({ kind, code });
+        return `@@code-block-${String(this.#blocks.length - 1)}@@`;
     }
 
     /**
@@ -107,7 +107,7 @@ export class CodeBlocks {
      */
     public async fill(markdown: string): Promise<string> {
         const formatted = await Promise.all(
-            this.blocks.map(async ({ kind, code }) => this.format(kind, code)),
+            this.#blocks.map(async ({ kind, code }) => this.#format(kind, code)),
         );
         return markdown.replace(
             PLACEHOLDER,
@@ -116,7 +116,7 @@ export class CodeBlocks {
     }
 
     /** Formats one fragment, or reports it and returns it unchanged. */
-    private async format(kind: TFragmentKind, code: string): Promise<string> {
+    async #format(kind: TFragmentKind, code: string): Promise<string> {
         const { wrap, unwrap, added } = FRAGMENTS[kind];
         const at = async (printWidth: number): Promise<string> =>
             unwrap(await formatCode(wrap(code), 'ts', printWidth)).trim();
@@ -125,7 +125,7 @@ export class CodeBlocks {
             const wide = await at(WIDTH + added);
             return !wide.includes('\n') && wide.length <= WIDTH ? wide : await at(WIDTH);
         } catch {
-            this.logger.warn(`Biome could not format this ${kind}: ${code}`);
+            this.#logger.warn(`Biome could not format this ${kind}: ${code}`);
             return code;
         }
     }

@@ -19,16 +19,16 @@ interface IHidden {
 /** Gives each concept one page, and everything else on it a stable anchor. */
 export class ReferenceRouter extends MemberRouter {
     /** Which export is on which page. Set by {@link ReferenceRouter.buildPages}. */
-    private pageMap: PageMap | undefined;
+    #pageMap: PageMap | undefined;
 
     /** The pages that cover a whole concept. */
     public get referencePages(): readonly IReferencePage[] {
-        return this.pageMap?.pages ?? [];
+        return this.#pageMap?.pages ?? [];
     }
 
     /** The exports that pass on a declaration from elsewhere. */
     public get aliases(): PageMap['references'] {
-        return this.pageMap?.references ?? [];
+        return this.#pageMap?.references ?? [];
     }
 
     /**
@@ -39,20 +39,20 @@ export class ReferenceRouter extends MemberRouter {
      */
     public override buildPages(project: ProjectReflection): PageDefinition[] {
         const pageMap = new PageMap(project);
-        this.pageMap = pageMap;
+        this.#pageMap = pageMap;
         const pages = super.buildPages(project);
         const hidden: IHidden[] = [];
-        const added = pageMap.pages.map((page) => this.addPage(page, hidden));
+        const added = pageMap.pages.map((page) => this.#addPage(page, hidden));
         // Links to an inherited member lead to its entry on the class that declares it.
         for (const { member, owner } of hidden) {
             const source = originOf(member)?.reflection;
             const target = source && this.fullUrls.has(source) ? source : owner;
-            this.share(member, target);
+            this.#share(member, target);
         }
         for (const reference of pageMap.references) {
             const target = reference.getTargetReflectionDeep();
             if (this.fullUrls.has(target)) {
-                this.share(reference, target);
+                this.#share(reference, target);
             }
         }
         return [...pages, ...added];
@@ -66,7 +66,7 @@ export class ReferenceRouter extends MemberRouter {
      */
     public override buildChildPages(reflection: Reflection, outPages: PageDefinition[]): void {
         const isReference = reflection.isDeclaration() && reflection.isReference();
-        if (!isReference && !this.pageMap?.pageOf(reflection)) {
+        if (!isReference && !this.#pageMap?.pageOf(reflection)) {
             super.buildChildPages(reflection, outPages);
         }
     }
@@ -82,34 +82,34 @@ export class ReferenceRouter extends MemberRouter {
     }
 
     /** Routes a page and everything on it. */
-    private addPage(page: IReferencePage, hidden: IHidden[]): PageDefinition {
+    #addPage(page: IReferencePage, hidden: IHidden[]): PageDefinition {
         const { model, lead, options } = page;
         const url = `${page.definition.path}${this.extension}`;
         const ids = new Set<string>(RESERVED_IDS);
         this.fullUrls.set(model, url);
         this.sluggers.set(model, new Slugger(this.sluggerConfiguration));
         if (lead) {
-            this.placeMembers({ declaration: lead, options }, page, ids, '', hidden);
+            this.#placeMembers({ declaration: lead, options }, page, ids, '', hidden);
         }
         for (const entry of page.classes) {
             const id = uniqueId(entry.declaration.name, ids);
             classSectionIds(id).forEach((section) => ids.add(section));
-            this.place(entry.declaration, url, id);
-            this.placeMembers(entry, page, ids, `${id}-`, hidden);
+            this.#place(entry.declaration, url, id);
+            this.#placeMembers(entry, page, ids, `${id}-`, hidden);
         }
         const items = [...page.functions, ...page.constants, ...page.types, ...page.supporting];
         for (const item of items) {
             const id = uniqueId(item.name, ids);
-            this.place(item, url, id);
+            this.#place(item, url, id);
             item.children?.forEach((child) => {
-                this.place(child, url, uniqueId(`${id}-${child.name}`, ids));
+                this.#place(child, url, uniqueId(`${id}-${child.name}`, ids));
             });
         }
         return { kind: REFERENCE_PAGE, model, url };
     }
 
     /** Gives each member that a class or interface declares, and each option, its own anchor. */
-    private placeMembers(
+    #placeMembers(
         { declaration, options }: IClassEntry,
         page: IReferencePage,
         ids: Set<string>,
@@ -124,33 +124,33 @@ export class ReferenceRouter extends MemberRouter {
         for (const member of declaration.children ?? []) {
             if (member.kindOf(ReflectionKind.Constructor)) {
                 const usage = `${prefix}${SECTION_IDS.usage}`;
-                this.place(member, url, usage);
+                this.#place(member, url, usage);
             } else if (!inheritanceOf(member)) {
-                this.place(member, url, uniqueId(`${prefix}${member.name}`, ids));
+                this.#place(member, url, uniqueId(`${prefix}${member.name}`, ids));
             } else {
                 hidden.push({ member, owner: declaration });
             }
         }
         if (options) {
-            this.place(options, url, `${prefix}${SECTION_IDS.options}`);
+            this.#place(options, url, `${prefix}${SECTION_IDS.options}`);
             options.children?.forEach((option) => {
-                this.place(option, url, uniqueId(`${prefix}option-${option.name}`, ids));
+                this.#place(option, url, uniqueId(`${prefix}option-${option.name}`, ids));
             });
         }
     }
 
     /** Points a reflection, and anything nested in it, at one anchor. */
-    private place(reflection: Reflection, url: string, id: string): void {
+    #place(reflection: Reflection, url: string, id: string): void {
         this.fullUrls.set(reflection, `${url}#${id}`);
         this.anchors.set(reflection, id);
         reflection.traverse((child) => {
-            this.place(child, url, id);
+            this.#place(child, url, id);
             return true;
         });
     }
 
     /** Gives a reflection, and anything nested in it, the address of another. */
-    private share(reflection: Reflection, target: Reflection): void {
+    #share(reflection: Reflection, target: Reflection): void {
         const url = this.fullUrls.get(target);
         if (url === undefined) {
             return;
@@ -161,7 +161,7 @@ export class ReferenceRouter extends MemberRouter {
             this.anchors.set(reflection, anchor);
         }
         reflection.traverse((child) => {
-            this.share(child, target);
+            this.#share(child, target);
             return true;
         });
     }

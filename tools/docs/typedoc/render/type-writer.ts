@@ -54,10 +54,10 @@ export class TypeWriter {
     /** The documented types named so far, each once, in order of appearance. */
     public readonly references = new Set<Reflection>();
     /** Whether member descriptions are repeated as comments. */
-    private readonly comments: boolean;
+    readonly #comments: boolean;
 
     /** How each kind of type is written. */
-    private readonly visitor: TypeVisitor<string> = {
+    readonly #visitor: TypeVisitor<string> = {
         array: ({ elementType }) => `${this.type(elementType, TypeContext.arrayElement)}[]`,
         conditional: (type) =>
             [
@@ -77,7 +77,7 @@ export class TypeWriter {
             types.map((type) => this.type(type, TypeContext.intersectionElement)).join(' & '),
         intrinsic: ({ name }) => name,
         literal: (type) => type.toString(),
-        mapped: (type) => this.mapped(type),
+        mapped: (type) => this.#mapped(type),
         namedTupleMember: ({ name, isOptional, element }) =>
             `${name}${isOptional ? '?' : ''}: ${this.type(element)}`,
         optional: ({ elementType }) => `${this.type(elementType, TypeContext.optionalElement)}?`,
@@ -93,7 +93,7 @@ export class TypeWriter {
             );
             return `${type.name}${args.length > 0 ? `<${args.join(', ')}>` : ''}`;
         },
-        reflection: (type) => this.objectOrFunction(type),
+        reflection: (type) => this.#objectOrFunction(type),
         rest: ({ elementType }) => `...${this.type(elementType, TypeContext.restElement)}`,
         templateLiteral: ({ head, tail }) =>
             `\`${head}${tail.map(([type, text]) => `\${${this.type(type, TypeContext.templateLiteralElement)}}${text}`).join('')}\``,
@@ -112,7 +112,7 @@ export class TypeWriter {
      * @param options - What to include besides the types themselves.
      */
     public constructor(options: ITypeWriterOptions = {}) {
-        this.comments = options.comments ?? false;
+        this.#comments = options.comments ?? false;
     }
 
     /**
@@ -123,7 +123,7 @@ export class TypeWriter {
      * @returns The type as TypeScript.
      */
     public type(type: SomeType, context: TypeContext = TypeContext.none): string {
-        const text = type.visit(this.visitor);
+        const text = type.visit(this.#visitor);
         return type.needsParenthesis(context) ? `(${text})` : text;
     }
 
@@ -162,7 +162,7 @@ export class TypeWriter {
      * @returns The list in round brackets.
      */
     public parameters(parameters: readonly ParameterReflection[] = []): string {
-        return `(${parameters.map((parameter) => this.parameter(parameter)).join(', ')})`;
+        return `(${parameters.map((parameter) => this.#parameter(parameter)).join(', ')})`;
     }
 
     /**
@@ -187,7 +187,7 @@ export class TypeWriter {
     public member(member: DeclarationReflection): string {
         const start = memberStart(member);
         if (member.kindOf(ReflectionKind.Accessor)) {
-            return this.accessor(member);
+            return this.#accessor(member);
         }
         if (member.signatures) {
             return member.signatures
@@ -209,7 +209,7 @@ export class TypeWriter {
     }
 
     /** Writes the readable and writable halves of an accessor. */
-    private accessor(member: DeclarationReflection): string {
+    #accessor(member: DeclarationReflection): string {
         const { getSignature, setSignature } = member;
         const start = memberModifiers(member);
         return [
@@ -222,14 +222,14 @@ export class TypeWriter {
     }
 
     /** Writes one call parameter. */
-    private parameter(parameter: ParameterReflection): string {
+    #parameter(parameter: ParameterReflection): string {
         const { flags, defaultValue, name, type } = parameter;
         const optional = flags.isOptional || defaultValue !== undefined;
         return `${flags.isRest ? '...' : ''}${name}${optional ? '?' : ''}${type ? `: ${this.type(type)}` : ''}`;
     }
 
     /** Writes a mapped type. */
-    private mapped(type: MappedType): string {
+    #mapped(type: MappedType): string {
         const name = type.nameType ? ` as ${this.type(type.nameType, TypeContext.mappedName)}` : '';
         const source = this.type(type.parameterType, TypeContext.mappedParameter);
         const readonly = mappedModifier(type.readonlyModifier, 'readonly ');
@@ -239,7 +239,7 @@ export class TypeWriter {
     }
 
     /** Writes an inline object type, or the arrow form of a type that is only a function. */
-    private objectOrFunction({ declaration }: ReflectionType): string {
+    #objectOrFunction({ declaration }: ReflectionType): string {
         const { children = [], signatures = [], indexSignatures = [] } = declaration;
         const [only] = signatures;
         const isFunction = children.length + indexSignatures.length === 0;
@@ -250,21 +250,21 @@ export class TypeWriter {
             ...signatures.map(
                 (signature) => `${this.signature(signature, callPrefix(signature))};`,
             ),
-            ...indexSignatures.map((signature) => this.indexSignature(signature)),
-            ...children.map((child) => `${this.commentAbove(child)}${this.member(child)}`),
+            ...indexSignatures.map((signature) => this.#indexSignature(signature)),
+            ...children.map((child) => `${this.#commentAbove(child)}${this.member(child)}`),
         ];
         return lines.length > 0 ? `{\n${lines.join('\n')}\n}` : '{}';
     }
 
     /** Writes an index signature. */
-    private indexSignature({ flags, parameters, type }: SignatureReflection): string {
-        const key = (parameters ?? []).map((parameter) => this.parameter(parameter)).join(', ');
+    #indexSignature({ flags, parameters, type }: SignatureReflection): string {
+        const key = (parameters ?? []).map((parameter) => this.#parameter(parameter)).join(', ');
         return `${flags.isReadonly ? 'readonly ' : ''}[${key}]${type ? `: ${this.type(type)}` : ''};`;
     }
 
     /** Writes a member's description as a comment, when comments are wanted. */
-    private commentAbove({ comment }: DeclarationReflection): string {
-        if (!this.comments || !comment || comment.summary.length === 0) {
+    #commentAbove({ comment }: DeclarationReflection): string {
+        if (!this.#comments || !comment || comment.summary.length === 0) {
             return '';
         }
         const text = Comment.combineDisplayParts(comment.summary)

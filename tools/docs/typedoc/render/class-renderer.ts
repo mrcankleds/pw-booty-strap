@@ -19,11 +19,11 @@ export interface IClassPlacement {
 /** Renders the usage, options and members of one class or interface. */
 export class ClassRenderer {
     /** The page the class is on. */
-    private readonly page: IReferencePage;
+    readonly #page: IReferencePage;
     /** Renders single members. */
-    private readonly entries: EntryRenderer;
+    readonly #entries: EntryRenderer;
     /** Where the sections sit. */
-    private readonly placement: IClassPlacement;
+    readonly #placement: IClassPlacement;
 
     /**
      * Prepares one class.
@@ -33,9 +33,9 @@ export class ClassRenderer {
      * @param placement - Where the sections sit.
      */
     public constructor(page: IReferencePage, entries: EntryRenderer, placement: IClassPlacement) {
-        this.page = page;
-        this.entries = entries;
-        this.placement = placement;
+        this.#page = page;
+        this.#entries = entries;
+        this.#placement = placement;
     }
 
     /**
@@ -58,10 +58,10 @@ export class ClassRenderer {
         const write = (signature: SignatureReflection): string =>
             `${isNew ? `new ${owner.name}` : start}${writer.parameters(signature.parameters)};`;
         return joinBlocks([
-            this.title('Usage', SECTION_IDS.usage),
-            this.entries.calls(signatures, isNew ? 'constructor' : 'member', writer, write, () => [
-                this.entries.typeParameters(owner.typeParameters),
-                this.entries.types(writer, owner),
+            this.#title('Usage', SECTION_IDS.usage),
+            this.#entries.calls(signatures, isNew ? 'constructor' : 'member', writer, write, () => [
+                this.#entries.typeParameters(owner.typeParameters),
+                this.#entries.types(writer, owner),
             ]),
         ]);
     }
@@ -81,18 +81,18 @@ export class ClassRenderer {
         const optional = members.filter(({ flags }) => flags.isOptional);
         const writer = new TypeWriter();
         return joinBlocks([
-            this.title('Options', SECTION_IDS.options),
-            this.entries.comments.description(options.comment),
-            this.entries.code.add(
+            this.#title('Options', SECTION_IDS.options),
+            this.#entries.comments.description(options.comment),
+            this.#entries.code.add(
                 'interface',
                 `interface ${options.name}${writer.typeParameters(options.typeParameters)}`,
             ),
             factList([
-                this.entries.typeParameters(options.typeParameters),
-                this.entries.types(writer, options),
+                this.#entries.typeParameters(options.typeParameters),
+                this.#entries.types(writer, options),
             ]),
             ...[...required, ...optional].map((member) =>
-                this.entries.member(member, this.placement.level + 1, { hideInheritance: true }),
+                this.#entries.member(member, this.#placement.level + 1, { hideInheritance: true }),
             ),
         ]);
     }
@@ -107,18 +107,18 @@ export class ClassRenderer {
         const members = (owner.children ?? []).filter(
             (child) =>
                 !child.kindOf(ReflectionKind.Constructor) &&
-                (!inheritanceOf(child) || isInheritedOn(child, this.page)),
+                (!inheritanceOf(child) || isInheritedOn(child, this.#page)),
         );
         const properties = members.filter(isProperty);
         const methods = members.filter((member) => !isProperty(member));
         return joinBlocks([
-            this.group('Methods', 'methods', 'inheritedMethods', methods),
-            this.group('Properties', 'properties', 'inheritedProperties', properties),
+            this.#group('Methods', 'methods', 'inheritedMethods', methods),
+            this.#group('Properties', 'properties', 'inheritedProperties', properties),
         ]);
     }
 
     /** Renders one kind of member: the class's own, then links to the inherited ones. */
-    private group(
+    #group(
         title: 'Methods' | 'Properties',
         id: 'methods' | 'properties',
         inheritedId: 'inheritedMethods' | 'inheritedProperties',
@@ -131,23 +131,23 @@ export class ClassRenderer {
             ...declared.filter(({ flags }) => !flags.isStatic),
         ];
         const inherited = members.filter((member) => inheritanceOf(member));
-        const { level } = this.placement;
+        const { level } = this.#placement;
         return joinBlocks([
-            members.length > 0 ? this.title(title, SECTION_IDS[id]) : undefined,
-            ...own.map((member) => this.entries.member(member, level + 1)),
+            members.length > 0 ? this.#title(title, SECTION_IDS[id]) : undefined,
+            ...own.map((member) => this.#entries.member(member, level + 1)),
             inherited.length > 0
                 ? heading(
                       level + 1,
                       `Inherited ${title}`,
-                      `${this.placement.prefix}${SECTION_IDS[inheritedId]}`,
+                      `${this.#placement.prefix}${SECTION_IDS[inheritedId]}`,
                   )
                 : undefined,
-            this.entries.inherited(inherited),
+            this.#entries.inherited(inherited),
         ]);
     }
 
     /** Writes a section's heading. */
-    private title(text: string, id: string): string {
-        return heading(this.placement.level, text, `${this.placement.prefix}${id}`);
+    #title(text: string, id: string): string {
+        return heading(this.#placement.level, text, `${this.#placement.prefix}${id}`);
     }
 }

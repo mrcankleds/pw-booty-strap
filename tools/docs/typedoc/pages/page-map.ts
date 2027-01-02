@@ -128,7 +128,7 @@ export class PageMap {
     /** Exports that one entry point passes on from another. */
     public readonly references: readonly ReferenceReflection[];
     /** The page each export was placed on. */
-    private readonly pageByExport = new Map<unknown, IReferencePage>();
+    readonly #pageByExport = new Map<unknown, IReferencePage>();
 
     /**
      * Places the project's exports on pages.
@@ -166,20 +166,20 @@ export class PageMap {
                 const targets = [...new Set(found.map(({ target }) => target))];
                 const page = buildPage(definition, module, targets);
                 for (const { name, target } of found) {
-                    const other = this.pageByExport.get(target);
+                    const other = this.#pageByExport.get(target);
                     if (other && other !== page) {
                         problems.push(
                             `"${name}" is on two API pages, "${other.definition.path}" and "${definition.path}". Keep it on one of them in tools/docs/typedoc/pages/.`,
                         );
                     }
-                    this.pageByExport.set(target, page);
+                    this.#pageByExport.set(target, page);
                 }
                 return [page];
             },
         );
         const unmapped = new Map(
             exports
-                .filter(({ target }) => !this.pageByExport.has(target))
+                .filter(({ target }) => !this.#pageByExport.has(target))
                 .map((entry) => [entry.target, entry]),
         );
         problems.push(
@@ -198,6 +198,6 @@ export class PageMap {
      * @returns Its page, or `undefined` when it is on none.
      */
     public pageOf(reflection: unknown): IReferencePage | undefined {
-        return this.pageByExport.get(reflection);
+        return this.#pageByExport.get(reflection);
     }
 }

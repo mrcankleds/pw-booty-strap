@@ -4,9 +4,9 @@ import type { Context } from 'typedoc';
 /** Knows which types a consumer can import, so that no page names one they cannot. */
 export class ExportedTypes {
     /** The files behind the package's entry points. */
-    private readonly entryPoints: readonly string[];
+    readonly #entryPoints: readonly string[];
     /** The exported symbols, once a program has been read. */
-    private symbols: ReadonlySet<TypeScript.Symbol> | undefined;
+    #symbols: ReadonlySet<TypeScript.Symbol> | undefined;
 
     /**
      * Prepares to read the entry points' exports.
@@ -14,7 +14,7 @@ export class ExportedTypes {
      * @param entryPoints - The files behind the package's entry points.
      */
     public constructor(entryPoints: readonly string[]) {
-        this.entryPoints = entryPoints;
+        this.#entryPoints = entryPoints;
     }
 
     /**
@@ -25,14 +25,14 @@ export class ExportedTypes {
      * @returns `false` when it names a type private to this package.
      */
     public covers(context: Context, node: TypeScript.Node): boolean {
-        if (TypeScript.isTypeReferenceNode(node) && !this.isPublic(context, node)) {
+        if (TypeScript.isTypeReferenceNode(node) && !this.#isPublic(context, node)) {
             return false;
         }
         return TypeScript.forEachChild(node, (child) => !this.covers(context, child)) !== true;
     }
 
     /** Whether the type that a reference names is exported, or is not this package's own. */
-    private isPublic(context: Context, { typeName }: TypeScript.TypeReferenceNode): boolean {
+    #isPublic(context: Context, { typeName }: TypeScript.TypeReferenceNode): boolean {
         const { checker, program } = context;
         const found = checker.getSymbolAtLocation(typeName);
         const symbol = found && context.resolveAliasedSymbol(found);
@@ -42,19 +42,19 @@ export class ExportedTypes {
         }
         const isDependency =
             program.isSourceFileFromExternalLibrary(file) || file.isDeclarationFile;
-        return isDependency || this.exportsOf(context).has(symbol);
+        return isDependency || this.#exportsOf(context).has(symbol);
     }
 
     /** Reads the exports of every entry point, once. */
-    private exportsOf(context: Context): ReadonlySet<TypeScript.Symbol> {
+    #exportsOf(context: Context): ReadonlySet<TypeScript.Symbol> {
         const { checker, program } = context;
-        this.symbols ??= new Set(
-            this.entryPoints
+        this.#symbols ??= new Set(
+            this.#entryPoints
                 .map((path) => program.getSourceFile(path))
                 .map((file) => file && checker.getSymbolAtLocation(file))
                 .flatMap((module) => (module ? checker.getExportsOfModule(module) : []))
                 .map((symbol) => context.resolveAliasedSymbol(symbol)),
         );
-        return this.symbols;
+        return this.#symbols;
     }
 }

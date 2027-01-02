@@ -40,6 +40,13 @@ const UNTYPED_NAMING = [
     { selector: 'variable', format: ['camelCase', 'UPPER_CASE'], leadingUnderscore: 'allow' },
 ];
 
+/** One way to write a private member. Constructors have no other form than `private`. */
+const PRIVATE_KEYWORD = {
+    selector:
+        ":matches(PropertyDefinition, MethodDefinition[kind!='constructor'], TSParameterProperty)[accessibility='private']",
+    message: 'Write a private member as #name.',
+};
+
 /** What a test may not assume, because it differs between operating systems. */
 const OS_NEUTRAL_TESTS = [
     {
@@ -180,6 +187,7 @@ export default tseslint.config(
                         "MemberExpression[property.name='write'][object.object.name='process'][object.property.name=/^(stdout|stderr)$/]",
                     message: 'Write through the logger (src/log) instead of process.stdout/stderr.',
                 },
+                PRIVATE_KEYWORD,
             ],
         },
     },
@@ -199,7 +207,7 @@ export default tseslint.config(
     {
         // CI also runs on Linux and Windows. Each of these passed on macOS and failed there.
         files: ['src/**/*.test.ts', 'tests/**/*.ts'],
-        rules: { 'no-restricted-syntax': ['error', ...OS_NEUTRAL_TESTS] },
+        rules: { 'no-restricted-syntax': ['error', ...OS_NEUTRAL_TESTS, PRIVATE_KEYWORD] },
     },
     {
         // Bun unit tests use the jest-compatible API, which eslint-plugin-jest understands.

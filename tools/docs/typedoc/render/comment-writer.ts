@@ -17,7 +17,7 @@ const PLACED_TAGS: ReadonlySet<TagString> = new Set<TagString>([
 /** Turns TSDoc comments into Markdown, with links resolved for the current page. */
 export class CommentWriter {
     /** Resolves `{@link}` tags. */
-    private readonly context: MarkdownThemeContext;
+    readonly #context: MarkdownThemeContext;
 
     /**
      * Writes comments for one page.
@@ -25,7 +25,7 @@ export class CommentWriter {
      * @param context - The page's theme context.
      */
     public constructor(context: MarkdownThemeContext) {
-        this.context = context;
+        this.#context = context;
     }
 
     /**
@@ -38,7 +38,7 @@ export class CommentWriter {
     public description(comment: Comment | undefined): string {
         const fallback = this.tag(comment, '@defaultValue');
         return joinBlocks([
-            this.parts(comment?.summary),
+            this.#parts(comment?.summary),
             fallback && `Default: ${fallback}`,
             this.tag(comment, '@remarks'),
         ]);
@@ -65,7 +65,7 @@ export class CommentWriter {
      * @returns The first part of the comment.
      */
     public summary(comment: Comment | undefined): string {
-        return this.parts(comment?.summary);
+        return this.#parts(comment?.summary);
     }
 
     /**
@@ -78,7 +78,7 @@ export class CommentWriter {
         const tags = comment?.blockTags.filter(({ tag }) => !PLACED_TAGS.has(tag)) ?? [];
         return tags.map(({ tag, content }) => ({
             title: translateTagName(tag),
-            content: this.parts(content),
+            content: this.#parts(content),
         }));
     }
 
@@ -90,12 +90,12 @@ export class CommentWriter {
      * @returns The content, without the tag's name.
      */
     public tag(comment: Comment | undefined, tag: TagString): string {
-        return joinBlocks((comment?.getTags(tag) ?? []).map(({ content }) => this.parts(content)));
+        return joinBlocks((comment?.getTags(tag) ?? []).map(({ content }) => this.#parts(content)));
     }
 
     /** Writes comment text, code and links. */
-    private parts(parts: readonly CommentDisplayPart[] = []): string {
-        return this.context.helpers.getCommentParts(withoutLinkRuns(parts)).trim();
+    #parts(parts: readonly CommentDisplayPart[] = []): string {
+        return this.#context.helpers.getCommentParts(withoutLinkRuns(parts)).trim();
     }
 }
 

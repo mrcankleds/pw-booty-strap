@@ -48,7 +48,7 @@ export class ReferenceTheme extends MarkdownTheme {
         if (!page.isReflectionEvent()) {
             return super.render(page);
         }
-        const router = this.referenceRouter;
+        const router = this.#referenceRouter;
         const { logger, options } = this.application;
         const context = new ReferenceContext(this, page, options);
         const code = new CodeBlocks(logger);
@@ -68,7 +68,7 @@ export class ReferenceTheme extends MarkdownTheme {
         const module = SECTIONS.find(({ module: name }) => name === page.model.name);
         return page.model.kindOf(ReflectionKind.Module) && module
             ? index.section(module)
-            : index.root(this.sectionsOf(page.project));
+            : index.root(this.#sectionsOf(page.project));
     }
 
     /**
@@ -78,14 +78,14 @@ export class ReferenceTheme extends MarkdownTheme {
      * @returns The concept pages by category.
      */
     public override getNavigation(project: ProjectReflection): NavigationItem[] {
-        const router = this.referenceRouter;
-        return buildNavigation(this.sectionsOf(project), router.referencePages, (page) =>
+        const router = this.#referenceRouter;
+        return buildNavigation(this.#sectionsOf(project), router.referencePages, (page) =>
             router.getFullUrl(page.model),
         );
     }
 
     /** Each section with its module and the address of its index page. */
-    private sectionsOf(project: ProjectReflection) {
+    #sectionsOf(project: ProjectReflection) {
         const modules = project.getChildrenByKind(ReflectionKind.Module);
         return SECTIONS.flatMap((section) => {
             const model = modules.find(({ name }) => name === section.module);
@@ -94,7 +94,7 @@ export class ReferenceTheme extends MarkdownTheme {
     }
 
     /** The router, which this theme cannot work without. */
-    private get referenceRouter(): ReferenceRouter {
+    get #referenceRouter(): ReferenceRouter {
         if (!(this.router instanceof ReferenceRouter)) {
             throw new TypeError('The "reference" theme needs the "reference" router.');
         }
