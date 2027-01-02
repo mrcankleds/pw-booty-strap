@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `--dry-run` prints the same list, and the last step runs the new specs
 - [Existing Projects](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/existing-projects.md) starts with
   two ways to begin, and says which `test` to import in your specs. `add` links to that table
+- [Page Objects](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/page-objects.md#your-first-page)
+  starts with the shortest page object and its test, and says when to use `web.open`, `web.create` or
+  `new LoginPage(page)`. Classes written by hand come later
 - `--help` starts with examples, and groups the commands by what they are for. The README and
   [Get Started](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/getting-started.md#starting-points)
   begin with a table that says which command to start with

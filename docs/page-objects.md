@@ -1,6 +1,6 @@
 # Page Objects
 
-Organise UI tests with one class per page and reusable components inside it.
+Describe each page once, and use what is on it by name in your tests.
 [Back to the index](README.md).
 
 The `pw-booty-strap/pom` entry point has `@playwright/test` as a peer dependency
@@ -12,65 +12,172 @@ npx pw-booty-strap my-tests --pom --install
 
 In an existing project, run `npx pw-booty-strap add pom`: see [Existing Projects](existing-projects.md).
 
-**On this page:** [Page Object Levels](#page-object-levels) · [The Basics](#the-basics) · [Look Only Inside a Container](#look-only-inside-a-container) · [Draft a Page](#draft-a-page-from-your-site) · [definePage](#pages-with-definepage) ·
-[Several Sites](#several-sites) · [Parts of a Page](#parts-of-a-page) · [defineComponent](#components-with-definecomponent) ·
-[`util` Toolkit](#the-util-toolkit) · [BaseLocator](#baselocator) · [Fixtures](#fixtures) ·
-[Starter](#starter-with---pom) · [Next](#next)
+**On this page:** [Your First Page](#your-first-page) · [definePage](#pages-with-definepage) ·
+[Several Sites](#several-sites) · [Look Only Inside a Container](#look-only-inside-a-container) ·
+[Draft a Page](#draft-a-page-from-your-site) · [Parts of a Page](#parts-of-a-page) ·
+[defineComponent](#components-with-definecomponent) · [By Hand](#pages-and-components-by-hand) ·
+[Page Object Levels](#page-object-levels) · [`util` Toolkit](#the-util-toolkit) ·
+[BaseLocator](#baselocator) · [Fixtures](#fixtures) · [Starter](#starter-with---pom) · [Next](#next)
 
 Ready-made components (dialog, tabs, table and more) are in the [component library](components.md),
 which also lists the [method names](components.md#vocabulary) they share and their
 [strictness rules](components.md#strictness-rules).
 
-## Page Object Levels
+## Your First Page
 
-Page objects come in five levels, from the smallest part of a control up to the pages your tests use.
-Everything is imported from `pw-booty-strap/pom`, whichever level it is.
-
-| Level     | What it is                                     | Examples                      |
-| --------- | ---------------------------------------------- | ----------------------------- |
-| Atoms     | Wraps one control.                             | `Button`, `TextInput`         |
-| Molecules | Does one small job.                            | `TextField`, `Select`         |
-| Organisms | A region that holds or controls other content. | `Dialog`, `Table`             |
-| Templates | What you build pages from.                     | `BasePage`, `definePage`      |
-| Pages     | The classes you write.                         | Your own, such as `LoginPage` |
-
-## The Basics
-
-A page object extends `BasePage` and declares its `path`. A component extends `BaseComponent` and
-searches only inside its own `root` element:
+Say where the page is and what is on it. This is a whole page object:
 
 ```ts
-// tests/pages/home.page.ts
-import { BaseComponent, BasePage, TextInput } from 'pw-booty-strap/pom';
+// tests/pages/login.page.ts
+import { button, definePage, textInput } from 'pw-booty-strap/pom';
 
-class SearchBox extends BaseComponent {
-    private readonly input: TextInput = new TextInput(this.root.getByLabel('Search'));
-
-    public async search(term: string): Promise<void> {
-        await this.input.fill(term);
-        await this.input.press('Enter');
-    }
-}
-
-export class HomePage extends BasePage {
-    public readonly path = '/';
-    public readonly searchBox = new SearchBox(this.page.getByRole('search'));
-}
-```
-
-```ts
-// tests/home.spec.ts
-import { test } from '@playwright/test';
-import { HomePage } from './pages/home.page.js';
-
-test('searches from the home page', async ({ page }) => {
-    const home = await new HomePage(page).goto();
-    await home.searchBox.search('playwright');
+export const LoginPage = definePage({
+    path: '/login',
+    sections: {
+        form: {
+            email: textInput('Email'),
+            submit: button('Sign in'),
+        },
+    },
 });
 ```
 
-Use Playwright's `getByRole`, `getByLabel`, `getByText` and `getByTestId` directly on `page` or a
-component's `root`. `BasePage` also provides `goto()` and an overridable `waitUntilReady()`.
+A test opens it, and uses what is on it by name:
+
+```ts
+// tests/login.spec.ts
+import { test } from 'pw-booty-strap/pom';
+import { LoginPage } from './pages/login.page.js';
+
+test('the sign-in form is ready', async ({ web }) => {
+    const login = await web.open(LoginPage);
+    await login.form.email.fill('ada@example.com');
+    await login.form.submit.expectVisible();
+});
+```
+
+- `path` is a page of the site in your config's `baseURL`: see
+  [The Address of Your Site](getting-started.md#the-address-of-your-site)
+- `form` is a name that you choose, to group things that belong together. It does not limit where they are
+  looked for: that takes [`within`](#look-only-inside-a-container)
+- `'Email'` and `'Sign in'` are the names that people see. There is a function for
+  [each kind of control](#parts-of-a-page)
+
+There are three ways to get the page object in a test:
+
+| Write                       | When                                                             |
+| --------------------------- | ---------------------------------------------------------------- |
+| `await web.open(LoginPage)` | Most tests: it also goes to the page                             |
+| `web.create(LoginPage)`     | Something comes first, such as a mock. Then `await login.goto()` |
+| `new LoginPage(page)`       | Your tests use Playwright's own `test`, which has no `web`       |
+
+To have the page object written for you, [draft it](#draft-a-page-from-your-site) from your running site.
+
+## Pages with `definePage`
+
+When a page has actions of its own, make it a class and write them as methods. `draft` writes a class too,
+so that there is a place for them. Group things by **area**, using the names your team already uses:
+
+```ts
+// tests/pages/login.page.ts
+import { Dialog, button, checkbox, definePage, textInput } from 'pw-booty-strap/pom';
+
+export class LoginPage extends definePage({
+    path: '/login',
+    sections: {
+        form: {
+            email: textInput('Email'),
+            password: textInput('Password'),
+            remember: checkbox('Remember me'),
+            submit: button('Sign in'),
+            error: (root) => root.getByRole('alert'),
+        },
+        // A section can also be one whole component.
+        cookies: (root) =>
+            new Dialog(root.getByRole('dialog', { name: 'Cookies' }), { closeButton: 'Close' }),
+    },
+}) {
+    public async signIn(email: string, password: string): Promise<void> {
+        await this.form.email.fill(email);
+        await this.form.password.fill(password);
+        await this.form.submit.click();
+    }
+}
+```
+
+Each section becomes a property of the page, so a test reads the way you would say it:
+
+```ts
+const login = await web.open(LoginPage);
+await login.cookies.close();
+await login.signIn('ada@example.com', 'wrong-password');
+await login.form.error.expectText('Check your password');
+```
+
+Your editor completes every name, and a name that does not exist is a compile error. When a page
+does not fit this shape, [write it by hand](#pages-and-components-by-hand) instead.
+
+A constant and a class work the same in your tests and in [generated tests](generated-ui-tests.md). They
+differ when you need the page object as a type, such as for a parameter: a class is one already, and for a
+constant you write `InstanceType<typeof LoginPage>`.
+
+### Choosing Areas
+
+- **Name what a person would point at**: `header`, `form`, `results`, `basket`. Avoid names for
+  kinds of control, such as `buttons`
+- **One area is fine.** A small page may need only `form`
+- **Plain sections look in the whole page.** Use [`within`](#look-only-inside-a-container) when the
+  same name appears in different containers
+- **Some names are taken.** A section cannot be called `path`, `api`, `page`, `root`, `util`, `goto`
+  or `waitUntilReady`, because every page already has those. In a `within` section, the parts also
+  need names distinct from the container's properties and methods, such as `root` and `expectVisible`
+
+### Your Own Locators and Methods
+
+The class body is yours. Add a locator there when it is built from another part, or depends on the
+test's data:
+
+```ts
+// tests/pages/OrdersPage.ts
+import type { Locator } from '@playwright/test';
+import { Alert, definePage } from 'pw-booty-strap/pom';
+
+export class OrdersPage extends definePage({
+    path: '/orders',
+    sections: { notice: (root) => new Alert(root.getByRole('status')) },
+}) {
+    // A part of a ready-made component.
+    public readonly orderNumber: Locator = this.notice.root.getByTestId('order-number');
+
+    // Depends on the test's data, so it is a method.
+    public order(id: number): Locator {
+        return this.page.getByRole('row').filter({ hasText: `#${id}` });
+    }
+}
+```
+
+These are ordinary Playwright locators, so use them with `expect`:
+`await expect(orders.orderNumber).toHaveText('1001')`. To get this package's methods, such as
+`expectText`, put the part in a section instead.
+
+### Several Sites
+
+A page's `path` is relative to `use.baseURL` in your config. If that address has a path of its own, such
+as `https://example.com/shop/`, start yours with a dot: `./login`. For a page of another site, give its
+full address:
+
+```ts
+// tests/pages/ParcelsPage.ts
+import { definePage } from 'pw-booty-strap/pom';
+
+const DELIVERY_URL = process.env['DELIVERY_URL'] ?? 'http://localhost:4000';
+
+export class ParcelsPage extends definePage({ path: `${DELIVERY_URL}/parcels` }) {}
+```
+
+`web.open(ParcelsPage)` then works beside the pages of your main site, in the same test if you like.
+A saved browser login can cover one site or both: see
+[Several APIs or Sites](authentication.md#several-apis-or-sites).
 
 ## Look Only Inside a Container
 
@@ -207,108 +314,6 @@ nothing. In Git Bash on Windows, leave out the first slash: `draft login`.
 
 Your config, if you use one, must have `defineConfig` from `pw-booty-strap`, as it does after `--pom` or `add pom`.
 
-## Pages with `definePage`
-
-`definePage` builds a page class from a description of what is on the page, so simple pages need no
-constructor. Group things by **area**, using the names your team already uses:
-
-```ts
-// tests/pages/login.page.ts
-import { Dialog, button, checkbox, definePage, textInput } from 'pw-booty-strap/pom';
-
-export class LoginPage extends definePage({
-    path: '/login',
-    sections: {
-        form: {
-            email: textInput('Email'),
-            password: textInput('Password'),
-            remember: checkbox('Remember me'),
-            submit: button('Sign in'),
-            error: (root) => root.getByRole('alert'),
-        },
-        // A section can also be one whole component.
-        cookies: (root) =>
-            new Dialog(root.getByRole('dialog', { name: 'Cookies' }), { closeButton: 'Close' }),
-    },
-}) {
-    public async signIn(email: string, password: string): Promise<void> {
-        await this.form.email.fill(email);
-        await this.form.password.fill(password);
-        await this.form.submit.click();
-    }
-}
-```
-
-Each section becomes a property of the page, so a test reads the way you would say it:
-
-```ts
-const login = await web.open(LoginPage);
-await login.cookies.close();
-await login.signIn('ada@example.com', 'wrong-password');
-await login.form.error.expectText('Check your password');
-```
-
-Your editor completes every name, and a name that does not exist is a compile error. When a page
-does not fit this shape, extend `BasePage` by hand instead.
-
-### Choosing Areas
-
-- **Name what a person would point at**: `header`, `form`, `results`, `basket`. Avoid names for
-  kinds of control, such as `buttons`
-- **One area is fine.** A small page may need only `form`
-- **Plain sections look in the whole page.** Use [`within`](#look-only-inside-a-container) when the
-  same name appears in different containers
-- **Some names are taken.** A section cannot be called `path`, `api`, `page`, `root`, `util`, `goto`
-  or `waitUntilReady`, because every page already has those. In a `within` section, the parts also
-  need names distinct from the container's properties and methods, such as `root` and `expectVisible`
-
-### Your Own Locators and Methods
-
-The class body is yours. Add a locator there when it is built from another part, or depends on the
-test's data:
-
-```ts
-// tests/pages/OrdersPage.ts
-import type { Locator } from '@playwright/test';
-import { Alert, definePage } from 'pw-booty-strap/pom';
-
-export class OrdersPage extends definePage({
-    path: '/orders',
-    sections: { notice: (root) => new Alert(root.getByRole('status')) },
-}) {
-    // A part of a ready-made component.
-    public readonly orderNumber: Locator = this.notice.root.getByTestId('order-number');
-
-    // Depends on the test's data, so it is a method.
-    public order(id: number): Locator {
-        return this.page.getByRole('row').filter({ hasText: `#${id}` });
-    }
-}
-```
-
-These are ordinary Playwright locators, so use them with `expect`:
-`await expect(orders.orderNumber).toHaveText('1001')`. To get this package's methods, such as
-`expectText`, put the part in a section instead.
-
-### Several Sites
-
-A page's `path` is relative to `use.baseURL` in your config. If that address has a path of its own, such
-as `https://example.com/shop/`, start yours with a dot: `./login`. For a page of another site, give its
-full address:
-
-```ts
-// tests/pages/ParcelsPage.ts
-import { definePage } from 'pw-booty-strap/pom';
-
-const DELIVERY_URL = process.env['DELIVERY_URL'] ?? 'http://localhost:4000';
-
-export class ParcelsPage extends definePage({ path: `${DELIVERY_URL}/parcels` }) {}
-```
-
-`web.open(ParcelsPage)` then works beside the pages of your main site, in the same test if you like.
-A saved browser login can cover one site or both: see
-[Several APIs or Sites](authentication.md#several-apis-or-sites).
-
 ## Parts of a Page
 
 Sections, your own components and the `elements` of ready-made components are made of the same parts
@@ -395,9 +400,60 @@ await shop.offers.kettle.rating.stars.expectText('4');
   two cards above do not get mixed up
 - A part cannot be called `root`, `api`, `locators`, `isVisible`, `expectVisible`,
   `expectHidden` or `requireLocator`, because every component already uses those names
-- When a component does not fit this shape, extend `BaseComponent` by hand instead
+- When a component does not fit this shape, [write it by hand](#pages-and-components-by-hand) instead
 - To share components between projects as a package, list `pw-booty-strap` in its
   `peerDependencies`, so that each project has one copy of it
+
+## Pages and Components by Hand
+
+For full control, write the classes yourself. A page object extends `BasePage` and declares its `path`. A component extends `BaseComponent` and
+searches only inside its own `root` element:
+
+```ts
+// tests/pages/home.page.ts
+import { BaseComponent, BasePage, TextInput } from 'pw-booty-strap/pom';
+
+class SearchBox extends BaseComponent {
+    private readonly input: TextInput = new TextInput(this.root.getByLabel('Search'));
+
+    public async search(term: string): Promise<void> {
+        await this.input.fill(term);
+        await this.input.press('Enter');
+    }
+}
+
+export class HomePage extends BasePage {
+    public readonly path = '/';
+    public readonly searchBox = new SearchBox(this.page.getByRole('search'));
+}
+```
+
+```ts
+// tests/home.spec.ts
+import { test } from '@playwright/test';
+import { HomePage } from './pages/home.page.js';
+
+test('searches from the home page', async ({ page }) => {
+    const home = await new HomePage(page).goto();
+    await home.searchBox.search('playwright');
+});
+```
+
+Use Playwright's `getByRole`, `getByLabel`, `getByText` and `getByTestId` directly on `page` or a
+component's `root`. `BasePage` also provides `goto()` and an overridable `waitUntilReady()`.
+
+## Page Object Levels
+
+Page objects come in five levels, from the smallest part of a control up to the pages your tests use.
+Everything is imported from `pw-booty-strap/pom`, whichever level it is.
+
+| Level     | What it is                                     | Examples                      |
+| --------- | ---------------------------------------------- | ----------------------------- |
+| Atoms     | Wraps one control.                             | `Button`, `TextInput`         |
+| Molecules | Does one small job.                            | `TextField`, `Select`         |
+| Organisms | A region that holds or controls other content. | `Dialog`, `Table`             |
+| Templates | What you build pages from.                     | `BasePage`, `definePage`      |
+| Pages     | The classes you write.                         | Your own, such as `LoginPage` |
 
 ## The `util` Toolkit
 

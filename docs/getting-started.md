@@ -180,7 +180,7 @@ step 1, follow [what it prints](existing-projects.md), then run `draft`.
 
 ## Next Steps
 
-- Organise UI tests: [Page Objects](page-objects.md)
+- Organise UI tests: [Your First Page](page-objects.md#your-first-page)
 - Add a layer to this project: [Existing Projects](existing-projects.md)
 - Test your backend: [API Testing](api-testing.md)
 - Run only some tests: [Tags](tags.md)

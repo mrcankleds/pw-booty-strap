@@ -388,6 +388,23 @@ function isMissingContext(diagnostic: ts.Diagnostic): boolean {
     );
 }
 
+/**
+ * A sample, together with the page object that it imports when the same guide shows that file above it.
+ * Without it, the compiler would not know what is on the page.
+ */
+function withShownPage({ code, line }: IFence, fences: readonly IFence[]): string {
+    const [importLine, page] = /^import .* from '\.(\/pages\/[^']+)\.js';\n/mu.exec(code) ?? [];
+    if (importLine === undefined) {
+        return code;
+    }
+    // The first line of a sample is a comment with its path.
+    const shown = fences.findLast(
+        (fence) =>
+            fence.line < line && (fence.code.split('\n')[0] ?? '').endsWith(`${String(page)}.ts`),
+    );
+    return shown === undefined ? code : `${shown.code}\n${code.replace(importLine, '')}`;
+}
+
 /** Where a sample pretends to live; forward slashes, as the compiler expects on every system. */
 const sampleName = (label: string): string =>
     path.join(ROOT, 'docs', `${label}.ts`).replaceAll('\\', '/');
@@ -510,7 +527,7 @@ test('the front page and the picture in the README show tests that generate-ui w
 
 test('TypeScript samples in the guides and on the front page compile against the package', () => {
     // These pages show whole files from examples/, which examples-guide.test.ts compares.
-    const wholeFiles = new Set(['docs/examples.md', 'docs/examples-api.md', AI_SKILL]);
+    const wholeFiles = new Set(['docs/examples.md', 'docs/examples-api.md']);
     const samples = PAGES.filter((file) => !wholeFiles.has(file)).flatMap((file) =>
         parse(file)
             .fences.filter((fence) => fence.language === 'ts')
@@ -519,18 +536,13 @@ test('TypeScript samples in the guides and on the front page compile against the
                 sampleName(
                     `${file.slice(0, -'.md'.length).replaceAll('/', '-')}.line-${fence.line}`,
                 ),
-                fence.code,
+                withShownPage(fence, parse(file).fences),
             ]),
     );
     expect(samples.length).toBeGreaterThan(0);
     const frontPage = /SAMPLE = `([^`]+)`/u.exec(FRONT_PAGE)?.[1] ?? '';
     expect(frontPage).toContain('definePage');
     samples.push([sampleName('front-page'), frontPage]);
-    // The page object and the test of the skill belong together, so they are checked as one file.
-    const skill = parse(AI_SKILL).fences.map((fence) =>
-        fence.code.replace(/^import .*'\.\/.*$/mu, ''),
-    );
-    samples.push([sampleName('ai-skill'), skill.join('\n')]);
     expect(sampleProblems(new Map(samples))).toEqual([]);
 }, 60_000);
 
