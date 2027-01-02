@@ -332,7 +332,8 @@ try {
         // A separate cache, so that npx finds this archive and not an earlier one.
         const env = { ...registry.env, npm_config_cache: path.join(WORK_DIR, 'npm cache') };
         const readme = await readFile(path.join(REPO_DIR, 'README.md'), 'utf8');
-        await followQuickStart(path.join(WORK_DIR, 'quick start'), env, readme);
+        const guide = await readFile(path.join(REPO_DIR, 'docs', 'page-objects.md'), 'utf8');
+        await followQuickStart(path.join(WORK_DIR, 'quick start'), env, readme, guide);
 
         // The steps that the command prints without `--install`.
         const user = { cwd: path.join(WORK_DIR, 'user'), env };

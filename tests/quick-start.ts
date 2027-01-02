@@ -1,9 +1,10 @@
 /**
- * Follows the "Quick Start" section of the README word for word, as a newcomer would, so that the
- * two cannot drift apart. Only the address of the site is replaced, by that of a small local one.
+ * Follows the "Quick Start" section of the README word for word, as a newcomer would, and then writes
+ * the first page object of the guide by hand, so that neither can drift apart from the package. Only the
+ * address of the site is replaced, by that of a small local one.
  * Used by `consumer-import.ts`, which supplies a registry that serves the packed package.
  */
-import { access, mkdir } from 'node:fs/promises';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { attempt, run, shellCommand, type TEnvironment } from './smoke.ts';
 
@@ -55,6 +56,21 @@ function quickStartOf(readme: string): readonly [string, string, string] {
     return [first, draft, generate];
 }
 
+/** The files of the guide's first page object: the page and its test, by path. */
+function firstPageOf(guide: string): readonly (readonly [file: string, code: string])[] {
+    const section = guide.split('\n## Your First Page\n')[1]?.split('\n## ')[0] ?? '';
+    const files = [...section.matchAll(/^```ts\n\/\/ (\S+)\n([\s\S]*?)^```$/gmu)].map(
+        ([, file = '', code = '']) => [file, code] as const,
+    );
+    const names = files.map(([file]) => file).join(', ');
+    if (names !== 'tests/pages/login.page.ts, tests/login.spec.ts') {
+        throw new Error(
+            `The first page of the page object guide has changed (${names}). Change this script to match.`,
+        );
+    }
+    return files;
+}
+
 /** Starts a site with a sign-in page, and nothing else. */
 function startSite(): { address: string; stop: () => Promise<void> } {
     const server = Bun.serve({
@@ -72,17 +88,21 @@ function startSite(): { address: string; stop: () => Promise<void> } {
 }
 
 /**
- * Runs the commands of the README's quick start in a new folder.
+ * Runs the commands of the README's quick start in a new folder, then puts the guide's first page in
+ * place of the drafted one. That one is a constant, so its generated tests run for both forms.
  * @param folder - Where to create the projects. It must not exist.
  * @param env - The environment of the commands, with the registry to use.
  * @param readme - The text of the README.
+ * @param guide - The text of the page object guide.
  */
 export async function followQuickStart(
     folder: string,
     env: TEnvironment,
     readme: string,
+    guide: string,
 ): Promise<void> {
     const [first, draft, generate] = quickStartOf(readme);
+    const firstPage = firstPageOf(guide);
     // npx asks before it installs a package that is new to it. Without a user agent of its own, it
     // would pass on that of the package manager that started this script.
     const user = { ...env, npm_config_yes: 'true', npm_config_user_agent: '' };
@@ -106,6 +126,12 @@ export async function followQuickStart(
         const project = path.join(own, 'my-tests');
         await run({ cwd: project, env: user }, ...shellCommand(generate));
         await access(path.join(project, 'tests', 'generated', 'ui', 'LoginPage.spec.ts'));
+        await run({ cwd: project, env: user }, 'npm', 'run', 'typecheck');
+
+        for (const [file, source] of firstPage) {
+            await writeFile(path.join(project, file), source);
+        }
+        await run({ cwd: project, env: user }, ...shellCommand(generate));
         await run({ cwd: project, env: user }, 'npm', 'run', 'typecheck');
     } finally {
         await site.stop();
