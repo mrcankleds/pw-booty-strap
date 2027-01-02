@@ -1,10 +1,10 @@
 // Creates the client that fits an API: one for its operations, or one for its GraphQL schema.
 
 import type { IApiDefinition } from '../types/index.ts';
-import type { IApiClientOptions } from './bind-operation.ts';
 import { createApiClient } from './client.ts';
 import type { TRequestSource } from './fetch/index.ts';
 import { createGraphqlClient, isGraphqlDefinition } from './graphql/index.ts';
+import type { IApiClientOptions } from './OperationBinder.ts';
 
 /**
  * Creates the client of an API whose kind is known only while the test runs.

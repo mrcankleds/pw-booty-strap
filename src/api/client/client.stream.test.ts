@@ -6,7 +6,7 @@ import { errorOf, rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { startServer } from '../../lib/testing/start-server.ts';
 import type { IApiDefinition, IStreamMeta } from '../types/index.ts';
 import type { IAnswer } from './fetch/index.ts';
-import { createBinder } from './bind-operation.ts';
+import { OperationBinder } from './OperationBinder.ts';
 import { createApiClient } from './client.ts';
 
 type TRoute = (outgoing: ServerResponse, incoming: IncomingMessage) => void;
@@ -228,7 +228,7 @@ describe('a stream that fails', () => {
     });
 
     test('refuses the plain call, which would wait for the end', async () => {
-        const call = createBinder(definition(), context, {})('feed');
+        const call = new OperationBinder(definition(), context, {}).bind('feed');
         expect(await rejectionOf(call())).toContain('Read it with `stream`');
         expect(seen).toHaveLength(0);
     });
@@ -237,8 +237,14 @@ describe('a stream that fails', () => {
         const { feed: operation } = definition().operations;
         const { method, path, security, response } = operation;
         const plain = { method, path, security, response };
-        const bind = createBinder({ ...definition(), operations: { feed: plain } }, context, {});
-        expect(await rejectionOf(bind.stream('feed')())).toContain('does not answer with a stream');
+        const binder = new OperationBinder(
+            { ...definition(), operations: { feed: plain } },
+            context,
+            {},
+        );
+        expect(await rejectionOf(binder.stream('feed')())).toContain(
+            'does not answer with a stream',
+        );
     });
 });
 
@@ -251,7 +257,9 @@ test('clean-up hears how a stream began, not what is in it', async () => {
     const observer = () => (outcome: IAnswer | 'not sent' | undefined) => {
         heard.push(outcome);
     };
-    const { close } = await createBinder(definition(), context, { observer }).stream('feed')();
+    const { close } = await new OperationBinder(definition(), context, { observer }).stream(
+        'feed',
+    )();
     await close();
     expect(heard).toEqual([{ status: 201, location: '/feed/7', body: undefined }]);
 });

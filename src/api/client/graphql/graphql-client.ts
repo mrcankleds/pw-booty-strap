@@ -11,7 +11,7 @@ import type {
     IGraphqlSchema,
     IGraphqlSendOptions,
 } from '../../types/index.ts';
-import type { IApiClientOptions, IInternalClientOptions } from '../bind-operation.ts';
+import type { IApiClientOptions, IInternalClientOptions } from '../OperationBinder.ts';
 import {
     createAnonymousFetch,
     createPlaywrightFetch,

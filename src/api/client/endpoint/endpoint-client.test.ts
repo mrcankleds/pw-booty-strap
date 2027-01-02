@@ -8,7 +8,7 @@ import type {
     THttpMethod,
 } from '../../types/index.ts';
 import { rejectionOf } from '../../../lib/testing/rejection-of.ts';
-import type { TBoundCall, TBoundRawCall, TBoundStream } from '../bind-operation.ts';
+import type { TBoundCall, TBoundRawCall, TBoundStream } from '../OperationBinder.ts';
 import { buildEndpointClient } from './endpoint-client.ts';
 
 /** One call that reached an operation: its id and the options it was given. */
@@ -71,7 +71,7 @@ function build(
     };
     const client = buildEndpointClient(
         { slug: 'demo', operations, endpoints: { [path]: endpoint } },
-        Object.assign(bind, { raw, stream }),
+        { bind, raw, stream },
         opened,
         mode,
     );

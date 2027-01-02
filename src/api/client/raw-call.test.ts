@@ -4,7 +4,7 @@ import * as z from 'zod';
 import { errorOf, rejectionOf } from '../../lib/testing/rejection-of.ts';
 import { startServer } from '../../lib/testing/start-server.ts';
 import type { ICredentialContext, IRawResponse } from '../types/index.ts';
-import { createBinder, type IApiClientOptions, type TBoundRawCall } from './bind-operation.ts';
+import { OperationBinder, type IApiClientOptions, type TBoundRawCall } from './OperationBinder.ts';
 
 /** What the server answers, by path below `/users/`: a status, a content type and a body. */
 const ANSWERS: Readonly<Record<string, readonly [number, string | undefined, string | Buffer]>> = {
@@ -74,7 +74,7 @@ async function sdkFunction(options: ISdkOptions): Promise<unknown> {
 
 /** Binds the raw call of a secured `GET /users/{id}`, whose supplier returns a new key each time. */
 function bindRaw(options: IApiClientOptions = {}, baseUrl = origin): TBoundRawCall {
-    return createBinder(
+    return new OperationBinder(
         {
             slug: 'demo',
             baseUrl,

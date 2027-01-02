@@ -13,7 +13,7 @@ const ENTRIES: readonly TEntry[] = [
         lead: 'createApiClient',
         sources: [
             'src/api/client/client.ts',
-            'src/api/client/bind-operation.ts',
+            'src/api/client/OperationBinder.ts',
             'src/api/client/fetch/playwright/fetch.ts',
         ],
         names: [

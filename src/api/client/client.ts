@@ -10,9 +10,9 @@ import type {
     TFilterMode,
     TOperationTypes,
 } from '../types/index.ts';
-import { createBinder, type IApiClientOptions } from './bind-operation.ts';
 import { buildEndpointClient } from './endpoint/index.ts';
 import type { TRequestSource } from './fetch/index.ts';
+import { OperationBinder, type IApiClientOptions } from './OperationBinder.ts';
 import { ApiStream } from './stream/index.ts';
 
 /**
@@ -59,7 +59,7 @@ export function createApiClient<
     request: TRequestSource,
     options: IApiClientOptions = {},
 ): TApiClient<TOperations, TEndpoints, TFilter> {
-    const bind = createBinder(definition, request, options);
+    const binder = new OperationBinder(definition, request, options);
     const opened = new Map<string, object>();
     /**
      * Opens an endpoint, building its client the first time.
@@ -71,17 +71,17 @@ export function createApiClient<
     const endpoint = (path: string, settings: IEndpointSettings = {}): object => {
         const mode = settings.filter ?? definition.filter ?? 'auto';
         const key = `${mode} ${path}`;
-        const client = opened.get(key) ?? buildEndpointClient(definition, bind, path, mode);
+        const client = opened.get(key) ?? buildEndpointClient(definition, binder, path, mode);
         opened.set(key, client);
         return client;
     };
     const described: Readonly<Record<string, IOperationMeta>> = definition.operations;
     const operations = Object.keys(definition.sdk).map((id) => {
-        const call = bind(id);
+        const call = binder.bind(id);
         if (described[id]?.stream === undefined) {
             return [id, call] as const;
         }
-        const open = bind.stream(id);
+        const open = binder.stream(id);
         const stream = (input?: object): ApiStream => new ApiStream(async () => open(input));
         return [id, Object.assign(call, { stream })] as const;
     });

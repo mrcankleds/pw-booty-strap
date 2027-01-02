@@ -3,7 +3,7 @@
 
 import { isRecord } from '../../../lib/values/index.ts';
 import type { IOperationMeta } from '../../types/index.ts';
-import type { TBoundCall, TBoundRawCall, TBoundStream } from '../bind-operation.ts';
+import type { TBoundCall, TBoundRawCall, TBoundStream } from '../OperationBinder.ts';
 
 /**
  * An endpoint method, before the final typing.

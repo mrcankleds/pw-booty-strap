@@ -3,7 +3,7 @@
 import { messageOf } from '../../../lib/values/index.ts';
 import type { APIRequestContext } from '@playwright/test';
 import type { IIdentityHandle } from '../../../auth/types.ts';
-import { createBinder } from '../../client/index.ts';
+import { OperationBinder } from '../../client/index.ts';
 import type { IApiDefinition } from '../../types/index.ts';
 import { disposeAll } from '../request-context.ts';
 import type { ICreation } from './CreationLog.ts';
@@ -208,7 +208,7 @@ export class ItemRemover {
         const context = await this.#contextFor(name);
         let status = 401;
         for (const forceRefresh of [false, true]) {
-            const binder = createBinder(definition, context, {
+            const binder = new OperationBinder(definition, context, {
                 credentialContext: { identity, forceRefresh },
                 hasSavedLogin: this.#options.hasSavedLogin(name),
                 redirect: 'manual',

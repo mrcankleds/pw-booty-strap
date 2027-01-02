@@ -11,7 +11,7 @@ import {
     type TFilterMode,
 } from '../../types/index.ts';
 import { parameterNames } from '../../path-pattern.ts';
-import { createBinder, type IApiClientOptions, type IBindOperation } from '../bind-operation.ts';
+import { OperationBinder, type IApiClientOptions } from '../OperationBinder.ts';
 import {
     eitherCall,
     positionalCall,
@@ -149,7 +149,7 @@ function streamWith(
  * Builds the client of one endpoint.
  *
  * @param source - The API.
- * @param bind - Binds an operation of the API; only this endpoint's are bound.
+ * @param binder - Binds an operation of the API; only this endpoint's are bound.
  * @param path - The path in the schema, of an endpoint or of its items.
  * @param mode - How `filterBy` finds its matches.
  * @returns An object with one function per HTTP method, each with `withResponse` and `raw`, and
@@ -160,7 +160,7 @@ function streamWith(
  */
 export function buildEndpointClient(
     source: TEndpointSource,
-    bind: IBindOperation,
+    binder: Pick<OperationBinder, 'bind' | 'raw' | 'stream'>,
     path: string,
     mode: TFilterMode,
 ): Readonly<Record<string, IPositionalMethod>> {
@@ -181,13 +181,13 @@ export function buildEndpointClient(
             return undefined;
         }
         const name = String(id);
-        const call = bind(name);
+        const call = binder.bind(name);
         const meta = source.operations[name];
         if (meta === undefined) {
             throw new Error(`The API "${source.slug}" has no operation "${name}".`);
         }
         const parameters = parameterNames(meta.path);
-        return { call, raw: bind.raw(name), stream: bind.stream(name), meta, parameters };
+        return { call, raw: binder.raw(name), stream: binder.stream(name), meta, parameters };
     };
     const client: Record<string, IPositionalMethod> = {};
     for (const [method, forms] of Object.entries<IEndpointForms<PropertyKey>>(endpoint.methods)) {
@@ -262,7 +262,7 @@ export function createEndpointClient(
 ): Readonly<Record<string, IPositionalMethod>> {
     return buildEndpointClient(
         definition,
-        createBinder(definition, request, options),
+        new OperationBinder(definition, request, options),
         path,
         options.filter ?? definition.filter ?? 'auto',
     );

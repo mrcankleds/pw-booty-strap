@@ -2,14 +2,14 @@
 
 export { ApiError, type IApiOperationRef } from './ApiError.ts';
 export { ApiValidationError } from './ApiValidationError.ts';
-export {
-    createBinder,
-    type IApiClientOptions,
-    type IInternalClientOptions,
-} from './bind-operation.ts';
 export { createApiClient } from './client.ts';
 export { createGraphqlClient, GraphqlError } from './graphql/index.ts';
 export { openClient } from './open-client.ts';
+export {
+    OperationBinder,
+    type IApiClientOptions,
+    type IInternalClientOptions,
+} from './OperationBinder.ts';
 export { createEndpointClient } from './endpoint/index.ts';
 export {
     neverArrived,
