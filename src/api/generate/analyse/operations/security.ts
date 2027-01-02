@@ -1,8 +1,8 @@
 // Finds which security schemes an operation needs, as named in the spec.
 
 import type { TSecurityScheme } from '../../../types/index.ts';
-import type { TSpecVersion } from '../../spec/detect-version.ts';
-import { childRecord, isRecord, type TJsonObject } from '../../spec/json.ts';
+import { isRecord, type TJsonObject } from '../../spec/json.ts';
+import type { SpecDocument } from '../SpecDocument.ts';
 
 /**
  * Lists the security requirement groups of an operation.
@@ -113,25 +113,19 @@ function describeScheme(label: string, scheme: TJsonObject): TSecurityScheme | u
 /**
  * Describes the document's supported security schemes by name.
  *
- * @param document - The normalised document.
- * @param version - The detected OpenAPI or Swagger version.
+ * @param spec - The normalised document.
  * @returns The schemes whose credentials the runtime knows how to send.
  * @throws An `Error` when an API key header or cookie name is not a valid HTTP token.
  *
  * @internal
  */
-export function securitySchemesOf(
-    document: TJsonObject,
-    version: TSpecVersion,
-): Record<string, TSecurityScheme> {
-    const definitions =
-        version === '2.0'
-            ? childRecord(document, 'securityDefinitions')
-            : childRecord(childRecord(document, 'components') ?? {}, 'securitySchemes');
+export function securitySchemesOf(spec: SpecDocument): Record<string, TSecurityScheme> {
     return Object.fromEntries(
-        Object.entries(definitions ?? {}).flatMap(([name, scheme]): [string, TSecurityScheme][] => {
-            const described = isRecord(scheme) ? describeScheme(name, scheme) : undefined;
-            return described === undefined ? [] : [[name, described]];
-        }),
+        Object.entries(spec.securityDefinitions() ?? {}).flatMap(
+            ([name, scheme]): [string, TSecurityScheme][] => {
+                const described = isRecord(scheme) ? describeScheme(name, scheme) : undefined;
+                return described === undefined ? [] : [[name, described]];
+            },
+        ),
     );
 }

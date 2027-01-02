@@ -1,18 +1,16 @@
-// Lists the operations of a normalised document and finds its base URL.
+// Lists the operations of a normalised document.
 
 import { HTTP_METHODS, type THttpMethod } from '../../../types/index.ts';
-import type { TSpecVersion } from '../../spec/detect-version.ts';
 import {
     childRecord,
     followRef,
     isRecord,
-    ownValue,
     resolvePointer,
     setOwn,
     type TJsonObject,
 } from '../../spec/json.ts';
-import { withoutTrailingSlashes } from '../../../../lib/values/index.ts';
 import { safeUrl } from '../../../../log/format.ts';
+import type { SpecDocument } from '../SpecDocument.ts';
 import { securityGroupsOf } from './security.ts';
 import { streamOf, type IStreamInfo } from './stream-info.ts';
 
@@ -161,51 +159,33 @@ export function forEachOperation(
 /**
  * Lists every operation of a normalised document.
  *
- * @param document - The normalised document, whose operations all have an `operationId`.
- * @param version - The specification family, which decides where bodies are declared.
+ * @param spec - The normalised document, whose operations all have an `operationId`.
  * @returns The operations in document order.
  *
  * @internal
  */
-export function listOperations(document: TJsonObject, version: TSpecVersion): IOperationInfo[] {
+export function listOperations(spec: SpecDocument): IOperationInfo[] {
     const operations: IOperationInfo[] = [];
-    forEachOperation(document, (path, method, pathItem, operation) => {
+    spec.forEachOperation((path, method, pathItem, operation) => {
         const id = operation['operationId'];
         if (typeof id !== 'string') {
             return;
         }
-        const hasBody =
-            version === '2.0'
-                ? parametersOf(document, pathItem, operation).some(
-                      ({ in: place }) => place === 'body' || place === 'formData',
-                  )
-                : isRecord(followRef(document, operation['requestBody']));
+        const hasBody = spec.isSwagger
+            ? spec
+                  .parametersOf(pathItem, operation)
+                  .some(({ in: place }) => place === 'body' || place === 'formData')
+            : isRecord(spec.follow(operation['requestBody']));
         operations.push({
             id,
             method,
             path,
-            security: securityGroupsOf(operation, document),
+            security: securityGroupsOf(operation, spec.document),
             hasBody,
             stream: streamOf(operation),
         });
     });
     return operations;
-}
-
-/**
- * Finds the API's base URL from the spec: the first server (3.x) or host and base path (2.0).
- *
- * @param document - The document.
- * @param version - The specification family.
- * @returns An absolute URL without a trailing slash, or `undefined` when the spec has none.
- *
- * @internal
- */
-export function baseUrlOf(document: TJsonObject, version: TSpecVersion): string | undefined {
-    const url = version === '2.0' ? swaggerBaseUrl(document) : openApiBaseUrl(document);
-    return url !== undefined && /^https?:\/\//u.test(url)
-        ? withoutTrailingSlashes(url.replace(/^(https?:\/\/)[^/?#]*@/u, '$1'))
-        : undefined;
 }
 
 /**
@@ -230,42 +210,4 @@ export function baseUrlCredentialWarning(
     }
     const origin = URL.canParse(specUrl) ? new URL(specUrl).origin : safeUrl(specUrl);
     return `no baseUrl is set, so the server ${origin} from the spec will receive this API's credentials. Check that you trust it, or set baseUrl.`;
-}
-
-/**
- * Builds the base URL of a Swagger 2.0 document.
- *
- * @param document - The document.
- * @returns The URL, or `undefined` without a `host`.
- */
-function swaggerBaseUrl(document: TJsonObject): string | undefined {
-    const host = document['host'];
-    if (typeof host !== 'string') {
-        return undefined;
-    }
-    const schemes = document['schemes'];
-    const scheme = Array.isArray(schemes) && typeof schemes[0] === 'string' ? schemes[0] : 'http';
-    const basePath = typeof document['basePath'] === 'string' ? document['basePath'] : '';
-    return `${scheme}://${host}${basePath}`;
-}
-
-/**
- * Builds the base URL from the first server of an OpenAPI 3.x document.
- *
- * @param document - The document.
- * @returns The URL with variables replaced by their defaults, or `undefined` without servers.
- */
-function openApiBaseUrl(document: TJsonObject): string | undefined {
-    const servers = document['servers'];
-    const server: unknown = Array.isArray(servers) ? servers[0] : undefined;
-    if (!isRecord(server) || typeof server['url'] !== 'string') {
-        return undefined;
-    }
-    const variables = childRecord(server, 'variables') ?? {};
-    return server['url'].replace(/\{([^}]+)\}/gu, (whole: string, name: string) => {
-        const variable = ownValue(variables, name);
-        return isRecord(variable) && typeof variable['default'] === 'string'
-            ? variable['default']
-            : whole;
-    });
 }

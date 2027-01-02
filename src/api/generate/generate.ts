@@ -6,7 +6,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { DEFAULT_IDENTITIES_PATH, parseApiSettings, type IResolvedApiConfig } from '../config.ts';
 import { isSystemFile, isMissingPathError, assertWritablePath } from '../../lib/files/index.ts';
-import { detectSpecVersion, type TSpecVersion } from './spec/detect-version.ts';
+import { detectSpecVersion } from './spec/detect-version.ts';
 import {
     authVariable,
     renderAuth,
@@ -24,12 +24,10 @@ import { missingGraphqlMessage } from './generator-packages.ts';
 import { isGraphqlApi, isGraphqlFile } from './spec/schema-kind.ts';
 import { schemaCredentials } from './spec/schema-credentials.ts';
 import { describeSchema, schemaUrlOf } from './spec/schema-source.ts';
-import type { TJsonObject } from './spec/json.ts';
 import { normaliseSpec } from './analyse/normalise/index.ts';
 import { safeUrl } from '../../log/format.ts';
 import {
     baseUrlCredentialWarning,
-    baseUrlOf,
     listOperations,
     securitySchemesOf,
 } from './analyse/operations/index.ts';
@@ -37,6 +35,7 @@ import { groupEndpoints } from './analyse/endpoints.ts';
 import { groupResources } from './analyse/resources.ts';
 import { HEY_API_MARKER, runHeyApi } from './hey-api/run-hey-api.ts';
 import { FileWriter, importPath } from '../../generate/index.ts';
+import type { SpecDocument } from './analyse/SpecDocument.ts';
 
 /**
  * The logger for generation steps.
@@ -280,10 +279,8 @@ interface ILoadedApi {
     readonly slug: string;
     /** The API's config. */
     readonly api: IResolvedApiConfig['api'][string];
-    /** The version of the spec. */
-    readonly version: TSpecVersion;
     /** The normalised spec. */
-    readonly document: TJsonObject;
+    readonly spec: SpecDocument;
     /** Records a warning about the API. */
     readonly note: (message: string) => void;
 }
@@ -401,7 +398,7 @@ async function loadApi(
     LOG.debug(`${slug}: spec version ${version}`);
     const normalised = normaliseSpec(loaded.document, version, api);
     normalised.warnings.forEach(note);
-    return { slug, api, version, document: normalised.document, note };
+    return { slug, api, spec: normalised.spec, note };
 }
 
 /**
@@ -497,20 +494,20 @@ function suggestAuthVariables(
  */
 async function generateOneApi(context: IRunContext, loaded: ILoadedApi): Promise<void> {
     const { cwd, resolved, writer } = context;
-    const { slug, api, version, document, note } = loaded;
+    const { slug, api, spec, note } = loaded;
 
-    const operations = listOperations(document, version);
+    const operations = listOperations(spec);
     if (operations.length === 0) {
         note('the spec has no operations, so its client has no methods. Check the schema file.');
     }
-    const { endpoints, warnings: endpointWarnings } = groupEndpoints(document, version, operations);
+    const { endpoints, warnings: endpointWarnings } = groupEndpoints(spec, operations);
     endpointWarnings.forEach(note);
     const singles = endpoints.filter(({ isSingle }) => isSingle).map(({ path }) => path);
     const grouping = groupResources(operations, api.resources, new Set(singles));
     grouping.warnings.forEach(note);
 
-    const specUrl = baseUrlOf(document, version);
-    const securitySchemes = securitySchemesOf(document, version);
+    const specUrl = spec.baseUrl();
+    const securitySchemes = securitySchemesOf(spec);
     const schemes = [...new Set(operations.flatMap((operation) => operation.security.flat()))];
     const hasSecurity = schemes.length > 0 || Object.keys(securitySchemes).length > 0;
     noteBaseUrlWarnings(api, specUrl, hasSecurity, writesTests(resolved, api), note);
@@ -519,7 +516,7 @@ async function generateOneApi(context: IRunContext, loaded: ILoadedApi): Promise
     const generated = join(directory, 'generated');
     LOG.debug(`${slug}: running hey-api into ${relative(cwd, generated)}`);
     const before = await contentsOf(generated);
-    await runHeyApi(document, generated);
+    await runHeyApi(spec.document, generated);
     if ((await contentsOf(generated)) !== before) {
         writer.record(`${relative(cwd, generated)}${sep}`);
     }
@@ -551,8 +548,7 @@ async function generateOneApi(context: IRunContext, loaded: ILoadedApi): Promise
     }
     await writeTests(context, slug, {
         settings: api,
-        document,
-        version,
+        spec,
         endpoints,
         generatedExports,
     });

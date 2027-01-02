@@ -51,11 +51,11 @@ async function renderUsers(): Promise<{
         cwd: FIXTURES,
         offline: true,
     });
-    const normalised = normaliseSpec(document, '3.0', {
+    const { spec } = normaliseSpec(document, '3.0', {
         requireBodies: true,
         requireResponseFields: false,
     });
-    const operations = listOperations(normalised.document, '3.0');
+    const operations = listOperations(spec);
     const exported = new Set(
         operations.flatMap((operation) => {
             const name = capitalised(operation.id);
@@ -67,7 +67,7 @@ async function renderUsers(): Promise<{
         baseUrl: 'http://127.0.0.1:3000',
         operations,
         groups: groupResources(operations, {}, new Set()).groups,
-        endpoints: groupEndpoints(normalised.document, '3.0', operations).endpoints,
+        endpoints: groupEndpoints(spec, operations).endpoints,
         filter: 'auto',
         generatedExports: exported,
     });

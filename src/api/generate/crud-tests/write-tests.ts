@@ -8,10 +8,7 @@ import type { IApiTestKinds } from '../../../define-config.ts';
 import type { IResolvedApiConfig } from '../../config.ts';
 import type { IEndpointInfo } from '../analyse/endpoints.ts';
 import { operationShapes } from '../analyse/operations/index.ts';
-import { SchemaReader } from '../analyse/SchemaReader.ts';
 import { operationTypeNames } from '../output/emit-text.ts';
-import type { TSpecVersion } from '../spec/detect-version.ts';
-import type { TJsonObject } from '../spec/json.ts';
 import {
     renderApiData,
     renderDataIndex,
@@ -21,6 +18,7 @@ import {
 } from './emit-data.ts';
 import { endpointModels } from './endpoint-models.ts';
 import { emitSpecs } from './specs/index.ts';
+import type { SpecDocument } from '../analyse/SpecDocument.ts';
 
 /**
  * What writing tests needs to know about a generation run.
@@ -49,9 +47,7 @@ interface ITestSource {
     /** The API's config. */
     readonly settings: IResolvedApiConfig['api'][string];
     /** The normalised spec. */
-    readonly document: TJsonObject;
-    /** The version of the spec. */
-    readonly version: TSpecVersion;
+    readonly spec: SpecDocument;
     /** The endpoints of the spec. */
     readonly endpoints: readonly IEndpointInfo[];
     /** The names that the generated types export. */
@@ -138,7 +134,7 @@ export async function writeTests(
     source: ITestSource,
 ): Promise<void> {
     const { cwd, resolved, identities, writer, testsFolder } = context;
-    const { document, version, endpoints, generatedExports } = source;
+    const { spec, endpoints, generatedExports } = source;
     if (!writesTests(resolved, source.settings)) {
         return;
     }
@@ -149,10 +145,10 @@ export async function writeTests(
     const endpointFolder = join(folder, 'endpoint');
     const input: ITestInput = {
         slug,
-        schemas: new SchemaReader(document),
+        schemas: spec.schemas,
         models: endpointModels({
             endpoints,
-            shapes: operationShapes(document, version),
+            shapes: operationShapes(spec),
             requestTypeOf: (id) => operationTypeNames(id, generatedExports).request,
         }),
         writes: kindFilter(resolved, source.settings),

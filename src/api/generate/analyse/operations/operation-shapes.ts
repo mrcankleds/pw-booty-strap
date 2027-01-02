@@ -1,10 +1,9 @@
 // Reads what the operations of a document send and answer: bodies, parameters and statuses.
 
 import { arrayOf } from '../../../../lib/values/index.ts';
-import type { TSpecVersion } from '../../spec/detect-version.ts';
-import { childRecord, followRef, isRecord, type TJsonObject } from '../../spec/json.ts';
-import { forEachOperation, parametersOf } from './operations.ts';
-import { SchemaReader } from '../SchemaReader.ts';
+import { childRecord, isRecord, type TJsonObject } from '../../spec/json.ts';
+import type { SchemaReader } from '../SchemaReader.ts';
+import type { SpecDocument } from '../SpecDocument.ts';
 
 /**
  * A request or response body.
@@ -77,16 +76,16 @@ const JSON_TYPE = /[/+]json(?![\w-])/iu;
 /**
  * Finds the example beside a schema, whichever of the two ways it is written in.
  *
- * @param document - The whole document.
+ * @param spec - The whole document.
  * @param holder - The media type object or the parameter.
  * @returns The example, or `undefined` when there is none.
  */
-function exampleOf(document: TJsonObject, holder: TJsonObject): unknown {
+function exampleOf(spec: SpecDocument, holder: TJsonObject): unknown {
     if (holder['example'] !== undefined) {
         return holder['example'];
     }
     const named = Object.values(childRecord(holder, 'examples') ?? {})[0];
-    const example = followRef(document, named);
+    const example = spec.follow(named);
     // OpenAPI 3.2 has `dataValue` as well.
     return isRecord(example) ? (example['value'] ?? example['dataValue']) : undefined;
 }
@@ -94,12 +93,12 @@ function exampleOf(document: TJsonObject, holder: TJsonObject): unknown {
 /**
  * Picks the shape of a body: its JSON content, or else its first content.
  *
- * @param document - The whole document.
+ * @param spec - The whole document.
  * @param holder - The response or request body, which may be a reference.
  * @returns The body, or `undefined` when there is none.
  */
-function bodyOf(document: TJsonObject, holder: unknown): IBodyShape | undefined {
-    const resolved = followRef(document, holder);
+function bodyOf(spec: SpecDocument, holder: unknown): IBodyShape | undefined {
+    const resolved = spec.follow(holder);
     if (!isRecord(resolved)) {
         return undefined;
     }
@@ -109,7 +108,7 @@ function bodyOf(document: TJsonObject, holder: unknown): IBodyShape | undefined 
         return {
             type,
             schema: media['schema'],
-            example: exampleOf(document, media),
+            example: exampleOf(spec, media),
             partTypes: partTypesOf(media),
         };
     }
@@ -174,17 +173,17 @@ function formOf(
 /**
  * Finds the only media type of the bodies of Swagger 2.0, which lists them apart from the schema.
  *
- * @param document - The whole document.
+ * @param spec - The whole document.
  * @param operation - The operation, whose own list replaces that of the document.
  * @param key - The list to read.
  * @returns An XML type when every type is XML, or else `undefined`, which is taken for JSON.
  */
 function listedType(
-    document: TJsonObject,
+    spec: SpecDocument,
     operation: TJsonObject,
     key: 'consumes' | 'produces',
 ): string | undefined {
-    const types: unknown = operation[key] ?? document[key];
+    const types: unknown = operation[key] ?? spec.document[key];
     const names = arrayOf(types);
     const isXml = names.every((name) => typeof name === 'string' && XML_TYPE.test(name));
     return isXml && typeof names[0] === 'string' ? names[0] : undefined;
@@ -233,14 +232,12 @@ function unsupportedBody(
 /**
  * Reads the parameters of an operation.
  *
- * @param document - The whole document.
- * @param version - The specification family. Swagger 2.0 has the schema on the parameter itself.
+ * @param spec - The whole document.
  * @param parameters - Those of the path, then those of the operation, which replace them by name.
  * @returns The parameters, without a body or the fields of a form.
  */
 function parameterShapes(
-    document: TJsonObject,
-    version: TSpecVersion,
+    spec: SpecDocument,
     parameters: readonly TJsonObject[],
 ): readonly IParameterShape[] {
     const shapes = new Map<string, IParameterShape>();
@@ -251,8 +248,8 @@ function parameterShapes(
                 place,
                 name,
                 required: parameter['required'] === true,
-                schema: version === '2.0' ? parameter : parameter['schema'],
-                example: exampleOf(document, parameter),
+                schema: spec.isSwagger ? parameter : parameter['schema'],
+                example: exampleOf(spec, parameter),
             });
         }
     }
@@ -262,31 +259,27 @@ function parameterShapes(
 /**
  * Reads the shape of every operation of a normalised document.
  *
- * @param document - The normalised document.
- * @param version - The specification family, which decides where schemas are declared.
+ * @param spec - The normalised document.
  * @returns The shapes, by operation id.
  *
  * @internal
  */
-export function operationShapes(
-    document: TJsonObject,
-    version: TSpecVersion,
-): ReadonlyMap<string, IOperationShape> {
-    const schemas = new SchemaReader(document);
+export function operationShapes(spec: SpecDocument): ReadonlyMap<string, IOperationShape> {
+    const { schemas } = spec;
     const shapes = new Map<string, IOperationShape>();
-    forEachOperation(document, (_path, _method, pathItem, operation) => {
+    spec.forEachOperation((_path, _method, pathItem, operation) => {
         const responses = Object.entries(childRecord(operation, 'responses') ?? {});
-        const parameters = parametersOf(document, pathItem, operation);
+        const parameters = spec.parametersOf(pathItem, operation);
         const bodyParameter = parameters.find((parameter) => parameter['in'] === 'body');
         const read = (holder: unknown, key: 'consumes' | 'produces'): IBodyShape | undefined => {
-            const body = bodyOf(document, holder);
-            return body === undefined || version !== '2.0'
+            const body = bodyOf(spec, holder);
+            return body === undefined || !spec.isSwagger
                 ? body
-                : { ...body, type: listedType(document, operation, key) };
+                : { ...body, type: listedType(spec, operation, key) };
         };
         const body =
             formOf(operation, parameters) ??
-            read(version === '2.0' ? bodyParameter : operation['requestBody'], 'consumes');
+            read(spec.isSwagger ? bodyParameter : operation['requestBody'], 'consumes');
         const answers = responses
             .filter(([status]) => status.startsWith('2'))
             .sort(([left], [right]) => left.localeCompare(right))
@@ -296,7 +289,7 @@ export function operationShapes(
         shapes.set(String(operation['operationId']), {
             response: answer?.schema,
             body,
-            parameters: parameterShapes(document, version, parameters),
+            parameters: parameterShapes(spec, parameters),
             statuses: responses.map(([status]) => status),
             unsupported: unsupportedBody(schemas, body, answer),
         });

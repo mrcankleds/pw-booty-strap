@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { operationShapes } from './operation-shapes.ts';
+import { SpecDocument } from '../SpecDocument.ts';
 
 const TEXT = { type: 'string' };
 const NUMBER = { type: 'integer' };
@@ -34,7 +35,7 @@ describe('operationShapes', () => {
                 },
             },
         };
-        expect(operationShapes(document, '3.1').get('putDrink')).toEqual({
+        expect(operationShapes(new SpecDocument(document, '3.1')).get('putDrink')).toEqual({
             body: {
                 type: 'application/json',
                 schema: TEXT,
@@ -66,7 +67,7 @@ describe('operationShapes', () => {
                 },
             },
         };
-        const shapes = operationShapes(document, '2.0');
+        const shapes = operationShapes(new SpecDocument(document, '2.0'));
         expect(shapes.get('addDrink')).toMatchObject({
             body: { type: undefined, schema: TEXT },
             response: NUMBER,
@@ -84,7 +85,7 @@ describe('operationShapes', () => {
             responses: { 201: { content: gives } },
         };
         const document = { paths: { '/drinks': { post: operation } } };
-        return operationShapes(document, '3.1').get('addDrink')?.unsupported;
+        return operationShapes(new SpecDocument(document, '3.1')).get('addDrink')?.unsupported;
     }
 
     test.each(['application/xml', 'text/xml', 'application/soap+xml; charset=utf-8'])(
@@ -101,7 +102,9 @@ describe('operationShapes', () => {
             operationId: 'addDrink',
             requestBody: { content: { 'multipart/form-data': media } },
         };
-        const shape = operationShapes({ paths: { '/drinks': { post } } }, '3.1').get('addDrink');
+        const shape = operationShapes(
+            new SpecDocument({ paths: { '/drinks': { post } } }, '3.1'),
+        ).get('addDrink');
         expect(shape?.body?.partTypes).toEqual(new Map([['photo', 'image/png']]));
     });
 
@@ -112,7 +115,9 @@ describe('operationShapes', () => {
         const photo = { name: 'photo', in: 'formData', type: 'file' };
         const name = { name: 'name', in: 'formData', required: true, type: 'string' };
         const post = { operationId: 'addDrink', parameters: [name, photo], consumes };
-        const shape = operationShapes({ paths: { '/drinks': { post } } }, '2.0').get('addDrink');
+        const shape = operationShapes(
+            new SpecDocument({ paths: { '/drinks': { post } } }, '2.0'),
+        ).get('addDrink');
         expect(shape).toMatchObject({
             body: {
                 type,
@@ -132,7 +137,9 @@ describe('operationShapes', () => {
             operationId: 'addDrink',
             requestBody: { content: { 'application/json': media } },
         };
-        const shape = operationShapes({ paths: { '/drinks': { post } } }, '3.1').get('addDrink');
+        const shape = operationShapes(
+            new SpecDocument({ paths: { '/drinks': { post } } }, '3.1'),
+        ).get('addDrink');
         expect(shape?.body?.example).toEqual({ name: 'tea' });
     });
 
@@ -155,8 +162,10 @@ describe('operationShapes', () => {
         });
         const unsupported = (lists: object, all: object) =>
             operationShapes(
-                { swagger: '2.0', ...all, paths: { '/drinks': { post: post(lists) } } },
-                '2.0',
+                new SpecDocument(
+                    { swagger: '2.0', ...all, paths: { '/drinks': { post: post(lists) } } },
+                    '2.0',
+                ),
             ).get('addDrink')?.unsupported;
         const xml = ['application/xml', 'text/xml'];
         const both = [...xml, 'application/json'];

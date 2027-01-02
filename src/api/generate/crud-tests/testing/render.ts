@@ -4,7 +4,6 @@ import type { IApiTestKinds, IRefusalStatuses } from '../../../../define-config.
 import { groupEndpoints } from '../../analyse/endpoints.ts';
 import { normaliseSpec } from '../../analyse/normalise/index.ts';
 import { operationShapes, listOperations } from '../../analyse/operations/index.ts';
-import { SchemaReader } from '../../analyse/SchemaReader.ts';
 import { TestDataEmitter, type ITestInput } from '../emit-data.ts';
 import { endpointModels } from '../endpoint-models.ts';
 import { emitSpecs } from '../specs/index.ts';
@@ -28,18 +27,18 @@ export function inputOf(
     kinds: IApiTestKinds = {},
 ): ITestInput {
     const options = { requireBodies: true, requireResponseFields: false, resources: {} };
-    const { document } = normaliseSpec(
+    const { spec } = normaliseSpec(
         { openapi: '3.1.0', info: { title: 'Shop', version: '1' }, paths },
         '3.1',
         options,
     );
-    const operations = listOperations(document, '3.1');
+    const operations = listOperations(spec);
     return {
         slug: 'shop',
-        schemas: new SchemaReader(document),
+        schemas: spec.schemas,
         models: endpointModels({
-            endpoints: groupEndpoints(document, '3.1', operations).endpoints,
-            shapes: operationShapes(document, '3.1'),
+            endpoints: groupEndpoints(spec, operations).endpoints,
+            shapes: operationShapes(spec),
             requestTypeOf: (id) => `T${id}Request`,
         }),
         writes: (kind) => kinds[kind] ?? true,

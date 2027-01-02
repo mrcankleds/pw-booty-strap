@@ -38,7 +38,7 @@ describe('normaliseSpec', () => {
 
     test('restores security schemes that the bundler hoisted into the schemas', async () => {
         const bundled = await fixture('v31/openapi.yaml');
-        const { document } = normaliseSpec(bundled, '3.1', OPTIONS);
+        const { document } = normaliseSpec(bundled, '3.1', OPTIONS).spec;
         expect(at(document, '#/components/securitySchemes/ApiKeyAuth')).toMatchObject({
             type: 'apiKey',
             name: 'X-API-Key',
@@ -51,7 +51,11 @@ describe('normaliseSpec', () => {
 
     describe('operation ids', () => {
         test('become camelCase, keeping the original', async () => {
-            const { document } = normaliseSpec(await fixture('openapi30.yaml'), '3.0', OPTIONS);
+            const { document } = normaliseSpec(
+                await fixture('openapi30.yaml'),
+                '3.0',
+                OPTIONS,
+            ).spec;
             const post = at(document, '#/paths/~1users/post');
             expect(post).toMatchObject({
                 operationId: 'createUser',
@@ -67,14 +71,21 @@ describe('normaliseSpec', () => {
         });
 
         test('are built from the route when missing', async () => {
-            const { document } = normaliseSpec(await fixture('openapi30.yaml'), '3.0', OPTIONS);
+            const { document } = normaliseSpec(
+                await fixture('openapi30.yaml'),
+                '3.0',
+                OPTIONS,
+            ).spec;
             const operation = at(document, '#/paths/~1users~1{id}/delete');
             expect(operation).toMatchObject({ operationId: 'deleteUsersById' });
             expect(isRecord(operation) && 'x-original-operation-id' in operation).toBe(false);
         });
 
         test('are made unique, with a warning', () => {
-            const { document, warnings } = normaliseSpec(
+            const {
+                spec: { document },
+                warnings,
+            } = normaliseSpec(
                 openApi({
                     '/a': { get: { operationId: 'get_thing', responses: {} } },
                     '/b': { get: { operationId: 'getThing', responses: {} } },
@@ -96,7 +107,10 @@ describe('normaliseSpec', () => {
     describe('path parameters', () => {
         test('are declared as text when the document does not describe them, with a warning', () => {
             const id = { name: 'id', in: 'path', required: true, schema: { type: 'integer' } };
-            const { document, warnings } = normaliseSpec(
+            const {
+                spec: { document },
+                warnings,
+            } = normaliseSpec(
                 openApi({
                     '/pets/{id}/toys/{toy}': {
                         parameters: [id],
@@ -121,7 +135,7 @@ describe('normaliseSpec', () => {
                 { swagger: '2.0', paths: { '/pets/{id}': { get: { responses: {} } } } },
                 '2.0',
                 OPTIONS,
-            );
+            ).spec;
             expect(at(document, '#/paths/~1pets~1{id}/get/parameters')).toEqual([
                 { name: 'id', in: 'path', required: true, type: 'string' },
             ]);
@@ -130,7 +144,10 @@ describe('normaliseSpec', () => {
         test('are left alone when described, whatever style the path marks them with', () => {
             const parameters = [{ name: 'id', in: 'path', required: true, schema: {} }];
             const get = { parameters, responses: {} };
-            const { document, warnings } = normaliseSpec(
+            const {
+                spec: { document },
+                warnings,
+            } = normaliseSpec(
                 openApi({ '/a/{id}': { get }, '/b/{id*}': { get }, '/c/{;id}': { get } }),
                 '3.0',
                 OPTIONS,
@@ -144,7 +161,11 @@ describe('normaliseSpec', () => {
 
     describe('requireBodies', () => {
         test('marks POST, PUT and PATCH bodies required unless stated', async () => {
-            const { document } = normaliseSpec(await fixture('openapi30.yaml'), '3.0', OPTIONS);
+            const { document } = normaliseSpec(
+                await fixture('openapi30.yaml'),
+                '3.0',
+                OPTIONS,
+            ).spec;
             expect(at(document, '#/paths/~1users/post/requestBody/required')).toBe(true);
             expect(at(document, '#/paths/~1users~1{id}/patch/requestBody/required')).toBe(true);
         });
@@ -159,7 +180,7 @@ describe('normaliseSpec', () => {
                 }),
                 '3.0',
                 OPTIONS,
-            );
+            ).spec;
             expect(at(document, '#/paths/~1a/post/requestBody/required')).toBe(false);
             expect(at(document, '#/paths/~1a/get/requestBody/required')).toBeUndefined();
         });
@@ -168,13 +189,17 @@ describe('normaliseSpec', () => {
             const { document } = normaliseSpec(await fixture('openapi30.yaml'), '3.0', {
                 ...OPTIONS,
                 requireBodies: false,
-            });
+            }).spec;
             expect(at(document, '#/paths/~1users/post/requestBody/required')).toBeUndefined();
         });
 
         test('marks the body parameter in Swagger 2.0', async () => {
             const version: TSpecVersion = '2.0';
-            const { document } = normaliseSpec(await fixture('swagger2.json'), version, OPTIONS);
+            const { document } = normaliseSpec(
+                await fixture('swagger2.json'),
+                version,
+                OPTIONS,
+            ).spec;
             expect(at(document, '#/paths/~1users/post/parameters/0/required')).toBe(true);
         });
     });
@@ -200,7 +225,7 @@ describe('normaliseSpec', () => {
                 schemas: { constructor: { type: 'apiKey', name: 'X-Key', in: 'header' } },
                 securitySchemes: { Key: { $ref: '#/components/schemas/constructor' } },
             };
-            const result = normaliseSpec(document, '3.0', OPTIONS).document;
+            const result = normaliseSpec(document, '3.0', OPTIONS).spec.document;
             expect(at(result, '#/components/securitySchemes/Key')).toMatchObject({
                 type: 'apiKey',
             });
@@ -212,7 +237,7 @@ describe('normaliseSpec', () => {
                 schemas: {},
                 securitySchemes: { Key: { $ref: '#/components/schemas/toString' } },
             };
-            const result = normaliseSpec(document, '3.0', OPTIONS).document;
+            const result = normaliseSpec(document, '3.0', OPTIONS).spec.document;
             expect(at(result, '#/components/securitySchemes/Key')).toEqual({
                 $ref: '#/components/schemas/toString',
             });
@@ -272,12 +297,15 @@ describe('normaliseSpec', () => {
         };
 
         test('is off by default', () => {
-            const { document } = normaliseSpec(openApi(paths, schemas), '3.0', OPTIONS);
+            const { document } = normaliseSpec(openApi(paths, schemas), '3.0', OPTIONS).spec;
             expect(at(document, '#/components/schemas/Out/required')).toBeUndefined();
         });
 
         test('requires response-only schemas, and warns about shared ones', () => {
-            const { document, warnings } = normaliseSpec(openApi(paths, schemas), '3.0', {
+            const {
+                spec: { document },
+                warnings,
+            } = normaliseSpec(openApi(paths, schemas), '3.0', {
                 ...OPTIONS,
                 requireResponseFields: true,
             });

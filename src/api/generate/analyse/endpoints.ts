@@ -2,15 +2,14 @@
 // items the API can filter on.
 
 import type { IEndpointList, TEndpointMethod } from '../../types/index.ts';
-import type { TSpecVersion } from '../spec/detect-version.ts';
-import type { TJsonObject } from '../spec/json.ts';
 import {
     operationShapes,
     type IOperationShape,
     type IParameterShape,
     type IOperationInfo,
 } from './operations/index.ts';
-import { SchemaReader } from './SchemaReader.ts';
+import type { SchemaReader } from './SchemaReader.ts';
+import type { SpecDocument } from './SpecDocument.ts';
 
 /** The operations behind one HTTP method of an endpoint. */
 interface IEndpointFormInfo {
@@ -130,21 +129,19 @@ function findItems(
 /**
  * Groups the operations of a normalised document into endpoints.
  *
- * @param document - The normalised document.
- * @param version - The specification family.
+ * @param spec - The normalised document.
  * @param operations - Every operation of the document.
  * @returns The endpoints and any warnings.
  *
  * @internal
  */
 export function groupEndpoints(
-    document: TJsonObject,
-    version: TSpecVersion,
+    spec: SpecDocument,
     operations: readonly IOperationInfo[],
 ): IEndpointGrouping {
     const warnings: string[] = [];
-    const schemas = new SchemaReader(document);
-    const shapes = operationShapes(document, version);
+    const { schemas } = spec;
+    const shapes = operationShapes(spec);
     const grouped = new Map<string, Map<TEndpointMethod, IEndpointFormInfo>>();
     for (const operation of operations) {
         const { path, isItem } = endpointOf(operation.path);

@@ -23,6 +23,7 @@ import {
     patchSchemas,
 } from './patches/index.ts';
 import { forEachOperation, inlinePathItemRefs, parametersOf } from '../operations/index.ts';
+import { SpecDocument } from '../SpecDocument.ts';
 
 /**
  * What {@link normaliseSpec} should change.
@@ -43,7 +44,7 @@ export interface INormaliseOptions {
  */
 export interface INormalisedSpec {
     /** The patched copy. */
-    readonly document: TJsonObject;
+    readonly spec: SpecDocument;
     /** Things worth telling the user about, such as schemas that were left alone. */
     readonly warnings: readonly string[];
 }
@@ -114,7 +115,8 @@ export function normaliseSpec(
     version: TSpecVersion,
     options: INormaliseOptions,
 ): INormalisedSpec {
-    const document = structuredClone(input);
+    const spec = new SpecDocument(structuredClone(input), version);
+    const { document } = spec;
     const warnings: string[] = [];
     restoreSecuritySchemes(document, version);
     inlinePathItemRefs(document);
@@ -139,7 +141,7 @@ export function normaliseSpec(
     }
     // Last, because the schema of a stream then no longer counts as that of a response.
     moveStreams(document, version);
-    return { document, warnings };
+    return { spec, warnings };
 }
 
 /**

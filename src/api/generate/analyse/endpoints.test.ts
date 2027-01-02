@@ -24,8 +24,8 @@ function listOf(properties: object): object {
 /** Groups the endpoints of an OpenAPI 3.1 document with the given paths. */
 function group(paths: object, components: object = {}): IEndpointGrouping {
     const input: TJsonObject = { openapi: '3.1.0', paths, components };
-    const { document } = normaliseSpec(input, '3.1', OPTIONS);
-    return groupEndpoints(document, '3.1', listOperations(document, '3.1'));
+    const { spec } = normaliseSpec(input, '3.1', OPTIONS);
+    return groupEndpoints(spec, listOperations(spec));
 }
 
 const NAME = { name: { type: 'string' } };
@@ -191,7 +191,7 @@ describe('the list of an endpoint', () => {
     });
 
     test('is read from an OpenAPI 2.0 document', () => {
-        const { document } = normaliseSpec(
+        const { spec } = normaliseSpec(
             {
                 swagger: '2.0',
                 paths: {
@@ -206,7 +206,7 @@ describe('the list of an endpoint', () => {
             '2.0',
             OPTIONS,
         );
-        const { endpoints } = groupEndpoints(document, '2.0', listOperations(document, '2.0'));
+        const { endpoints } = groupEndpoints(spec, listOperations(spec));
         expect(endpoints[0]?.list).toEqual({ query: ['name'] });
     });
 });
@@ -217,9 +217,9 @@ describe('normaliseSpec for endpoints', () => {
             openapi: '3.1.0',
             paths: { '/x': { get: { ...ok({}), operationId: 'endpoint' }, trace: ok({}) } },
         };
-        const { document, warnings } = normaliseSpec(input, '3.1', OPTIONS);
-        expect(listOperations(document, '3.1').map(({ id }) => id)).toEqual(['endpoint2']);
-        expect(document).not.toHaveProperty(['paths', '/x', 'trace']);
+        const { spec, warnings } = normaliseSpec(input, '3.1', OPTIONS);
+        expect(listOperations(spec).map(({ id }) => id)).toEqual(['endpoint2']);
+        expect(spec.document).not.toHaveProperty(['paths', '/x', 'trace']);
         expect(warnings).toEqual([
             'TRACE /x is left out: fetch cannot send TRACE requests.',
             'Operation id "endpoint" is reserved; GET /x is now "endpoint2".',

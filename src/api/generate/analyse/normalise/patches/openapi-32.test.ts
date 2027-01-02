@@ -21,7 +21,7 @@ describe('an OpenAPI 3.2 document', () => {
             cwd: FIXTURES,
             offline: true,
         });
-        const { document } = normaliseSpec(loaded.document, '3.1', OPTIONS);
+        const { document } = normaliseSpec(loaded.document, '3.1', OPTIONS).spec;
         expect(
             resolvePointer(
                 document,
@@ -41,7 +41,7 @@ describe('an OpenAPI 3.2 document', () => {
         const { document } = normalise(
             {},
             { schemas: { Book: { properties: { content } }, Page: { type: 'string' } } },
-        );
+        ).spec;
         expect(
             resolvePointer(document, '#/components/schemas/Book/properties/content/items'),
         ).toEqual(content.items);
@@ -53,12 +53,15 @@ describe('an OpenAPI 3.2 document', () => {
     ])('leaves a media type alone when its reference %s', (_kind, reference) => {
         const content = { 'application/json': { $ref: '#/components/mediaTypes/A' } };
         const get = { responses: { 200: { content } } };
-        const { document } = normalise({ '/a': { get } }, { mediaTypes: { A: reference } });
+        const { document } = normalise({ '/a': { get } }, { mediaTypes: { A: reference } }).spec;
         expect(resolvePointer(document, '#/paths/~1a/get/responses/200/content')).toEqual(content);
     });
 
     test('leaves out the methods that cannot be sent, with a warning for each', () => {
-        const { document, warnings } = normalise({
+        const {
+            spec: { document },
+            warnings,
+        } = normalise({
             '/books': {
                 get: { responses: {} },
                 query: { responses: {} },
@@ -78,7 +81,10 @@ describe('an OpenAPI 3.2 document', () => {
     test('leaves out a parameter that is the whole query string', () => {
         const page = { name: 'page', in: 'header' };
         const parameters = [page, { $ref: '#/components/parameters/Filter' }];
-        const { document, warnings } = normalise(
+        const {
+            spec: { document },
+            warnings,
+        } = normalise(
             { '/books': { parameters, get: { responses: {} }, delete: { responses: {} } } },
             { parameters: { Filter: { name: 'filter', in: 'querystring' } } },
         );
@@ -89,7 +95,10 @@ describe('an OpenAPI 3.2 document', () => {
 
     test('leaves out only the operation that needs the whole query string', () => {
         const parameters = [{ name: 'filter', in: 'querystring', required: true }];
-        const { document, warnings } = normalise({
+        const {
+            spec: { document },
+            warnings,
+        } = normalise({
             '/books': { get: { parameters, responses: {} }, post: { responses: {} } },
         });
         expect(resolvePointer(document, '#/paths/~1books/get')).toBeUndefined();

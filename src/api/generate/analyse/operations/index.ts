@@ -7,7 +7,6 @@ export {
 export {
     type IOperationInfo,
     baseUrlCredentialWarning,
-    baseUrlOf,
     forEachOperation,
     inlinePathItemRefs,
     listOperations,
