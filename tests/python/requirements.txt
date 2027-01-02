@@ -1,5 +1,6 @@
 # Only for `draft-python.ts`, which checks the page objects that `draft --language python` writes.
+# They need Python 3.10 or newer.
 mypy==1.19.1
 playwright==1.60.0
-pytest==8.4.2
-pytest-playwright==0.7.1
+pytest==9.0.3
+pytest-playwright==0.7.2
