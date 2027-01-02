@@ -43,6 +43,8 @@ const PASSKEY = `<button id="make">Create a passkey</button><button id="use">Sig
 </script>`;
 
 let logins = 0;
+/** The code when the form was opened. The next one can start before the form is sent. */
+let codeAtOpening = '';
 const SITE = createServer((incoming, outgoing) => {
     const url = new URL(incoming.url ?? '/', 'http://localhost');
     const pages = new Map([
@@ -50,13 +52,14 @@ const SITE = createServer((incoming, outgoing) => {
         ['/home', HOME],
         ['/passkey', PASSKEY],
     ]);
-    if (url.pathname !== '/check') {
-        outgoing.writeHead(200, { 'content-type': 'text/html' });
-        outgoing.end(pages.get(url.pathname) ?? '');
-        return;
-    }
     void totp(SECRET)().then((code) => {
-        const isRight = url.searchParams.get('code') === code;
+        if (url.pathname !== '/check') {
+            codeAtOpening = url.pathname === '/login' ? code : codeAtOpening;
+            outgoing.writeHead(200, { 'content-type': 'text/html' });
+            outgoing.end(pages.get(url.pathname) ?? '');
+            return;
+        }
+        const isRight = [codeAtOpening, code].includes(url.searchParams.get('code') ?? 'missing');
         logins += 1;
         outgoing.writeHead(isRight ? 200 : 401);
         outgoing.end(isRight ? 'ada' : '');
