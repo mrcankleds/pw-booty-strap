@@ -19,7 +19,11 @@ export {
     type IApiOperationRef,
     type TRequestSource,
 } from './client/index.ts';
-export type { TApiDefinitions, TBaseUrlOverrides } from './playwright/page-registry.ts';
+export type {
+    TApiDefinitions,
+    TApiFixture,
+    TBaseUrlOverrides,
+} from './playwright/page-registry.ts';
 export { pick } from './playwright/pick.ts';
 export {
     GraphqlTestData,
@@ -50,7 +54,6 @@ export {
     type IApiIdentityFixtures,
     type IApiTestOptions,
     type ICreatedApiTest,
-    type TApiFixture,
     type TNoIdentities,
 } from './playwright/test.ts';
 export type * from './types/index.ts';

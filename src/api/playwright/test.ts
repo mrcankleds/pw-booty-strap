@@ -7,12 +7,9 @@ import {
     withIdentities,
     type ISavedLoginFixture,
 } from '../../auth/runtime/fixtures.ts';
-import { identitySides } from '../../auth/runtime/identity-sides.ts';
 import type {
     IIdentities,
     IIdentity,
-    IIdentityChoice,
-    IIdentityHandle,
     IIdentityManager,
     IIdentityTestFixtures,
     IIdentityWorkerFixtures,
@@ -20,41 +17,26 @@ import type {
     TIdentityName,
 } from '../../auth/types.ts';
 import { expect, test as base, type WebFixture } from '../../pom/fixtures/index.ts';
-import {
-    hasTokenFor,
-    openClient,
-    type IInternalClientOptions,
-    type TRequestSource,
-} from '../client/index.ts';
+import { hasTokenFor } from '../client/index.ts';
+import { ApiTestClients } from './ApiTestClients.ts';
 import {
     CLEAN_UP_TIMEOUT,
     cleanUpFixture,
     markTest,
-    observerOf,
     runSession,
     trackPages,
     type ICleanUpSession,
 } from './clean-up/index.ts';
+import { IdentityContexts } from './IdentityContexts.ts';
 import {
     registerApis,
     withBaseUrls,
     type TApiDefinitions,
+    type TApiFixture,
     type TBaseUrlOverrides,
 } from './page-registry.ts';
 import { disposeAll, newApiContext, savedLoginIfNeeded } from './request-context.ts';
-import { withTimeOfItsOwn } from './sign-in-time.ts';
-import type { ICleanUp, TApiClientOf, TCleanUpSetting } from '../types/index.ts';
-
-/**
- * The `api` fixture: one typed client per registered slug.
- *
- * @typeParam TRegistry - The generated registry.
- *
- * @public
- */
-export type TApiFixture<TRegistry extends TApiDefinitions> = {
-    readonly [TSlug in keyof TRegistry]: TApiClientOf<TRegistry[TSlug]>;
-};
+import type { ICleanUp, TCleanUpSetting } from '../types/index.ts';
 
 /**
  * The fixtures and options that {@link createApiTest} adds.
@@ -243,70 +225,7 @@ export function createApiTest<
     // and the precise `test` type is restored once, below.
     const given = options.identities ?? defineIdentities({});
     const declared: IIdentities = { identities: given.identities, options: { ...given.options } };
-    /**
-     * Finds who a test's API calls run as.
-     *
-     * @param identity - The test's `identity` option.
-     * @param manager - The worker's identities.
-     * @returns The identity's handle, or `undefined` for nobody.
-     */
-    const apiHandle = (
-        identity: IIdentityChoice,
-        manager: IIdentityManager,
-    ): IIdentityHandle | undefined => {
-        const { api } = identitySides(identity, declared.options);
-        return api === undefined ? undefined : manager.handle(api);
-    };
-    /**
-     * Whether an identity can sign in to a site, so that its cookies can take the place of a token.
-     *
-     * @param name - The identity's name, or an empty string for nobody.
-     * @returns `true` when it has a `storageState`.
-     */
-    const hasSavedLogin = (name: string): boolean =>
-        declared.identities[name]?.storageState !== undefined;
-    /**
-     * Builds the options of every client in a test, so that `api`, `apiAs` and pages agree.
-     *
-     * @param identity - Who the clients call as, or `undefined`.
-     * @param session - Records what the clients create, when clean-up is on.
-     * @returns The client options.
-     */
-    const clientOptions = (
-        identity: IIdentityHandle | undefined,
-        session: ICleanUpSession | undefined,
-    ): IInternalClientOptions => ({
-        credentialContext: { identity, forceRefresh: false },
-        retryOnUnauthorized: options.retryOnUnauthorized,
-        includeErrorBody: options.includeErrorBody,
-        hasSavedLogin: hasSavedLogin(identity?.name ?? ''),
-        observer: observerOf(session, identity?.name ?? ''),
-    });
-    /**
-     * Creates one client per registered API.
-     *
-     * @param requestFor - Finds what the requests to an API are sent through, by its slug.
-     * @param overrides - The `apiBaseUrls` option.
-     * @param identity - Who the clients call as, or `undefined`.
-     * @param session - Records what the clients create, when clean-up is on.
-     * @returns The typed clients.
-     */
-    const clientsFor = (
-        requestFor: (slug: string) => TRequestSource,
-        overrides: TBaseUrlOverrides<TRegistry> | undefined,
-        identity: IIdentityHandle | undefined,
-        session: ICleanUpSession | undefined,
-    ): TApiFixture<TRegistry> => {
-        const api = Object.fromEntries(
-            Object.entries(withBaseUrls(registry, overrides)).map(([slug, definition]) => [
-                slug,
-                openClient(definition, requestFor(slug), clientOptions(identity, session)),
-            ]),
-        );
-        // `Object.fromEntries` widens the keys to `string`. Every slug of the registry gets
-        // exactly one client built from its own definition, so this restores `TApiFixture`.
-        return api as TApiFixture<TRegistry>;
-    };
+    const clients = new ApiTestClients(registry, declared, options);
     const test = withIdentities(base, declared).extend<
         IApiFixtures<TRegistry> &
             IApiIdentityFixtures<TRegistry, TIdentityMap> &
@@ -336,7 +255,7 @@ export function createApiTest<
                 use,
                 testInfo,
             ) => {
-                const { api, ui } = identitySides(identity, declared.options);
+                const { api, ui } = clients.sidesOf(identity);
                 if (api === ui) {
                     await use(undefined);
                     return;
@@ -406,8 +325,8 @@ export function createApiTest<
                         identities,
                         savedLogin,
                         fallback: declared.options.defaultApiIdentity,
-                        hasSavedLogin,
-                        own: apiHandle(identity, identities)?.name ?? '',
+                        hasSavedLogin: (name) => clients.hasSavedLogin(name),
+                        own: clients.callerOf(identity, identities)?.name ?? '',
                         ownRequest: apiRequest ?? request,
                         playwright,
                         atEnd,
@@ -431,8 +350,8 @@ export function createApiTest<
             { scope: 'test', timeout: CLEAN_UP_TIMEOUT, box: true },
         ],
         cleanUp: async ({ _cleanUpSession: session, identity }, use, testInfo) => {
-            const { api: current } = identitySides(identity, declared.options);
-            await use(cleanUpFixture<TRegistry>(session, current ?? '', testInfo));
+            const { api } = clients.sidesOf(identity);
+            await use(cleanUpFixture<TRegistry>(session, api ?? '', testInfo));
         },
         api: async (
             {
@@ -446,10 +365,10 @@ export function createApiTest<
             use,
         ) => {
             await use(
-                clientsFor(
+                clients.open(
                     () => apiRequest ?? request,
                     apiBaseUrls,
-                    apiHandle(identity, identities),
+                    clients.callerOf(identity, identities),
                     session,
                 ),
             );
@@ -468,26 +387,8 @@ export function createApiTest<
             use,
             testInfo,
         ) => {
-            // Every other identity gets its own request contexts, so that cookies set by one identity's
-            // responses are never sent on another identity's requests. They are opened when the first
-            // request is sent, so that nobody signs in for a test that does not need it.
-            const { api } = identitySides(identity, declared.options);
-            const contexts = new Map<string, Promise<APIRequestContext>>();
-            const contextOf = async (
-                name: string,
-                usesLogin: boolean,
-            ): Promise<APIRequestContext> => {
-                const key = `${String(usesLogin)} ${name}`;
-                const opened =
-                    contexts.get(key) ??
-                    (usesLogin
-                        ? withTimeOfItsOwn(testInfo, async () =>
-                              newApiRequest(await savedLogin(name)),
-                          )
-                        : newApiRequest());
-                contexts.set(key, opened);
-                return opened;
-            };
+            const { api } = clients.sidesOf(identity);
+            const contexts = new IdentityContexts(newApiRequest, savedLogin, testInfo);
             const cache = new Map<string, TApiFixture<TRegistry>>();
             await use((name) => {
                 const known = cache.get(name);
@@ -495,10 +396,10 @@ export function createApiTest<
                     return known;
                 }
                 const handle = identities.handle(name);
-                const created = clientsFor(
+                const created = clients.open(
                     name === api
                         ? () => apiRequest ?? request
-                        : (slug) => async () => contextOf(name, !hasTokenFor(handle, slug)),
+                        : (slug) => async () => contexts.of(name, !hasTokenFor(handle, slug)),
                     apiBaseUrls,
                     handle,
                     session,
@@ -520,7 +421,7 @@ export function createApiTest<
             },
             use,
         ) => {
-            const handle = apiHandle(identity, identities);
+            const handle = clients.callerOf(identity, identities);
             const settle =
                 session === undefined
                     ? undefined
@@ -528,7 +429,7 @@ export function createApiTest<
             const unregister = registerApis(context, {
                 registry,
                 resolved: withBaseUrls(registry, apiBaseUrls),
-                options: clientOptions(handle, session),
+                options: clients.optionsFor(handle, session),
                 request: apiRequest,
             });
             await use(context);

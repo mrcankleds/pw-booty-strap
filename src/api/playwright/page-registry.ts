@@ -4,10 +4,21 @@
 
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test';
 import type { IApiClientOptions } from '../client/index.ts';
-import type { IApiDefinition } from '../types/index.ts';
+import type { IApiDefinition, TApiClientOf } from '../types/index.ts';
 
 /** Generated APIs by slug, as the generated registry exports them. */
 export type TApiDefinitions = Readonly<Record<string, IApiDefinition>>;
+
+/**
+ * The `api` fixture: one typed client per registered slug.
+ *
+ * @typeParam TRegistry - The generated registry.
+ *
+ * @public
+ */
+export type TApiFixture<TRegistry extends TApiDefinitions> = {
+    readonly [TSlug in keyof TRegistry]: TApiClientOf<TRegistry[TSlug]>;
+};
 
 /** What a test registers for the pages of its browser context. */
 interface IPageApis {
