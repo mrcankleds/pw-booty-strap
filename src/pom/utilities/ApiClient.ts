@@ -23,7 +23,7 @@ type TRequestOptions = Parameters<APIRequestContext['fetch']>[1];
  */
 export class ApiClient {
     /** The request context that sends the requests. */
-    private readonly request: APIRequestContext;
+    readonly #request: APIRequestContext;
     /** The API's base URL, without a trailing slash. */
     public readonly baseUrl: string;
 
@@ -34,7 +34,7 @@ export class ApiClient {
      * @param baseUrl - The API's base URL, for example `"https://example.com/api"`.
      */
     public constructor(request: APIRequestContext, baseUrl: string) {
-        this.request = request;
+        this.#request = request;
         // Stored without a trailing slash so that {@link ApiClient.url} can always add one.
         this.baseUrl = withoutTrailingSlashes(baseUrl);
     }
@@ -61,7 +61,7 @@ export class ApiClient {
      * @returns The response.
      */
     public async get(path: string, options?: TRequestOptions): Promise<APIResponse> {
-        return this.request.get(this.url(path), options);
+        return this.#request.get(this.url(path), options);
     }
 
     /**
@@ -72,7 +72,7 @@ export class ApiClient {
      * @returns The response.
      */
     public async post(path: string, options?: TRequestOptions): Promise<APIResponse> {
-        return this.request.post(this.url(path), options);
+        return this.#request.post(this.url(path), options);
     }
 
     /**
@@ -83,7 +83,7 @@ export class ApiClient {
      * @returns The response.
      */
     public async put(path: string, options?: TRequestOptions): Promise<APIResponse> {
-        return this.request.put(this.url(path), options);
+        return this.#request.put(this.url(path), options);
     }
 
     /**
@@ -94,7 +94,7 @@ export class ApiClient {
      * @returns The response.
      */
     public async patch(path: string, options?: TRequestOptions): Promise<APIResponse> {
-        return this.request.patch(this.url(path), options);
+        return this.#request.patch(this.url(path), options);
     }
 
     /**
@@ -105,6 +105,6 @@ export class ApiClient {
      * @returns The response.
      */
     public async delete(path: string, options?: TRequestOptions): Promise<APIResponse> {
-        return this.request.delete(this.url(path), options);
+        return this.#request.delete(this.url(path), options);
     }
 }

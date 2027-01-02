@@ -28,9 +28,9 @@ import { isAccessibleName, resolveRoleDefinition } from './resolve-definition.ts
  */
 export class ElementDescriptor<TElement extends Element> {
     /** The element class that wraps the resolved locator. */
-    private readonly type: TElementClass<TElement>;
+    readonly #type: TElementClass<TElement>;
     /** Finds the element's locator from the owner's root. */
-    private readonly resolve: TElementResolver;
+    readonly #resolve: TElementResolver;
 
     /**
      * Creates a descriptor.
@@ -46,15 +46,15 @@ export class ElementDescriptor<TElement extends Element> {
         definition: TRoleDefinition,
         role: TAriaRole | undefined,
     ) {
-        this.type = type;
+        this.#type = type;
         if (!isAccessibleName(definition)) {
-            this.resolve = typeof definition === 'function' ? definition : () => definition;
+            this.#resolve = typeof definition === 'function' ? definition : () => definition;
         } else if (role === undefined) {
             throw new Error(
                 `${type.name} has no static ROLE, so "${String(definition)}" cannot be found by accessible name. Pass a locator or resolver instead.`,
             );
         } else {
-            this.resolve = (root) => resolveRoleDefinition(root, role, definition);
+            this.#resolve = (root) => resolveRoleDefinition(root, role, definition);
         }
     }
 
@@ -65,6 +65,6 @@ export class ElementDescriptor<TElement extends Element> {
      * @returns The typed element.
      */
     public build(root: Locator): TElement {
-        return new this.type(this.resolve(root));
+        return new this.#type(this.#resolve(root));
     }
 }

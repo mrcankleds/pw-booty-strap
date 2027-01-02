@@ -34,7 +34,7 @@ const LOG = LOGGER.child('network');
  */
 export class NetworkMockUtility {
     /** The page whose requests are mocked. */
-    private readonly page: Page;
+    readonly #page: Page;
 
     /**
      * Creates network mocks for a page.
@@ -42,7 +42,7 @@ export class NetworkMockUtility {
      * @param page - The Playwright page.
      */
     public constructor(page: Page) {
-        this.page = page;
+        this.#page = page;
     }
 
     /**
@@ -66,14 +66,14 @@ export class NetworkMockUtility {
         body?: TDeepPartial<TOperationResponse<TApi, TId>>,
         args: IMockOperationOptions = {},
     ): Promise<TOperationResponse<TApi, TId>> {
-        const { definition } = resolveApi(this.page, api);
+        const { definition } = resolveApi(this.#page, api);
         const { operation, body: served } = await mockedOperation(definition, operationId, body);
         const route = operationRoute(definition.baseUrl, operation.path);
         const { status = 200 } = args;
         LOG.debug(
             `mockOperation ${definition.slug}.${operationId}: ${operation.method} ${operation.path} -> ${String(status)}`,
         );
-        await this.page.route(route, async (request) =>
+        await this.#page.route(route, async (request) =>
             request.request().method() === operation.method
                 ? request.fulfill({ status, json: served })
                 : request.fallback(),

@@ -59,7 +59,7 @@ export class Slider extends Element {
      */
     public async value(): Promise<number> {
         const value = parseNumberAttribute(
-            (await this.isNative())
+            (await this.#isNative())
                 ? await this.locator.inputValue()
                 : await this.locator.getAttribute(ARIA_VALUE_NOW),
             undefined,
@@ -78,7 +78,7 @@ export class Slider extends Element {
      */
     public async min(): Promise<number> {
         return parseNumberAttribute(
-            await this.locator.getAttribute((await this.isNative()) ? 'min' : ARIA_VALUE_MIN),
+            await this.locator.getAttribute((await this.#isNative()) ? 'min' : ARIA_VALUE_MIN),
             DEFAULT_RANGE_MIN,
         );
     }
@@ -91,7 +91,7 @@ export class Slider extends Element {
      */
     public async max(): Promise<number> {
         return parseNumberAttribute(
-            await this.locator.getAttribute((await this.isNative()) ? 'max' : ARIA_VALUE_MAX),
+            await this.locator.getAttribute((await this.#isNative()) ? 'max' : ARIA_VALUE_MAX),
             DEFAULT_RANGE_MAX,
         );
     }
@@ -125,7 +125,7 @@ export class Slider extends Element {
      * @throws A Playwright `TimeoutError` if the slider is not actionable in time.
      */
     public async increment(steps = 1): Promise<void> {
-        await this.pressRepeatedly('ArrowRight', steps);
+        await this.#pressRepeatedly('ArrowRight', steps);
     }
 
     /**
@@ -135,7 +135,7 @@ export class Slider extends Element {
      * @throws A Playwright `TimeoutError` if the slider is not actionable in time.
      */
     public async decrement(steps = 1): Promise<void> {
-        await this.pressRepeatedly('ArrowLeft', steps);
+        await this.#pressRepeatedly('ArrowLeft', steps);
     }
 
     /**
@@ -177,14 +177,14 @@ export class Slider extends Element {
                 `Cannot set the slider to ${String(target)}: its range is ${String(min)} to ${String(max)}.`,
             );
         }
-        if (await this.isNative()) {
-            await this.fillValue(target);
+        if (await this.#isNative()) {
+            await this.#fillValue(target);
         } else if (target === min) {
             await this.toMinimum();
         } else if (target === max) {
             await this.toMaximum();
         } else {
-            await this.stepTowards(target);
+            await this.#stepTowards(target);
         }
         await this.expectValueNow(target);
     }
@@ -201,7 +201,7 @@ export class Slider extends Element {
      */
     public async expectValueNow(value: number, options?: TAssertionOptions): Promise<void> {
         await expect(this.locator).toBeAttached(options);
-        if (await this.isNative()) {
+        if (await this.#isNative()) {
             await expect(this.locator).toHaveValue(String(value), options);
         } else {
             await expect
@@ -235,7 +235,7 @@ export class Slider extends Element {
      *
      * @returns `true` for `input type="range"`.
      */
-    private async isNative(): Promise<boolean> {
+    async #isNative(): Promise<boolean> {
         return await isNativeElement(this.locator, NATIVE_RANGE_XPATH);
     }
 
@@ -244,7 +244,7 @@ export class Slider extends Element {
      *
      * @param target - The value to reach.
      */
-    private async fillValue(target: number): Promise<void> {
+    async #fillValue(target: number): Promise<void> {
         try {
             await this.locator.fill(String(target));
         } catch (error: unknown) {
@@ -267,7 +267,7 @@ export class Slider extends Element {
      * @param key - The key to press.
      * @param times - How many presses.
      */
-    private async pressRepeatedly(key: string, times: number): Promise<void> {
+    async #pressRepeatedly(key: string, times: number): Promise<void> {
         for (let press = 0; press < times; press += 1) {
             await this.press(key);
         }
@@ -278,14 +278,14 @@ export class Slider extends Element {
      *
      * @param target - The value to reach.
      */
-    private async stepTowards(target: number): Promise<void> {
+    async #stepTowards(target: number): Promise<void> {
         const wanted = withoutRoundingError(target);
         let current = withoutRoundingError(await this.value());
         while (current !== wanted) {
             const direction = wanted > current ? 1 : -1;
             await this.press(direction > 0 ? 'ArrowRight' : 'ArrowLeft');
             const previous = current;
-            current = await this.waitForChangeFrom(previous, target);
+            current = await this.#waitForChangeFrom(previous, target);
             if ((current - wanted) * direction > 0) {
                 throw new Error(
                     `Cannot set the slider to ${String(target)}: its steps jump from ${String(previous)} past it to ${String(current)}.`,
@@ -302,7 +302,7 @@ export class Slider extends Element {
      * @returns The new value.
      * @throws An `Error` if the value does not change in time.
      */
-    private async waitForChangeFrom(previous: number, target: number): Promise<number> {
+    async #waitForChangeFrom(previous: number, target: number): Promise<number> {
         try {
             await expect
                 .poll(async () => withoutRoundingError(await this.value()))

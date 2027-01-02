@@ -133,7 +133,7 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
      * @throws If no configured radio is selected, or an assertion error if selection does not move.
      */
     public async selectNext(): Promise<void> {
-        await this.moveSelection('ArrowDown');
+        await this.#moveSelection('ArrowDown');
     }
 
     /**
@@ -142,7 +142,7 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
      * @throws If no configured radio is selected, or an assertion error if selection does not move.
      */
     public async selectPrevious(): Promise<void> {
-        await this.moveSelection('ArrowUp');
+        await this.#moveSelection('ArrowUp');
     }
 
     /**
@@ -150,7 +150,7 @@ export class RadioGroup<TConfig extends IRadioGroupConfig> extends BaseComponent
      *
      * @param key - The arrow key to press.
      */
-    private async moveSelection(key: 'ArrowDown' | 'ArrowUp'): Promise<void> {
+    async #moveSelection(key: 'ArrowDown' | 'ArrowUp'): Promise<void> {
         const current = await this.selectedName();
         if (current === undefined) {
             throw new Error('RadioGroup has no selected configured radio to move from.');

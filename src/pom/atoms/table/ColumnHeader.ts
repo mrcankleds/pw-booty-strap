@@ -110,9 +110,9 @@ export class ColumnHeader extends Element {
             ? async () => {
                   await button.click();
               }
-            : await this.headerClick();
+            : await this.#headerClick();
         for (let clicks = 0; clicks < maxClicks; clicks += 1) {
-            await this.clickAndAwaitChange(click, direction, options);
+            await this.#clickAndAwaitChange(click, direction, options);
             if ((await this.sortDirection()) === direction) {
                 return;
             }
@@ -127,7 +127,7 @@ export class ColumnHeader extends Element {
      *
      * @returns The click, which avoids a field in the middle of the header.
      */
-    private async headerClick(): Promise<() => Promise<void>> {
+    async #headerClick(): Promise<() => Promise<void>> {
         const hasField = (await this.locator.locator(FIELD_SELECTOR).count()) > 0;
         return async () => {
             await this.locator.click(hasField ? { position: BESIDE_FIELD } : undefined);
@@ -142,7 +142,7 @@ export class ColumnHeader extends Element {
      * @param options - How long to wait.
      * @throws An `Error` if the direction does not change in time.
      */
-    private async clickAndAwaitChange(
+    async #clickAndAwaitChange(
         click: () => Promise<void>,
         direction: TSortDirection,
         options?: TAssertionOptions,

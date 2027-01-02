@@ -100,7 +100,7 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
     /** Additional named content or controls scoped to the `<select>`, from the `elements` map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
     /** The configured option labels, by name. */
-    private readonly labels: ReadonlyMap<string, string>;
+    readonly #labels: ReadonlyMap<string, string>;
 
     /**
      * Creates a select from its `<select>` element and the option labels.
@@ -125,7 +125,7 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
 
         super(root, joinLocators('Select', options, extra));
         this.elements = extra.elements;
-        this.labels = new Map(Object.entries(labels));
+        this.#labels = new Map(Object.entries(labels));
     }
 
     /**
@@ -139,7 +139,7 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
         name: TConfigItemName<TConfig, 'options'>,
         options?: TActionOptions<'selectOption'>,
     ): Promise<void> {
-        await this.root.selectOption({ label: this.label(name) }, options);
+        await this.root.selectOption({ label: this.#label(name) }, options);
     }
 
     /**
@@ -154,7 +154,7 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
         options?: TActionOptions<'selectOption'>,
     ): Promise<void> {
         await this.root.selectOption(
-            names.map((name) => ({ label: this.label(name) })),
+            names.map((name) => ({ label: this.#label(name) })),
             options,
         );
     }
@@ -179,8 +179,8 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
      * @returns The selected names in declaration order; empty when nothing configured is selected.
      */
     public async selectedNames(): Promise<TConfigItemName<TConfig, 'options'>[]> {
-        const selected = await this.selectedLabels();
-        return this.names().filter((name) => selected.includes(this.label(name)));
+        const selected = await this.#selectedLabels();
+        return this.#names().filter((name) => selected.includes(this.#label(name)));
     }
 
     /**
@@ -214,8 +214,8 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
                 root: this.root,
                 noun: 'options',
                 state: 'selected',
-                names: this.names(),
-                locate: (name) => optionByLabel(this.root, this.label(name)),
+                names: this.#names(),
+                locate: (name) => optionByLabel(this.root, this.#label(name)),
             },
             names,
             options,
@@ -227,7 +227,7 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
      *
      * @returns The `HTMLOptionElement.label` of each selected option.
      */
-    private async selectedLabels(): Promise<string[]> {
+    async #selectedLabels(): Promise<string[]> {
         const labels: string[] = await this.root
             .locator('option:checked')
             .evaluateAll((options: readonly IPageOption[]) =>
@@ -242,9 +242,9 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
      * @param name - The configured option name.
      * @returns The visible label.
      */
-    private label(name: TConfigItemName<TConfig, 'options'>): string {
+    #label(name: TConfigItemName<TConfig, 'options'>): string {
         // `itemNamed` explains an unknown name, which types reject but JavaScript does not.
-        return itemNamed('Select', Object.fromEntries(this.labels), name);
+        return itemNamed('Select', Object.fromEntries(this.#labels), name);
     }
 
     /**
@@ -252,8 +252,8 @@ export class Select<TConfig extends ISelectConfig> extends BaseComponent<TSelect
      *
      * @returns The names.
      */
-    private names(): TConfigItemName<TConfig, 'options'>[] {
+    #names(): TConfigItemName<TConfig, 'options'>[] {
         // `Object.keys` loses the key type; the names are exactly the keys of the configured map.
-        return [...this.labels.keys()] as TConfigItemName<TConfig, 'options'>[];
+        return [...this.#labels.keys()] as TConfigItemName<TConfig, 'options'>[];
     }
 }

@@ -28,7 +28,7 @@ export class Row extends Selectable {
     public static readonly ROLE: TAriaRole = 'row';
 
     /** The row's cells, in document order. */
-    private readonly cells: Locator;
+    readonly #cells: Locator;
 
     /**
      * Creates a row wrapper for one Playwright locator.
@@ -37,7 +37,7 @@ export class Row extends Selectable {
      */
     public constructor(locator: Locator) {
         super(locator);
-        this.cells = cellsOfRow(locator);
+        this.#cells = cellsOfRow(locator);
     }
 
     /**
@@ -51,7 +51,7 @@ export class Row extends Selectable {
      */
     public async cellTexts(): Promise<string[]> {
         await this.locator.waitFor();
-        const texts = await this.cells.allInnerTexts();
+        const texts = await this.#cells.allInnerTexts();
         return texts.map((text) => text.trim());
     }
 
@@ -62,7 +62,7 @@ export class Row extends Selectable {
      * @returns A {@link Cell} for that position.
      */
     public cell(index: number): Cell {
-        return new Cell(this.cells.nth(index));
+        return new Cell(this.#cells.nth(index));
     }
 
     /**
@@ -79,6 +79,6 @@ export class Row extends Selectable {
      */
     public cellByColumnIndex(columnIndex: number): Cell {
         const declaring = this.locator.locator(`[aria-colindex="${String(columnIndex)}"]`);
-        return new Cell(this.cells.and(declaring).first());
+        return new Cell(this.#cells.and(declaring).first());
     }
 }

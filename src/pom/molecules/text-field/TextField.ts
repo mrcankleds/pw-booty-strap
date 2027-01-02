@@ -59,7 +59,7 @@ export class TextField<
     /** The semantic input wrapper. */
     public readonly input: TextInput;
     /** The configured error locator, or `undefined`; backs the error assertions. */
-    private readonly errorLocator: Locator | undefined;
+    readonly #errorLocator: Locator | undefined;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
 
@@ -96,7 +96,7 @@ export class TextField<
         };
 
         super(root, joinLocators('TextField', ownLocators({ input }), configured, extra));
-        this.errorLocator = parts.locators.error;
+        this.#errorLocator = parts.locators.error;
         this.input = new TextInput(input);
         this.elements = extra.elements;
     }
@@ -191,7 +191,7 @@ export class TextField<
         text?: string | RegExp,
         options?: TAssertionOptions,
     ): Promise<void> {
-        const error = this.requireError('expectError');
+        const error = this.#requireError('expectError');
         await expect(error).toBeVisible(options);
         if (text !== undefined) {
             await expectPartialText(error, text, options);
@@ -214,7 +214,7 @@ export class TextField<
         text: string | RegExp,
         options?: TAssertionOptions,
     ): Promise<void> {
-        const error = this.requireError('expectExactError');
+        const error = this.#requireError('expectExactError');
         await expect(error).toBeVisible(options);
         await expectExactText(error, text, options);
         await this.input.expectInvalid(options);
@@ -229,7 +229,7 @@ export class TextField<
      */
     public async expectNoError(options?: TAssertionOptions): Promise<void> {
         await expect(this.root, 'TextField is not on the page').toBeAttached(options);
-        const error = this.errorLocator;
+        const error = this.#errorLocator;
         if (error !== undefined) {
             await expect(error).toBeHidden(options);
         }
@@ -252,8 +252,8 @@ export class TextField<
      * @param method - The calling method, for the message.
      * @returns The error locator.
      */
-    private requireError(method: string): Locator {
-        const error = this.errorLocator;
+    #requireError(method: string): Locator {
+        const error = this.#errorLocator;
         if (error === undefined) {
             throw new Error(`TextField.${method}() needs the \`error\` part; configure it.`);
         }

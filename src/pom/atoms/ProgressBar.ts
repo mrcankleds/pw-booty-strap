@@ -47,7 +47,7 @@ export class ProgressBar extends Element {
      * @throws A Playwright `TimeoutError` if the bar does not exist in time.
      */
     public async value(): Promise<number | undefined> {
-        if (!(await this.isNative())) {
+        if (!(await this.#isNative())) {
             return parseNumberAttribute(await this.locator.getAttribute(ARIA_VALUE_NOW), undefined);
         }
         const raw = await this.locator.getAttribute('value');
@@ -68,7 +68,7 @@ export class ProgressBar extends Element {
      * @throws A Playwright `TimeoutError` if the bar does not exist in time.
      */
     public async min(): Promise<number> {
-        if (await this.isNative()) {
+        if (await this.#isNative()) {
             return DEFAULT_RANGE_MIN;
         }
         return parseNumberAttribute(
@@ -85,7 +85,7 @@ export class ProgressBar extends Element {
      * @throws A Playwright `TimeoutError` if the bar does not exist in time.
      */
     public async max(): Promise<number> {
-        if (await this.isNative()) {
+        if (await this.#isNative()) {
             const max = parseNumberAttribute(
                 await this.locator.getAttribute('max'),
                 NATIVE_PROGRESS_MAX,
@@ -142,7 +142,7 @@ export class ProgressBar extends Element {
      */
     public async expectProgress(value: number, options?: TAssertionOptions): Promise<void> {
         await expect(this.locator).toBeAttached(options);
-        if (await this.isNative()) {
+        if (await this.#isNative()) {
             await expect
                 .poll(async () => await this.value(), {
                     ...options,
@@ -182,7 +182,7 @@ export class ProgressBar extends Element {
      */
     public async expectIndeterminate(options?: TAssertionOptions): Promise<void> {
         await expect(this.locator).toBeAttached(options);
-        const attribute = (await this.isNative()) ? 'value' : ARIA_VALUE_NOW;
+        const attribute = (await this.#isNative()) ? 'value' : ARIA_VALUE_NOW;
         await expect(this.locator).not.toHaveAttribute(attribute, /.*/, options);
     }
 
@@ -191,7 +191,7 @@ export class ProgressBar extends Element {
      *
      * @returns `true` for a `<progress>` element.
      */
-    private async isNative(): Promise<boolean> {
+    async #isNative(): Promise<boolean> {
         return await isNativeElement(this.locator, NATIVE_PROGRESS_XPATH);
     }
 }

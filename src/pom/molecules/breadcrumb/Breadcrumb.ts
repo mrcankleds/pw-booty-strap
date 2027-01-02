@@ -90,7 +90,7 @@ export class Breadcrumb<
      * @returns The trimmed text of each item.
      */
     public async labels(): Promise<string[]> {
-        const texts = await this.items().allInnerTexts();
+        const texts = await this.#items().allInnerTexts();
         return texts.map((text) => text.trim());
     }
 
@@ -107,8 +107,8 @@ export class Breadcrumb<
         labels: readonly (string | RegExp)[],
         options?: TAssertionOptions,
     ): Promise<void> {
-        await this.expectOnPage(options);
-        await expect(this.items()).toHaveText([...labels], options);
+        await this.#expectOnPage(options);
+        await expect(this.#items()).toHaveText([...labels], options);
     }
 
     /**
@@ -154,7 +154,7 @@ export class Breadcrumb<
      * differs at the timeout.
      */
     public async expectCurrent(label: string | RegExp, options?: TAssertionOptions): Promise<void> {
-        await this.expectOnPage(options);
+        await this.#expectOnPage(options);
         await expectExactText(this.root.locator(CURRENT_SELECTOR).first(), label, options);
     }
 
@@ -164,7 +164,7 @@ export class Breadcrumb<
      * @param options - How long to retry.
      * @throws An assertion error if the breadcrumb is not on the page at the timeout.
      */
-    private async expectOnPage(options?: TAssertionOptions): Promise<void> {
+    async #expectOnPage(options?: TAssertionOptions): Promise<void> {
         await expect(this.root, 'Breadcrumb is not on the page').toBeAttached(options);
     }
 
@@ -173,7 +173,7 @@ export class Breadcrumb<
      *
      * @returns A locator for every list item in the landmark.
      */
-    private items(): Locator {
+    #items(): Locator {
         return this.root.getByRole('listitem');
     }
 }

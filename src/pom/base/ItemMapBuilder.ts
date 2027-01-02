@@ -121,7 +121,7 @@ export class ItemMapBuilder<
     TSuffix extends string,
 > {
     /** What to build, fixed for every instance of the component. */
-    private readonly spec: IItemMapSpec<TBase, TKey, TItem, TSuffix>;
+    readonly #spec: IItemMapSpec<TBase, TKey, TItem, TSuffix>;
 
     /**
      * Fixes how the component's items are built.
@@ -129,7 +129,7 @@ export class ItemMapBuilder<
      * @param spec - The owner, configuration key, role, suffix and item factory.
      */
     public constructor(spec: IItemMapSpec<TBase, TKey, TItem, TSuffix>) {
-        this.spec = spec;
+        this.#spec = spec;
     }
 
     /**
@@ -147,7 +147,7 @@ export class ItemMapBuilder<
         config: TBase,
         options: IItemMapBuildOptions = {},
     ): IItemMaps<TConfig, TKey, TItem, TSuffix> {
-        const { owner, key, create, ...roleOptions } = this.spec;
+        const { owner, key, create, ...roleOptions } = this.#spec;
         const definitions: TRoleDefinitions | undefined = config[key];
         const extra = createExtraElements<TConfig>(root, config);
         assertUniqueLocatorNames(owner, [

@@ -55,9 +55,9 @@ export class Alert<
     TConfig extends IAlertConfig = TUnnamedConfig<IAlertConfig>,
 > extends BaseComponent<TAlertLocators<TConfig>> {
     /** The dismiss button, when one was configured. */
-    private readonly dismissControl: Button | undefined;
+    readonly #dismissControl: Button | undefined;
     /** The attribute that carries the severity, when configured. */
-    private readonly severityAttribute: string | undefined;
+    readonly #severityAttribute: string | undefined;
     /** Generic semantic elements generated from the configured element map. */
     public readonly elements: TElementInstances<TConfigElements<TConfig>>;
 
@@ -86,8 +86,8 @@ export class Alert<
         const own = ownLocators({ dismissButton: dismissControl?.locator });
 
         super(root, joinLocators('Alert', own, parts, extra));
-        this.dismissControl = dismissControl;
-        this.severityAttribute = config.severityAttribute;
+        this.#dismissControl = dismissControl;
+        this.#severityAttribute = config.severityAttribute;
         this.elements = extra.elements;
     }
 
@@ -97,10 +97,10 @@ export class Alert<
      * @throws If no `dismissButton` was configured.
      */
     public async dismiss(): Promise<void> {
-        if (this.dismissControl === undefined) {
+        if (this.#dismissControl === undefined) {
             throw new Error('Alert has no dismissButton configured, so it cannot be dismissed.');
         }
-        await this.dismissControl.click();
+        await this.#dismissControl.click();
         await this.expectHidden();
     }
 
@@ -194,11 +194,11 @@ export class Alert<
         severity: string | RegExp,
         options?: TAssertionOptions,
     ): Promise<void> {
-        if (this.severityAttribute === undefined) {
+        if (this.#severityAttribute === undefined) {
             throw new Error(
                 'Alert has no severityAttribute configured, so its severity cannot be checked.',
             );
         }
-        await expect(this.root).toHaveAttribute(this.severityAttribute, severity, options);
+        await expect(this.root).toHaveAttribute(this.#severityAttribute, severity, options);
     }
 }

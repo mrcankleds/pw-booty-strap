@@ -110,7 +110,7 @@ export class Pagination<
      * what the test wants, click `locators.next` itself.
      */
     public async next(options?: TActionOptions<'click'>): Promise<void> {
-        await this.step('next', options);
+        await this.#step('next', options);
     }
 
     /**
@@ -121,7 +121,7 @@ export class Pagination<
      * @throws An assertion error if the shown page number does not change in time.
      */
     public async previous(options?: TActionOptions<'click'>): Promise<void> {
-        await this.step('previous', options);
+        await this.#step('previous', options);
     }
 
     /**
@@ -150,7 +150,7 @@ export class Pagination<
      * @throws A Playwright `TimeoutError` if no such page control is visible.
      */
     public async goTo(page: number, options?: TActionOptions<'click'>): Promise<void> {
-        await this.pageControl(page).click(options);
+        await this.#pageControl(page).click(options);
     }
 
     /**
@@ -180,9 +180,9 @@ export class Pagination<
      */
     public async expectCurrent(page: number, options?: TAssertionOptions): Promise<void> {
         const marker = this.root.locator(ANY_CURRENT_SELECTOR);
-        const current = this.pageControl(page)
+        const current = this.#pageControl(page)
             .and(marker)
-            .or(marker.filter({ hasText: this.pageName(page) }));
+            .or(marker.filter({ hasText: this.#pageName(page) }));
         await expect(current.first(), `Page ${String(page)} is not current`).toBeAttached(options);
     }
 
@@ -197,9 +197,9 @@ export class Pagination<
      * still available, at the timeout.
      */
     public async expectFirstPage(options?: TAssertionOptions): Promise<void> {
-        await this.expectOnPage(options);
+        await this.#expectOnPage(options);
         await expect
-            .poll(async () => await this.endProblem('previous', 'first'), { ...options })
+            .poll(async () => await this.#endProblem('previous', 'first'), { ...options })
             .toBe('');
     }
 
@@ -215,9 +215,9 @@ export class Pagination<
      * still available, at the timeout.
      */
     public async expectLastPage(options?: TAssertionOptions): Promise<void> {
-        await this.expectOnPage(options);
+        await this.#expectOnPage(options);
         await expect
-            .poll(async () => await this.endProblem('next', 'last'), { ...options })
+            .poll(async () => await this.#endProblem('next', 'last'), { ...options })
             .toBe('');
     }
 
@@ -242,7 +242,7 @@ export class Pagination<
      *
      * @param options - How long to retry.
      */
-    private async expectOnPage(options?: TAssertionOptions): Promise<void> {
+    async #expectOnPage(options?: TAssertionOptions): Promise<void> {
         await expect(this.root, 'Pagination is not on the page').toBeAttached(options);
     }
 
@@ -252,7 +252,7 @@ export class Pagination<
      * @param page - The page number.
      * @returns A pattern for "3", "Page 3" or "Go to page 3", with any surrounding whitespace.
      */
-    private pageName(page: number): RegExp {
+    #pageName(page: number): RegExp {
         return new RegExp(`^\\s*(?:(?:go to )?page\\s*)?${String(page)}\\s*$`, 'i');
     }
 
@@ -262,8 +262,8 @@ export class Pagination<
      * @param page - The page number.
      * @returns A locator for the page's link or button.
      */
-    private pageControl(page: number): Locator {
-        return linkOrButton(this.root, this.pageName(page));
+    #pageControl(page: number): Locator {
+        return linkOrButton(this.root, this.#pageName(page));
     }
 
     /**
@@ -271,7 +271,7 @@ export class Pagination<
      *
      * @returns The number, or `undefined` when no current page number is shown.
      */
-    private async shownPage(): Promise<number | undefined> {
+    async #shownPage(): Promise<number | undefined> {
         const [text = ''] = await this.root.locator(ANY_CURRENT_SELECTOR).allInnerTexts();
         const match = FIRST_NUMBER_PATTERN.exec(text);
         return match === null ? undefined : Number(match[0]);
@@ -283,16 +283,13 @@ export class Pagination<
      * @param name - Which control.
      * @param options - Playwright's click options.
      */
-    private async step(
-        name: 'previous' | 'next',
-        options?: TActionOptions<'click'>,
-    ): Promise<void> {
-        const before = await this.shownPage();
+    async #step(name: 'previous' | 'next', options?: TActionOptions<'click'>): Promise<void> {
+        const before = await this.#shownPage();
         await this.locators[name].click(options);
         if (before !== undefined && options?.trial !== true) {
             // A page that is still loading shows no number, which is not a change.
             await expect
-                .poll(async () => (await this.shownPage()) ?? before, {
+                .poll(async () => (await this.#shownPage()) ?? before, {
                     message: `The current page did not change. If the test expects that, click \`locators.${name}\` itself: \`locators.${name}.click()\`.`,
                 })
                 .not.toBe(before);
@@ -305,7 +302,7 @@ export class Pagination<
      * @param name - Which control.
      * @returns The reason, or `''` when it is disabled or absent.
      */
-    private async controlProblem(name: TPaginationControl): Promise<string> {
+    async #controlProblem(name: TPaginationControl): Promise<string> {
         const [control] = await this.locators[name].elementHandles();
         if (control === undefined) {
             return '';
@@ -327,9 +324,9 @@ export class Pagination<
      * @param jump - The first or last control.
      * @returns The reason, or `''` when it is at that end.
      */
-    private async endProblem(step: 'previous' | 'next', jump: 'first' | 'last'): Promise<string> {
+    async #endProblem(step: 'previous' | 'next', jump: 'first' | 'last'): Promise<string> {
         for (const name of [step, jump]) {
-            const problem = await this.controlProblem(name);
+            const problem = await this.#controlProblem(name);
             if (problem !== '') {
                 return problem;
             }
@@ -337,7 +334,7 @@ export class Pagination<
         if ((await this.locators[step].count()) > 0) {
             return '';
         }
-        const current = await this.shownPage();
+        const current = await this.#shownPage();
         if (current === undefined) {
             return `No \`${step}\` control and no current page number were found. Configure the \`${step}\` locator.`;
         }

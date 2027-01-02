@@ -29,7 +29,7 @@ export interface IWaitForResponseOptions {
  */
 export class NetworkWaitUtility {
     /** The page whose responses are observed. */
-    private readonly page: Page;
+    readonly #page: Page;
 
     /**
      * Creates a network wait helper for a page.
@@ -37,7 +37,7 @@ export class NetworkWaitUtility {
      * @param page - The Playwright page.
      */
     public constructor(page: Page) {
-        this.page = page;
+        this.#page = page;
     }
 
     /**
@@ -60,12 +60,12 @@ export class NetworkWaitUtility {
         const options = timeout === undefined ? {} : { timeout };
         try {
             if (status === undefined) {
-                return await this.page.waitForResponse(url, options);
+                return await this.#page.waitForResponse(url, options);
             }
             if (typeof url === 'string') {
-                return await this.firstWithStatus(url, status, options);
+                return await this.#firstWithStatus(url, status, options);
             }
-            return await this.page.waitForResponse((response) => {
+            return await this.#page.waitForResponse((response) => {
                 url.lastIndex = 0;
                 return response.status() === status && url.test(response.url());
             }, options);
@@ -96,16 +96,16 @@ export class NetworkWaitUtility {
      * @returns The first matching response.
      * @throws A Playwright `TimeoutError` when nothing matched in time.
      */
-    private async firstWithStatus(
+    async #firstWithStatus(
         url: string,
         status: number,
         options: Pick<IWaitForResponseOptions, 'timeout'>,
     ): Promise<Response> {
         const settled = new AbortController();
         const { signal } = settled;
-        const deadline = this.page.waitForResponse(() => false, { ...options, signal });
+        const deadline = this.#page.waitForResponse(() => false, { ...options, signal });
         const next = async (): Promise<Response> => {
-            const response = await this.page.waitForResponse(url, { timeout: 0, signal });
+            const response = await this.#page.waitForResponse(url, { timeout: 0, signal });
             return response.status() === status ? response : next();
         };
         try {

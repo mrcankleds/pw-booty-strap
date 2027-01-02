@@ -64,7 +64,7 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
     readonly #group: ItemGroup<TConfigItemName<TConfig, 'options'>, Option>;
 
     /** The configured option definitions, by name. */
-    private readonly definitions: ReadonlyMap<string, TRoleDefinition>;
+    readonly #definitions: ReadonlyMap<string, TRoleDefinition>;
 
     /**
      * Creates a custom select from its wrapper and a configuration.
@@ -95,7 +95,7 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
         this.listbox = new Element(listbox);
         this.options = maps.items;
         this.#group = maps.group;
-        this.definitions = new Map(Object.entries(config.options));
+        this.#definitions = new Map(Object.entries(config.options));
     }
 
     /**
@@ -169,7 +169,7 @@ export class CustomSelect<TConfig extends ICustomSelectConfig> extends Expandabl
         if (wanted.every((name) => this.#group.names.includes(name))) {
             await expect(this.control, 'CustomSelect is not on the page').toBeAttached(options);
             const [first, ...others] = wanted;
-            const definition = first === undefined ? undefined : this.definitions.get(first);
+            const definition = first === undefined ? undefined : this.#definitions.get(first);
             if (others.length === 0 && isAccessibleName(definition)) {
                 await expect(this.control).toHaveText(definition, options);
                 return;

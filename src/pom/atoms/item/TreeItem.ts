@@ -32,6 +32,8 @@ const OWN_ROW_POSITION = { x: 4, y: 4 } as const;
 export class TreeItem extends Selectable {
     /** The ARIA role that `defineElement` finds this element by when given an accessible name. */
     public static readonly ROLE: TAriaRole = 'treeitem';
+    /** What opens and closes the item, when it is not the item itself. */
+    readonly #toggleControl: Locator | undefined;
 
     /**
      * Creates a tree item wrapper for one Playwright locator.
@@ -40,11 +42,9 @@ export class TreeItem extends Selectable {
      * @param toggleControl - What `expand`, `collapse` and `toggle` click, when it is not the item
      * itself. `select` always clicks the item.
      */
-    public constructor(
-        locator: Locator,
-        private readonly toggleControl?: Locator,
-    ) {
+    public constructor(locator: Locator, toggleControl?: Locator) {
         super(locator);
+        this.#toggleControl = toggleControl;
     }
 
     /**
@@ -100,10 +100,10 @@ export class TreeItem extends Selectable {
      * @throws A Playwright `TimeoutError` if the item is not actionable in time.
      */
     public async toggle(options?: TActionOptions<'click'>): Promise<void> {
-        if (this.toggleControl === undefined) {
-            await this.activate(options);
+        if (this.#toggleControl === undefined) {
+            await this.#activate(options);
         } else {
-            await this.toggleControl.click(options);
+            await this.#toggleControl.click(options);
         }
     }
 
@@ -134,7 +134,7 @@ export class TreeItem extends Selectable {
      * error if it is still not selected at the timeout.
      */
     public async select(): Promise<void> {
-        await this.activate();
+        await this.#activate();
         await this.expectSelected();
     }
 
@@ -143,7 +143,7 @@ export class TreeItem extends Selectable {
      *
      * @param options - Playwright's options for the click. A `position` replaces the default.
      */
-    private async activate(options?: TActionOptions<'click'>): Promise<void> {
+    async #activate(options?: TActionOptions<'click'>): Promise<void> {
         await this.locator.click({ position: OWN_ROW_POSITION, ...options });
     }
 }
