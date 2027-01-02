@@ -10,7 +10,7 @@ import {
     type IParameterShape,
     type IOperationInfo,
 } from './operations/index.ts';
-import { accepts, arrayItems, isObjectSchema, propertiesOf, scalarOf } from './schemas.ts';
+import { SchemaReader } from './SchemaReader.ts';
 
 /** The operations behind one HTTP method of an endpoint. */
 interface IEndpointFormInfo {
@@ -92,7 +92,7 @@ export function endpointOf(path: string): {
  * or accepts new ones, or the property is named like a list or like the path. Otherwise the roles
  * of `/me` would make it look like a list of roles.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param path - The endpoint's path.
  * @param response - The response schema.
  * @param isCollection - Whether the endpoint has an item path or a `POST`.
@@ -100,7 +100,7 @@ export function endpointOf(path: string): {
  *   several such properties; `undefined` when it lists no objects.
  */
 function findItems(
-    document: TJsonObject,
+    schemas: SchemaReader,
     path: string,
     response: unknown,
     isCollection: boolean,
@@ -108,14 +108,14 @@ function findItems(
     | { readonly items: unknown; readonly key?: string }
     | { readonly candidates: readonly string[] }
     | undefined {
-    const direct = arrayItems(document, response);
+    const direct = schemas.items(response);
     if (direct !== undefined) {
-        return isObjectSchema(document, direct) ? { items: direct } : undefined;
+        return schemas.isObject(direct) ? { items: direct } : undefined;
     }
     const segments = path.toLowerCase().split('/');
-    const lists = [...propertiesOf(document, response)].flatMap(([key, property]) => {
-        const items = arrayItems(document, property);
-        return items !== undefined && isObjectSchema(document, items) ? [{ key, items }] : [];
+    const lists = [...schemas.properties(response)].flatMap(([key, property]) => {
+        const items = schemas.items(property);
+        return items !== undefined && schemas.isObject(items) ? [{ key, items }] : [];
     });
     const named = lists.filter(
         ({ key }) => WRAPPER_KEY.test(key) || segments.includes(key.toLowerCase()),
@@ -143,6 +143,7 @@ export function groupEndpoints(
     operations: readonly IOperationInfo[],
 ): IEndpointGrouping {
     const warnings: string[] = [];
+    const schemas = new SchemaReader(document);
     const shapes = operationShapes(document, version);
     const grouped = new Map<string, Map<TEndpointMethod, IEndpointFormInfo>>();
     for (const operation of operations) {
@@ -163,9 +164,9 @@ export function groupEndpoints(
         forms[form] = operation;
     }
     const endpoints = [...grouped].map(([path, methods]): IEndpointInfo => {
-        dropLookalikes(document, path, methods, shapes, warnings);
+        dropLookalikes(schemas, path, methods, shapes, warnings);
         const listed = shapes.get(methods.get('get')?.collection?.id ?? '');
-        return describeEndpoint(document, path, methods, listed, warnings);
+        return describeEndpoint(schemas, path, methods, listed, warnings);
     });
     return { endpoints, warnings };
 }
@@ -174,14 +175,14 @@ export function groupEndpoints(
  * Drops the item form of each method whose two forms could not be told apart: the collection's
  * takes a plain value as its body, and the item's a plain value as its identifier.
  *
- * @param document - The normalised document.
+ * @param schemas - Reads the schemas of the document.
  * @param path - The endpoint's path.
  * @param methods - The operations behind each HTTP method, changed in place.
  * @param shapes - The shape of every operation, by id.
  * @param warnings - Receives a warning for each form that is dropped.
  */
 function dropLookalikes(
-    document: TJsonObject,
+    schemas: SchemaReader,
     path: string,
     methods: ReadonlyMap<TEndpointMethod, IEndpointFormInfo>,
     shapes: ReadonlyMap<string, IOperationShape>,
@@ -193,7 +194,7 @@ function dropLookalikes(
         if (collection === undefined || item === undefined || collection.path.includes('{')) {
             continue;
         }
-        if (scalarOf(document, shapes.get(collection.id)?.body?.schema) !== undefined) {
+        if (schemas.scalar(shapes.get(collection.id)?.body?.schema) !== undefined) {
             delete forms.item;
             warnings.push(
                 `endpoint "${path}" has no ${method}(id): it would look the same as ${method}(body), whose body is a plain value. Call ${item.id} instead.`,
@@ -205,7 +206,7 @@ function dropLookalikes(
 /**
  * Works out what an endpoint lists.
  *
- * @param document - The normalised document.
+ * @param schemas - Reads the schemas of the document.
  * @param path - The endpoint's path.
  * @param methods - The operations behind each HTTP method.
  * @param shape - The shape of the endpoint's own `GET`, when it has one.
@@ -213,7 +214,7 @@ function dropLookalikes(
  * @returns The endpoint.
  */
 function describeEndpoint(
-    document: TJsonObject,
+    schemas: SchemaReader,
     path: string,
     methods: ReadonlyMap<TEndpointMethod, IEndpointFormInfo>,
     shape: IOperationShape | undefined,
@@ -224,9 +225,9 @@ function describeEndpoint(
     }
     const hasItems = [...methods.values()].some((forms) => forms.item !== undefined);
     const isCollection = hasItems || methods.get('post')?.collection !== undefined;
-    const found = findItems(document, path, shape.response, isCollection);
+    const found = findItems(schemas, path, shape.response, isCollection);
     if (found === undefined) {
-        const isSingle = !hasItems && arrayItems(document, shape.response) === undefined;
+        const isSingle = !hasItems && schemas.items(shape.response) === undefined;
         return { path, methods, isSingle };
     }
     if ('candidates' in found) {
@@ -235,7 +236,7 @@ function describeEndpoint(
         );
         return { path, methods, isSingle: false };
     }
-    const query = sendableFields(document, found.items, shape.parameters);
+    const query = sendableFields(schemas, found.items, shape.parameters);
     const key = found.key === undefined ? {} : { key: found.key };
     return { path, methods, isSingle: false, list: { ...key, query } };
 }
@@ -243,21 +244,21 @@ function describeEndpoint(
 /**
  * Names the fields of an item that the API can filter on.
  *
- * @param document - The normalised document.
+ * @param schemas - Reads the schemas of the document.
  * @param item - The schema of an item.
  * @param parameters - The parameters of the operation that lists the items.
  * @returns The names that a field and a parameter share, when the parameter can carry the field.
  */
 function sendableFields(
-    document: TJsonObject,
+    schemas: SchemaReader,
     item: unknown,
     parameters: readonly IParameterShape[],
 ): string[] {
-    const properties = propertiesOf(document, item);
+    const properties = schemas.properties(item);
     return parameters
         .filter(
             ({ place, name, schema }) =>
-                place === 'query' && accepts(document, properties.get(name), schema),
+                place === 'query' && schemas.accepts(properties.get(name), schema),
         )
         .map(({ name }) => name);
 }

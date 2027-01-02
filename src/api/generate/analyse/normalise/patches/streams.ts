@@ -5,7 +5,7 @@ import { arrayOf, capitalised, uniqueName } from '../../../../../lib/values/inde
 import type { TSpecVersion } from '../../../spec/detect-version.ts';
 import { childRecord, followRef, isRecord, setOwn, type TJsonObject } from '../../../spec/json.ts';
 import { forEachOperation, setStream } from '../../operations/index.ts';
-import { arrayItems, propertiesOf, scalarOf } from '../../schemas.ts';
+import { SchemaReader } from '../../SchemaReader.ts';
 
 /** Matches an answer that is a stream: events, which may not end, or one JSON value after another. */
 const STREAM_TYPE =
@@ -28,16 +28,16 @@ interface IFoundStream {
  * `itemSchema` of OpenAPI 3.2 describes a whole event, whose `data` is text that can have a schema of
  * its own. Older documents have only `schema`, which people use for one item or for a list of them.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param media - The media type object.
  * @returns The schema of the data of one item.
  */
-function itemOf(document: TJsonObject, media: TJsonObject): unknown {
+function itemOf(schemas: SchemaReader, media: TJsonObject): unknown {
     const { itemSchema, schema } = media;
     if (itemSchema === undefined) {
-        return arrayItems(document, schema) ?? schema;
+        return schemas.items(schema) ?? schema;
     }
-    const data = propertiesOf(document, itemSchema).get('data');
+    const data = schemas.properties(itemSchema).get('data');
     return isRecord(data) ? (data['contentSchema'] ?? data) : itemSchema;
 }
 
@@ -60,7 +60,7 @@ function takeFromContent(document: TJsonObject, responses: TJsonObject): IFoundS
         if (!status.startsWith('2') || type === undefined || !isRecord(response)) {
             continue;
         }
-        const item = isRecord(media) ? itemOf(document, media) : undefined;
+        const item = isRecord(media) ? itemOf(new SchemaReader(document), media) : undefined;
         found ??= { type, item, isOnly: others.length === 0 };
         setOwn(responses, status, { ...response, content: Object.fromEntries(others) });
     }
@@ -107,7 +107,11 @@ function takeFromProduces(
     if (others.length === 0) {
         setOwn(responses, status, rest);
     }
-    return { type, item: arrayItems(document, schema) ?? schema, isOnly: others.length === 0 };
+    return {
+        type,
+        item: new SchemaReader(document).items(schema) ?? schema,
+        isOnly: others.length === 0,
+    };
 }
 
 /**
@@ -147,7 +151,7 @@ export function moveStreams(document: TJsonObject, version: TSpecVersion): void 
             return;
         }
         const { type, item, isOnly } = found;
-        const isText = scalarOf(document, item)?.type === 'string';
+        const isText = new SchemaReader(document).scalar(item)?.type === 'string';
         setStream(operation, { type, isText, isOnly, schemaName: undefined });
         if (item === undefined) {
             return;

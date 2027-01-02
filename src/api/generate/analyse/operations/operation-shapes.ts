@@ -4,7 +4,7 @@ import { arrayOf } from '../../../../lib/values/index.ts';
 import type { TSpecVersion } from '../../spec/detect-version.ts';
 import { childRecord, followRef, isRecord, type TJsonObject } from '../../spec/json.ts';
 import { forEachOperation, parametersOf } from './operations.ts';
-import { scalarOf } from '../schemas.ts';
+import { SchemaReader } from '../SchemaReader.ts';
 
 /**
  * A request or response body.
@@ -196,36 +196,36 @@ function listedType(
  * @remarks
  * It returns XML as text or as a file, never as an object.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param type - The media type of the answer.
  * @param schema - Its schema.
  * @returns `false` when a test cannot read it.
  */
-function isReadable(document: TJsonObject, type: string, schema: unknown): boolean {
+function isReadable(schemas: SchemaReader, type: string, schema: unknown): boolean {
     if (schema === undefined || !XML_TYPE.test(type)) {
         return true;
     }
-    const scalar = scalarOf(document, schema);
+    const scalar = schemas.scalar(schema);
     return scalar?.type === 'string' && (type.startsWith('text/') || scalar.format === 'binary');
 }
 
 /**
  * Finds the body that the generated client would send or read wrongly. It sends XML as JSON.
  *
- * @param document - The whole document.
+ * @param schemas - Reads the schemas of the document.
  * @param request - The request body.
  * @param response - The body of the successful response.
  * @returns The body, or `undefined` when the operation can be called.
  */
 function unsupportedBody(
-    document: TJsonObject,
+    schemas: SchemaReader,
     request: IBodyShape | undefined,
     response: IBodyShape | undefined,
 ): IUnsupportedBody | undefined {
     if (request?.type !== undefined && XML_TYPE.test(request.type)) {
         return { part: 'request', type: request.type };
     }
-    return response?.type === undefined || isReadable(document, response.type, response.schema)
+    return response?.type === undefined || isReadable(schemas, response.type, response.schema)
         ? undefined
         : { part: 'response', type: response.type };
 }
@@ -272,6 +272,7 @@ export function operationShapes(
     document: TJsonObject,
     version: TSpecVersion,
 ): ReadonlyMap<string, IOperationShape> {
+    const schemas = new SchemaReader(document);
     const shapes = new Map<string, IOperationShape>();
     forEachOperation(document, (_path, _method, pathItem, operation) => {
         const responses = Object.entries(childRecord(operation, 'responses') ?? {});
@@ -297,7 +298,7 @@ export function operationShapes(
             body,
             parameters: parameterShapes(document, version, parameters),
             statuses: responses.map(([status]) => status),
-            unsupported: unsupportedBody(document, body, answer),
+            unsupported: unsupportedBody(schemas, body, answer),
         });
     });
     return shapes;

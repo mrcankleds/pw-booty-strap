@@ -3,7 +3,7 @@
 import type { TSpecVersion } from '../../../spec/detect-version.ts';
 import { isRecord, type TJsonObject } from '../../../spec/json.ts';
 import { forEachOperation, parametersOf } from '../../operations/index.ts';
-import { arrayItems, isObjectSchema } from '../../schemas.ts';
+import { SchemaReader } from '../../SchemaReader.ts';
 
 /**
  * The keys whose text hey-api copies into comments.
@@ -183,18 +183,15 @@ export function patchQueryStyles(
     if (version === '2.0') {
         return;
     }
+    const schemas = new SchemaReader(document);
     forEachOperation(document, (path, method, pathItem, operation) => {
         for (const parameter of parametersOf(document, pathItem, operation)) {
             const { style, schema } = parameter;
             if (parameter['in'] !== 'query' || style === undefined) {
                 continue;
             }
-            const isArray = arrayItems(document, schema) !== undefined;
-            const kind = isArray
-                ? 'array'
-                : isObjectSchema(document, schema)
-                  ? 'object'
-                  : undefined;
+            const isArray = schemas.items(schema) !== undefined;
+            const kind = isArray ? 'array' : schemas.isObject(schema) ? 'object' : undefined;
             if (kind === undefined || SENDABLE_STYLES[kind].includes(style)) {
                 continue;
             }

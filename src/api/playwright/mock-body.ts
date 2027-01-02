@@ -5,10 +5,9 @@ import { capitalised, definedOnly, isRecord, isUnknownArray } from '../../lib/va
 import { formatText, limitOf, numberOf, textMatching } from '../generate/analyse/values/index.ts';
 import {
     allowedValues,
-    mergedSchema,
-    targetOf,
+    SchemaReader,
     type IMergedSchema,
-} from '../generate/analyse/schemas.ts';
+} from '../generate/analyse/SchemaReader.ts';
 import { splitWords } from '../generate/analyse/normalise/index.ts';
 import { ownValue, type TJsonObject } from '../generate/spec/json.ts';
 import type { IResponseSchema } from '../types/index.ts';
@@ -31,8 +30,8 @@ interface IPlace {
 
 /** Makes the values that a JSON schema describes. */
 class BodyMaker {
-    /** The schema of the whole body, which holds those that it refers to. */
-    readonly #document: TJsonObject;
+    /** Reads the schema of the whole body, which holds those that it refers to. */
+    readonly #schemas: SchemaReader;
 
     /**
      * Prepares to make values.
@@ -40,7 +39,7 @@ class BodyMaker {
      * @param document - The schema of the whole body.
      */
     public constructor(document: TJsonObject) {
-        this.#document = document;
+        this.#schemas = new SchemaReader(document);
     }
 
     /**
@@ -52,12 +51,12 @@ class BodyMaker {
      * @returns The value, or `undefined` when none can be made.
      */
     public complete(node: unknown, given: unknown, place: IPlace): unknown {
-        const schema = mergedSchema(this.#document, node);
+        const schema = this.#schemas.merged(node);
         const isWhole = given !== undefined && !isRecord(given) && !isUnknownArray(given);
         if (schema === undefined || isWhole) {
             return given;
         }
-        const target = targetOf(this.#document, node);
+        const target = this.#schemas.target(node);
         // What is given ends by itself, so only made-up values can go round in circles.
         const around = given === undefined ? place.around : [];
         return around.includes(target)
@@ -131,12 +130,12 @@ class BodyMaker {
      * @returns `false` when it has no such field, or does not allow the value of one.
      */
     #suits(node: unknown, given: unknown): boolean {
-        const schema = mergedSchema(this.#document, node);
+        const schema = this.#schemas.merged(node);
         if (!isRecord(given)) {
             return given === undefined || schema?.types[0] === 'array';
         }
         return Object.entries(given).every(([name, value]) => {
-            const field = mergedSchema(this.#document, schema?.properties.get(name));
+            const field = this.#schemas.merged(schema?.properties.get(name));
             const allowed = field === undefined ? undefined : allowedValues(field.keywords);
             return field !== undefined && (allowed === undefined || allowed.includes(value));
         });
