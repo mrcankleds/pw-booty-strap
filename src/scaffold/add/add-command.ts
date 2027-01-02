@@ -433,10 +433,7 @@ async function finishAddition(
         plan.manifestDir === plan.targetDir
             ? request.directory
             : path.relative(process.cwd(), plan.manifestDir);
-    const steps = [
-        ...left.map((step) => commandText(step)),
-        ...plan.scriptsToRun.map((name) => `${plan.options.packageManager} run ${name}`),
-    ];
+    const steps = [...left.map((step) => commandText(step)), ...plan.commandsToRun];
     if (steps.length > 0 && folder !== undefined && folder !== '') {
         steps.unshift(`cd ${shellQuote(folder)}`);
     }

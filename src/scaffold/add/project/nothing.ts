@@ -6,6 +6,6 @@ export const NOTHING: TPartialAddition = {
     dependencies: [],
     outdated: [],
     scripts: [],
-    scriptsToRun: [],
+    commandsToRun: [],
     notes: [],
 };

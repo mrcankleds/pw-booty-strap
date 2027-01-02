@@ -66,7 +66,7 @@ export async function planAi(
         files: await renderSkills(place.options),
         ...comparePackages(packages, place.project.manifest),
         scripts: [],
-        scriptsToRun: [],
+        commandsToRun: [],
         notes: [
             [
                 'Start your AI assistant again, in this folder, so that it finds the skill.',

@@ -75,8 +75,8 @@ export interface IAdditionPlan extends IScaffoldPlan {
     readonly outdated: readonly IOutdatedPackage[];
     /** Scripts the layers need and `package.json` does not have. */
     readonly scripts: readonly (readonly [name: string, command: string])[];
-    /** The names of the scripts to run once everything is installed. */
-    readonly scriptsToRun: readonly string[];
+    /** The commands to run once everything is installed. */
+    readonly commandsToRun: readonly string[];
     /** Existing environment files that are being left in place. */
     readonly keptEnv: readonly string[];
     /** Lines that `.gitignore` lacks. */
@@ -92,7 +92,7 @@ export interface IAdditionPlan extends IScaffoldPlan {
  */
 export type TPartialAddition = Pick<
     IAdditionPlan,
-    'files' | 'dependencies' | 'outdated' | 'scripts' | 'scriptsToRun' | 'notes'
+    'files' | 'dependencies' | 'outdated' | 'scripts' | 'commandsToRun' | 'notes'
 >;
 
 /**
@@ -304,7 +304,7 @@ function emptyPlan(place: IAdditionPlace): IAdditionPlan {
         dependencies: [],
         outdated: [],
         scripts: [],
-        scriptsToRun: [],
+        commandsToRun: [],
         keptEnv: [],
         ignored: [],
         notes: [],
@@ -324,7 +324,7 @@ const combine = (plan: IAdditionPlan, addition: TPartialAddition): IAdditionPlan
     dependencies: [...plan.dependencies, ...addition.dependencies],
     outdated: [...plan.outdated, ...addition.outdated],
     scripts: [...plan.scripts, ...addition.scripts],
-    scriptsToRun: [...plan.scriptsToRun, ...addition.scriptsToRun],
+    commandsToRun: [...plan.commandsToRun, ...addition.commandsToRun],
     notes: [...plan.notes, ...addition.notes],
 });
 

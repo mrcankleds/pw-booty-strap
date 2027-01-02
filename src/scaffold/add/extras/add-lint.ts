@@ -208,7 +208,7 @@ export async function planLint(place: IAdditionPlace): Promise<TPartialAddition>
         files: await renderLayers({ ...options, lint: settings }, ['lint']),
         dependencies,
         outdated,
-        ...lintScript(targetDir, project, folder),
+        ...lintScript(options, project, folder),
         notes: [
             [
                 `ESLint checks ${settings.files}. If you keep page objects elsewhere, add their folder to eslint.config.mjs and to the script.`,

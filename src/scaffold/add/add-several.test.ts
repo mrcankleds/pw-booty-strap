@@ -72,6 +72,20 @@ describe('add with several layers', () => {
         expect(scriptsRun(stdout)).toEqual(['api:generate', 'ui:generate']);
     });
 
+    test.each([
+        ['other-tool', 'npx pw-booty-strap generate-ui'],
+        ['pw-booty-strap generate-ui --project firefox', 'npm run ui:generate'],
+    ])('run a `ui:generate` script only if it is ours: %s', async (script, command) => {
+        await writeFile(
+            path.join(PROJECT.dir, 'package.json'),
+            JSON.stringify({ scripts: { 'ui:generate': script } }),
+        );
+        const { stdout } = await run('add', 'pom', '-p', 'npm');
+        expect(stdout).toContain(`\n  ${command}\n`);
+        expect(stdout).not.toContain('"ui:generate":');
+        expect(scriptsRun(stdout)).toEqual(command.startsWith('npm run') ? ['ui:generate'] : []);
+    });
+
     test('name the identities inside the settings of the APIs', async () => {
         await writeFile(
             path.join(PROJECT.dir, 'playwright.config.js'),

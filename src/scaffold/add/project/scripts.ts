@@ -2,14 +2,14 @@
 
 import path from 'node:path';
 import { PLAYWRIGHT_CONFIG_NAMES } from '../../../lib/settings/index.ts';
-import type { IScaffoldOptions } from '../../options.ts';
+import { PACKAGE_MANAGER_COMMANDS, type IScaffoldOptions } from '../../options.ts';
 import { GENERATE_ALL_SCRIPT, generateScripts } from '../../templates.ts';
 import type { IAdditionPlan } from '../add.ts';
 import { slashed, type IExistingProject } from './existing-project.ts';
 import { entriesOf } from './listed-packages.ts';
 
-/** The scripts to add, and the names of those to run. */
-type TScripts = Pick<IAdditionPlan, 'scripts' | 'scriptsToRun'>;
+/** The scripts to add, and the commands to run. */
+type TScripts = Pick<IAdditionPlan, 'scripts' | 'commandsToRun'>;
 
 /**
  * Quotes a path in a script, if it needs it.
@@ -46,13 +46,24 @@ export function ownConfig(config: string | undefined): string | undefined {
 }
 
 /**
+ * Tells whether a script of the project runs one of our commands, maybe with other flags.
+ *
+ * @param script - The script.
+ * @param command - The command.
+ * @returns `false` for a script of another tool.
+ */
+const runs = (script: string, command: string): boolean =>
+    new RegExp(`${command}(?![\\w-])`, 'u').test(script);
+
+/**
  * Works out the scripts that the layers need.
  *
  * @param options - The options that the files are rendered with.
  * @param project - The project's `package.json`.
  * @param config - The project's config, or `undefined` for a new one.
- * @returns The scripts to add, and the names of those to run. In a `package.json` above the project, a
- * script goes to the project's folder first, and one whose name is taken gets the folder's name too.
+ * @returns The scripts to add, and the commands to run. In a `package.json` above the project, a script
+ * goes to the project's folder first, and one whose name is taken gets the folder's name too. In one of
+ * the project's own, a taken name leaves the script out, and its command is run directly.
  *
  * @internal
  */
@@ -61,7 +72,7 @@ export function scriptsFor(
     project: IExistingProject,
     config: string | undefined,
 ): TScripts {
-    const { targetDir } = options;
+    const { packageManager, targetDir } = options;
     const { manifest, manifestDir } = project;
     const ownName = ownConfig(config);
     const flag = ownName === undefined ? '' : ` --config ${ownName}`;
@@ -69,26 +80,39 @@ export function scriptsFor(
     const enter = enterFolder(targetDir, manifestDir);
     const wanted = generateScripts(options).flatMap(([name, starterCommand]) => {
         const command = `${enter}${starterCommand}${flag}`;
-        const isTaken = listed.has(name) && listed.get(name) !== command;
-        if (isTaken && enter === '' && name === GENERATE_ALL_SCRIPT) {
-            // Other tools, such as Prisma, use this name too. The scripts of the parts do the same.
-            return [];
+        const own = listed.get(name);
+        if (enter !== '') {
+            const isTaken = own !== undefined && own !== command;
+            const free = isTaken ? `${name}:${path.basename(targetDir)}` : name;
+            return [{ name: free, command, toRun: `${packageManager} run ${free}` }];
         }
-        const isTakenAbove = isTaken && enter !== '';
-        return [[isTakenAbove ? `${name}:${path.basename(targetDir)}` : name, command] as const];
+        if (own === undefined || runs(own, starterCommand)) {
+            return [{ name, command, toRun: `${packageManager} run ${name}` }];
+        }
+        // Other tools, such as Prisma, use this name too. The scripts of the parts do the same.
+        return name === GENERATE_ALL_SCRIPT
+            ? []
+            : [
+                  {
+                      name,
+                      command,
+                      toRun: `${PACKAGE_MANAGER_COMMANDS[packageManager].exec} ${command}`,
+                  },
+              ];
     });
-    const names = wanted.map(([name]) => name);
-    const all = names.find((name) => name.startsWith(GENERATE_ALL_SCRIPT));
+    const all = wanted.find(({ name }) => name.startsWith(GENERATE_ALL_SCRIPT));
     return {
-        scripts: wanted.filter(([name]) => !listed.has(name)),
-        scriptsToRun: all === undefined ? names : [all],
+        scripts: wanted
+            .filter(({ name }) => !listed.has(name))
+            .map(({ name, command }) => [name, command]),
+        commandsToRun: (all === undefined ? wanted : [all]).map(({ toRun }) => toRun),
     };
 }
 
 /**
  * Works out the script that runs ESLint.
  *
- * @param targetDir - Absolute path of the project directory.
+ * @param options - The options that files are rendered with.
  * @param project - The project's `package.json`.
  * @param folder - The folder to check, from `targetDir`. An app has files that ESLint cannot read, so
  * the whole project is only checked when it is all tests.
@@ -96,7 +120,12 @@ export function scriptsFor(
  *
  * @internal
  */
-export function lintScript(targetDir: string, project: IExistingProject, folder: string): TScripts {
+export function lintScript(
+    options: IScaffoldOptions,
+    project: IExistingProject,
+    folder: string,
+): TScripts {
+    const { packageManager, targetDir } = options;
     const { manifest, manifestDir } = project;
     const enter = enterFolder(targetDir, manifestDir);
     const command = `${enter}eslint ${quoted(folder)}`;
@@ -105,6 +134,6 @@ export function lintScript(targetDir: string, project: IExistingProject, folder:
     const name = isTaken ? `lint:${enter === '' ? 'tests' : path.basename(targetDir)}` : 'lint';
     return {
         scripts: listed.has(name) ? [] : [[name, command]],
-        scriptsToRun: [name],
+        commandsToRun: [`${packageManager} run ${name}`],
     };
 }
