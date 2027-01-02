@@ -34,7 +34,7 @@ class CountingProvider implements ITokenProvider {
         if (withRefresh) {
             this.refresh = async (token): Promise<IToken> => {
                 this.refreshed.push(token);
-                return Promise.resolve(this.issue('refreshed'));
+                return Promise.resolve(this.#issue('refreshed'));
             };
         }
     }
@@ -46,12 +46,12 @@ class CountingProvider implements ITokenProvider {
         }
         return new Promise((resolve) => {
             setTimeout(() => {
-                resolve(this.issue('acquired'));
+                resolve(this.#issue('acquired'));
             }, 20);
         });
     }
 
-    private issue(accessToken: string): IToken {
+    #issue(accessToken: string): IToken {
         return { accessToken, tokenType: 'Bearer', expiresAt: now + 100_000 };
     }
 }

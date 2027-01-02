@@ -89,27 +89,27 @@ export async function hashWithStoreSalt(store: TokenStore, value: unknown): Prom
  */
 export class TokenStore {
     /** The `tokens/` folder. */
-    private readonly tokensDirectory: string;
+    readonly #tokensDirectory: string;
     /** The options the store was created with. */
-    private readonly options: ITokenStoreOptions;
+    readonly #options: ITokenStoreOptions;
     /** The clock in epoch milliseconds. */
-    private readonly clock: () => number;
+    readonly #clock: () => number;
     /** Where messages go. */
-    private readonly log: IAuthLogger;
+    readonly #log: IAuthLogger;
     /** Tokens held in memory, by cache key. */
-    private readonly memory = new Map<string, IToken>();
+    readonly #memory = new Map<string, IToken>();
     /** Requests in progress, by cache key, for single-flight. */
-    private readonly inFlight = new Map<string, Promise<IToken>>();
+    readonly #inFlight = new Map<string, Promise<IToken>>();
     /** How often each key has been invalidated by this store, to recognise older work. */
-    private readonly invalidations = new Map<string, number>();
+    readonly #invalidations = new Map<string, number>();
     /** Resolves once the directory and its `.gitignore` exist. */
-    private prepared: Promise<void> | undefined;
+    #prepared: Promise<void> | undefined;
     /** The random key of the fingerprint hash, once read or created. */
-    private saltValue: Promise<Buffer> | undefined;
+    #saltValue: Promise<Buffer> | undefined;
     /** The hashed configuration of each provider, once read. */
-    private readonly hashes = new WeakMap<ITokenProvider, Promise<string>>();
+    readonly #hashes = new WeakMap<ITokenProvider, Promise<string>>();
     /** When each token was issued (or saved), for the refresh margin. */
-    private readonly issued = new WeakMap<IToken, number>();
+    readonly #issued = new WeakMap<IToken, number>();
 
     /**
      * Creates a store.
@@ -117,11 +117,11 @@ export class TokenStore {
      * @param options - The directory, freshness window and test hooks.
      */
     public constructor(options: ITokenStoreOptions) {
-        this.options = options;
-        this.tokensDirectory = join(options.directory, 'tokens');
-        this.clock = options.clock ?? Date.now;
-        this.log = options.log ?? LOGGER.child('auth');
-        KEYED_HASHES.set(this, async (text) => this.keyedHash(text));
+        this.#options = options;
+        this.#tokensDirectory = join(options.directory, 'tokens');
+        this.#clock = options.clock ?? Date.now;
+        this.#log = options.log ?? LOGGER.child('auth');
+        KEYED_HASHES.set(this, async (text) => this.#keyedHash(text));
     }
 
     /**
@@ -146,10 +146,10 @@ export class TokenStore {
         provider: ITokenProvider,
         options: ITokenStoreGetOptions = {},
     ): Promise<IToken> {
-        const key = await this.keyFor(identity, credential, provider);
+        const key = await this.#keyFor(identity, credential, provider);
         const rejected = options.rejected ?? nothingRejected;
         for (;;) {
-            const pending = this.inFlight.get(key);
+            const pending = this.#inFlight.get(key);
             if (pending === undefined) {
                 break;
             }
@@ -158,12 +158,12 @@ export class TokenStore {
                 return token;
             }
         }
-        const work = this.load(key, provider, rejected).finally(() => {
-            if (this.inFlight.get(key) === work) {
-                this.inFlight.delete(key);
+        const work = this.#load(key, provider, rejected).finally(() => {
+            if (this.#inFlight.get(key) === work) {
+                this.#inFlight.delete(key);
             }
         });
-        this.inFlight.set(key, work);
+        this.#inFlight.set(key, work);
         return work;
     }
 
@@ -184,16 +184,16 @@ export class TokenStore {
         credential: string,
         provider: ITokenProvider,
     ): Promise<void> {
-        const key = await this.keyFor(identity, credential, provider);
+        const key = await this.#keyFor(identity, credential, provider);
         try {
             if (provider.persist) {
-                await this.removeFile(key);
+                await this.#removeFile(key);
             }
         } finally {
             // Last, so that work which started during the file operations is outdated as well.
-            this.memory.delete(key);
-            this.inFlight.delete(key);
-            this.invalidations.set(key, this.invalidationsOf(key) + 1);
+            this.#memory.delete(key);
+            this.#inFlight.delete(key);
+            this.#invalidations.set(key, this.#invalidationsOf(key) + 1);
         }
     }
 
@@ -202,9 +202,9 @@ export class TokenStore {
      *
      * @param key - The cache key.
      */
-    private async removeFile(key: string): Promise<void> {
+    async #removeFile(key: string): Promise<void> {
         try {
-            await retryTransientFs(async () => unlink(this.fileFor(key)));
+            await retryTransientFs(async () => unlink(this.#fileFor(key)));
         } catch (error) {
             if (!isMissingPathError(error)) {
                 throw error;
@@ -218,8 +218,8 @@ export class TokenStore {
      * @param key - The cache key.
      * @returns The count.
      */
-    private invalidationsOf(key: string): number {
-        return this.invalidations.get(key) ?? 0;
+    #invalidationsOf(key: string): number {
+        return this.#invalidations.get(key) ?? 0;
     }
 
     /**
@@ -230,19 +230,15 @@ export class TokenStore {
      * @param provider - The provider whose configuration is hashed.
      * @returns The key, which is also the file name without its extension.
      */
-    private async keyFor(
-        identity: string,
-        credential: string,
-        provider: ITokenProvider,
-    ): Promise<string> {
+    async #keyFor(identity: string, credential: string, provider: ITokenProvider): Promise<string> {
         assertSafeName('identity', identity);
         assertSafeName('credential', credential);
-        let hash = this.hashes.get(provider);
+        let hash = this.#hashes.get(provider);
         if (hash === undefined) {
-            hash = this.hashOf(provider);
-            this.hashes.set(provider, hash);
+            hash = this.#hashOf(provider);
+            this.#hashes.set(provider, hash);
             // A secret that could not be read is asked for again.
-            hash.catch(() => this.hashes.delete(provider));
+            hash.catch(() => this.#hashes.delete(provider));
         }
         return `${identity}.${credential}.${await hash}`;
     }
@@ -254,12 +250,12 @@ export class TokenStore {
      * @param provider - The provider.
      * @returns The first 16 hex digits of the hash.
      */
-    private async hashOf(provider: ITokenProvider): Promise<string> {
+    async #hashOf(provider: ITokenProvider): Promise<string> {
         const values = await resolveFingerprint(provider.fingerprint);
         const text = JSON.stringify([provider.kind, values]);
         // Only persisted tokens reach a file name, so only they need the keyed hash.
         return provider.persist
-            ? this.keyedHash(text)
+            ? this.#keyedHash(text)
             : createHash('sha256').update(text).digest('hex').slice(0, 16);
     }
 
@@ -269,8 +265,8 @@ export class TokenStore {
      * @param text - The text to hash.
      * @returns The first 16 hex digits of the HMAC-SHA256.
      */
-    private async keyedHash(text: string): Promise<string> {
-        return createHmac('sha256', await this.salt())
+    async #keyedHash(text: string): Promise<string> {
+        return createHmac('sha256', await this.#salt())
             .update(text)
             .digest('hex')
             .slice(0, 16);
@@ -282,17 +278,20 @@ export class TokenStore {
      * @param token - The token.
      * @returns `true` when it does not expire within `refreshBefore`.
      */
-    private isFresh(token: IToken): boolean {
+    #isFresh(token: IToken): boolean {
         if (token.expiresAt === undefined) {
             return true;
         }
-        const issuedAt = this.issued.get(token);
+        const issuedAt = this.#issued.get(token);
         // The margin never exceeds half the lifetime, so a new token is not renewed at once.
         const margin =
             issuedAt === undefined
-                ? this.options.refreshBefore
-                : Math.min(this.options.refreshBefore, Math.max(token.expiresAt - issuedAt, 0) / 2);
-        return token.expiresAt - margin > this.clock();
+                ? this.#options.refreshBefore
+                : Math.min(
+                      this.#options.refreshBefore,
+                      Math.max(token.expiresAt - issuedAt, 0) / 2,
+                  );
+        return token.expiresAt - margin > this.#clock();
     }
 
     /**
@@ -300,9 +299,9 @@ export class TokenStore {
      *
      * @returns The 32 random bytes.
      */
-    private async salt(): Promise<Buffer> {
-        this.saltValue ??= this.loadSalt();
-        return this.saltValue;
+    async #salt(): Promise<Buffer> {
+        this.#saltValue ??= this.#loadSalt();
+        return this.#saltValue;
     }
 
     /**
@@ -312,9 +311,9 @@ export class TokenStore {
      * @returns The salt.
      * @throws Error when the file does not hold a salt, saying how to put that right.
      */
-    private async loadSalt(): Promise<Buffer> {
-        await this.prepare();
-        const path = join(this.options.directory, '.salt');
+    async #loadSalt(): Promise<Buffer> {
+        await this.#prepare();
+        const path = join(this.#options.directory, '.salt');
         const deadline = Date.now() + SALT_TIMEOUT;
         for (;;) {
             const text = await readTextIfPresent(path);
@@ -326,7 +325,7 @@ export class TokenStore {
                 await createExclusive(path, randomBytes(SALT_LENGTH).toString('hex'));
             } else if (Date.now() > deadline) {
                 throw new Error(
-                    `The file "${path}" is damaged. Delete the folder "${this.options.directory}" ` +
+                    `The file "${path}" is damaged. Delete the folder "${this.#options.directory}" ` +
                         'and run the tests again: it holds only saved logins and tokens.',
                 );
             } else {
@@ -342,8 +341,8 @@ export class TokenStore {
      * @param key - The cache key.
      * @returns The path.
      */
-    private fileFor(key: string): string {
-        return join(this.tokensDirectory, `${key}.json`);
+    #fileFor(key: string): string {
+        return join(this.#tokensDirectory, `${key}.json`);
     }
 
     /**
@@ -354,7 +353,7 @@ export class TokenStore {
      * @param rejected - Matches a cached token that must be renewed rather than returned.
      * @returns A fresh token.
      */
-    private async load(
+    async #load(
         key: string,
         provider: ITokenProvider,
         rejected: (token: IToken) => boolean,
@@ -366,49 +365,49 @@ export class TokenStore {
          * @returns The token, or `undefined` when it cannot be returned.
          */
         const usable = (token: IToken | undefined): IToken | undefined =>
-            token !== undefined && this.isFresh(token) && !rejected(token) ? token : undefined;
-        const began = this.invalidationsOf(key);
+            token !== undefined && this.#isFresh(token) && !rejected(token) ? token : undefined;
+        const began = this.#invalidationsOf(key);
         /**
          * Caches a token in memory, unless the key has been invalidated since this work began.
          *
          * @param token - The token.
          */
         const remember = (token: IToken): void => {
-            if (this.invalidationsOf(key) === began) {
-                this.memory.set(key, token);
+            if (this.#invalidationsOf(key) === began) {
+                this.#memory.set(key, token);
             }
         };
-        const cached = this.memory.get(key);
+        const cached = this.#memory.get(key);
         const fromMemory = usable(cached);
         if (fromMemory !== undefined) {
             return fromMemory;
         }
         if (!provider.persist) {
-            const token = await this.renew(provider, cached);
+            const token = await this.#renew(provider, cached);
             remember(token);
             return token;
         }
-        await this.prepare();
-        const onDisk = usable(await this.read(key));
+        await this.#prepare();
+        const onDisk = usable(await this.#read(key));
         if (onDisk !== undefined) {
             remember(onDisk);
             return onDisk;
         }
-        const release = await this.lock(key);
+        const release = await this.#lock(key);
         try {
             // Another process may have renewed the token while this one waited for the lock.
-            const latest = await this.read(key);
+            const latest = await this.#read(key);
             const current = usable(latest);
             if (current !== undefined) {
                 remember(current);
                 return current;
             }
             // What was cached must not be refreshed if it was invalidated during that wait.
-            const previous = this.invalidationsOf(key) === began ? cached : undefined;
-            const token = await this.renew(provider, latest ?? previous);
+            const previous = this.#invalidationsOf(key) === began ? cached : undefined;
+            const token = await this.#renew(provider, latest ?? previous);
             remember(token);
-            if (this.invalidationsOf(key) === began) {
-                await this.write(key, token);
+            if (this.#invalidationsOf(key) === began) {
+                await this.#write(key, token);
             }
             return token;
         } finally {
@@ -424,13 +423,13 @@ export class TokenStore {
      * @returns The new token. The caller decides whether it may be cached.
      * @throws Error when the provider fails or exceeds `renewTimeout`.
      */
-    private async renew(provider: ITokenProvider, stale: IToken | undefined): Promise<IToken> {
-        const timeout = this.options.renewTimeout ?? DEFAULT_RENEW_TIMEOUT;
+    async #renew(provider: ITokenProvider, stale: IToken | undefined): Promise<IToken> {
+        const timeout = this.#options.renewTimeout ?? DEFAULT_RENEW_TIMEOUT;
         const controller = new AbortController();
         const context = {
-            fetch: this.options.fetch ?? globalThis.fetch,
-            log: this.log,
-            now: this.clock,
+            fetch: this.#options.fetch ?? globalThis.fetch,
+            log: this.#log,
+            now: this.#clock,
             signal: controller.signal,
         };
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -454,7 +453,7 @@ export class TokenStore {
         } finally {
             clearTimeout(timer);
         }
-        this.issued.set(token, this.clock());
+        this.#issued.set(token, this.#clock());
         return token;
     }
 
@@ -463,11 +462,11 @@ export class TokenStore {
      *
      * @returns A promise that resolves when the directory is ready.
      */
-    private async prepare(): Promise<void> {
-        this.prepared ??= preparePrivateDirectory(this.options.directory, 'tokens').then(
+    async #prepare(): Promise<void> {
+        this.#prepared ??= preparePrivateDirectory(this.#options.directory, 'tokens').then(
             () => undefined,
         );
-        return this.prepared;
+        return this.#prepared;
     }
 
     /**
@@ -476,24 +475,24 @@ export class TokenStore {
      * @param key - The cache key.
      * @returns The token, or `undefined`.
      */
-    private async read(key: string): Promise<IToken | undefined> {
+    async #read(key: string): Promise<IToken | undefined> {
         let parsed: unknown;
         try {
-            parsed = JSON.parse(await readFile(this.fileFor(key), 'utf8'));
+            parsed = JSON.parse(await readFile(this.#fileFor(key), 'utf8'));
         } catch (error) {
             if (!isMissingPathError(error)) {
-                this.log.debug('Ignoring an unreadable token file.');
+                this.#log.debug('Ignoring an unreadable token file.');
             }
             return undefined;
         }
         const candidate = isRecord(parsed) ? parsed['token'] : undefined;
         if (!isRecord(parsed) || parsed['version'] !== FILE_VERSION || !isToken(candidate)) {
-            this.log.debug('Ignoring a token file with an unknown format.');
+            this.#log.debug('Ignoring a token file with an unknown format.');
             return undefined;
         }
         const savedAt = parsed['savedAt'];
         if (typeof savedAt === 'number') {
-            this.issued.set(candidate, savedAt);
+            this.#issued.set(candidate, savedAt);
         }
         return candidate;
     }
@@ -504,12 +503,12 @@ export class TokenStore {
      * @param key - The cache key.
      * @param token - The token to save.
      */
-    private async write(key: string, token: IToken): Promise<void> {
-        const target = this.fileFor(key);
+    async #write(key: string, token: IToken): Promise<void> {
+        const target = this.#fileFor(key);
         const content = JSON.stringify({
             version: FILE_VERSION,
             token,
-            savedAt: this.clock(),
+            savedAt: this.#clock(),
         });
         await writeFileAtomic(target, content, { mode: 0o600 });
     }
@@ -521,12 +520,12 @@ export class TokenStore {
      * @returns A function that releases the lock.
      * @throws Error when the lock cannot be taken before the timeout.
      */
-    private async lock(key: string): Promise<() => Promise<void>> {
-        return acquireLock(`${this.fileFor(key)}.lock`, {
-            staleAfter: this.options.lockStaleAfter ?? DEFAULT_LOCK_STALE_AFTER,
-            timeout: this.options.lockTimeout ?? DEFAULT_LOCK_TIMEOUT,
-            clock: this.clock,
-            log: this.log,
+    async #lock(key: string): Promise<() => Promise<void>> {
+        return acquireLock(`${this.#fileFor(key)}.lock`, {
+            staleAfter: this.#options.lockStaleAfter ?? DEFAULT_LOCK_STALE_AFTER,
+            timeout: this.#options.lockTimeout ?? DEFAULT_LOCK_TIMEOUT,
+            clock: this.#clock,
+            log: this.#log,
             label: 'token',
         });
     }

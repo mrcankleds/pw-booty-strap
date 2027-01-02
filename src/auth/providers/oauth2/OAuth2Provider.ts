@@ -213,10 +213,14 @@ export class OAuth2Provider implements ITokenProvider {
     /** OAuth tokens are shared through the file cache. */
     public readonly persist = true;
 
+    /** The endpoint, client and request options. */
+    readonly #options: TOAuth2Options;
+    /** The grant parameters. */
+    readonly #grant: IOAuth2Grant;
     /** The resolved client authentication method. */
-    private readonly clientAuth: TOAuth2ClientAuth;
+    readonly #clientAuth: TOAuth2ClientAuth;
     /** The memoised token endpoint, once discovery has started. */
-    private endpoint: Promise<string> | undefined;
+    #endpoint: Promise<string> | undefined;
 
     /**
      * Creates the provider.
@@ -226,24 +230,22 @@ export class OAuth2Provider implements ITokenProvider {
      * @param grant - The grant parameters.
      * @throws Error when the client authentication method lacks its credential.
      */
-    public constructor(
-        kind: string,
-        private readonly options: TOAuth2Options,
-        private readonly grant: IOAuth2Grant,
-    ) {
+    public constructor(kind: string, options: TOAuth2Options, grant: IOAuth2Grant) {
         this.kind = kind;
-        this.clientAuth =
+        this.#options = options;
+        this.#grant = grant;
+        this.#clientAuth =
             options.clientAuth ?? (options.clientSecret === undefined ? 'body' : 'basic');
-        if (this.clientAuth === 'basic' && options.clientSecret === undefined) {
+        if (this.#clientAuth === 'basic' && options.clientSecret === undefined) {
             throw new Error("`clientSecret` is required for clientAuth 'basic'.");
         }
-        if (this.clientAuth === 'private_key_jwt' && options.privateKey === undefined) {
+        if (this.#clientAuth === 'private_key_jwt' && options.privateKey === undefined) {
             throw new Error("`privateKey` is required for clientAuth 'private_key_jwt'.");
         }
         this.fingerprint = [
             options.tokenUrl ?? options.issuer,
             options.clientId,
-            this.clientAuth,
+            this.#clientAuth,
             options.clientSecret,
             options.privateKey,
             options.privateKeyAlgorithm,
@@ -264,7 +266,7 @@ export class OAuth2Provider implements ITokenProvider {
      *   setting read from a getter is missing, such as an unset environment variable.
      */
     public async acquire(context: ITokenProviderContext): Promise<IToken> {
-        return this.request(context, this.grant.params);
+        return this.#request(context, this.#grant.params);
     }
 
     /**
@@ -280,7 +282,7 @@ export class OAuth2Provider implements ITokenProvider {
             return this.acquire(context);
         }
         try {
-            const next = await this.request(context, {
+            const next = await this.#request(context, {
                 grant_type: 'refresh_token',
                 refresh_token: token.refreshToken,
             });
@@ -303,16 +305,16 @@ export class OAuth2Provider implements ITokenProvider {
      * @returns The token endpoint URL.
      * @throws Error when `tokenUrl` or `issuer` is a getter whose value is missing.
      */
-    private async tokenEndpoint(context: ITokenProviderContext): Promise<string> {
-        const { tokenUrl, issuer } = this.options;
+    async #tokenEndpoint(context: ITokenProviderContext): Promise<string> {
+        const { tokenUrl, issuer } = this.#options;
         if (tokenUrl !== undefined) {
             return resolveSecret(tokenUrl, `${this.kind} tokenUrl`);
         }
-        this.endpoint ??= this.discover(context, issuer).catch((error: unknown) => {
-            this.endpoint = undefined;
+        this.#endpoint ??= this.#discover(context, issuer).catch((error: unknown) => {
+            this.#endpoint = undefined;
             throw error;
         });
-        return this.endpoint;
+        return this.#endpoint;
     }
 
     /**
@@ -324,7 +326,7 @@ export class OAuth2Provider implements ITokenProvider {
      * @throws Error when discovery fails, is redirected, has no token endpoint, or names one that
      *   is neither https nor loopback.
      */
-    private async discover(context: ITokenProviderContext, issuer: TSecret): Promise<string> {
+    async #discover(context: ITokenProviderContext, issuer: TSecret): Promise<string> {
         const base = withoutTrailingSlashes(await resolveSecret(issuer, `${this.kind} issuer`));
         warnIfInsecure(base, context.log, 'OIDC discovery');
         const response = await fetchWithoutRedirects(
@@ -348,23 +350,21 @@ export class OAuth2Provider implements ITokenProvider {
      * @param grantParams - The grant form parameters.
      * @returns The body with the grant, extra, scope and audience parameters.
      */
-    private async buildBody(
-        grantParams: Readonly<Record<string, TSecret>>,
-    ): Promise<URLSearchParams> {
+    async #buildBody(grantParams: Readonly<Record<string, TSecret>>): Promise<URLSearchParams> {
         const body = new URLSearchParams();
         for (const [key, value] of Object.entries(grantParams)) {
             body.set(key, await resolveSecret(value, `${this.kind} ${key}`));
         }
-        for (const [key, value] of Object.entries(this.options.extraParams ?? {})) {
+        for (const [key, value] of Object.entries(this.#options.extraParams ?? {})) {
             if (!body.has(key)) {
                 body.set(key, value);
             }
         }
-        if (this.options.scope !== undefined) {
-            body.set('scope', this.options.scope);
+        if (this.#options.scope !== undefined) {
+            body.set('scope', this.#options.scope);
         }
-        if (this.options.audience !== undefined) {
-            body.set('audience', this.options.audience);
+        if (this.#options.audience !== undefined) {
+            body.set('audience', this.#options.audience);
         }
         return body;
     }
@@ -376,18 +376,18 @@ export class OAuth2Provider implements ITokenProvider {
      * @param grantParams - The grant form parameters.
      * @returns The token.
      */
-    private async request(
+    async #request(
         context: ITokenProviderContext,
         grantParams: Readonly<Record<string, TSecret>>,
     ): Promise<IToken> {
-        const url = await this.tokenEndpoint(context);
+        const url = await this.#tokenEndpoint(context);
         warnIfInsecure(url, context.log);
-        const body = await this.buildBody(grantParams);
+        const body = await this.#buildBody(grantParams);
         const headers: Record<string, string> = {
             'content-type': 'application/x-www-form-urlencoded',
             accept: 'application/json',
         };
-        await this.authenticateClient(url, body, headers, context.now ?? Date.now);
+        await this.#authenticateClient(url, body, headers, context.now ?? Date.now);
         context.log.debug(`${this.kind}: requesting a token from ${URL.parse(url)?.host ?? '?'}.`);
         const response = await fetchWithoutRedirects(
             context.fetch,
@@ -405,7 +405,7 @@ export class OAuth2Provider implements ITokenProvider {
             const record = isRecord(payload) ? payload : {};
             throw new TokenEndpointError(response.status, stringField(record, 'error'));
         }
-        return this.toToken(payload, context.now ?? Date.now);
+        return this.#toToken(payload, context.now ?? Date.now);
     }
 
     /**
@@ -416,22 +416,22 @@ export class OAuth2Provider implements ITokenProvider {
      * @param headers - The headers to extend.
      * @param now - The clock in epoch milliseconds, for the assertion's `iat` and `exp`.
      */
-    private async authenticateClient(
+    async #authenticateClient(
         url: string,
         body: URLSearchParams,
         headers: Record<string, string>,
         now: () => number,
     ): Promise<void> {
-        const { clientSecret, privateKey } = this.options;
-        const clientId = await resolveSecret(this.options.clientId, `${this.kind} clientId`);
-        if (this.clientAuth === 'basic' && clientSecret !== undefined) {
+        const { clientSecret, privateKey } = this.#options;
+        const clientId = await resolveSecret(this.#options.clientId, `${this.kind} clientId`);
+        if (this.#clientAuth === 'basic' && clientSecret !== undefined) {
             const secret = await resolveSecret(clientSecret, `${this.kind} clientSecret`);
             const pair = `${formEncode(clientId)}:${formEncode(secret)}`;
             headers['authorization'] = `Basic ${Buffer.from(pair).toString('base64')}`;
-        } else if (this.clientAuth === 'private_key_jwt' && privateKey !== undefined) {
+        } else if (this.#clientAuth === 'private_key_jwt' && privateKey !== undefined) {
             const assertion = await signJwt(
                 {
-                    algorithm: this.options.privateKeyAlgorithm ?? 'RS256',
+                    algorithm: this.#options.privateKeyAlgorithm ?? 'RS256',
                     key: privateKey,
                     maxAge: 60_000,
                     claims: { iss: clientId, sub: clientId, aud: url, jti: newJwtId() },
@@ -460,7 +460,7 @@ export class OAuth2Provider implements ITokenProvider {
      * @returns The token.
      * @throws Error when the response has no `access_token`.
      */
-    private toToken(payload: unknown, now: () => number): IToken {
+    #toToken(payload: unknown, now: () => number): IToken {
         const record = isRecord(payload) ? payload : {};
         const accessToken = stringField(record, 'access_token');
         if (accessToken === undefined || accessToken === '') {
@@ -475,7 +475,7 @@ export class OAuth2Provider implements ITokenProvider {
                 idToken: stringField(record, 'id_token'),
                 scope: stringField(record, 'scope'),
             },
-            this.options,
+            this.#options,
             { now },
         );
     }

@@ -18,8 +18,8 @@ class GatedProvider implements ITokenProvider {
     public readonly kind = 'gated';
     public readonly fingerprint = ['fixed'];
     public calls = 0;
-    private readonly started = Promise.withResolvers<null>();
-    private readonly gate = Promise.withResolvers<null>();
+    readonly #started = Promise.withResolvers<null>();
+    readonly #gate = Promise.withResolvers<null>();
 
     public constructor(public readonly persist: boolean) {}
 
@@ -27,21 +27,21 @@ class GatedProvider implements ITokenProvider {
         this.calls += 1;
         const call = this.calls;
         if (call === 1) {
-            this.started.resolve(null);
-            await this.gate.promise;
+            this.#started.resolve(null);
+            await this.#gate.promise;
         }
         return { accessToken: `token-${String(call)}`, tokenType: 'Bearer' };
     }
 
     public async untilStarted(): Promise<void> {
-        await this.started.promise;
+        await this.#started.promise;
     }
 
     public finish(error?: Error): void {
         if (error === undefined) {
-            this.gate.resolve(null);
+            this.#gate.resolve(null);
         } else {
-            this.gate.reject(error);
+            this.#gate.reject(error);
         }
     }
 }

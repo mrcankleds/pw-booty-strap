@@ -339,14 +339,11 @@ function codesOf(
  */
 export class StorageStateLogins {
     /** The directory, salt, logger and clock to use. */
-    private readonly settings: IStorageStateLoginsOptions;
+    readonly #settings: IStorageStateLoginsOptions;
     /** Logins in progress, by `<identity>.<hash>`. */
-    private readonly pending = new Map<string, Promise<string>>();
+    readonly #pending = new Map<string, Promise<string>>();
     /** The values that each login is given. */
-    private readonly inputs = new Map<
-        IStorageStateProvider,
-        Promise<Readonly<Record<string, string>>>
-    >();
+    readonly #inputs = new Map<IStorageStateProvider, Promise<Readonly<Record<string, string>>>>();
 
     /**
      * Creates the logins of one worker.
@@ -354,7 +351,7 @@ export class StorageStateLogins {
      * @param settings - The directory, salt, logger and clock to use.
      */
     public constructor(settings: IStorageStateLoginsOptions) {
-        this.settings = settings;
+        this.#settings = settings;
     }
 
     /**
@@ -376,13 +373,15 @@ export class StorageStateLogins {
         const limit = limitOf(request.options?.timeout);
         const { name } = request.identity;
         assertSafeName('identity', name);
-        const key = `${name}.${await this.hashOf(request)}`;
-        const pending = this.pending.get(key);
+        const key = `${name}.${await this.#hashOf(request)}`;
+        const pending = this.#pending.get(key);
         if (pending !== undefined) {
             return pending;
         }
-        const work = this.produceState(key, request, limit).finally(() => this.pending.delete(key));
-        this.pending.set(key, work);
+        const work = this.#produceState(key, request, limit).finally(() =>
+            this.#pending.delete(key),
+        );
+        this.#pending.set(key, work);
         return work;
     }
 
@@ -393,17 +392,17 @@ export class StorageStateLogins {
      * @returns The hash, which reveals nothing of what went into it.
      * @throws Error when one of the provider's `inputs` has no value.
      */
-    private async hashOf(request: IStorageStateRequest): Promise<string> {
+    async #hashOf(request: IStorageStateRequest): Promise<string> {
         const { provider, options } = request;
         const { httpCredentials, extraHTTPHeaders, clientCertificates, locale } =
             options?.contextOptions ?? {};
-        return hashWithStoreSalt(this.settings.store, [
+        return hashWithStoreSalt(this.#settings.store, [
             normaliseBaseUrl(request.baseURL),
             provider.login.toString(),
             provider.maxAge,
             provider.sessionStorage,
             provider.passkeys,
-            await this.inputsOf(request),
+            await this.#inputsOf(request),
             httpCredentials,
             extraHTTPHeaders,
             clientCertificates,
@@ -419,11 +418,9 @@ export class StorageStateLogins {
      * @returns The values by name.
      * @throws Error when one of them has no value.
      */
-    private async inputsOf(
-        request: IStorageStateRequest,
-    ): Promise<Readonly<Record<string, string>>> {
+    async #inputsOf(request: IStorageStateRequest): Promise<Readonly<Record<string, string>>> {
         const { provider, identity } = request;
-        const known = this.inputs.get(provider);
+        const known = this.#inputs.get(provider);
         if (known !== undefined) {
             return known;
         }
@@ -436,7 +433,7 @@ export class StorageStateLogins {
                 },
             ),
         ).then((entries) => Object.fromEntries(entries));
-        this.inputs.set(provider, read);
+        this.#inputs.set(provider, read);
         return read;
     }
 
@@ -447,8 +444,8 @@ export class StorageStateLogins {
      * @param provider - The login that made it.
      * @returns `true` when it can be reused.
      */
-    private async stateIsFresh(file: string, provider: IStorageStateProvider): Promise<boolean> {
-        const { clock } = this.settings;
+    async #stateIsFresh(file: string, provider: IStorageStateProvider): Promise<boolean> {
+        const { clock } = this.#settings;
         try {
             const { mtimeMs } = await stat(file);
             if (clock() - mtimeMs >= provider.maxAge) {
@@ -472,16 +469,16 @@ export class StorageStateLogins {
      * @returns The state file path.
      * @throws Error when the login fails, or the lock is not free in time.
      */
-    private async produceState(
+    async #produceState(
         key: string,
         request: IStorageStateRequest,
         limit: ILoginLimit | undefined,
     ): Promise<string> {
-        const { directory, clock, log } = this.settings;
+        const { directory, clock, log } = this.#settings;
         const { provider } = request;
         const folder = resolve(await preparePrivateDirectory(directory, 'state'));
         const file = join(folder, `${key}.json`);
-        if (await this.stateIsFresh(file, provider)) {
+        if (await this.#stateIsFresh(file, provider)) {
             return file;
         }
         const release = await acquireLock(`${file}.lock`, {
@@ -496,13 +493,13 @@ export class StorageStateLogins {
         });
         try {
             // Another worker may have logged in while this one waited for the lock.
-            if (await this.stateIsFresh(file, provider)) {
+            if (await this.#stateIsFresh(file, provider)) {
                 return file;
             }
             const failures = join(folder, `${key}.failed`);
             // A unique temporary file, created with mode 0600 and removed on failure.
             const state = await limitFailures(failures, clock, async () =>
-                this.logIn(request, limit),
+                this.#logIn(request, limit),
             );
             await writeFileAtomic(file, state, { mode: 0o600 });
             const { sessionCookie } = provider;
@@ -528,10 +525,7 @@ export class StorageStateLogins {
      * @returns The storage state as JSON text.
      * @throws Error when the login fails or is not over in time.
      */
-    private async logIn(
-        request: IStorageStateRequest,
-        limit: ILoginLimit | undefined,
-    ): Promise<string> {
+    async #logIn(request: IStorageStateRequest, limit: ILoginLimit | undefined): Promise<string> {
         const { openBrowser, baseURL, identity, options } = request;
         const context = await (await openBrowser()).newContext(
             contextOptionsOf(options?.contextOptions, baseURL),
@@ -540,7 +534,7 @@ export class StorageStateLogins {
             options === undefined ? () => undefined : limitActions(context, limit, options);
         try {
             return await settleWithin(
-                this.signIn(context, request),
+                this.#signIn(context, request),
                 limit === undefined ? undefined : timeLeft(limit),
                 `The login of the identity "${identity.name}" did not finish within ` +
                     `${String(limit?.after)} ms, including any wait for another worker. End it by ` +
@@ -549,7 +543,7 @@ export class StorageStateLogins {
             );
         } finally {
             stop();
-            await this.closeQuietly(context);
+            await this.#closeQuietly(context);
         }
     }
 
@@ -561,13 +555,13 @@ export class StorageStateLogins {
      * @returns The storage state as JSON text.
      * @throws Error naming the identity and the step when the login fails.
      */
-    private async signIn(context: BrowserContext, request: IStorageStateRequest): Promise<string> {
+    async #signIn(context: BrowserContext, request: IStorageStateRequest): Promise<string> {
         const { identity, provider, baseURL } = request;
         await stopRecording(context);
         if (provider.passkeys === true) {
             await installPasskeys(context);
         }
-        const inputs = await this.inputsOf(request);
+        const inputs = await this.#inputsOf(request);
         const secrets = Object.values(inputs);
         const codes = codesOf(provider, secrets);
         try {
@@ -576,7 +570,7 @@ export class StorageStateLogins {
         } catch (error) {
             throw loginError(identity.name, error, secrets);
         }
-        return JSON.stringify(await this.stateOf(context, request));
+        return JSON.stringify(await this.#stateOf(context, request));
     }
 
     /**
@@ -586,8 +580,8 @@ export class StorageStateLogins {
      * @param request - The login.
      * @returns The storage state, with what the provider asks for besides.
      */
-    private async stateOf(context: BrowserContext, request: IStorageStateRequest) {
-        const { log } = this.settings;
+    async #stateOf(context: BrowserContext, request: IStorageStateRequest) {
+        const { log } = this.#settings;
         const { identity, provider } = request;
         const state = await context.storageState({
             indexedDB: true,
@@ -611,11 +605,11 @@ export class StorageStateLogins {
      *
      * @param context - The browser context.
      */
-    private async closeQuietly(context: BrowserContext): Promise<void> {
+    async #closeQuietly(context: BrowserContext): Promise<void> {
         try {
             await settleWithin(context.close(), CLOSE_TIMEOUT, 'It took too long.');
         } catch {
-            this.settings.log.debug('The browser context of a login did not close cleanly.');
+            this.#settings.log.debug('The browser context of a login did not close cleanly.');
         }
     }
 }

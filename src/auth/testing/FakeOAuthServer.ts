@@ -42,6 +42,9 @@ export type TFakeHandler = (request: IFakeRequest) => IFakeResponse | Promise<IF
  * Test support only. It never leaves the loopback interface.
  */
 export class FakeOAuthServer {
+    /** The listening server. */
+    readonly #server: Server;
+
     /**
      * Creates the wrapper. Use {@link FakeOAuthServer.start}.
      *
@@ -50,12 +53,14 @@ export class FakeOAuthServer {
      * @param requests - The shared request log.
      */
     private constructor(
-        private readonly server: Server,
+        server: Server,
         /** The base URL, such as `http://127.0.0.1:41234`. */
         public readonly origin: string,
         /** Every request received so far, in order. */
         public readonly requests: readonly IFakeRequest[],
-    ) {}
+    ) {
+        this.#server = server;
+    }
 
     /**
      * Starts a server on a free port.
@@ -106,9 +111,9 @@ export class FakeOAuthServer {
      * @returns A promise that resolves when it has closed.
      */
     public async stop(): Promise<void> {
-        this.server.closeAllConnections();
+        this.#server.closeAllConnections();
         await new Promise<void>((resolve) => {
-            this.server.close(() => {
+            this.#server.close(() => {
                 resolve();
             });
         });

@@ -72,11 +72,11 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
     implements IIdentityManager<TIdentities>
 {
     /** The declared identities and options. */
-    private readonly declared: IIdentities<TIdentities>;
+    readonly #declared: IIdentities<TIdentities>;
     /** The token cache. */
-    private readonly store: TokenStore;
+    readonly #store: TokenStore;
     /** The storage-state logins. */
-    private readonly logins: StorageStateLogins;
+    readonly #logins: StorageStateLogins;
 
     /**
      * Creates the manager.
@@ -88,10 +88,10 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
         identities: IIdentities<TIdentities>,
         options: IIdentityManagerOptions = {},
     ) {
-        this.declared = identities;
+        this.#declared = identities;
         const log = options.log ?? LOGGER.child('auth');
         const clock = options.clock ?? Date.now;
-        this.store = new TokenStore({
+        this.#store = new TokenStore({
             directory: identities.options.directory,
             refreshBefore: identities.options.refreshBefore,
             ...(identities.options.fetch === undefined ? {} : { fetch: identities.options.fetch }),
@@ -101,9 +101,9 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
             log,
             clock,
         });
-        this.logins = new StorageStateLogins({
+        this.#logins = new StorageStateLogins({
             directory: identities.options.directory,
-            store: this.store,
+            store: this.#store,
             log,
             clock,
         });
@@ -119,7 +119,7 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
     public handle<TName extends TIdentityName<TIdentities>>(
         name: TName,
     ): THandleOf<TIdentities, TName> {
-        return this.handleOf(name);
+        return this.#handleOf(name);
     }
 
     /**
@@ -129,21 +129,21 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
      * @returns The handle.
      * @throws Error when the identity is not declared.
      */
-    private handleOf(name: string): IIdentityHandle {
-        this.identityOf(name);
+    #handleOf(name: string): IIdentityHandle {
+        this.#identityOf(name);
         return {
             name,
             token: async (credential = 'default', options = {}) =>
-                this.readCredential(
+                this.#readCredential(
                     name,
                     credential,
                     options.rejected,
                     (token) => token.accessToken,
                 ),
             header: async (credential = 'default', options = {}) =>
-                this.readCredential(name, credential, options.rejected, headerOf),
+                this.#readCredential(name, credential, options.rejected, headerOf),
             invalidate: async (credential = 'default') => this.invalidate(name, credential),
-            hasToken: (credential = 'default') => this.hasCredential(name, credential),
+            hasToken: (credential = 'default') => this.#hasCredential(name, credential),
         };
     }
 
@@ -157,7 +157,7 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
      * @returns The projected value of the fresh token.
      * @throws Error for an unknown identity or credential, or when the provider fails.
      */
-    private async readCredential(
+    async #readCredential(
         name: string,
         credential: string,
         rejected: string | undefined,
@@ -184,9 +184,9 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
         credential = 'default',
         options: IResolveOptions = {},
     ): Promise<IToken> {
-        const provider = this.providerOf(name, credential);
+        const provider = this.#providerOf(name, credential);
         try {
-            return await this.store.get(name, credential, provider, options);
+            return await this.#store.get(name, credential, provider, options);
         } catch (error) {
             const label = credential === 'default' ? 'token' : `credential "${credential}"`;
             const reason = messageOf(error);
@@ -207,7 +207,7 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
      * @returns A promise that resolves when the token has been discarded.
      */
     public async invalidate(name: string, credential = 'default'): Promise<void> {
-        await this.store.invalidate(name, credential, this.providerOf(name, credential));
+        await this.#store.invalidate(name, credential, this.#providerOf(name, credential));
     }
 
     /**
@@ -228,11 +228,11 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
         baseURL: string | undefined,
         options?: IStorageStateLoginOptions,
     ): Promise<string | undefined> {
-        const provider = this.identityOf(name).storageState;
+        const provider = this.#identityOf(name).storageState;
         return provider === undefined
             ? undefined
-            : this.logins.fileFor({
-                  identity: this.handleOf(name),
+            : this.#logins.fileFor({
+                  identity: this.#handleOf(name),
                   provider,
                   openBrowser,
                   baseURL,
@@ -247,12 +247,12 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
      * @returns The identity.
      * @throws Error when it is not declared.
      */
-    private identityOf(name: string): IIdentity {
-        const identity: IIdentity | undefined = Object.entries(this.declared.identities).find(
+    #identityOf(name: string): IIdentity {
+        const identity: IIdentity | undefined = Object.entries(this.#declared.identities).find(
             ([declared]) => declared === name,
         )?.[1];
         if (identity === undefined) {
-            const known = Object.keys(this.declared.identities).join(', ') || 'none';
+            const known = Object.keys(this.#declared.identities).join(', ') || 'none';
             throw new Error(`Unknown identity "${name}". Declared identities: ${known}.`);
         }
         return identity;
@@ -265,8 +265,8 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
      * @param credential - The credential name.
      * @returns The provider, or `undefined`.
      */
-    private findProvider(name: string, credential: string): ITokenProvider | undefined {
-        const identity = this.identityOf(name);
+    #findProvider(name: string, credential: string): ITokenProvider | undefined {
+        const identity = this.#identityOf(name);
         return credential === 'default' && identity.token !== undefined
             ? identity.token
             : Object.entries(identity.credentials ?? {}).find(
@@ -281,8 +281,8 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
      * @param credential - The credential name.
      * @returns `true` when it does.
      */
-    private hasCredential(name: string, credential: string): boolean {
-        return this.findProvider(name, credential) !== undefined;
+    #hasCredential(name: string, credential: string): boolean {
+        return this.#findProvider(name, credential) !== undefined;
     }
 
     /**
@@ -293,8 +293,8 @@ export class IdentityManager<TIdentities extends TIdentityMap = TIdentityMap>
      * @returns The provider.
      * @throws Error when the identity does not declare that credential.
      */
-    private providerOf(name: string, credential: string): ITokenProvider {
-        const provider = this.findProvider(name, credential);
+    #providerOf(name: string, credential: string): ITokenProvider {
+        const provider = this.#findProvider(name, credential);
         if (provider === undefined) {
             throw new Error(`The identity "${name}" has no credential "${credential}".`);
         }

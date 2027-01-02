@@ -17,13 +17,13 @@ import type { ILoggerOptions, ILogSink, TLogLevel } from './settings.ts';
  */
 export class Logger {
     /** The level, used when this logger has no parent. */
-    private currentLevel: TLogLevel;
+    #currentLevel: TLogLevel;
     /** Where lines are written. */
-    private readonly sink: ILogSink;
+    readonly #sink: ILogSink;
     /** The scope shown in prefixes, if any. */
-    private readonly scope: string | undefined;
+    readonly #scope: string | undefined;
     /** The logger whose level this one follows, if any. */
-    private readonly parent: Logger | undefined;
+    readonly #parent: Logger | undefined;
 
     /**
      * Creates a logger.
@@ -33,10 +33,13 @@ export class Logger {
      * @param parent - The logger whose level and sink a child follows. Set by {@link Logger.child}.
      */
     public constructor(options: ILoggerOptions = {}, scope?: string, parent?: Logger) {
-        this.sink = parent?.sink ?? options.sink ?? PROCESS_SINK;
-        this.scope = scope;
-        this.parent = parent;
-        this.currentLevel = parent?.currentLevel ?? options.level ?? this.levelFromEnvironment();
+        this.#sink = parent === undefined ? (options.sink ?? PROCESS_SINK) : parent.#sink;
+        this.#scope = scope;
+        this.#parent = parent;
+        this.#currentLevel =
+            parent === undefined
+                ? (options.level ?? this.#levelFromEnvironment())
+                : parent.#currentLevel;
     }
 
     /**
@@ -45,7 +48,7 @@ export class Logger {
      * @returns The level.
      */
     public get level(): TLogLevel {
-        return this.parent?.level ?? this.currentLevel;
+        return this.#parent?.level ?? this.#currentLevel;
     }
 
     /**
@@ -54,10 +57,10 @@ export class Logger {
      * @param level - The new level.
      */
     public setLevel(level: TLogLevel): void {
-        if (this.parent === undefined) {
-            this.currentLevel = level;
+        if (this.#parent === undefined) {
+            this.#currentLevel = level;
         } else {
-            this.parent.setLevel(level);
+            this.#parent.setLevel(level);
         }
     }
 
@@ -67,8 +70,8 @@ export class Logger {
      * @param message - The message.
      */
     public error(message: string): void {
-        if (this.enabled('error')) {
-            this.sink.err(withNewline(printable(message)));
+        if (this.#enabled('error')) {
+            this.#sink.err(withNewline(printable(message)));
         }
     }
 
@@ -78,9 +81,9 @@ export class Logger {
      * @param message - The message.
      */
     public warn(message: string): void {
-        if (this.enabled('warn')) {
-            const line = this.scope === undefined ? message : this.prefixed(message);
-            this.sink.err(withNewline(printable(line)));
+        if (this.#enabled('warn')) {
+            const line = this.#scope === undefined ? message : this.#prefixed(message);
+            this.#sink.err(withNewline(printable(line)));
         }
     }
 
@@ -90,8 +93,8 @@ export class Logger {
      * @param message - The message.
      */
     public info(message: string): void {
-        if (this.enabled('info')) {
-            this.sink.out(withNewline(printable(message)));
+        if (this.#enabled('info')) {
+            this.#sink.out(withNewline(printable(message)));
         }
     }
 
@@ -101,8 +104,8 @@ export class Logger {
      * @param message - The message. Must not contain credentials.
      */
     public debug(message: string): void {
-        if (this.enabled('debug')) {
-            this.sink.err(withNewline(printable(this.prefixed(message))));
+        if (this.#enabled('debug')) {
+            this.#sink.err(withNewline(printable(this.#prefixed(message))));
         }
     }
 
@@ -122,7 +125,7 @@ export class Logger {
      *
      * @returns The level to use.
      */
-    private levelFromEnvironment(): TLogLevel {
+    #levelFromEnvironment(): TLogLevel {
         const value = process.env[LOG_LEVEL_ENV];
         if (value === undefined || value === '') {
             return 'info';
@@ -130,7 +133,7 @@ export class Logger {
         if (isLogLevel(value)) {
             return value;
         }
-        this.sink.err(
+        this.#sink.err(
             `warning: ${LOG_LEVEL_ENV}=${JSON.stringify(value)} is not one of ${LOG_LEVELS.join(', ')}; using info.\n`,
         );
         return 'info';
@@ -142,7 +145,7 @@ export class Logger {
      * @param level - The level of the message.
      * @returns `true` when it should be written.
      */
-    private enabled(level: TLogLevel): boolean {
+    #enabled(level: TLogLevel): boolean {
         return LOG_LEVELS.indexOf(level) <= LOG_LEVELS.indexOf(this.level);
     }
 
@@ -152,8 +155,8 @@ export class Logger {
      * @param message - The message.
      * @returns The prefixed message.
      */
-    private prefixed(message: string): string {
-        const tag = this.scope === undefined ? PREFIX : `${PREFIX}:${this.scope}`;
+    #prefixed(message: string): string {
+        const tag = this.#scope === undefined ? PREFIX : `${PREFIX}:${this.#scope}`;
         return `[${tag}] ${message}`;
     }
 }
