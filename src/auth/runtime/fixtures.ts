@@ -1,9 +1,7 @@
 // `withIdentities`: adds identities to any Playwright `test`.
 
-import { dirname, resolve } from 'node:path';
 import type {
     Browser,
-    BrowserContextOptions,
     Fixtures,
     PlaywrightTestArgs,
     PlaywrightTestOptions,
@@ -12,10 +10,10 @@ import type {
     TestType,
 } from '@playwright/test';
 import { LOGGER } from '../../log/index.ts';
-import { definedOnly } from '../../lib/values/index.ts';
 import { RESTORE_SESSION } from '../../lib/session-storage.ts';
 import { identitySides } from './identity-sides.ts';
 import { IdentityManager } from './IdentityManager.ts';
+import { loginOptions } from './login-options.ts';
 import type {
     IAuthFixture,
     IIdentities,
@@ -23,7 +21,6 @@ import type {
     IIdentityManager,
     IIdentityTestFixtures,
     IIdentityWorkerFixtures,
-    IStorageStateLoginOptions,
     TIdentityMap,
 } from '../types.ts';
 
@@ -118,43 +115,6 @@ function authFixture(manager: IIdentityManager, identity: string | undefined): I
  * always knows how long it has, however long the browser took to start.
  */
 export const LOGIN_FIXTURE_TIMEOUT = 30_000;
-
-/** The client certificates of a project, as its `clientCertificates` option holds them. */
-type TClientCertificates = NonNullable<BrowserContextOptions['clientCertificates']>;
-
-/**
- * Resolves the files of client certificates against the folder of the Playwright config, as
- * Playwright does for its own `context` fixture.
- *
- * @param certificates - The project's certificates.
- * @param configFile - The path of the Playwright config, if there is one.
- * @returns The certificates with absolute paths, or `undefined` when there are none.
- */
-function resolveCertificates(
-    certificates: TClientCertificates | undefined,
-    configFile: string | undefined,
-): TClientCertificates | undefined {
-    if (certificates === undefined || certificates.length === 0) {
-        return undefined;
-    }
-    const folder = configFile === undefined ? process.cwd() : dirname(configFile);
-    /**
-     * Resolves one file.
-     *
-     * @param path - The path, if the certificate has that file.
-     * @returns The absolute path, or `undefined`.
-     */
-    const absolute = (path: string | undefined): string | undefined =>
-        path === undefined ? undefined : resolve(folder, path);
-    return certificates.map(({ certPath, keyPath, pfxPath, ...certificate }) => ({
-        ...certificate,
-        ...definedOnly({
-            certPath: absolute(certPath),
-            keyPath: absolute(keyPath),
-            pfxPath: absolute(pfxPath),
-        }),
-    }));
-}
 
 /**
  * Extends a Playwright `test` with identities: an `identity` option, an `identities` worker
@@ -267,46 +227,33 @@ export function withIdentities<
                 use,
                 testInfo,
             ) => {
-                // An older Playwright refuses to run with a fixture that asks for these options.
-                const { contrast, forcedColors, locateOnlyVisible, reducedMotion, screen } =
-                    testInfo.project.use;
-                const options: IStorageStateLoginOptions = {
-                    timeout: testInfo.timeout,
-                    actionTimeout,
-                    navigationTimeout,
-                    // What Playwright gives its own `context` fixture, without the settings that a
-                    // login ignores.
-                    contextOptions: {
-                        ...contextOptions,
-                        ...definedOnly({
+                const options = loginOptions(
+                    {
+                        actionTimeout,
+                        navigationTimeout,
+                        clientCertificates,
+                        contextOptions,
+                        context: {
                             bypassCSP,
-                            clientCertificates: resolveCertificates(
-                                clientCertificates,
-                                testInfo.config.configFile,
-                            ),
                             colorScheme,
-                            contrast,
                             deviceScaleFactor,
                             extraHTTPHeaders,
-                            forcedColors,
                             geolocation,
                             hasTouch,
                             httpCredentials,
                             ignoreHTTPSErrors,
                             isMobile,
                             locale,
-                            locateOnlyVisible,
                             permissions,
                             proxy,
-                            reducedMotion,
-                            screen,
                             serviceWorkers,
                             timezoneId,
                             userAgent,
                             viewport,
-                        }),
+                        },
                     },
-                };
+                    testInfo,
+                );
                 await use(async (name) =>
                     manager.storageStateFor(name, openBrowser, baseURL, options),
                 );
