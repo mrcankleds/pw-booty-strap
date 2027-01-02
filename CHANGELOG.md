@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## 0.10.0 - Unreleased
 
+### Added
+
+- A new project with `--api` has **a test that calls the example API**, `tests/example-api.spec.ts`. It passes
+  offline, with nothing to paste. For a project that you have,
+  [API Testing](https://github.com/mrcankleds/pw-booty-strap/blob/main/docs/api-testing.md#quick-start) shows the
+  same file, and how to go on with your own API
+
 ### Changed
 
 - A new project now says how to go on from the example to **a test of your own site**, with the commands for your

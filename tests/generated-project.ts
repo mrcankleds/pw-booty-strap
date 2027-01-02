@@ -13,30 +13,6 @@ import { parseArgs } from 'node:util';
 import { attempt, run, scaffold, shellCommand, startGuardRegistry } from './smoke.ts';
 import { removeFolder } from '../src/lib/testing/remove-folder.ts';
 
-/** A spec, written into the generated project, that calls the generated client over HTTP. */
-const API_SPEC = `import { createServer } from "node:http";
-import { expect, test } from "./api/index.js";
-
-const SERVER = createServer((_request, response) => {
-    response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ ok: true }));
-});
-await new Promise<void>((resolve) => {
-    SERVER.listen(0, "127.0.0.1", resolve);
-});
-const ADDRESS = SERVER.address();
-if (ADDRESS === null || typeof ADDRESS === "string") throw new Error("No TCP port.");
-test.use({ apiBaseUrls: { example: \`http://127.0.0.1:\${String(ADDRESS.port)}\` } });
-test.afterAll(() => {
-    SERVER.close();
-});
-
-test("the generated client is typed and validated", async ({ api }) => {
-    const { data } = await api.example.getStatus();
-    expect(data.ok).toBe(true);
-});
-`;
-
 /** A dummy secret that the starter's default reporter and trace setting must not store or print. */
 const CANARY = 'e2e-report-canary-secret';
 
@@ -157,11 +133,8 @@ async function checkLint(lintProject: string): Promise<void> {
     }
 }
 
-/** Calls the `--api` project's client, then checks that its reporting defaults keep no secrets. */
+/** Checks that the `--api` project's reporting defaults keep no secrets. Its own steps ran its example. */
 async function checkApiProject(apiProject: string): Promise<void> {
-    await writeFile(path.join(apiProject, 'tests', 'api-status.spec.ts'), API_SPEC);
-    await run(apiProject, 'npx', 'tsc', '--noEmit');
-    await run(apiProject, 'npx', 'playwright', 'test');
     await run(apiProject, 'npx', 'pw-booty-strap', 'clean-up', '--dry-run');
 
     // Its defaults must not keep the secrets that Playwright records on report steps and in traces.

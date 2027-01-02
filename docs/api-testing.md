@@ -35,51 +35,48 @@ your `playwright.config.ts` and writes:
    `--install` also writes the client for the example schema, `docs/api-schema/example.yaml`. After
    changing the schema or the config, run `npm run api:generate`.
 
-2. **Write a first test.** Each API has a slug (`example` in the scaffold). The generated
-   `tests/api/index.ts` exports a `test` with an `api` fixture, one typed client per slug. The
-   example document puts its API at `http://127.0.0.1:3000`, where nothing listens yet, so this test
-   starts a small stand-in there. Add the file, then run `npm test`:
+2. **Run the example.** `npm test` runs `tests/example-api.spec.ts` too. It calls the example API through the
+   typed client, and the response is checked against the schema. The test starts a small server to answer, so
+   it needs no other API. In your own project after `add api`, create this file yourself:
 
    ```ts
    // tests/example-api.spec.ts
+   import { once } from 'node:events';
    import { createServer } from 'node:http';
    import { expect, test } from './api/index.js';
    import { TAGS } from './tags.js';
 
-   // Stands in for your API, so that this test passes offline. Port 3000 must be free.
-   const server = createServer((_request, response) => {
-       response.writeHead(200, { 'content-type': 'application/json' });
-       response.end(JSON.stringify({ ok: true }));
-   });
-
-   test.beforeAll(async () => {
-       await new Promise<void>((resolve) => {
-           server.listen(3000, '127.0.0.1', resolve);
+   test.use({
+     // A small server stands in for the example API, so this test passes offline. Delete this file when
+     // you put your own API in playwright.config.ts: its tests need only the part below.
+     apiBaseUrls: async ({}, use) => {
+       const server = createServer((_request, response) => {
+         response.writeHead(200, { 'content-type': 'application/json' });
+         response.end(JSON.stringify({ ok: true }));
        });
+       await once(server.listen(0, '127.0.0.1'), 'listening');
+       const address = server.address();
+       if (address === null || typeof address === 'string') {
+         throw new Error('No TCP port.');
+       }
+       await use({ example: `http://127.0.0.1:${String(address.port)}` });
+       server.close();
+     },
    });
 
-   test.afterAll(async () => {
-       await new Promise<void>((resolve) => {
-           server.close(() => {
-               resolve();
-           });
-       });
-   });
+   test('the status endpoint is typed and validated', { tag: [TAGS.layer.api] }, async ({ api }) => {
+     const status = await api.example.endpoint('/status').get();
 
-   test(
-       'the status endpoint is typed and validated',
-       { tag: [TAGS.layer.api] },
-       async ({ api }) => {
-           const status = await api.example.endpoint('/status').get();
-           expect(status.ok).toBe(true);
-       },
-   );
+     expect(status.ok).toBe(true);
+   });
    ```
 
-3. **Use your own document.** [Backends](backends.md) says where each framework keeps it. In
-   `playwright.config.ts`, set `schema` to your document's URL or file, and `baseUrl` to the address of a test environment. You can rename `example`, and tests then
-   use that name, as in `api.users`. The folder of the old name stays until you delete it, because
-   it can hold values of your own:
+   Each API has a slug, which is `example` here. The generated `tests/api/index.ts` exports a `test` with
+   an `api` fixture, which has one typed client per slug.
+
+3. **Use your own API.** [Backends](backends.md) says where each framework keeps its document. In
+   `playwright.config.ts`, set `schema` to its URL or file, and `baseUrl` to the address of a test
+   environment. Keep the rest of your config:
 
    ```ts
    // playwright.config.ts
@@ -87,18 +84,30 @@ your `playwright.config.ts` and writes:
 
    export default defineConfig({
        testDir: './tests',
-       api: {
-           example: {
-               schema: 'https://api.example.com/openapi.json',
-               baseUrl: 'https://test.example.com/api',
-           },
-       },
+       api: { shop: { schema: 'docs/api-schema/shop.yaml', baseUrl: 'http://localhost:4000' } },
+       apiOptions: { cleanUp: true },
    });
    ```
 
-   Change only the `api` setting: keep the rest of your config. Run `npm run api:generate` again,
-   remove the stand-in server from your test, call one of your own endpoints and run `npm test`. If
-   your API needs a sign-in, see [Credentials](#credentials).
+   Then replace the example: delete `tests/example-api.spec.ts` and the folder `tests/api/example/`, and run
+   `npm run api:generate`.
+
+4. **Read something from it.** Write a test that only reads, with a path of your own, and run `npm test`. If
+   your API needs a sign-in, see [Credentials](#credentials):
+
+   ```ts
+   // tests/products.spec.ts
+   import { expect, test } from './api/index.js';
+   import { TAGS } from './tags.js';
+
+   test('lists the products', { tag: [TAGS.layer.api] }, async ({ api }) => {
+       const products = await api.shop.endpoint('/products').get();
+       expect(products.length).toBeGreaterThan(0);
+   });
+   ```
+
+5. **Have tests written, if you like.** They create, change and delete records, so they are off until you
+   ask, and need a test environment: see [Generated API Tests](generated-tests.md#setup).
 
 The same call by its `operationId` gives the response too:
 

@@ -15,6 +15,7 @@ update the copy in [`docs/ci-and-debugging.md`](../../docs/ci-and-debugging.md),
 | ----------------------- | ------------------------------------------------------------------------- |
 | `base/`                 | Always                                                                    |
 | `pom/`, `api/`, `auth/` | By the flag of the same name: an optional layer                           |
+| `api-example/`          | With `--api` in a new project, but not by `add api`                       |
 | `tags/`                 | With `--pom` or `--api`, whose config projects use the tags               |
 | `yarn/`                 | With `--package-manager yarn`, through `MANAGER_LAYERS`                   |
 | `ai/`                   | With `--ai`, once for each folder that the chosen assistants read         |

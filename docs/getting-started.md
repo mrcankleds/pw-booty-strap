@@ -269,7 +269,7 @@ tests/example.spec.ts   self-contained example that passes offline
 | Flag     | Files                                                                                                                                              |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--pom`  | `tests/pages/example.page.ts`, `tests/pages/index.ts`, `tests/pages/page-data.ts`, `tests/example-pom.spec.ts`, and `ui` in `playwright.config.ts` |
-| `--api`  | `docs/api-schema/`, and `api` in `playwright.config.ts`                                                                                            |
+| `--api`  | `docs/api-schema/`, `tests/example-api.spec.ts`, and `api` in `playwright.config.ts`                                                               |
 | `--auth` | `tests/auth/identities.ts`, `tests/auth/example-auth.spec.ts`                                                                                      |
 | `--ai`   | `SKILL.md` in `.claude/skills/pw-booty-strap/`, `.agents/skills/pw-booty-strap/` or both                                                           |
 | `--lint` | `eslint.config.mjs`, and a `lint` script                                                                                                           |

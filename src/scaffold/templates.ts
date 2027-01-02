@@ -73,6 +73,12 @@ const BASE_LAYER = 'base';
 /** Template folder with the project's own tags, for a config whose projects use them. */
 const TAGS_LAYER = 'tags';
 
+/**
+ * Template folder with a test of the example API, for new projects only. It needs the generated client, so
+ * in a project that somebody has already it would fail until they have done every step.
+ */
+const API_EXAMPLE_LAYER = 'api-example';
+
 /** Template folder with the ESLint config, for `--lint`. */
 const LINT_LAYER = 'lint';
 
@@ -560,6 +566,7 @@ export async function renderProject(options: IScaffoldOptions): Promise<IGenerat
         ...(managerLayer === undefined ? [] : [managerLayer]),
         ...(options.pom || options.api ? [TAGS_LAYER] : []),
         ...OPTIONAL_LAYERS.filter((layer) => options[layer]),
+        ...(options.api ? [API_EXAMPLE_LAYER] : []),
         ...(options.lint === undefined ? [] : [LINT_LAYER]),
     ];
     return [...(await renderLayers(options, layers)), ...(await renderSkills(options))];

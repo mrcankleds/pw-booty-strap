@@ -263,6 +263,7 @@ describe('renderProject with api', () => {
         expect(config).toContain("import { defineConfig } from 'pw-booty-strap';");
         expect(config).not.toContain('api');
         expect(contentOf(files, 'package.json')).not.toContain('api:generate');
+        expect(files.map((file) => file.path)).not.toContain('tests/example-api.spec.ts');
     });
 
     test('adds the API to the one config file, the schema folder, the script and the dependencies', async () => {
@@ -274,6 +275,7 @@ describe('renderProject with api', () => {
         expect(config).toContain("api: { example: { schema: 'docs/api-schema/example.yaml' } },");
         expect(paths).toContain('docs/api-schema/README.md');
         expect(paths).toContain('docs/api-schema/example.yaml');
+        expect(paths).toContain('tests/example-api.spec.ts');
         const text = contentOf(files, 'package.json');
         const manifest: unknown = JSON.parse(text);
         expect(manifest).toBeObject();
